@@ -63,13 +63,13 @@ public sealed partial class PluginReportViewModel : PageViewModelBase, IProtocol
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             if (ReportId.Length > 0 && IsActive)
-                _ = LoadAsync();
+                LoadAsync().Forget();
         });
         // The document's captions and the report's name follow the language.
         Localization.PropertyChanged += (_, _) =>
         {
             if (ReportId.Length > 0 && IsActive)
-                Dispatcher.UIThread.Post(() => _ = LoadAsync());
+                Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         };
     }
 

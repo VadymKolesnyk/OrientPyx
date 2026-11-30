@@ -31,6 +31,7 @@ public static class AnalyticsSchema
             C("payment_per_day", AnalyticsType.Boolean, "Payment is kept per day."),
             C("raised_fee_enabled", AnalyticsType.Boolean, "Підвищений внесок is used."), C("raised_fee_amount", Real, "Raised fee surcharge."),
             C("chip_rental_price_per_day", Real, "Rental chip price per day."),
+            C("default_points_rule_id", AnalyticsType.Text, "The competition's default rule of «Очки» (points_rules.rule_id); 'none' = no points; null = none chosen."),
         ]),
         new("days", "One row per day.",
         [
@@ -46,7 +47,7 @@ public static class AnalyticsSchema
             C("distance_km", Real, "Course length, km."), C("required_controls", Integer, "Мін. КП (score disciplines)."),
             C("time_limit_s", Integer, "Контрольний час, s."), C("max_late_s", Integer, "Макс. запізнення, s (past it: OVT)."),
             C("penalty_per_min", Real, "Penalty per late minute («Бали»)."), C("min_birth_year", Integer, "Age window: oldest birth year."),
-            C("max_birth_year", Integer, "Age window: youngest birth year."), C("points_rule_id", AnalyticsType.Text, "Rule of «Очки» (points_rules)."),
+            C("max_birth_year", Integer, "Age window: youngest birth year."), C("points_rule_id", AnalyticsType.Text, "The group's own rule of «Очки» (points_rules.rule_id); 'none' = explicitly no points; null = the competition's default_points_rule_id."),
             C("rank_level", AnalyticsType.Text, "Розряди: none/adult/junior."), C("master_count", Integer, "Masters of sport for the rank calculation."),
             C("leg_count", Integer, "Relay legs."), C("course_mode", AnalyticsType.Text, "Relay course assignment: group/by_bib/team_set/per_leg."),
             C("course_setter", AnalyticsType.Text, "Начальник дистанції of the group."), C("entry_fee", Real, "Стартовий внесок of the group."),

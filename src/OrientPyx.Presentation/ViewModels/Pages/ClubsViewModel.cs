@@ -46,7 +46,7 @@ public sealed partial class ClubsViewModel : PageViewModelBase
         _busy = busy;
         _dialogs = dialogs;
 
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data: the list and the per-row participant counts.
         ObserveData(bus, session, mode, DataArea.Clubs, DataArea.Participants);
     }

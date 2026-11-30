@@ -65,7 +65,10 @@ without one (or the second holder of a shared one) goes under a stable negative 
 from the participant id — the same on every day; the site shows only a positive bib), and the publisher deletes that
 stand-in row once the runner gets a number (`PruneUnnumberedAsync`). Relay groups publish to a separate
 `relay_teams` table, never to `results`; a project without it just logs a warning — contract in
-`docs/online-snapshot.md`.)
+`docs/online-snapshot.md`. The site computes «Сума» itself; its tie-break is the page's «Пріоритетний день у «Сумі»»
+(`OnlinePublishSettings.PriorityDayId` / `NoPriorityDay`, the summary protocol's rule) sent as
+`display_config.priorityDay` / `noPriorityDay` — none = the site's old rule. A failing tick is written to the activity
+log once per problem, plus the recovery and each run's first published tick.)
 
 (**IOF XML export** — «Результати → Експорт IOF XML» / «Старт → Стартовий протокол (IOF XML)», one singleton
 `IofExportViewModel` (`Kind` set by the open command; plan and decisions: `docs/iof-xml-export-plan.md`). Data:

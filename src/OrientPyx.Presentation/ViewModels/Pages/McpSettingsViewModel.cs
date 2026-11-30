@@ -131,7 +131,7 @@ public sealed partial class McpSettingsViewModel : ObservableObject
     ];
 
     /// <summary>Reads the settings again (after the activity switched the assistant off, or on open).</summary>
-    public void Reload() => _ = LoadAsync();
+    public void Reload() => LoadAsync().Forget();
 
     private async Task LoadAsync()
     {

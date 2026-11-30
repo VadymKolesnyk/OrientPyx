@@ -6,6 +6,7 @@ using OrientPyx.BusinessLogic.Disciplines.Plugins;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.ViewModels.Shared;
 
@@ -32,7 +33,7 @@ public sealed partial class PluginNoticeViewModel : ObservableObject
         _session = session;
         _editor = editor;
         _strategies = strategies;
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = RefreshAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => RefreshAsync().Forget());
         // Someone else (another station, or the host) changed a day's or a group's discipline: re-check. Own writes are
         // skipped like the pages do — the page that made them refreshed the banner already (via the session).
         bus.Changed += (_, change) =>
@@ -44,7 +45,7 @@ public sealed partial class PluginNoticeViewModel : ObservableObject
             if (change.Area != DataArea.Any && _session.CurrentEvent is { } ev
                 && !string.Equals(change.EventFolderPath, ev.FolderPath, StringComparison.OrdinalIgnoreCase))
                 return;
-            Dispatcher.UIThread.Post(() => _ = RefreshAsync());
+            Dispatcher.UIThread.Post(() => RefreshAsync().Forget());
         };
         errors.FirstFailure += (pluginId, _, fallback) =>
             Dispatcher.UIThread.Post(() =>

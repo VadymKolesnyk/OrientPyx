@@ -57,7 +57,7 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
         _dialogs = dialogs;
 
         // Singleton VM: reload the day list + groups on a competition/day change (marshal to UI).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         ObserveData(bus, session, mode,
             DataArea.Participants, DataArea.ParticipantDays, DataArea.Groups, DataArea.GroupDaySettings,
             DataArea.Days, DataArea.Relay);
@@ -144,7 +144,7 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
             _ = ReloadGroupsAsync();
             return;
         }
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     // Loads the selected day's groups into the table. Each row's checkbox, start and restarts come from what the

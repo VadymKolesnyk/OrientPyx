@@ -138,15 +138,18 @@ public sealed class SportTimeCsvReadoutParser : IReadoutParser
     private static ChipReadRecord BuildRecord(IReadOnlyList<string> fields, ColumnLayout layout, string chip)
     {
         var (finishTime, finishDow) = SplitTimeAndDow(Field(fields, layout.Finish));
-        // Anchor the synthetic base date's weekday to the finish's DOW (when known) so weekday-relative
-        // dating lines up; without one the base weekday is arbitrary and the monotonic fallback takes over.
-        var baseDate = AnchorBase(finishDow);
+        var (startTime, startDow) = SplitTimeAndDow(Field(fields, layout.Start));
+        // Anchor the synthetic base date's weekday to the finish's DOW, else the start's: every time without a
+        // weekday (the punches, as a rule) lands on the base day, so a dated start must agree with it. With an
+        // arbitrary base weekday a runner who never punched the finish had the start counted back to "its"
+        // weekday — a whole day before the punches (S→first control 24:03:41 on a DNF, 2026-09-27). Only when
+        // neither carries a weekday is the base arbitrary, and the monotonic fallback takes over.
+        var baseDate = AnchorBase(finishDow ?? startDow);
 
         var finish = ReadoutTimeResolver.Resolve(baseDate, finishTime, finishDow, laterAnchor: null);
 
         var (raw, punches) = ReadPunches(fields, layout.FirstPunch, baseDate, finish);
 
-        var (startTime, startDow) = SplitTimeAndDow(Field(fields, layout.Start));
         var startAnchor = punches.FirstOrDefault(p => p.Time is not null)?.Time ?? finish;
         var start = ReadoutTimeResolver.Resolve(baseDate, startTime, startDow, startAnchor);
 

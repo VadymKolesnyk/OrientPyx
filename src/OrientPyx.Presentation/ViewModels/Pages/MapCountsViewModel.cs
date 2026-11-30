@@ -45,7 +45,7 @@ public sealed partial class MapCountsViewModel : PageViewModelBase
         LayoutStore = layoutStore;
 
         // Singleton VM: reload on a competition change (marshal to UI).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Days, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Participants, DataArea.ParticipantDays);

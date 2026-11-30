@@ -252,7 +252,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _pluginCatalog.EnabledChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             RefreshPluginMenu();
-            _ = RefreshRelayMenuAsync();
+            RefreshRelayMenuAsync().Forget();
         });
         RefreshPluginMenu();
         _session.SessionChanged += OnSessionChanged;
@@ -262,7 +262,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             if (change.Area is DataArea.Days or DataArea.Groups or DataArea.GroupDaySettings or DataArea.Relay
                 or DataArea.Any)
-                Dispatcher.UIThread.Post(() => _ = RefreshRelayMenuAsync());
+                Dispatcher.UIThread.Post(() => RefreshRelayMenuAsync().Forget());
         };
         Localization.PropertyChanged += (_, _) =>
         {
@@ -1183,7 +1183,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenPluginReportCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(IsEventSelected));
         OnPropertyChanged(nameof(WindowTitle));
-        _ = RefreshRelayMenuAsync();
+        RefreshRelayMenuAsync().Forget();
 
         if (_session.HasSelection)
             ShowShell();

@@ -148,8 +148,18 @@ public sealed class AnalyticsDatasetBuilder
             ("day_count", allDays.Count), ("course_setter", info?.CourseSetter), ("chief_judge", info?.ChiefJudge),
             ("chief_secretary", info?.ChiefSecretary), ("jury", info?.Jury), ("roster_enabled", info?.RosterEnabled),
             ("payment_per_day", info?.PaymentPerDay), ("raised_fee_enabled", info?.RaisedFeeEnabled),
-            ("raised_fee_amount", info?.RaisedFeeAmount), ("chip_rental_price_per_day", info?.ChipRentalPricePerDay));
+            ("raised_fee_amount", info?.RaisedFeeAmount), ("chip_rental_price_per_day", info?.ChipRentalPricePerDay),
+            ("default_points_rule_id", PointsRuleText(info?.DefaultPointsRuleId)));
     }
+
+    // A points-rule reference as the tables show it: the rule's id, "none" for the explicit «без очок» choice (stored
+    // as Guid.Empty — PointsRuleOption.NoneId), null when nothing is chosen (a group then takes the competition's default).
+    private static string? PointsRuleText(Guid? id) => id switch
+    {
+        null => null,
+        { } g when g == Guid.Empty => "none",
+        { } g => g.ToString(),
+    };
 
     private async Task DaysAsync(TableRows rows, CancellationToken cancellationToken)
     {
@@ -174,7 +184,7 @@ public sealed class AnalyticsDatasetBuilder
                 ("discipline", (gs.DisciplineOverride ?? data.Day.DefaultDiscipline).Value), ("course", gs.CourseOrder),
                 ("distance_km", gs.DistanceKm), ("required_controls", gs.RequiredControlCount), ("time_limit_s", gs.TimeLimitSeconds),
                 ("max_late_s", gs.MaxLateSeconds), ("penalty_per_min", gs.PenaltyPerMinute), ("min_birth_year", g?.MinBirthYear),
-                ("max_birth_year", g?.MaxBirthYear), ("points_rule_id", gs.PointsRuleId), ("rank_level", Lower(gs.RankLevel)),
+                ("max_birth_year", g?.MaxBirthYear), ("points_rule_id", PointsRuleText(gs.PointsRuleId)), ("rank_level", Lower(gs.RankLevel)),
                 ("master_count", gs.MasterCount), ("leg_count", gs.LegCount), ("course_mode", Snake(gs.CourseAssignmentMode.ToString())),
                 ("course_setter", gs.CourseSetter), ("entry_fee", g?.EntryFee), ("participants", counts.GetValueOrDefault(gs.GroupId)));
         }
@@ -383,7 +393,7 @@ public sealed class AnalyticsDatasetBuilder
         var holders = ChipHolders(data);
         foreach (var r in data.Snapshot.FinishReadouts.OrderBy(r => r.Order))
         {
-            var holder = holders.GetValueOrDefault(r.ChipNumber.Trim());
+            var holder = HolderOf(holders, r.ChipNumber.Trim());
             var seq = 0;
             foreach (var p in CourseCodes.DecodePunchTimes(r.PunchTimes))
             {
@@ -406,7 +416,7 @@ public sealed class AnalyticsDatasetBuilder
         {
             var chip = r.ChipNumber.Trim();
             rows.Add(("day", data.Day.Number), ("readout_id", r.Id), ("read_order", r.Order), ("chip", chip),
-                ("participant_id", holders.GetValueOrDefault(chip)), ("latest", latest.GetValueOrDefault(chip) == r.Id),
+                ("participant_id", HolderOf(holders, chip)), ("latest", latest.GetValueOrDefault(chip) == r.Id),
                 ("start_clock_s", Clock(r.StartTime)), ("finish_clock_s", Clock(r.FinishTime)),
                 ("punch_count", CourseCodes.DecodePunchTimes(r.PunchTimes).Count),
                 ("manual_status", r.ManualStatus is { } ms ? McpJson.StatusText(ms) : null),
@@ -452,6 +462,11 @@ public sealed class AnalyticsDatasetBuilder
                 map.TryAdd(t.TeamId, t);
         return map;
     }
+
+    // The holder of a chip that day, or null for a chip nobody holds (an unknown chip) — the schema's
+    // "null = unknown chip"; GetValueOrDefault on the Guid map would answer Guid.Empty instead.
+    private static Guid? HolderOf(Dictionary<string, Guid> holders, string chip) =>
+        holders.TryGetValue(chip, out var id) ? id : null;
 
     // Who holds each chip that day (the first link with it; relay legs may share one).
     private static Dictionary<string, Guid> ChipHolders(AnalyticsDayData data)

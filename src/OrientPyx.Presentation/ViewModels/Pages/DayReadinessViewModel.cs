@@ -47,7 +47,7 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             if (IsActive)
-                _ = LoadAsync();
+                LoadAsync().Forget();
         });
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
@@ -176,7 +176,7 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
     {
         if (_syncingDay || value?.Day is null || _session.CurrentDay?.Number == value.Number)
             return;
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     private (bool HasDay, int Errors, int Warnings) _counts;

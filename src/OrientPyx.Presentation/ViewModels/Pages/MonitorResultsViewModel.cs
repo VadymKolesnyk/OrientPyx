@@ -82,7 +82,7 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
             if (IsGenerating && !string.Equals(_runEvent, _session.CurrentEvent?.FolderPath, StringComparison.Ordinal))
                 StopGenerating();
             _previewSource = null;
-            _ = LoadAsync();
+            LoadAsync().Forget();
         });
     }
 
@@ -244,7 +244,7 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
         if (_session.CurrentDay?.Number == value.Number)
             return;
 
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     private MonitorFileViewModel CreateFileVm(MonitorFile file)

@@ -63,7 +63,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         _busy = busy;
         _dialogs = dialogs;
         _log = log;
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Relay, DataArea.ParticipantDays, DataArea.Participants, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Clubs, DataArea.Regions, DataArea.Days);

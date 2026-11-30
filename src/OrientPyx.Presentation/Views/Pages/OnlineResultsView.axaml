@@ -78,6 +78,23 @@
                         <CheckBox Content="{Binding Localization[OnlineResults.Standings]}"
                                   IsChecked="{Binding Standings, Mode=TwoWay}" />
 
+                        <!-- «Сума» tie-break: a priority day as in «Протокол по сумі днів» (sent in display_config). -->
+                        <StackPanel Spacing="4" Margin="28,0,0,0" IsVisible="{Binding ShowPriorityDay}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{Binding Localization[OnlineResults.PriorityDay]}" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="220" ItemsSource="{Binding PriorityDayOptions}"
+                                          SelectedItem="{Binding PriorityDay, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:DayOption">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Localization[OnlineResults.PriorityDay.Hint]}" Classes="muted"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+
                         <!-- «Очки» rule status: shown only when the «Очки» column is actually enabled below. A
                              warning when nothing is configured (column will be empty), otherwise the effective
                              formula + any exception groups. -->

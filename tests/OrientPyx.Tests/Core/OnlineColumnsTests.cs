@@ -127,6 +127,34 @@ public sealed class OnlineColumnsTests
     }
 
     [Fact]
+    public async Task Publisher_SendsTheSumPriorityDay()
+    {
+        var day1 = Guid.NewGuid();
+        var day2 = Guid.NewGuid();
+        var handler = new RecordingHandler();
+        using var publisher = new SupabaseResultPublisher(new HttpClient(handler));
+        var snapshot = Snapshot(new Dictionary<string, string>()) with { Days = [new OnlineDay(1, "", day1), new OnlineDay(2, "", day2)] };
+
+        // Never chosen: nothing is sent and the site keeps its own rule (the days from the last one back).
+        await publisher.PublishAsync(Publish(), Api, snapshot);
+        var config = handler.Bodies("events")[0][0].GetProperty("display_config");
+        Assert.False(config.TryGetProperty("priorityDay", out _));
+        Assert.False(config.TryGetProperty("noPriorityDay", out _));
+
+        // A day goes as its number — and the changed config re-sends the events row.
+        await publisher.PublishAsync(Publish() with { PriorityDayId = day1 }, Api, snapshot);
+        Assert.Equal(1, handler.Bodies("events")[1][0].GetProperty("display_config").GetProperty("priorityDay").GetInt32());
+
+        // «Без пріоритету» wins over a remembered day; a day that no longer exists sends nothing.
+        await publisher.PublishAsync(Publish() with { PriorityDayId = day2, NoPriorityDay = true }, Api, snapshot);
+        var none = handler.Bodies("events")[2][0].GetProperty("display_config");
+        Assert.True(none.GetProperty("noPriorityDay").GetBoolean());
+        Assert.False(none.TryGetProperty("priorityDay", out _));
+        await publisher.PublishAsync(Publish() with { PriorityDayId = Guid.NewGuid() }, Api, snapshot);
+        Assert.False(handler.Bodies("events")[3][0].GetProperty("display_config").TryGetProperty("priorityDay", out _));
+    }
+
+    [Fact]
     public void Resolve_AnOlderLayoutGetsScoreBeforePoints()
     {
         var older = new OnlineDisplayConfig(

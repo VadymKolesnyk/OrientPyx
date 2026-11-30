@@ -109,6 +109,9 @@ leaves it alone. Rule pickers list `ICompetitionEditorService.GetPointsRuleChoic
   `BusyService.RunAsync` still adds the overlay. Write UI state only after the `await`, never inside the service.
   `Presentation/Services/UiStallWatchdog` (started in `App.axaml.cs`) logs every UI-thread stall over 1 s to the
   activity log with the role and the running background activities — check `events/logs` after a freeze report.
+- Fire-and-forget UI work (a reload on `SessionChanged`, a timer tick, the day picker) is `task.Forget()`
+  (`Presentation/Services/BackgroundTaskErrors`), never `_ = SomethingAsync()`: a failure is logged once and shown as
+  a toast, instead of a page left stale and a «CRASH» dialog from the finalizer.
 
 ## Disciplines (strategy, not switch)
 

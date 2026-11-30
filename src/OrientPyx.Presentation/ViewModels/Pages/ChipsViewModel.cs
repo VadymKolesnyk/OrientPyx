@@ -76,7 +76,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             StopAutoRead();
-            _ = LoadAsync();
+            LoadAsync().Forget();
         });
     }
 

@@ -5594,7 +5594,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // The day list for the frontend's day switcher (label = the day's date, blank when unset).
         var onlineDays = days
             .OrderBy(d => d.Number)
-            .Select(d => new OnlineDay(d.Number, d.Date is { } dt ? dt.ToString("dd.MM.yyyy") : string.Empty))
+            .Select(d => new OnlineDay(d.Number, d.Date is { } dt ? dt.ToString("dd.MM.yyyy") : string.Empty, d.Id))
             .ToList();
 
         // Reuse the protocol data: it already computes one section per group with each member's result.

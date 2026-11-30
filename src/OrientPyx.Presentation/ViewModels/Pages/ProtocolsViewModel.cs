@@ -85,7 +85,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
         FileSaver = fileSaver;
 
         // Singleton VM: reload the day list + header defaults on a competition/day change (marshal to UI).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Participants, DataArea.ParticipantDays, DataArea.Readouts, DataArea.Groups, DataArea.GroupDaySettings, DataArea.ControlPoints, DataArea.CourseVariants, DataArea.Relay, DataArea.Days, DataArea.Settings, DataArea.CustomFields, DataArea.Competition, DataArea.AppData);
@@ -393,7 +393,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
             _ = LoadDayTemplateAsync();
             return;
         }
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     // Moving a column reorders the on-page order, re-renders the preview, and auto-saves to the current day.

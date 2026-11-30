@@ -21,8 +21,19 @@ public sealed record OnlinePublishSettings(
     /// <summary>The rich online column layout: per-column large/small-screen visibility + the DSQ-column split.
     /// Sent to the frontend as the events row's <c>display_config</c>. Null means fall back to
     /// <see cref="OnlineDisplayConfig.Default"/> (or a legacy <see cref="Columns"/> when present).</summary>
-    OnlineDisplayConfig? Display = null)
+    OnlineDisplayConfig? Display = null,
+    /// <summary>The «Сума» tab's tie-break day, chosen as in «Протокол по сумі днів»: on an equal points total the
+    /// one with more results ranks higher, then the one with more points on this day. Null (and
+    /// <see cref="NoPriorityDay"/> off) leaves the site's own rule — the days compared from the last one back.</summary>
+    Guid? PriorityDayId = null,
+    /// <summary>«Без пріоритету»: an equal total shares the place; <see cref="PriorityDayId"/> is then ignored.</summary>
+    bool NoPriorityDay = false)
 {
+    /// <summary>The number of the chosen priority day among <paramref name="days"/>; null when none is chosen, with
+    /// «Без пріоритету», or when the chosen day no longer exists.</summary>
+    public int? PriorityDayNumber(IReadOnlyList<OnlineDay> days) =>
+        NoPriorityDay || PriorityDayId is not { } id ? null : days.FirstOrDefault(d => d.Id == id)?.Number;
+
     /// <summary>The effective online layout: the saved <see cref="Display"/>, else a legacy flat
     /// <see cref="Columns"/> promoted to all-screens-visible, else the shared default.</summary>
     public OnlineDisplayConfig EffectiveDisplay =>

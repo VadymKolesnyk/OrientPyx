@@ -225,6 +225,26 @@ public sealed class McpAnalyticsTests
     }
 
     [Fact]
+    public async Task AnUnknownChipHasNoParticipant_AndAnExplicitNoPointsRuleReadsNone()
+    {
+        var c = await McpKit.CompetitionAsync("mcpunknown");
+        await c.AddReadoutAsync(1, "9999", "31 32 33", CompetitionBuilder.At(11, 0), CompetitionBuilder.At(11, 30));
+        await c.UpdateGroupSettingsAsync("Ж21", 1, s => s.PointsRuleId = Guid.Empty);
+
+        // "null = unknown chip" — not Guid.Empty, which a plain lookup on the holders' map used to answer.
+        var (_, readouts) = await McpKit.QueryAsync("SELECT chip, participant_id FROM readouts WHERE chip IN ('5001', '9999') ORDER BY chip");
+        Assert.Equal(JsonValueKind.String, readouts[0][1].ValueKind);
+        Assert.Equal(JsonValueKind.Null, readouts[1][1].ValueKind);
+        var (_, punches) = await McpKit.QueryAsync("SELECT COUNT(*) FROM punches WHERE participant_id IS NULL");
+        Assert.Equal(3, punches[0][0].GetInt32());
+
+        // The explicit «без очок» choice reads 'none'; a group that takes the default reads null.
+        var (_, groups) = await McpKit.QueryAsync("SELECT group_name, points_rule_id FROM groups WHERE day = 1 ORDER BY group_name");
+        Assert.Equal("none", groups.Single(r => r[0].GetString() == "Ж21")[1].GetString());
+        Assert.Equal(JsonValueKind.Null, groups.Single(r => r[0].GetString() == "Ч21")[1].ValueKind);
+    }
+
+    [Fact]
     public async Task DescribeDataListsTheTablesAndTheAdditionalFields()
     {
         var c = await McpKit.CompetitionAsync("mcpdesc");

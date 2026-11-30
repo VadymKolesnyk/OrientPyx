@@ -126,7 +126,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         {
             if (AutoReadEnabled && !string.Equals(_autoReadEvent, _session.CurrentEvent?.FolderPath, StringComparison.Ordinal))
                 StopAutoRead();
-            _ = LoadAsync();
+            LoadAsync().Forget();
         });
 
         Splits = new FinishSplitsViewModel(localization, preferences);
@@ -415,7 +415,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         if (_session.CurrentDay?.Number == value.Number)
             return;
 
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     // Selecting a log row loads its discipline-specific splits into the bottom panel; no selection

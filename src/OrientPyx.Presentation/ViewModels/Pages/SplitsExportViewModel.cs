@@ -56,7 +56,7 @@ public sealed partial class SplitsExportViewModel : PageViewModelBase
         FileSaver = fileSaver;
 
         // Singleton VM: reload the day list + header defaults on a competition/day change (marshal to UI).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Days, DataArea.Competition);
@@ -206,7 +206,7 @@ public sealed partial class SplitsExportViewModel : PageViewModelBase
             ResolveHeaderPlaceholders(_competitionInfo);
             return;
         }
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     /// <summary>

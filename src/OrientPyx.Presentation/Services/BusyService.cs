@@ -51,6 +51,7 @@ public sealed class BusyService : IBusyService
         catch (Exception ex)
         {
             _log.Error("Background operation failed", ex);
+            BackgroundTaskErrors.MarkLogged(ex);
             throw;
         }
         finally
@@ -74,6 +75,7 @@ public sealed class BusyService : IBusyService
         catch (Exception ex)
         {
             _log.Error("Background operation failed", ex);
+            BackgroundTaskErrors.MarkLogged(ex);
             throw;
         }
         finally

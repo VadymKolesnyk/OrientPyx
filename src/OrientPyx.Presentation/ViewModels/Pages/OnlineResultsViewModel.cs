@@ -96,7 +96,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
                 StopPublishing();
             _previewSource = null; // the day's cached snapshot no longer applies
             _previewSourceDay = Guid.Empty;
-            _ = LoadAsync();
+            LoadAsync().Forget();
         });
     }
 
@@ -120,6 +120,21 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
     [ObservableProperty]
     private bool _standings;
+
+    /// <summary>The «Сума» tie-break choices: «Типово» (the site's own rule), every day, «Без пріоритету».</summary>
+    public ObservableCollection<DayOption> PriorityDayOptions { get; } = [];
+
+    /// <summary>The chosen «Сума» tie-break — a day as in «Протокол по сумі днів», «Без пріоритету», or «Типово».</summary>
+    [ObservableProperty]
+    private DayOption? _priorityDay;
+
+    /// <summary>The choice only means something with the «Сума» tab on and more than one day.</summary>
+    public bool ShowPriorityDay => Standings && DayOptions.Count > 1;
+
+    // The two choices that are not a day; picked by reference (their Day is null).
+    private DayOption? _priorityDefault;
+    private DayOption? _priorityNone;
+    private string _priorityDaysKey = string.Empty;
 
     /// <summary>True when the «Очки» column is enabled (large or small screen) in the column editor. Gates the
     /// points-rule status/warning below — there's no longer a separate "show points" toggle: the column's own
@@ -270,6 +285,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         }
 
         OnPropertyChanged(nameof(ShowDaySelector));
+        OnPropertyChanged(nameof(ShowPriorityDay));
 
         _api = api;
         SupabaseUrl = api.SupabaseUrl;
@@ -286,6 +302,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
                 Standings = publish.Standings;
                 Columns.Load(publish.EffectiveDisplay);
             }
+            RebuildPriorityDays(days, publish);
         }
         finally
         {
@@ -318,7 +335,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         if (_session.CurrentDay?.Number == value.Number)
             return;
 
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     // Recomputes whether the «Очки» column is enabled on either screen, so the points-rule status below the
@@ -417,7 +434,37 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     partial void OnStandingsChanged(bool value)
     {
         RebuildLinks();
+        OnPropertyChanged(nameof(ShowPriorityDay));
         ScheduleAutoSave();
+    }
+
+    partial void OnPriorityDayChanged(DayOption? value) => ScheduleAutoSave();
+
+    // The «Сума» tie-break dropdown: «Типово» first — a competition never configured keeps the order the site always
+    // showed — then the days, then «Без пріоритету», as «Протокол по сумі днів» offers them. The list is rebuilt only
+    // when the days change (a ComboBox keeps its selection by reference); the selection follows the saved settings.
+    private void RebuildPriorityDays(IReadOnlyList<EventDay> days, OnlinePublishSettings? publish)
+    {
+        _priorityDefault ??= DayOption.Roster(Localization, "OnlineResults.PriorityDay.Default");
+        _priorityNone ??= DayOption.Roster(Localization, "OnlineResults.PriorityDay.None");
+        var key = string.Join(",", days.Select(d => $"{d.Id}:{d.Number}"));
+        if (key != _priorityDaysKey || PriorityDayOptions.Count == 0)
+        {
+            _priorityDaysKey = key;
+            PriorityDayOptions.Clear();
+            PriorityDayOptions.Add(_priorityDefault);
+            foreach (var day in days)
+                PriorityDayOptions.Add(new DayOption(day, Localization));
+            PriorityDayOptions.Add(_priorityNone);
+        }
+        else
+        {
+            DayOption.SyncAll(PriorityDayOptions.Where(o => o.Day is not null).ToList(), days);
+        }
+
+        PriorityDay = publish is { NoPriorityDay: true }
+            ? _priorityNone
+            : PriorityDayOptions.FirstOrDefault(o => o.Day is not null && o.Day.Id == publish?.PriorityDayId) ?? _priorityDefault;
     }
 
     // The preview mirrors the published header; keep it in step as the user edits the title/subtitle.
@@ -477,11 +524,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         if (_session.CurrentEvent is null)
             return;
 
-        var settings = new OnlinePublishSettings(
-            // Points is always enabled: whether the «Очки» column appears is now decided purely by its own
-            // large/small-screen visibility in the column config (display_config), not a separate toggle.
-            Slug.Trim(), Title.Trim(), Subtitle.Trim(), Standings, Points: true, Enabled: enabled ?? IsPublishing,
-            Columns: null, Display: Columns.BuildConfig());
+        var settings = BuildSettings(enabled ?? IsPublishing);
         await Task.Run(() => _editor.SaveOnlinePublishSettingsAsync(settings, ct), ct);
         _publisher.ResetMetadata();
     }
@@ -518,6 +561,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         _lastUnnumbered = -1; // a fresh run notes the un-numbered participants again
         _consecutiveFailures = 0;
         _lastFailureKey = null;
+        _firstTickLogged = false;
 
         // Persist the current options + that publishing is enabled, and reset the publisher's metadata cache.
         // Drop any pending debounced auto-save so it can't overwrite Enabled with the pre-start value.
@@ -548,10 +592,16 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         _log.Action("Online results: publishing stopped");
 
         // Record that publishing is no longer enabled for this competition.
-        _ = _editor.SaveOnlinePublishSettingsAsync(new OnlinePublishSettings(
-            Slug.Trim(), Title.Trim(), Subtitle.Trim(), Standings, Points: true, Enabled: false,
-            Columns: null, Display: Columns.BuildConfig()));
+        _editor.SaveOnlinePublishSettingsAsync(BuildSettings(enabled: false)).Forget();
     }
+
+    // The options on screen as settings. Points is always enabled: whether the «Очки» column appears is decided purely
+    // by its own large/small-screen visibility in the column config (display_config), not a separate toggle.
+    private OnlinePublishSettings BuildSettings(bool enabled) => new(
+        Slug.Trim(), Title.Trim(), Subtitle.Trim(), Standings, Points: true, Enabled: enabled,
+        Columns: null, Display: Columns.BuildConfig(),
+        PriorityDayId: PriorityDay?.Day?.Id,
+        NoPriorityDay: PriorityDay is not null && ReferenceEquals(PriorityDay, _priorityNone));
 
     // The publish loop — runs on a pool thread. Each tick builds a snapshot for the active day and pushes it.
     // Building the snapshot is SQLite work (off the UI thread already); only log/UI writes hop back.
@@ -618,6 +668,12 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         ReportSuccess();
 
         var finished = snapshot.Rows.Count(r => r.Place is not null);
+        if (!_firstTickLogged)
+        {
+            // One line per run in the activity log that the site really got the results (not just «started»).
+            _firstTickLogged = true;
+            _log.Info($"Online results: day {day.Number} published ({snapshot.Rows.Count} rows, {finished} placed)");
+        }
         AppendLog(string.Format(
             Localization.Get("OnlineResults.Log.Tick"),
             day.Number, snapshot.Rows.Count, finished));
@@ -660,6 +716,9 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
         UpdateActivityStatus();
     }
+
+    // Whether this run's first successful tick is already in the activity log.
+    private bool _firstTickLogged;
 
     // The «no relay_teams table» / «no results.extra / results.score column» warnings are logged once per app run.
     private bool _teamsUnsupportedLogged;
@@ -831,8 +890,11 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
         if (key != _lastFailureKey)
         {
-            // First time we hit this particular problem — spell it out, with the technical detail after it.
+            // First time we hit this particular problem — spell it out, with the technical detail after it. The
+            // activity log gets it too (once per problem): the page's own log is gone when the app closes, and a
+            // race-day question «did the site update?» is answered from events/logs.
             _lastFailureKey = key;
+            _log.Info($"Online results: publishing failed ({key[(key.LastIndexOf('.') + 1)..]}): {detail}");
             AppendLog(string.Format(
                 Localization.Get("OnlineResults.Log.Error"),
                 $"{Localization.Get(key)} ({detail})"));
@@ -854,6 +916,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             _consecutiveFailures = 0;
             _lastFailureKey = null;
             AppendLog(string.Format(Localization.Get("OnlineResults.Log.Recovered"), failed));
+            _log.Info($"Online results: publishing recovered after {failed} failed tick(s)");
         }
 
         UpdateActivityStatus();

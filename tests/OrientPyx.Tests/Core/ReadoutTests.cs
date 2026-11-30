@@ -130,6 +130,21 @@ public sealed class ReadoutTests
     }
 
     [Fact]
+    public void SportTime_WithoutAFinish_DatesTheStartOnThePunchesDay()
+    {
+        // A runner who never punched the finish (DNF, 2026-09-27): the start carries a weekday, the punches don't.
+        // The start used to be counted back to its weekday from an arbitrary base date — a whole day before the
+        // punches, so the first leg read 24:03:41.
+        const string file =
+            "No.;read at;SI-Card;start time;Finish time;No. of punches;1.CN;1.DOW;1.Time;2.CN;2.DOW;2.Time\n" +
+            "97;13:27:31;9007355;11:51:12.257 (Нд);;2;32;;11:54:54;31;;11:57:22\n";
+        var record = Assert.Single(new SportTimeCsvReadoutParser().Parse(file).Records);
+        Assert.Null(record.FinishTime);
+        Assert.Equal(TimeSpan.FromMilliseconds(221_743), record.Punches[0].Time - record.StartTime);
+        Assert.Equal(TimeSpan.FromSeconds(148), record.Punches[1].Time - record.Punches[0].Time);
+    }
+
+    [Fact]
     public void ParserSelector_FollowsTheReadoutType()
     {
         var selector = Sp.GetRequiredService<IReadoutParserSelector>();

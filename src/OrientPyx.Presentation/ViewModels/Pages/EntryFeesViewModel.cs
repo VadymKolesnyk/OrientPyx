@@ -67,7 +67,7 @@ public sealed partial class EntryFeesViewModel : PageViewModelBase
         _dialogs = dialogs;
 
         // Singleton VM: reload when the competition changes (the event can be raised on a pool thread).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Fees, DataArea.Groups, DataArea.Competition);

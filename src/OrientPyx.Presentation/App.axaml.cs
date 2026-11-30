@@ -69,6 +69,10 @@ public partial class App : Application
             services.GetRequiredService<IBackgroundActivityService>(),
             services.GetRequiredService<IWorkspaceMode>());
 
+        // Fire-and-forget UI work (page reloads, refresh ticks) reports a failure once: the log and a toast.
+        BackgroundTaskErrors.Configure(
+            activityLog, services.GetRequiredService<IToastService>(), services.GetRequiredService<ILocalizationService>());
+
         // Expose the scale service app-wide so any View can bind scaled font sizes
         // ({Binding TitleFontSize, Source={StaticResource UiScale}}).
         Resources["UiScale"] = services.GetRequiredService<IUiScaleService>();

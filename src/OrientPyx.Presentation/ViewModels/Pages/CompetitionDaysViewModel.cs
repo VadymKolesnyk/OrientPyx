@@ -68,7 +68,7 @@ public sealed partial class CompetitionDaysViewModel : PageViewModelBase
         // Singleton VM: reload the day rows whenever the competition/day changes so a switched
         // event never leaves the previous competition's days on screen. The event may arrive on a
         // pool thread (session writes run inside RunAsync), so marshal LoadAsync onto the UI thread.
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = OnSessionChangedAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => OnSessionChangedAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Days, DataArea.Competition);

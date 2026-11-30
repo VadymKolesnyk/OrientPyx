@@ -289,6 +289,11 @@ internal static class Program
     /// </summary>
     internal static void HandleCrash(string source, Exception? ex)
     {
+        // A failure some fire-and-forget caller never awaited, already logged where it was caught (BusyService): the
+        // finalizer brings it back here. It was handled — no second log entry, no crash dialog.
+        if (source == "UnobservedTaskException" && BackgroundTaskErrors.IsLogged(ex))
+            return;
+
         // A refused write to a day the user closed for editing is an expected outcome, not a crash: the
         // UI blocks these up front, so reaching here means a background path (an optimistic row delete,
         // a poller tick) hit the business-layer guard. Log it and carry on — never show a crash dialog.

@@ -102,7 +102,7 @@ public sealed partial class CompetitionInfoViewModel : PageViewModelBase
         // Singleton VM: re-read the form whenever the competition changes so a switched event
         // never leaves the previous competition's metadata on screen. The event may arrive on a
         // pool thread (session writes run inside RunAsync), so marshal LoadAsync onto the UI thread.
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Competition);

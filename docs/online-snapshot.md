@@ -2,8 +2,9 @@
 
 > Що саме OrientPyx пише в Supabase-проєкт, який читає окремий React-фронтенд глядачів. Джерело правди в коді:
 > `OnlineResultsSnapshot` (BusinessLogic, будує `ICompetitionEditorService.GetOnlineResultsSnapshotAsync`) і
-> `SupabaseResultPublisher` (DataAccess, PostgREST). Оновлено: 2026-11-21 («Бали» — окрема колонка `score`,
-> `points` — лише очки за правилом). Раніше: 2026-11-17 («T·K» зваженої естафети онлайн не
+> `SupabaseResultPublisher` (DataAccess, PostgREST). Оновлено: 2026-11-30 (пріоритетний день «Суми» —
+> `display_config.priorityDay` / `noPriorityDay`). Раніше: 2026-11-21 («Бали» — окрема колонка `score`,
+> `points` — лише очки за правилом), 2026-11-17 («T·K» зваженої естафети онлайн не
 > публікується — `ResultColumnDef.Online`), 2026-11-12 (учасники без номера — під від'ємним `bib`),
 > 2026-11-11 (додаткові колонки онлайн, «Наростаючий», естафета за `display_config`).
 
@@ -21,7 +22,7 @@
 
 | Таблиця | Ключ | Поля |
 |---|---|---|
-| `events` | `id` | `id` (slug), `title`, `subtitle`, `days_count`, `standings`, `points`, `display_config` (jsonb: `version`=1, `points`, `standings`, `separateDsqLg`, `separateDsqSm`, `columns[{key, order, lg, sm, label?}]`), `updated_at` |
+| `events` | `id` | `id` (slug), `title`, `subtitle`, `days_count`, `standings`, `points`, `display_config` (jsonb: `version`=1, `points`, `standings`, `separateDsqLg`, `separateDsqSm`, `columns[{key, order, lg, sm, label?}]`, `priorityDay?`, `noPriorityDay?` — нижче), `updated_at` |
 | `event_days` | `event,day` | `event`, `day`, `label` (`dd.MM.yyyy` або `null`), `ord` |
 | `groups` | `event,name,day` | `event`, `name`, `day`, `distance_km`, `controls`, `ord` |
 | `results` | `event,bib,day` | `event`, `bib` (ціле; від'ємне — учасник без номера, нижче), `day`, `grp`, `rk` (місце або `null`), `full_name`, `team` (команда рогейну; в особистих порожньо), `club`, `region`, `birth`, `qual`, `reason` (`MP`/`OVT`/`DNF`/`DSQ` лише при `status=dsq`), `start_time`, `finish_time`, `result_time` (зарахований час — зі штрафом / коефіцієнтом, якщо вид змагань його змінює), `result_seconds`, `points` (очки за правилом очок; без правила — `null`), `score` (бали формату з балами — рогейн, «за вибором за часом»: сума вартостей КП зі штрафом і бонусом; інакше `null`; нове — нижче), `status`, `extra` (jsonb, нове — нижче), `updated_at` |
@@ -41,6 +42,19 @@ Guid, від −1 до −2³¹+1; збіг у межах дня зсуваєт�
 читає з сайту наявні від'ємні `bib` (`GET results?select=bib&event=eq.<slug>&day=eq.<N>&bib=lt.0`), наступні
 порівнюють із надісланим, і зниклі видаляються (`DELETE … bib=in.(…)`, по 50). Рядки з додатними номерами, як і
 раніше, лише upsert-яться — старий номер прибирає «Перезавантажити за всі дні».
+
+## Пріоритетний день «Суми» (`display_config.priorityDay` / `noPriorityDay`)
+
+«Пріоритетний день у «Сумі»» онлайн-сторінки (`OnlinePublishSettings.PriorityDayId` / `NoPriorityDay`) — те саме, що
+«Пріоритетний день (при рівності)» підсумкового протоколу; сайт рахує «Суму» сам, тож вибір їде в `display_config`:
+
+- `priorityDay`: номер дня — за рівної суми очок вище той, у кого більше результатів (фінішів), далі — більше очок
+  цього дня, далі за алфавітом; рівні на всіх цих ключах ділять місце. День, якого вже немає, не шлеться.
+- `noPriorityDay`: `true` — «Без пріоритету»: однакова сума ділить місце (кількість результатів не важить).
+- Немає жодного (не вибрано — «Типово», або старіший OrientPyx) — правило сайту, як і раніше: більше результатів, далі
+  дні від останнього до першого (очки, потім місце), місця підряд.
+
+Зміна вибору змінює `display_config`, тож рядок `events` надсилається знову на наступному тіку.
 
 ## Колонки (`display_config.columns`)
 

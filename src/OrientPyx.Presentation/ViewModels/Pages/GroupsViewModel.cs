@@ -81,7 +81,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         // Singleton VM: when the competition/day changes, drop the previous event's rows so the
         // page never shows stale data before it is next opened. The event can be raised on a pool
         // thread (session writes run inside RunAsync), so marshal LoadAsync onto the UI thread.
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = OnSessionChangedAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => OnSessionChangedAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Groups, DataArea.GroupDaySettings, DataArea.CourseVariants, DataArea.Days, DataArea.ControlPoints, DataArea.Competition, DataArea.Relay, DataArea.AppData);

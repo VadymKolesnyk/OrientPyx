@@ -112,7 +112,7 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
         {
             // 1) Competition + days metadata, once per slug — the events row again whenever its display_config
             // changes (an extra column appeared).
-            var display = BuildDisplayConfig(publish, _extras);
+            var display = BuildDisplayConfig(publish, _extras, snapshot.Days);
             var displayJson = JsonSerializer.Serialize(display);
             var firstForSlug = !_metaSent.Contains(slug);
             if (firstForSlug || displayJson != _sentDisplay)
@@ -220,12 +220,13 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
     // web/src/types.ts): a version marker, the points/standings flags (duplicated so the frontend can read
     // everything from one place), the separate-DSQ-column toggles per screen, and the ordered columns each with
     // its large/small-screen visibility. An extra column (plugin column / additional field) also carries its
-    // label — the site has no name of its own for it — and its values come in results.extra / legs[].extra.
+    // label — the site has no name of its own for it — and its values come in results.extra / legs[].extra. The «Сума»
+    // tie-break rides along: "priorityDay" (a day number) or "noPriorityDay": true; neither = the site's own rule.
     private static Dictionary<string, object?> BuildDisplayConfig(
-        OnlinePublishSettings p, IReadOnlyList<OnlineExtraColumn> extras)
+        OnlinePublishSettings p, IReadOnlyList<OnlineExtraColumn> extras, IReadOnlyList<OnlineDay> days)
     {
         var display = p.EffectiveDisplay;
-        return new()
+        var config = new Dictionary<string, object?>
         {
             ["version"] = 1,
             ["points"] = p.Points,
@@ -248,6 +249,11 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
                 })
                 .ToList(),
         };
+        if (p.NoPriorityDay)
+            config["noPriorityDay"] = true;
+        else if (p.PriorityDayNumber(days) is { } priorityDay)
+            config["priorityDay"] = priorityDay;
+        return config;
     }
 
     private static List<Dictionary<string, object?>> BuildDayRows(string slug, IReadOnlyList<OnlineDay> days) =>

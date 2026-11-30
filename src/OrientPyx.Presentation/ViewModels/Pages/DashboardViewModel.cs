@@ -141,9 +141,9 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         // interval keeps the "фінішувало / на дистанції" tiles honest during finish read-out without
         // hammering the event DB — one lightweight recompute a few seconds apart.
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _refreshTimer.Tick += (_, _) => _ = LoadAsync();
+        _refreshTimer.Tick += (_, _) => LoadAsync().Forget();
 
-        _ = LoadAsync();
+        LoadAsync().Forget();
     }
 
     /// <summary>
@@ -153,7 +153,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     /// </summary>
     public void StartAutoRefresh()
     {
-        _ = LoadAsync();
+        LoadAsync().Forget();
         _refreshTimer.Start();
     }
 
@@ -334,7 +334,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         if (_session.CurrentDay?.Number == value.Number)
             return;
 
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     [RelayCommand]
@@ -375,6 +375,6 @@ public sealed partial class DashboardViewModel : PageViewModelBase
             return;
         }
 
-        _ = LoadAsync();
+        LoadAsync().Forget();
     }
 }

@@ -71,7 +71,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         Localization.PropertyChanged += (_, _) => OnPropertyChanged(nameof(PreviousDaysHint));
 
         // Singleton VM: reload the day list + groups on a competition/day change (marshal to UI).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Participants, DataArea.ParticipantDays, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Days, DataArea.Settings, DataArea.Relay);
@@ -171,7 +171,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
             _ = ReloadGroupsAsync();
             return;
         }
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     // Loads the selected day's groups + members into the table. When the day has saved settings (the values

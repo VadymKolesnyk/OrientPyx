@@ -60,7 +60,7 @@ public sealed partial class IofExportViewModel : PageViewModelBase
         FileSaver = fileSaver;
         Toasts = toasts;
 
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes): the days, the groups of a day, the competition name.
         ObserveData(bus, session, mode,
             DataArea.Days, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Competition);
@@ -260,7 +260,7 @@ public sealed partial class IofExportViewModel : PageViewModelBase
             _ = LoadGroupsAsync();
             return;
         }
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     partial void OnMultiDayChanged(bool value)

@@ -132,7 +132,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         _mode = mode;
         // Singleton VM: reload when the competition/day changes. SessionChanged may be raised on a
         // pool thread (session writes run inside RunAsync), so marshal onto the UI thread.
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // A drill-in's day grid lasts while the page is on screen (see _drillInDayGrid).
         PropertyChanged += (_, e) =>
         {
@@ -884,7 +884,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         var key = CustomField.StatementPrintedKey;
         if (outcome.FieldCreated || CustomFields.All(f => f.Key != key))
         {
-            _ = LoadAsync();
+            LoadAsync().Forget();
             return;
         }
 

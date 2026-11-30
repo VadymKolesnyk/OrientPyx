@@ -78,7 +78,7 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         FileSaver = fileSaver;
 
         // Singleton VM: reload the day list + template on a competition/day change (marshal to UI).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Participants, DataArea.ParticipantDays, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Relay, DataArea.Days, DataArea.Settings, DataArea.CustomFields, DataArea.Competition, DataArea.Chips);
@@ -397,7 +397,7 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
             _ = LoadDayTemplateAsync();
             return;
         }
-        _ = _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day));
+        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     [RelayCommand]

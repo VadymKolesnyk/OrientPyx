@@ -103,8 +103,9 @@ public sealed record OnlineLegRow(
     public string Region { get; init; } = string.Empty;
 }
 
-/// <summary>One competition day for the frontend's day switcher: its number and a human label (e.g. "30 травня").</summary>
-public sealed record OnlineDay(int Number, string Label);
+/// <summary>One competition day for the frontend's day switcher: its number and a human label (e.g. "30 травня"); the
+/// id resolves a day chosen in the publish settings (the «Сума» priority day) to its number.</summary>
+public sealed record OnlineDay(int Number, string Label, Guid Id = default);
 
 /// <summary>One group on the published day: its name, course length (km), control count, and display order.</summary>
 public sealed record OnlineGroup(string Name, decimal? DistanceKm, int? ControlCount, int Order);

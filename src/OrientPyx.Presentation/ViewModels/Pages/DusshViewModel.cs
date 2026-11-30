@@ -48,7 +48,7 @@ public sealed partial class DusshViewModel : PageViewModelBase
         _dialogs = dialogs;
 
         // Singleton VM: reload when the competition changes (the event can be raised on a pool thread).
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadAsync());
+        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data: the list and the per-row participant counts.
         ObserveData(bus, session, mode, DataArea.Dusshes, DataArea.Participants);
     }
