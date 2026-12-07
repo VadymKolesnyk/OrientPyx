@@ -47,6 +47,20 @@ public sealed class ReadoutTests
     }
 
     [Fact]
+    public void Poller_HoldsBackAnUnfinishedLastLine_UntilItStopsChanging()
+    {
+        const string done = "header\n1;8001234;10:00\n";
+        Assert.Equal(done, FileReadoutPoller.CompleteLines(done, null));
+        // A record caught mid-write (no line break yet, file still growing) is left for the next tick.
+        Assert.Equal(done, FileReadoutPoller.CompleteLines(done + "2;80012", done));
+        Assert.Equal(done + "2;8001235;10:05\n", FileReadoutPoller.CompleteLines(done + "2;8001235;10:05\n", done + "2;80012"));
+        // A writer that never ends its last line: the same content on two ticks is read whole.
+        Assert.Equal(done + "2;8001235", FileReadoutPoller.CompleteLines(done + "2;8001235", done + "2;8001235"));
+        Assert.Null(FileReadoutPoller.CompleteLines("head", null));
+        Assert.Equal(string.Empty, FileReadoutPoller.CompleteLines(string.Empty, null));
+    }
+
+    [Fact]
     public void Poller_SeedsANewOrEmptyFileWithTheHeader_AndLeavesContentAlone()
     {
         var dir = Path.Combine(Path.GetTempPath(), "opyx-poller-" + Guid.NewGuid().ToString("N"));

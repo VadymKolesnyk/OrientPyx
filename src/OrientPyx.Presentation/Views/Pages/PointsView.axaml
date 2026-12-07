@@ -117,7 +117,7 @@
                                            Classes="subtitle" FontSize="11" />
                                 <TextBox Name="FormulaBox"
                                          Text="{Binding FormulaText, Mode=TwoWay}"
-                                         FontFamily="Consolas, monospace"
+                                         FontFamily="{StaticResource MonoFont}"
                                          Padding="10,8"
                                          PlaceholderText="{Binding Localization[Points.Formula.Watermark]}" />
 
@@ -153,7 +153,7 @@
                                                         Command="{Binding $parent[ItemsControl].((pages:PointsViewModel)DataContext).InsertVariableCommand}"
                                                         CommandParameter="{Binding Token}"
                                                         ToolTip.Tip="{Binding Description}">
-                                                    <TextBlock Text="{Binding Token}" FontFamily="Consolas, monospace" />
+                                                    <TextBlock Text="{Binding Token}" FontFamily="{StaticResource MonoFont}" />
                                                 </Button>
                                                 <TextBlock Grid.Column="1" Text="{Binding Description}"
                                                            Classes="subtitle" TextWrapping="Wrap"
@@ -173,7 +173,7 @@
                                         <DataTemplate x:DataType="pages:PointsFunctionItem">
                                             <Grid ColumnDefinitions="130,*" Margin="0,0,0,6">
                                                 <TextBlock Grid.Column="0" Text="{Binding Signature}"
-                                                           FontFamily="Consolas, monospace"
+                                                           FontFamily="{StaticResource MonoFont}"
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Description}"
                                                            Classes="subtitle" TextWrapping="Wrap"

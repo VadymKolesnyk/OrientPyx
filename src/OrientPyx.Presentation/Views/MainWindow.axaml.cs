@@ -209,7 +209,7 @@ public partial class MainWindow : Window, IArchiveFilePicker
     // the undo ends its edit first. Physical Z / Y as well, so a Cyrillic layout behaves the same.
     private bool TryUndoKey(KeyEventArgs e)
     {
-        var command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        var command = PlatformKeys.HasCommand(e.KeyModifiers);
         if (!command || (e.KeyModifiers & KeyModifiers.Alt) != 0)
             return false;
         var shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;

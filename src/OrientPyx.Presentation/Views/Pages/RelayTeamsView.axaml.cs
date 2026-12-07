@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.Services.Undo;
 using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.Views.Pages;
 
@@ -63,7 +64,7 @@ public partial class RelayTeamsView : UserControl
     // Ctrl+B = «Присвоєння номерів», the same key as on «Учасники».
     private void OnPageKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.B && e.KeyModifiers == KeyModifiers.Control && _vm is { HasRelayGroups: true })
+        if (e.Key == Key.B && PlatformKeys.IsCommandOnly(e.KeyModifiers) && _vm is { HasRelayGroups: true })
         {
             _ = AssignNumbersAsync();
             e.Handled = true;
@@ -80,7 +81,7 @@ public partial class RelayTeamsView : UserControl
     }
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
-        => _deleteCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        => _deleteCtrlDown = PlatformKeys.IsCommandClick(e.KeyModifiers);
 
     private void OnDeleteRequested(object? sender, SheetDeleteEventArgs e)
     {

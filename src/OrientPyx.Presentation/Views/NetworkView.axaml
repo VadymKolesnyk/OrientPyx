@@ -82,14 +82,14 @@
                                 <ItemsControl ItemsSource="{Binding Addresses}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="x:String">
-                                            <TextBlock Text="{Binding}" FontFamily="Consolas, Menlo, monospace" />
+                                            <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
                             <StackPanel Spacing="2" IsVisible="{Binding HasConnectionCode}">
                                 <TextBlock Text="{Binding Localization[Network.Host.Code]}" Classes="label" />
-                                <TextBlock Text="{Binding ConnectionCode}" FontFamily="Consolas, Menlo, monospace"
+                                <TextBlock Text="{Binding ConnectionCode}" FontFamily="{StaticResource MonoFont}"
                                            FontSize="18" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding Localization[Network.Host.CodeHint]}" Classes="muted"
                                            TextWrapping="Wrap" />

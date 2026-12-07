@@ -16,7 +16,7 @@
         </Style>
         <!-- Monospace, boxed code samples so the bracket patterns line up and read as literals. -->
         <Style Selector="TextBlock.code">
-            <Setter Property="FontFamily" Value="Consolas, 'Courier New', monospace" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="Border.codebox">

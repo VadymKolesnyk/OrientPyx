@@ -346,7 +346,7 @@
                             <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8"
                                        IsVisible="{Binding Splits.HasPattern}"
                                        Text="{Binding Splits.PatternText}"
-                                       FontFamily="Consolas, Menlo, monospace"
+                                       FontFamily="{StaticResource MonoFont}"
                                        TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondary}"
                                        ToolTip.Tip="{Binding Localization[FinishRead.Splits.Pattern]}" />

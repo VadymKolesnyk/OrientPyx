@@ -66,5 +66,6 @@ public sealed record MonitorFile(
     /// <c>rez01.data.js</c>): the open page loads it every few seconds and swaps its rows in place, so a result or a
     /// withdrawal shows without waiting for the page to scroll back to the top and reload.</summary>
     public static string DataFileName(string pagePath) =>
-        System.IO.Path.GetFileNameWithoutExtension(pagePath) + ".data.js";
+        // Both separators on every OS: Path on macOS / Linux treats '\' as part of a name (a Windows path stays whole).
+        System.IO.Path.GetFileNameWithoutExtension(pagePath[(pagePath.LastIndexOfAny(['/', '\\']) + 1)..]) + ".data.js";
 }

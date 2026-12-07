@@ -84,8 +84,9 @@ GitHub setup, test run, troubleshooting) is [`docs/code-signing.md`](../docs/cod
 - Installed to `/Applications/OrientPyx.app`; data lives in `~/Library/Application Support/OrientPyx/data-root`
   (the `.app` is replaced wholesale by every update — see `Program.cs`, `IsVelopackInstallLayout`, which
   recognises the bundled `UpdateMac` beside the executable).
-- Not available on macOS: printing to a thermal / system printer (GDI, `System.Drawing`) — the split,
-  winners and statement printouts report «unsupported»; Word/HTML export is unaffected.
+- Printing on macOS goes through CUPS (PDF to a queue with a driver, ESC/POS raster to a thermal printer added
+  without one) plus the app's own «OrientPyx Print to PDF» — see `.claude/rules/printing.md`.
+- Finish notifications (`MacNotifications`) work only from the bundle (it has a bundle id; `dotnet run` has none).
 - The `.opyx` association comes from `build/mac/Info.plist` (`CFBundleDocumentTypes` + an exported UTI),
   which `publish-mac.sh` fills with the version and passes to `vpk pack --plist`. Velopack copies a provided
   plist **as-is**, so that template must keep every standard key (name, executable, identifier, version,

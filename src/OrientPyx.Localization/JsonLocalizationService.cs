@@ -22,6 +22,12 @@ public sealed class JsonLocalizationService : ILocalizationService
     private readonly HashSet<string> _overlayPrefixes = new(StringComparer.Ordinal);
     private const string FallbackCultureName = "en-US";
 
+    /// <summary>
+    /// Rewrite the shortcuts in every text for macOS (<see cref="ShortcutText.ToMac"/>). Read when the service is built;
+    /// settable so a test can build a macOS one on any OS.
+    /// </summary>
+    public static bool MacShortcuts { get; set; } = OperatingSystem.IsMacOS();
+
     public JsonLocalizationService()
     {
         LoadAllCultures();
@@ -156,7 +162,10 @@ public sealed class JsonLocalizationService : ILocalizationService
         if (stream is null)
             return null;
 
-        var parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
-        return parsed ?? new Dictionary<string, string>();
+        var parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? new Dictionary<string, string>();
+        if (MacShortcuts)
+            foreach (var key in parsed.Keys.ToList())
+                parsed[key] = ShortcutText.ToMac(parsed[key]);
+        return parsed;
     }
 }

@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.Views.Pages;
 
@@ -32,7 +33,7 @@ public partial class EntryFeesView : UserControl
     }
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
-        => _deleteCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        => _deleteCtrlDown = PlatformKeys.IsCommandClick(e.KeyModifiers);
 
     // --- Chip-price table delete
 

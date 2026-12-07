@@ -13,7 +13,7 @@ public sealed record PrintSettings(string PrinterName, int WidthMm)
 
 /// <summary>
 /// The chosen A4 print target (for the participant statement / «відомість»): which installed printer to print
-/// to. Paper is always A4, so no size is stored — only the printer name (an installed Windows printer). Blank
+/// to. Paper is always A4, so no size is stored — only the printer name (an installed system printer). Blank
 /// printer = not configured yet. Kept separate from the thermal <see cref="PrintSettings"/> so the two targets
 /// don't share a printer choice.
 /// </summary>

@@ -136,8 +136,9 @@ and reports; it stays off until switched on («Плагіни → Керуван
 ## Platforms & packaging
 
 Windows and macOS are shipped; Linux runs from source only. Keep the code portable: anything Windows-only (GDI
-printing in `DataAccess/Printing`, `FileAssociation`, Explorer) must be guarded by `OperatingSystem.IsWindows()`
-and degrade gracefully (the print services expose `IsSupported`); reveal/open files through
+printing in `DataAccess/Printing` — macOS/Linux print through CUPS, `FileAssociation`, Explorer) must be guarded by
+`OperatingSystem.IsWindows()` and degrade gracefully (the print services expose `IsSupported`); shortcut checks go
+through `PlatformKeys` (Cmd on macOS; context clicks = right button or Ctrl+click on macOS; the app menu = `MacAppMenu`), monospace text uses the `MonoFont` resource; reveal/open files through
 `Presentation/Services/FileReveal.cs`, never by launching `explorer.exe` directly. Signed files must say product
 `OrientPyx` and product version = the release — keep `src/Directory.Build.props` / `plugins/Directory.Build.props`
 on every project and list a new own binary in `build/signpath/SigningRules.ps1` + `artifact-configuration.xml`.
@@ -259,6 +260,7 @@ These load automatically when you work with matching files; read the one that fi
 - `start-pages.md` — «Масовий старт», «Кількість карт»
 - `day-readiness.md` — «Перевірка готовності дня»: the shared cell/list checks, «Перейти» (`SheetTable.RevealRow`), the dashboard tile
 - `chips.md` — SportIdent card capacity
+- `printing.md` — split slips / winners / statement: shared renderers, GDI on Windows, CUPS (PDF, ESC/POS) elsewhere
 - `finish-alerts.md` — finish sounds, Windows toasts, taskbar flash
 - `sheet-table.md` — SheetTable conventions, roster header, selection/row actions, view persistence, cell-leak rule
 - `undo.md` — undo journal, revert, UI histories

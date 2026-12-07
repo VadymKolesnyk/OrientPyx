@@ -473,8 +473,8 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
 
     // Prints the split printout for a log row (the print icon in the «Дії» column). Prints straight to the
     // configured printer; when none is set yet (or the saved one is gone), opens the print-settings modal
-    // first and prints with the freshly chosen target. A no-op on a non-Windows build (the modal/print
-    // surface a localized "Windows only" message).
+    // first and prints with the freshly chosen target. A no-op where there is no print system (neither
+    // Windows nor CUPS): a localized message says so.
     [RelayCommand]
     private async Task PrintRowAsync(FinishReadRowViewModel? row)
     {

@@ -17,7 +17,8 @@ namespace OrientPyx.Tests.Ui;
 public sealed class ParticipantsReloadMemoryTests
 {
     private const int Runners = 400;
-    private const int Reloads = 30;
+    private const int Reloads = 40;
+    private const int Window = 10;
 
     private static readonly MethodInfo ReloadMethod =
         typeof(PageViewModelBase).GetMethod("ReloadAsync", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -61,16 +62,23 @@ public sealed class ParticipantsReloadMemoryTests
 
         for (var i = 0; i < 3; i++)
             await ReloadAsync(page);
-        var before = Managed();
 
+        // The heap after each reload. One sample swings by ±10 MB (pools and caches trimmed by a GC, the page's
+        // pending work), more than 40 reloads keep, so a single before/after difference failed now and then without
+        // any leak (on macOS at ~1 in 3 runs, base and branch alike). Garbage only adds, so the floor of each window
+        // is what stays: a leak lifts the floor of the last window above the first one's.
+        var samples = new List<long>();
         for (var i = 1; i <= Reloads; i++)
         {
             await ReloadAsync(page);
+            samples.Add(Managed());
             if (i % 10 == 0)
-                _output.WriteLine($"{(roster ? "roster" : "day grid")}: after {i} reloads {(Managed() - before) / 1024.0 / 1024.0:+0.0;-0.0} MB");
+                _output.WriteLine($"{(roster ? "roster" : "day grid")}: after {i} reloads {(samples[^1] - samples[0]) / 1024.0 / 1024.0:+0.0;-0.0} MB");
         }
 
-        var perReload = (Managed() - before) / (double)Reloads;
+        var first = samples.Take(Window).Min();
+        var last = samples.TakeLast(Window).Min();
+        var perReload = (last - first) / (double)(Reloads - Window);
         _output.WriteLine($"per reload: {perReload / 1024.0:0} KB");
         Assert.True(perReload < 200 * 1024, $"a live reload keeps {perReload / 1024.0:0} KB");
     }
@@ -83,6 +91,7 @@ public sealed class ParticipantsReloadMemoryTests
 
     private static long Managed()
     {
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
         for (var i = 0; i < 3; i++)
         {
             GC.Collect();

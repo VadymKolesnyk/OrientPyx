@@ -10,7 +10,7 @@
 
     <UserControl.Styles>
         <Style Selector="TextBlock.code">
-            <Setter Property="FontFamily" Value="Consolas, 'Courier New', monospace" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="Border.codebox">
@@ -95,7 +95,7 @@
                                            Classes="muted"
                                            HorizontalAlignment="Right" Margin="0,0,12,0" />
                                 <TextBlock Grid.Column="1" Text="{Binding Order}"
-                                           FontFamily="Consolas, 'Courier New', monospace"
+                                           FontFamily="{StaticResource MonoFont}"
                                            TextWrapping="Wrap" />
                             </Grid>
                         </DataTemplate>

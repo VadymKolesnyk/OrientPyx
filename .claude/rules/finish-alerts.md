@@ -3,6 +3,7 @@ paths:
   - "**/*FinishAlert*"
   - "**/*DesktopAlert*"
   - "**/*Toast*"
+  - "**/*MacNotification*"
   - "**/*AlertSound*"
   - "**/*Finish*"
 ---
@@ -20,8 +21,10 @@ Windows notification (click = restore + front) and flash the taskbar button / bo
 of the same one within 1.5 s. Windows notifications are `WindowsToasts`: hand-written WinRT COM interop over
 `combase.dll` (no `net10.0-windows` TFM — the SDK projection would add ~25 MB), app id `OrientPyx` registered under
 `HKCU\Software\Classes\AppUserModelId` (no shortcut needed; removed by the Velopack uninstall hook), always
-`<audio silent="true"/>` (our sounds only), click via the toast's in-process `Activated` event (Windows 10 1809+; no
-macOS/Linux notifications). Windows shows ordinary toasts one at a time (the rest queue), so a `FinishAlert.CollectChip`
+`<audio silent="true"/>` (our sounds only), click via the toast's in-process `Activated` event (Windows 10 1809+). **macOS** notifications are
+`MacNotifications`: UserNotifications.framework through the ObjC runtime (a delegate class built at run time:
+banner while in front, click → `BringToFront`; permission asked on the first notification), only from the app bundle
+(no bundle id ⇒ `IsSupported` false — `dotnet run` has none, and the center would throw); no Linux notifications. Windows shows ordinary toasts one at a time (the rest queue), so a `FinishAlert.CollectChip`
 toast carries tag `collect-chip` / group `finish` and replaces its predecessor, and a `FinishAlert.UnknownChip` one is
 `scenario="urgent"` (build 19041+, `WindowsToasts.SupportsImportant`) — shown outside the queue. The switches are per machine in `IUiPreferencesService` (`CollectChipToast`,
 `CollectChipSound`, `CollectChipSystemNotification`, `UnknownChipSound`, `UnknownChipSystemNotification`,

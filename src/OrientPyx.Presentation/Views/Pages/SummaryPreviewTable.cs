@@ -1,3 +1,4 @@
+using OrientPyx.Presentation.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -270,8 +271,7 @@ public sealed class SummaryPreviewTable
         if (!e.GetCurrentPoint(cell).Properties.IsLeftButtonPressed)
             return;
 
-        var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(ColumnFormat, key));
+        var data = InProcessDragData.Create(ColumnFormat, key);
 
         TintDraggedColumn(key);
         try

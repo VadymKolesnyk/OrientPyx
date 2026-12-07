@@ -2522,7 +2522,15 @@ public sealed class SheetTable : TemplatedControl
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        _ctrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        _ctrlDown = PlatformKeys.IsCommandClick(e.KeyModifiers);
+
+        // Ctrl+click on macOS is the context-menu click: the cell menu, without selecting / editing / dragging.
+        if (PlatformKeys.IsMacContextClick(
+                e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed, e.KeyModifiers))
+        {
+            OnCellRightClick(sender, e);
+            return;
+        }
 
         // A click anywhere in a cell selects that cell (Excel-style focused-cell outline) and — since
         // every editable cell now rests as plain text — immediately enters edit mode: a LazyEditCell
@@ -2845,7 +2853,7 @@ public sealed class SheetTable : TemplatedControl
     // OnCellShortcutKey so the menu and the keyboard stay in lockstep (one set of action helpers).
     private void OnCellRightClick(object? sender, PointerPressedEventArgs e)
     {
-        if (Localization is null || e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.RightButtonPressed)
+        if (Localization is null || !PlatformKeys.IsContextPress(e.GetCurrentPoint(this).Properties, e.KeyModifiers))
             return;
         var cell = CellFromSource(e.Source as Visual);
         if (cell is null || !cell.Column.Filterable)
@@ -2907,9 +2915,9 @@ public sealed class SheetTable : TemplatedControl
         // Undo / redo of the page's last step, at the very top (the same step Ctrl+Z / Ctrl+Y would take). The
         // menu ends any live edit first, so the undo acts on what was typed (У-1).
         if (undoHeader is not null)
-            MenuItemText(undoHeader, "Ctrl+Z", () => UndoMenu?.UndoFromMenu(this));
+            MenuItemText(undoHeader, PlatformKeys.Format("Ctrl+Z"), () => UndoMenu?.UndoFromMenu(this));
         if (redoHeader is not null)
-            MenuItemText(redoHeader, "Ctrl+Y", () => UndoMenu?.RedoFromMenu(this));
+            MenuItemText(redoHeader, PlatformKeys.Format("Ctrl+Y"), () => UndoMenu?.RedoFromMenu(this));
         if (undoHeader is not null || redoHeader is not null)
             menu.Children.Add(new Border
             {
@@ -2920,8 +2928,8 @@ public sealed class SheetTable : TemplatedControl
 
         // Copy — the selected range when the click landed inside it, else this cell; with or without
         // the column header line. Shown first: it is the most common thing to do with a selection.
-        MenuItem("Sheet.Copy", "Ctrl+C", () => CopyFromMenu(cell, row, withHeaders: false));
-        MenuItem("Sheet.CopyWithHeaders", "Ctrl+Shift+C", () => CopyFromMenu(cell, row, withHeaders: true));
+        MenuItem("Sheet.Copy", PlatformKeys.Format("Ctrl+C"), () => CopyFromMenu(cell, row, withHeaders: false));
+        MenuItem("Sheet.CopyWithHeaders", PlatformKeys.Format("Ctrl+Shift+C"), () => CopyFromMenu(cell, row, withHeaders: true));
 
         MenuItem("Sheet.Filter.ByValue", "F3", () => FilterByValue(column, value));
 
@@ -2956,7 +2964,7 @@ public sealed class SheetTable : TemplatedControl
             MenuItemText(actionLabel, "F8", () => RowActionRequested?.Invoke(this, actionRows));
 
         // Hiding the selected cell's column — also available from the header menu, here as a cell action.
-        MenuItem("Sheet.Columns.Hide", "Ctrl+H", () => HideColumn(column));
+        MenuItem("Sheet.Columns.Hide", PlatformKeys.Format("Ctrl+H"), () => HideColumn(column));
 
         flyout.ShowAt(cell);
     }
@@ -3038,7 +3046,7 @@ public sealed class SheetTable : TemplatedControl
     // a text editor never needs.
     private static bool IsCellShortcut(KeyEventArgs e)
     {
-        if (e.Key == Key.H && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.H && PlatformKeys.HasCommand(e.KeyModifiers))
             return true;
         var plain = (e.KeyModifiers & ~KeyModifiers.Shift) == KeyModifiers.None;
         return plain && e.Key is Key.F3 or Key.F4 or Key.F6 or Key.F8;
@@ -3051,7 +3059,7 @@ public sealed class SheetTable : TemplatedControl
     private bool OnCellShortcutKey(KeyEventArgs e)
     {
         // Ctrl+H hides the focused cell's column regardless of filterability (actions aside).
-        if (e.Key == Key.H && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.H && PlatformKeys.HasCommand(e.KeyModifiers))
         {
             if (FindFocusedCell()?.Column is { } hideCol && hideCol.Filterable)
                 HideColumn(hideCol);
@@ -3183,7 +3191,7 @@ public sealed class SheetTable : TemplatedControl
         // Ctrl+F focuses the toolbar's global-search box from anywhere in the table (incl. mid-edit),
         // selecting any existing term so the user can type over it. Handled first so it wins over the
         // cell-edit / navigation branches below.
-        if (e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control) && _search is not null)
+        if (e.Key == Key.F && PlatformKeys.HasCommand(e.KeyModifiers) && _search is not null)
         {
             e.Handled = true;
             FocusSearch();
@@ -3253,7 +3261,7 @@ public sealed class SheetTable : TemplatedControl
             // rows, but a single value should still paste into the caret as usual. We can't read the
             // clipboard synchronously to decide, so swallow the key (stops the TextBox's default paste)
             // and decide asynchronously in PasteWhileEditing.
-            if (e.Key == Key.V && e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            if (e.Key == Key.V && PlatformKeys.HasCommand(e.KeyModifiers)
                 && box is not null && FindFocusedCell()?.Column?.PastePath is not null)
             {
                 e.Handled = true;
@@ -3335,13 +3343,13 @@ public sealed class SheetTable : TemplatedControl
                 return;
         }
 
-        var ctrlOrAlt = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt);
+        var ctrlOrAlt = PlatformKeys.HasCommand(e.KeyModifiers) || e.KeyModifiers.HasFlag(KeyModifiers.Alt);
         // (Context-menu action shortcuts — F3/Shift+F3/F4/F6/Ctrl+H — are handled at the top of this
         //  method so they fire in edit mode too; see the IsCellShortcut check there.)
 
         // Ctrl+A selects the whole filtered view as one range (outside a text edit, where the TextBox
         // keeps its own select-all).
-        if (e.Key == Key.A && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.A && PlatformKeys.HasCommand(e.KeyModifiers))
         {
             if (SelectAllRange())
                 e.Handled = true;
@@ -3349,14 +3357,14 @@ public sealed class SheetTable : TemplatedControl
         }
 
         // Ctrl+C copies the focused cell / the selected range; Ctrl+Shift+C prepends a header row.
-        if (e.Key == Key.C && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.C && PlatformKeys.HasCommand(e.KeyModifiers))
         {
             if (CopyFocusedCell(withHeaders: e.KeyModifiers.HasFlag(KeyModifiers.Shift)))
                 e.Handled = true;
             return;
         }
 
-        if (e.Key == Key.V && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.V && PlatformKeys.HasCommand(e.KeyModifiers))
         {
             // A multi-line clipboard pasted onto a fill-down-capable column writes one line per
             // successive row (Excel-style). Otherwise fall back to single-cell paste into the editor.
@@ -3399,7 +3407,7 @@ public sealed class SheetTable : TemplatedControl
 
     private void OnBubbleKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Delete)
+        if (!PlatformKeys.IsDeleteRowKey(e.Key, e.KeyModifiers))
             return;
         if (IsLocked)
             return;
@@ -3409,7 +3417,7 @@ public sealed class SheetTable : TemplatedControl
             return;
 
         e.Handled = true;
-        DeleteRequested?.Invoke(this, new SheetDeleteEventArgs(SelectedItem, e.KeyModifiers.HasFlag(KeyModifiers.Control)));
+        DeleteRequested?.Invoke(this, new SheetDeleteEventArgs(SelectedItem, PlatformKeys.DeleteSkipsConfirmation(e.Key, e.KeyModifiers)));
     }
 
     // Find the focused cell and put its editor into edit. Every editable cell is now a LazyEditCell, so

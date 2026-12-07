@@ -49,7 +49,7 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
     /// <summary>False where the OS has no taskbar flash / Dock bounce — the switch is disabled.</summary>
     public bool CanRequestAttention => _alerts.CanRequestAttention;
 
-    /// <summary>Windows 10 1809+ only — elsewhere the «Сповіщення Windows» column is not shown.</summary>
+    /// <summary>Windows 10 1809+ or macOS 11+ in the app bundle — elsewhere the «Системне сповіщення» column is not shown.</summary>
     public bool CanShowNotifications => _alerts.CanShowNotifications;
 
     [ObservableProperty]

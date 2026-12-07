@@ -147,6 +147,7 @@ public partial class App : Application
             mainViewModel = services.GetRequiredService<MainWindowViewModel>();
             StartupTimeline.Mark("view models built");
             mainWindow = new MainWindow { DataContext = mainViewModel };
+            MacAppMenu.Attach(this, mainViewModel, services.GetRequiredService<ILocalizationService>());
             StartupTimeline.Mark("main window built");
         }
         catch (Exception ex)

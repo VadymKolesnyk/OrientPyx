@@ -232,7 +232,7 @@ public partial class ParticipantsView : UserControl
     // The table's own handler covers focus already inside it; this one covers focus elsewhere on the page.
     private void OnPageKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
-        var ctrl = e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control);
+        var ctrl = PlatformKeys.HasCommand(e.KeyModifiers);
         var shift = e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Shift);
 
         if (e.Key == Avalonia.Input.Key.F && ctrl)

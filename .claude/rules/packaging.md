@@ -26,8 +26,10 @@ otherwise. Signed files must say product `OrientPyx` and product version = the r
 `src/Directory.Build.props` / `plugins/Directory.Build.props` on every project and list a new own binary in
 `build/signpath/SigningRules.ps1` + `artifact-configuration.xml`. How-to and status: `docs/code-signing.md`.
 Details and the optional Apple signing secrets: `build/README.md`. Keep the code portable:
-anything Windows-only (GDI printing in `DataAccess/Printing`, `FileAssociation`, Explorer) must be guarded by
-`OperatingSystem.IsWindows()` and degrade gracefully (the print services expose `IsSupported`); reveal/open
+anything Windows-only (GDI printing in `DataAccess/Printing` — macOS/Linux print through CUPS, `.claude/rules/printing.md`
+—, `FileAssociation`, Explorer) must be guarded by `OperatingSystem.IsWindows()` and degrade gracefully (the print
+services expose `IsSupported`); keyboard shortcuts go through `Presentation/Services/PlatformKeys` (Cmd on macOS);
+monospace text uses the `MonoFont` resource (`App.axaml`); reveal/open
 files through `Presentation/Services/FileReveal.cs`, never by launching `explorer.exe` directly. On macOS the
 installed layout is the `.app` bundle with `UpdateMac` beside the exe (`Program.IsVelopackInstallLayout`) and
 data goes to `~/Library/Application Support/OrientPyx/data-root`. The `.opyx` association on macOS is the

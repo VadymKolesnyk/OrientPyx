@@ -88,9 +88,12 @@ public sealed class FileReadoutPoller : IFileReadoutPoller
             }
             EnsureFileExists(filePath, seed);
 
+            string? previous = null;
             while (!token.IsCancellationRequested)
             {
-                var content = await TryReadAsync(filePath, token);
+                var raw = await TryReadAsync(filePath, token);
+                var content = raw is null ? null : CompleteLines(raw, previous);
+                previous = raw;
                 if (content is not null)
                     await onContent(content);
 
@@ -105,6 +108,21 @@ public sealed class FileReadoutPoller : IFileReadoutPoller
         {
             // The loop must never crash the app; a failing read/callback just ends this watch.
         }
+    }
+
+    /// <summary>
+    /// The part of a read-out file that is safe to import: everything up to its last line break. A last line without
+    /// one may be a record the timing software is writing at this very moment — on macOS / Linux nothing locks the file
+    /// while it writes, so a read can land mid-record — and importing it would store a chip with half its punches. That
+    /// tail is held back until the next tick shows the same content again (a writer that ends its last record without
+    /// a line break still gets it read, one tick later). Null when nothing complete is there yet.
+    /// </summary>
+    public static string? CompleteLines(string current, string? previous)
+    {
+        if (current.Length == 0 || current.EndsWith('\n') || current == previous)
+            return current;
+        var lastBreak = current.LastIndexOf('\n');
+        return lastBreak < 0 ? null : current[..(lastBreak + 1)];
     }
 
     // Reads the file allowing concurrent writers (the SI software keeps the log open), so we never

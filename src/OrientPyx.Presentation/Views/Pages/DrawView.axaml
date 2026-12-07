@@ -353,7 +353,7 @@
                                 <DataTemplate x:DataType="pages:DrawResultRowViewModel">
                                     <Grid ColumnDefinitions="100,90,*,160,130,110">
                                         <TextBlock Grid.Column="0" Text="{Binding StartTimeLabel}"
-                                                   FontFamily="Consolas,monospace" VerticalAlignment="Center" />
+                                                   FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Number}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding FullName}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="3" Text="{Binding SeparationValue}"

@@ -247,7 +247,7 @@
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
                         <TextBlock Grid.Column="0" Text="{Binding Localization[Mcp.Settings.Token]}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding TokenShown}" VerticalAlignment="Center"
-                                   FontFamily="Consolas,Menlo,monospace" TextTrimming="CharacterEllipsis" />
+                                   FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis" />
                         <Button Grid.Column="2" Classes="ghost" Padding="8,4" Command="{Binding ToggleRevealTokenCommand}"
                                 ToolTip.Tip="{Binding Localization[Mcp.Settings.TokenReveal]}">
                             <Panel>

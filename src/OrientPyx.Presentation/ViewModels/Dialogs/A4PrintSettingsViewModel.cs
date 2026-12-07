@@ -11,7 +11,7 @@ namespace OrientPyx.Presentation.ViewModels.Dialogs;
 /// Modal for choosing the A4 print target (the participant statement / «відомість»): which installed printer to
 /// print to. Paper is always A4, so no size is offered. Pre-fills from the stored app settings and the OS's
 /// installed-printer list; on confirm it persists the choice via <see cref="IAppSettingsService"/> and completes
-/// true. When printing is unsupported (non-Windows) the printer list is empty and a note is shown. Mirrors
+/// true. When printing is unsupported (no Windows, no CUPS) the printer list is empty and a note is shown. Mirrors
 /// <see cref="PrintSettingsViewModel"/>.
 /// </summary>
 public sealed partial class A4PrintSettingsViewModel : ObservableObject
@@ -50,7 +50,7 @@ public sealed partial class A4PrintSettingsViewModel : ObservableObject
     public string PrinterLabel => Localization.Get("Print.Settings.Printer");
     public string UnsupportedNote => Localization.Get("Print.Unsupported");
 
-    /// <summary>False off-Windows — the view shows the unsupported note and disables saving.</summary>
+    /// <summary>False without a print system (neither Windows nor CUPS) — the view shows the unsupported note and disables saving.</summary>
     public bool IsSupported { get; }
 
     /// <summary>Installed printer names; empty when unsupported.</summary>

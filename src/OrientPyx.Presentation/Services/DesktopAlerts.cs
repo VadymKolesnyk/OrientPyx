@@ -36,7 +36,8 @@ public interface IDesktopAlerts
     /// <summary>False where this OS has no taskbar flash / Dock bounce for us.</summary>
     bool CanRequestAttention { get; }
 
-    /// <summary>True on Windows 10 1809+, where <see cref="ShowNotification"/> shows a Windows notification.</summary>
+    /// <summary>True on Windows 10 1809+ and on macOS 11+ in the app bundle, where <see cref="ShowNotification"/> shows a
+    /// system notification.</summary>
     bool CanShowNotifications { get; }
 
     /// <summary>
@@ -106,7 +107,7 @@ public sealed class DesktopAlerts : IDesktopAlerts
 
     public bool CanRequestAttention => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
-    public bool CanShowNotifications => WindowsToasts.IsSupported;
+    public bool CanShowNotifications => WindowsToasts.IsSupported || (OperatingSystem.IsMacOS() && MacNotifications.IsSupported);
 
     public void Play(FinishAlert sound) => Schedule(sound, preview: false);
 
@@ -304,8 +305,16 @@ public sealed class DesktopAlerts : IDesktopAlerts
                 if (window is null || (window.IsActive && !preview))
                     return;
 
-                RegisterNotifications();
                 var collect = kind == FinishAlert.CollectChip;
+                if (OperatingSystem.IsMacOS())
+                {
+                    // The first call asks macOS for permission; a notification sent before the judge answers is dropped.
+                    MacNotifications.Initialize(() => Dispatcher.UIThread.Post(BringToFront));
+                    MacNotifications.Show(title, message, collect ? "collect-chip" : null, timeSensitive: !collect);
+                    return;
+                }
+
+                RegisterNotifications();
                 WindowsToasts.Show(title, message, () => Dispatcher.UIThread.Post(BringToFront),
                     replaceTag: collect ? "collect-chip" : null, important: !collect);
             }
@@ -354,6 +363,8 @@ public sealed class DesktopAlerts : IDesktopAlerts
 
         if (OperatingSystem.IsWindows() && window.TryGetPlatformHandle() is { HandleDescriptor: "HWND" } handle)
             NativeMethods.RestoreAndFocus(handle.Handle);
+        else if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
         window.Activate();
     }
 

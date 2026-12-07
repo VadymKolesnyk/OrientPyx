@@ -274,7 +274,7 @@
                                    Foreground="#DC2626" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding PatternPreviewText}"
                                    TextWrapping="Wrap" VerticalAlignment="Center"
-                                   FontFamily="Consolas, 'Courier New', monospace" />
+                                   FontFamily="{StaticResource MonoFont}" />
                     </StackPanel>
                 </Border>
                 <!-- Scatter («розсіювання») variants editor: the shared SheetTable (Код / Дистанція) shown

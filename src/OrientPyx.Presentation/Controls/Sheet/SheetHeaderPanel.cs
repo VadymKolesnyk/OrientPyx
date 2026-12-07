@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.Controls;
 
@@ -392,7 +393,8 @@ internal sealed class SheetHeaderPanel : Grid
         // Toggle on a click that didn't turn into a drag (tracked via _dragging at release).
         label.PointerReleased += (_, e) =>
         {
-            if (!_dragging && e.InitialPressMouseButton == MouseButton.Left && !IsOnSortButton(e.Source))
+            if (!_dragging && e.InitialPressMouseButton == MouseButton.Left && !IsOnSortButton(e.Source)
+                && !PlatformKeys.IsContextRelease(e.InitialPressMouseButton, e.KeyModifiers))
                 ToggleBlock?.Execute(band.Block);
         };
 
@@ -442,7 +444,7 @@ internal sealed class SheetHeaderPanel : Grid
         _headerCells[column.Key] = header;
         header.PointerReleased += (_, e) =>
         {
-            if (e.InitialPressMouseButton != MouseButton.Right)
+            if (!PlatformKeys.IsContextRelease(e.InitialPressMouseButton, e.KeyModifiers)) // right button, or Ctrl+click on macOS
                 return;
             e.Handled = true;
             if (column.Filterable && FilterColumn is not null)
@@ -512,7 +514,7 @@ internal sealed class SheetHeaderPanel : Grid
         if (BulkEditColumn is not null && CanBulkEdit?.Invoke(column) == true)
             menu.Children.Add(MenuItem("Sheet.Columns.BulkEdit", "F6", () => BulkEditColumn.Invoke(column)));
 
-        menu.Children.Add(MenuItem("Sheet.Columns.Hide", "Ctrl+H", () => HideColumn?.Invoke(column)));
+        menu.Children.Add(MenuItem("Sheet.Columns.Hide", PlatformKeys.Format("Ctrl+H"), () => HideColumn?.Invoke(column)));
         flyout.ShowAt(header);
     }
 

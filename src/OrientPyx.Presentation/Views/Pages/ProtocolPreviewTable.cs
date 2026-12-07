@@ -1,3 +1,4 @@
+using OrientPyx.Presentation.Services;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using Avalonia;
@@ -668,8 +669,7 @@ public sealed class ProtocolPreviewTable
         if (!e.GetCurrentPoint(header).Properties.IsLeftButtonPressed)
             return;
 
-        var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(ColumnFormat, col.Key));
+        var data = InProcessDragData.Create(ColumnFormat, col.Key);
 
         TintDraggedColumn(col.Key);
         try

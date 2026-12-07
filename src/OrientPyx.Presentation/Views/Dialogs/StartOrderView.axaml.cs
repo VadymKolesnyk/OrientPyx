@@ -1,3 +1,4 @@
+using OrientPyx.Presentation.Services;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -31,8 +32,7 @@ public partial class StartOrderView : UserControl
         if (Vm is not { } vm)
             return;
 
-        var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(MemberFormat, item));
+        var data = InProcessDragData.Create(MemberFormat, item);
 
         vm.BeginDrag(item); // fade the dragged row
         try

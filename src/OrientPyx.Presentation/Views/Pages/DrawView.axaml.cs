@@ -1,3 +1,4 @@
+using OrientPyx.Presentation.Services;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -34,8 +35,7 @@ public partial class DrawView : UserControl
         if (Vm is not { } vm)
             return;
 
-        var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(GroupFormat, item));
+        var data = InProcessDragData.Create(GroupFormat, item);
 
         vm.BeginDrag(item); // render the dragged chip semi-transparent
         try

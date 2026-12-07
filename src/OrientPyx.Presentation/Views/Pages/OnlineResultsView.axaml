@@ -245,7 +245,7 @@
                                                     Click="OnLinkClick"
                                                     Tag="{Binding}"
                                                     ToolTip.Tip="{Binding}">
-                                                <TextBlock Text="{Binding}" FontFamily="Consolas,monospace"
+                                                <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}"
                                                            Foreground="{DynamicResource AccentBrush}"
                                                            TextDecorations="Underline" />
                                             </Button>

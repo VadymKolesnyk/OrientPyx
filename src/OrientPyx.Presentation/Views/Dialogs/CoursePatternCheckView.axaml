@@ -10,7 +10,7 @@
     <UserControl.Styles>
         <!-- Monospace boxes so the codes and bracket patterns line up. -->
         <Style Selector="TextBlock.code">
-            <Setter Property="FontFamily" Value="Consolas, 'Courier New', monospace" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="Border.codebox">
@@ -81,7 +81,7 @@
                         <TextBlock Text="{Binding Localization[CoursePattern.Check.OrderLabel]}"
                                    Classes="muted" />
                         <TextBox Name="OrderBox"
-                                 FontFamily="Consolas, 'Courier New', monospace"
+                                 FontFamily="{StaticResource MonoFont}"
                                  PlaceholderText="{Binding Localization[CoursePattern.Check.Placeholder]}"
                                  Text="{Binding Order, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -111,7 +111,7 @@
                                     <DataTemplate DataType="dialogs:CheckedPunchViewModel">
                                         <Border Classes="punch" Margin="0,0,6,6">
                                             <TextBlock Text="{Binding Code}"
-                                                       FontFamily="Consolas, 'Courier New', monospace"
+                                                       FontFamily="{StaticResource MonoFont}"
                                                        ToolTip.Tip="{Binding Hint}"
                                                        Opacity="{Binding Opacity}"
                                                        TextDecorations="{Binding Decorations}" />

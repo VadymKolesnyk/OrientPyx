@@ -1,3 +1,4 @@
+using OrientPyx.Presentation.Services;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
@@ -281,8 +282,7 @@ public sealed class OnlinePreviewTable
         if (!e.GetCurrentPoint(cell).Properties.IsLeftButtonPressed)
             return;
 
-        var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(ColumnFormat, col.Key));
+        var data = InProcessDragData.Create(ColumnFormat, col.Key);
 
         TintDragged(col.Key);
         try

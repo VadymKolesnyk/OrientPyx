@@ -69,7 +69,7 @@ public partial class FinishReadView : UserControl
     // are up (F2 in the edit window must not open a second one).
     private void OnPageKeyDown(object? sender, KeyEventArgs e)
     {
-        var print = e.Key == Key.P && e.KeyModifiers == KeyModifiers.Control;
+        var print = e.Key == Key.P && PlatformKeys.IsCommandOnly(e.KeyModifiers);
         var edit = e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None;
         if (!print && !edit)
             return;

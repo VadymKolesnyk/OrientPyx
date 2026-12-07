@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Reactive;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.Views.Pages;
 
@@ -224,7 +225,7 @@ public partial class CompetitionDaysView : UserControl
     private bool _deleteCtrlDown;
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
-        => _deleteCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        => _deleteCtrlDown = PlatformKeys.IsCommandClick(e.KeyModifiers);
 
     // A cell of a closed day refused to enter edit — say why (see GroupsView.OnLockedEditAttempted).
     private void OnLockedEditAttempted(object? sender, SheetLockedEditEventArgs e)

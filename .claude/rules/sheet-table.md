@@ -21,7 +21,9 @@ Columns are built **in the View's code-behind**, not in XAML. Use the fluent `Sh
 `opacityPath`, or rental-chip highlight), `Combo(...)`, `Date(...)`, `Custom(...)` for an arbitrary
 cell, and `DeleteAction(...)` for the trailing delete column — then assign `Sheet.Bands = builder.Bands`.
 Rebuild the bands on a language change and whenever the visible column set changes (headers are baked
-into the band model at build time). Wire keyboard delete via the table's `DeleteRequested` event and
+into the band model at build time). Wire keyboard delete via the table's `DeleteRequested` event (Delete, and on macOS also Cmd+Backspace — Option+Cmd+Backspace
+skips the confirmation; `PlatformKeys.IsDeleteRowKey`; a right-button check goes through `PlatformKeys.IsContextPress` /
+`IsContextRelease`, so Ctrl+click opens the same menus on macOS) and
 per-row delete buttons via the `DeleteAction` callback (capture Ctrl in a tunnel `PointerPressed` to
 support Ctrl+Click = skip confirm). `ChipsView.axaml.cs` is the simplest template; `GroupsView` shows
 conditional columns + per-cell enabled/opacity; `CompetitionDaysView` shows a multi-button action cell.

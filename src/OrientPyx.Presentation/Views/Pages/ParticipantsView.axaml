@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="using:OrientPyx.Presentation.Services"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
@@ -64,7 +65,7 @@
                                          Hotkey Ctrl+I (handled in OnPageKeyDown). -->
                                     <Button Click="OnImportClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+I" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+I}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="Download" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.Import]}" />
@@ -76,7 +77,7 @@
                                          Hotkey Ctrl+Shift+I. -->
                                     <Button Click="OnImportCsvClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+Shift+I" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+Shift+I}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="FileSpreadsheet" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.ImportCsv]}" />
@@ -110,7 +111,7 @@
                                          dialog in code-behind. Hotkey Ctrl+E. -->
                                     <Button Click="OnExportTableClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+E" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+E}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="FileSpreadsheet" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.ExportTable]}" />
@@ -122,7 +123,7 @@
                                          configurable, chip-sorted flat list with a live preview. Ctrl+Shift+E. -->
                                     <Button Click="OnExportStatementClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+Shift+E" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+Shift+E}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="FileText" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.ExportStatement]}" />
@@ -132,7 +133,7 @@
                                     <!-- Print the statement on A4: opens the preview/settings modal. Ctrl+P. -->
                                     <Button Click="OnPrintStatementClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+P" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+P}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="Printer" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.PrintStatement]}" />
@@ -142,7 +143,7 @@
                                     <!-- Quick print: straight to the configured A4 printer, no modal. Ctrl+Shift+P. -->
                                     <Button Click="OnPrintStatementDirectClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+Shift+P" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+Shift+P}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="Printer" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.PrintStatementDirect]}" />
@@ -179,7 +180,7 @@
                                     <!-- Sequential start numbers in on-screen order. Hotkey Ctrl+B. -->
                                     <Button Click="OnAssignNumbersClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+B" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+B}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="ListOrdered" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.AssignNumbers]}" />
@@ -189,7 +190,7 @@
                                     <!-- Unused rental chips to the shown participants without a chip. Hotkey Ctrl+K. -->
                                     <Button Click="OnAssignChipsClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+K" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+K}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="CreditCard" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.AssignChips]}" />
@@ -201,7 +202,7 @@
                                          statement opens for the same rows. Hotkey Ctrl+Shift+K. -->
                                     <Button Click="OnScanChipsClick" Classes="menu" HorizontalAlignment="Stretch">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+Shift+K" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+Shift+K}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="Activity" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.ChipScan]}" />
@@ -223,7 +224,7 @@
                                     <Button Click="OnQuickWithdrawalClick" Classes="menu" HorizontalAlignment="Stretch"
                                             IsVisible="{Binding CanEditStartOrder}">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+W" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+W}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="UserMinus" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.QuickWithdrawal]}" />
@@ -247,7 +248,7 @@
                                     <Button Click="OnMarkAgeViolatorsClick" Classes="menu" HorizontalAlignment="Stretch"
                                             ToolTip.Tip="{Binding Localization[Participants.MarkAgeViolators.Hint]}">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="Ctrl+G" />
+                                            <TextBlock DockPanel.Dock="Right" Classes="gesture" Text="{services:Gesture Ctrl+G}" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <controls:Icon Kind="TriangleAlert" Size="16" />
                                                 <TextBlock Text="{Binding Localization[Participants.MarkAgeViolators]}" />

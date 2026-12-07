@@ -401,17 +401,8 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
         await WriteMonitorAsync(doc, null, ct);
     }
 
-    private void OpenInBrowser(string fullPath)
-    {
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullPath) { UseShellExecute = true });
-        }
-        catch
-        {
-            // No handler / file removed / sandbox — opening is best-effort, so swallow it.
-        }
-    }
+    // The default browser through the shared helper; best-effort (no handler / file removed is swallowed there).
+    private static void OpenInBrowser(string fullPath) => OrientPyx.Presentation.Services.FileReveal.TryOpenFile(fullPath);
 
     [RelayCommand]
     private void RemoveFile(MonitorFileViewModel? file)

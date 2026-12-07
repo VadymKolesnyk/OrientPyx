@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.Views.Pages;
 
@@ -41,7 +42,7 @@ public partial class RanksView : UserControl
     private bool _deleteCtrlDown;
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
-        => _deleteCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        => _deleteCtrlDown = PlatformKeys.IsCommandClick(e.KeyModifiers);
 
     private void OnDeleteButton(object row)
     {

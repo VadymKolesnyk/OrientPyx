@@ -31,6 +31,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<ICsvImportFlow, CsvImportFlow>();
         services.AddSingleton<IParticipantExportFlow, ParticipantExportFlow>();
         services.AddSingleton<IExportFileSaver, ExportFileSaver>();
+        services.AddSingleton<BusinessLogic.Interfaces.IPrintToPdfPrompt, PrintToPdfPrompt>();
         services.AddSingleton<IStatementFlow, StatementFlow>();
         services.AddSingleton<IWinnersPrintFlow, WinnersPrintFlow>();
         services.AddSingleton<IEventArchiveFlow, EventArchiveFlow>();
