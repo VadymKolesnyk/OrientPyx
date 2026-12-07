@@ -138,7 +138,8 @@ and reports; it stays off until switched on («Плагіни → Керуван
 Windows and macOS are shipped; Linux runs from source only. Keep the code portable: anything Windows-only (GDI
 printing in `DataAccess/Printing` — macOS/Linux print through CUPS, `FileAssociation`, Explorer) must be guarded by
 `OperatingSystem.IsWindows()` and degrade gracefully (the print services expose `IsSupported`); shortcut checks go
-through `PlatformKeys` (Cmd on macOS; context clicks = right button or Ctrl+click on macOS; the app menu = `MacAppMenu`), monospace text uses the `MonoFont` resource; reveal/open files through
+through `PlatformKeys` (Cmd on macOS; context clicks = right button or Ctrl+click on macOS; the app menu = `MacAppMenu`; the window's top menu moves to the macOS menu bar through `MacWindowMenu` — declare a new menu
+item once in `MainWindow.axaml`, and `MacMenu.Placement` only if it belongs elsewhere on a Mac), monospace text uses the `MonoFont` resource; reveal/open files through
 `Presentation/Services/FileReveal.cs`, never by launching `explorer.exe` directly. Signed files must say product
 `OrientPyx` and product version = the release — keep `src/Directory.Build.props` / `plugins/Directory.Build.props`
 on every project and list a new own binary in `build/signpath/SigningRules.ps1` + `artifact-configuration.xml`.

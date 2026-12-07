@@ -35,7 +35,11 @@ public partial class MainWindow : Window, IArchiveFilePicker
 
         _topMenu = this.FindControl<Menu>("TopMenu");
         if (_topMenu is not null)
+        {
             _topMenu.Opened += OnTopMenuOpened;
+            // macOS: the menus move to the system menu bar.
+            MacWindowMenu.Attach(this, _topMenu);
+        }
 
         // A click on a toast's body runs its action (if it has one); its ✕ only closes it.
         this.FindControl<ItemsControl>("ToastStack")?.AddHandler(InputElement.TappedEvent, OnToastTapped);
@@ -233,6 +237,12 @@ public partial class MainWindow : Window, IArchiveFilePicker
         if (DataContext is MainWindowViewModel vm)
             vm.EditMenu.Refresh();
     }
+
+    // macOS «Вікно → Згорнути» (⌘M) / «Масштаб» (the green button's zoom).
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnZoomClick(object? sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     // «Довідка → Документація»: the documentation site in the default browser.
     private void OnDocumentationClick(object? sender, RoutedEventArgs e)

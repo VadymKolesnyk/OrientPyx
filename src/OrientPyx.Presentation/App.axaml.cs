@@ -77,6 +77,9 @@ public partial class App : Application
         // ({Binding TitleFontSize, Source={StaticResource UiScale}}).
         Resources["UiScale"] = services.GetRequiredService<IUiScaleService>();
 
+        // macOS: our application menu before the first window, or the loading window shows Avalonia's «About Avalonia».
+        MacAppMenu.Attach(this, services.GetRequiredService<ILocalizationService>());
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // The slow start-up work (databases, plugins) starts first, off the UI thread; the loading window goes up
@@ -147,7 +150,7 @@ public partial class App : Application
             mainViewModel = services.GetRequiredService<MainWindowViewModel>();
             StartupTimeline.Mark("view models built");
             mainWindow = new MainWindow { DataContext = mainViewModel };
-            MacAppMenu.Attach(this, mainViewModel, services.GetRequiredService<ILocalizationService>());
+            MacAppMenu.Bind(mainViewModel);
             StartupTimeline.Mark("main window built");
         }
         catch (Exception ex)

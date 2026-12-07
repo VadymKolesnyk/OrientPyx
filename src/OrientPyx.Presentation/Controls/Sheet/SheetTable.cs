@@ -1032,18 +1032,32 @@ public sealed class SheetTable : TemplatedControl
     public IReadOnlyList<object?> VisibleItems => _sortedItems;
 
     /// <summary>
-    /// Naturally sorted, for the values picker. <paramref name="passingOtherFilters"/> keeps only the rows
+    /// For the values picker, in the column's own sort order: by the value under <see cref="SheetColumn.SortPath"/>
+    /// (a date by the date, not «01.02.1990» before «02.01.1959» as text), the shown text naturally sorted when the
+    /// column has no sort path or two texts share a key. <paramref name="passingOtherFilters"/> keeps only the rows
     /// that pass every OTHER column's filter and the search — the column's own filter is ignored, so the
     /// values it currently hides stay listed (unchecked) and can be brought back.
     /// </summary>
     public IReadOnlyList<string> DistinctValues(SheetColumn column, bool passingOtherFilters = false)
     {
-        var set = new HashSet<string>();
+        var sortPath = column.SortPath;
+        var keys = new Dictionary<string, object?>();
         foreach (var item in ItemsSource ?? Array.Empty<object?>())
             if (item is not null && (!passingOtherFilters || PassesFilters(item, exceptColumnKey: column.Key)))
-                set.Add(CellText(column, item));
-        var list = new List<string>(set);
-        list.Sort(NaturalCompare);
+            {
+                var text = CellText(column, item);
+                if (!keys.ContainsKey(text))
+                    keys[text] = string.IsNullOrEmpty(sortPath) ? null : ReadPath(item, sortPath);
+            }
+        var list = new List<string>(keys.Keys);
+        list.Sort((a, b) =>
+        {
+            // The empty value («(порожні)») stays first whatever its key.
+            if (a.Length == 0 || b.Length == 0)
+                return (a.Length == 0 ? 0 : 1) - (b.Length == 0 ? 0 : 1);
+            var byKey = CompareKeys(keys[a], keys[b]);
+            return byKey != 0 ? byKey : NaturalCompare(a, b);
+        });
         return list;
     }
 

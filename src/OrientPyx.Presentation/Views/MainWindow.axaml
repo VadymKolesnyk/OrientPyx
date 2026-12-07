@@ -289,14 +289,14 @@
             </StackPanel>
         </Button>
 
-        <!-- Always-visible top menu, with the page navigation as top-level items -->
+        <!-- Always-visible top menu, with the page navigation as top-level items. On macOS it moves to the system menu
+             bar (MacWindowMenu mirrors it, MacMenu.Placement says where an item lands there) and is hidden here. -->
         <Menu x:Name="TopMenu">
             <MenuItem Header="{Binding Localization[Menu.File]}">
                 <!-- «Файл → Правка»: undo / redo of the shown page (the same step as Ctrl+Z / Ctrl+Y). InputGesture is
                      only the hint text: the window handles the keys itself (a HotKey would fire twice). -->
                 <MenuItem x:Name="EditMenu" Header="{Binding Localization[Menu.Edit]}"
-                          IsVisible="{Binding IsEventSelected}"
-                          SubmenuOpened="OnEditMenuOpened">
+                          IsVisible="{Binding IsEventSelected}"                          SubmenuOpened="OnEditMenuOpened">
                     <MenuItem Header="{Binding EditMenu.UndoHeader}"
                               Command="{Binding EditMenu.UndoCommand}"
                               InputGesture="Ctrl+Z" />
@@ -306,6 +306,7 @@
                 </MenuItem>
                 <Separator IsVisible="{Binding IsEventSelected}" />
                 <MenuItem Header="{Binding Localization[Menu.File.Settings]}"
+                          services:MacMenu.Placement="AppMenu"
                           Command="{Binding OpenSettingsCommand}" />
                 <MenuItem Header="{Binding Localization[Menu.File.Network]}"
                           Command="{Binding OpenNetworkCommand}" />
@@ -322,6 +323,7 @@
                           Command="{Binding WriteResultsSnapshotCommand}" />
                 <Separator />
                 <MenuItem Header="{Binding Localization[Menu.File.Exit]}"
+                          services:MacMenu.Placement="AppMenu"
                           Command="{Binding ExitCommand}" />
             </MenuItem>
 
@@ -443,10 +445,21 @@
                       IsVisible="{Binding IsEventSelected}"
                       Command="{Binding OpenDashboardCommand}" />
 
+            <!-- macOS only: the standard «Вікно» menu of the system menu bar (MacWindowMenu); hidden in the window. -->
+            <MenuItem Header="{Binding Localization[Menu.Window]}" IsVisible="False"
+                      services:MacMenu.Placement="MacOnly">
+                <MenuItem Header="{Binding Localization[Menu.Window.Minimize]}"
+                          services:MacMenu.Gesture="Meta+M"
+                          Click="OnMinimizeClick" />
+                <MenuItem Header="{Binding Localization[Menu.Window.Zoom]}"
+                          Click="OnZoomClick" />
+            </MenuItem>
+
             <MenuItem Header="{Binding Localization[Menu.Help]}">
                 <MenuItem Header="{Binding Localization[Menu.Help.Docs]}"
                           Click="OnDocumentationClick" />
                 <MenuItem Header="{Binding Localization[Menu.Help.About]}"
+                          services:MacMenu.Placement="AppMenu"
                           Command="{Binding OpenAboutCommand}" />
             </MenuItem>
         </Menu>

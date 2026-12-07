@@ -34,6 +34,7 @@ public sealed class HeadlessApp : IAsyncLifetime
     {
         _ = TestEnvironment.Instance; // data root + databases + competitions, before the app opens anything
         DesktopAlerts.Muted = true; // a finish read-out in a test must not beep or flash the taskbar
+        MacWindowMenu.Disabled = true; // macOS: the window keeps its menu (no system menu bar in a headless run)
 
         _uiThread = new Thread(RunUi) { Name = "OrientPyx headless UI", IsBackground = true };
         _uiThread.Start();
