@@ -17,7 +17,14 @@ Windows and macOS are shipped; Linux runs from source only. On the `v<version>` 
 `osx-arm64`, `osx-x64`; both uploads use `--merge`). The release is created first — by `/new-version` (or the
 Windows workflow) with `gh release create`, the macOS workflow waits for it — so neither `vpk upload` ever creates
 a draft of its own (two drafts for one tag = the second publish fails with `tag_name already_exists`). A local
-`publish.ps1` builds the same package **unsigned** (`-Upload` = emergency fallback only). **Windows code signing**
+`publish.ps1` builds the same package **unsigned** (`-Upload` = emergency fallback only). The macOS job runs on
+`macos-latest` (arm64), whose free hosted runners are scarce: it may sit queued, and after ~15 min with no runner GitHub
+cancels it with no step run («not acquired by Runner of type hosted… capacity constraints», 0.11.2 twice). Then build
+macOS **on a Mac**: cancel the queued run first (`gh run cancel <id>`; a run waking up mid-upload would collide), then
+`PATH="$HOME/.dotnet/tools:$PATH" GITHUB_TOKEN=$(gh auth token) bash build/publish-mac.sh <version> --upload` from the
+tagged commit with a clean tree — one machine packs both `osx-arm64` and `osx-x64` (cross-publish), identical to CI
+while the Apple signing secrets are unset (CI is unsigned too). Needs `vpk` (`dotnet tool install -g vpk`) and `zstd`
+(`brew install zstd`; `vpk pack` dies with «Could not find 'zstd'» when building the delta, before any upload). **Windows code signing**
 goes through the SignPath Foundation (free OSS certificate, publisher «SignPath Foundation»), which signs only
 artifacts of a GitHub-hosted Actions run: the workflow packs twice (`build/signpath/vpk-sign-hook.ps1`
 collects the files `vpk` would sign, request 1; the real pack swaps the signed copies in) and signs `Setup.exe`

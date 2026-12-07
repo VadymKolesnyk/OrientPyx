@@ -200,6 +200,16 @@ gh run watch <windows-run-id>
   `build/publish.ps1 -Version <version> -Upload` (with `$env:GITHUB_TOKEN = (gh auth token)`) builds and
   uploads an **unsigned** Windows release from this machine. Never while the workflow is still
   running or after it uploaded — the two uploads would collide.
+- **macOS job cancelled with no step run** («The job was not acquired by Runner of type hosted», a
+  capacity-constraints annotation — `gh api repos/VadymKolesnyk/OrientPyx/check-runs/<job-id>/annotations`): GitHub
+  had no macOS runner for ~15 min. Re-run once (`gh run rerun <id> --failed`). If it is stuck in the queue again and
+  this machine is a Mac, offer the user a local build — **ask first**, it uploads to users: cancel the queued run
+  (`gh run cancel <id>`, confirm it shows `cancelled`), then from the tagged commit with a clean tree
+  `PATH="$HOME/.dotnet/tools:$PATH" GITHUB_TOKEN=$(gh auth token) bash build/publish-mac.sh <version> --upload` in the
+  background (~5 min, both `osx-arm64` and `osx-x64`). Needs `vpk` (`dotnet tool install -g vpk`) and `zstd`
+  (`brew install zstd` — without it `vpk pack` fails at the delta, before uploading). The packages equal CI's while
+  the Apple signing secrets are unset (CI is unsigned too). Then check the `osx-*` assets and that there is still one
+  release for the tag. Details: `.claude/rules/packaging.md`.
 - If a run says `tag_name already_exists`, look for a stray draft:
   `gh api repos/VadymKolesnyk/OrientPyx/releases -q '.[] | select(.tag_name=="v<version>") | "\(.id) draft=\(.draft)"'`
   — its packages are also in the run's `orientpyx-macos-<version>` / `orientpyx-windows-<version>` artifact,
