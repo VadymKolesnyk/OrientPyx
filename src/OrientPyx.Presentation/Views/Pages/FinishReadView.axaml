@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
+             xmlns:views="using:OrientPyx.Presentation.Views.Pages"
              mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="560"
              x:Class="OrientPyx.Presentation.Views.Pages.FinishReadView"
              x:DataType="pages:FinishReadViewModel"
@@ -82,6 +83,11 @@
                     </StackPanel>
                 </Border>
 
+                <!-- «Джерело зчитки»: a file SPORTident Reader writes, or the USB station read by the app (SPORTident only). -->
+                <Panel IsVisible="{Binding IsAutoReadExpanded}" IsEnabled="{Binding IsAutoReadPanelEnabled}">
+                    <views:ReadoutSourcePanel DataContext="{Binding ReadoutSource}" />
+                </Panel>
+
                 <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto"
                       ColumnSpacing="10" RowSpacing="10"
                       IsVisible="{Binding IsAutoReadExpanded}"
@@ -109,8 +115,9 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- Interval stepper -->
-                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Bottom">
+                    <!-- Interval stepper (hidden when the station writes the file: it kicks the poll itself) -->
+                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Bottom"
+                                IsVisible="{Binding ShowAutoReadInterval}">
                         <TextBlock Text="{Binding Localization[FinishRead.AutoRead.Interval]}" Classes="label" />
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Content="−" Command="{Binding DecrementIntervalCommand}"

@@ -148,6 +148,28 @@ public sealed class AppStore : IAppStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<(bool FromStation, string PortName)> GetStationReadoutAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        return row is null ? (false, string.Empty) : (row.ReadoutFromStation, row.StationPortName ?? string.Empty);
+    }
+
+    public async Task SaveStationReadoutAsync(bool fromStation, string portName, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        var row = await db.Settings.FirstOrDefaultAsync(cancellationToken);
+        if (row is null)
+        {
+            row = new AppSettingsRow { Id = 1 };
+            db.Settings.Add(row);
+        }
+        row.ReadoutFromStation = fromStation;
+        row.StationPortName = portName ?? string.Empty;
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<string?> GetLanguageAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);

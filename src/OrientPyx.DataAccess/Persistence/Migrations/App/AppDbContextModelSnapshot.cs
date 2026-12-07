@@ -100,6 +100,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.App
                     b.Property<int>("RankMinRegions")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("ReadoutFromStation")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("ReadoutType")
                         .HasColumnType("INTEGER");
 
@@ -139,6 +142,10 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.App
                         .HasColumnType("TEXT");
 
                     b.Property<string>("StationPin")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StationPortName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

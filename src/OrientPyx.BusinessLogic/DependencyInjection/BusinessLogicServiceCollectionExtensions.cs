@@ -81,6 +81,8 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddSingleton<SportTimeCsvReadoutParser>();
         services.AddSingleton<IReadoutParser>(sp => sp.GetRequiredService<SportIdentCsvReadoutParser>());
         services.AddSingleton<IReadoutParserSelector, ReadoutParserSelector>();
+        // Read-out straight from a USB SPORTident station (writes into the same read-out file the parser reads).
+        services.AddSingleton(sp => new Services.SportIdent.SportIdentStationReader(sp.GetRequiredService<ISerialPortCatalog>()));
 
         // Course-length calculation (shared: group import today, distance display later)
         services.AddSingleton<ICourseDistanceCalculator, CourseDistanceCalculator>();

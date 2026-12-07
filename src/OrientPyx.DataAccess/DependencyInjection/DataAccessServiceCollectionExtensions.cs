@@ -111,6 +111,9 @@ public static class DataAccessServiceCollectionExtensions
         // Writes .xlsx workbooks for the participants-table export (the CSV writer lives in BusinessLogic).
         services.AddSingleton<ITabularWriter, XlsxTabularWriter>();
 
+        // Serial ports for the SPORTident read-out station (the protocol is SportIdentStationReader in BusinessLogic).
+        services.AddSingleton<ISerialPortCatalog, Hardware.SerialPortCatalog>();
+
         // Split printouts to an installed system printer (GDI; Windows-only at runtime).
         services.AddSingleton<ISplitPrintService, SplitPrintService>();
 

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
+             xmlns:pages="using:OrientPyx.Presentation.Views.Pages"
              xmlns:behaviors="using:OrientPyx.Presentation.Behaviors"
              mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="720"
              x:Class="OrientPyx.Presentation.Views.Dialogs.ChipScanView"
@@ -95,6 +96,10 @@
                                    Text="{Binding Localization[Participants.ChipScan.RulesHint]}" />
                     </Grid>
                 </Expander>
+
+                <!-- «Джерело зчитки»: file or the USB SPORTident station (writes into the file below). -->
+                <pages:ReadoutSourcePanel DockPanel.Dock="Top" Margin="0,0,0,10"
+                                          DataContext="{Binding ReadoutSource}" />
 
                 <!-- The watched read-out file + a manual number box. -->
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto"

@@ -97,6 +97,16 @@ public class AppSettingsRow
     /// </summary>
     public int ReadoutType { get; set; } = 0;
 
+    /// <summary>
+    /// True: with «Тип відмітки» = SPORTident, read-out comes straight from a USB station on
+    /// <see cref="StationPortName"/> (the app writes each card into the read-out file) instead of from a file
+    /// SPORTident Reader writes. Per installation, i.e. per computer: the station is plugged into this one.
+    /// </summary>
+    public bool ReadoutFromStation { get; set; }
+
+    /// <summary>The serial port of the read-out station (<c>COM3</c>, <c>/dev/cu.SLAB_USBtoUART</c>); blank = none chosen.</summary>
+    public string StationPortName { get; set; } = string.Empty;
+
     /// <summary>Ids of the plugins the user switched on («Плагіни»), as a JSON string array. Blank = none: a plugin
     /// found in the plugin folders stays off until it is switched on.</summary>
     public string EnabledPluginsJson { get; set; } = string.Empty;

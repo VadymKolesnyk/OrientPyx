@@ -13,6 +13,7 @@ using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.Services.Undo;
 using OrientPyx.Presentation.ViewModels.Dialogs;
+using OrientPyx.Presentation.ViewModels.Shared;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -82,6 +83,9 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     private readonly List<RelayBulkGroupPick> _relayBulkGroupPicks = [];
     private bool _relayBulkGroupQueued;
 
+    private readonly ReadoutSourceViewModel _readoutSource;
+    private readonly StationReadoutService _stationReadout;
+
     public ParticipantsViewModel(
         ILocalizationService localization,
         ICompetitionEditorService editor,
@@ -105,9 +109,13 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         IWorkspaceMode mode,
         IEventFiles eventFiles,
         IToastService toasts,
-        IUndoHistory undo)
+        IUndoHistory undo,
+        ReadoutSourceViewModel readoutSource,
+        StationReadoutService stationReadout)
         : base(localization)
     {
+        _readoutSource = readoutSource;
+        _stationReadout = stationReadout;
         _toasts = toasts;
         // Ctrl+Z / Ctrl+Y: one history per day table and one for «Мандатка» (UndoDayId).
         UseUndo(undo);
@@ -2580,10 +2588,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 settings.ReadoutFilePath = localPath;
             }
         }
-        // A poller of its own: the shared one is single-watch and may be busy with the finish read-out.
+        // A watch of its own: the shared one is single-watch and may be busy with the finish read-out. While the
+        // dialog is open the station (when chosen) writes into this dialog's file.
         var dialog = new ChipScanViewModel(
             Localization, candidates, CustomFields, pool, holderNames, settings, defaultPath, LayoutStore,
-            new FileReadoutPoller(), _readoutParsers, sportIdentCards: sportIdent);
+            new ReadoutFeed(_stationReadout), _readoutParsers, sportIdentCards: sportIdent, readoutSource: _readoutSource);
         var result = await _dialogs.ShowChipScanAsync(dialog);
         var built = dialog.BuildSettings();
         if (_mode.IsStation)

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
+             xmlns:views="using:OrientPyx.Presentation.Views.Pages"
              mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="560"
              x:Class="OrientPyx.Presentation.Views.Pages.ChipsView"
              x:DataType="pages:ChipsViewModel">
@@ -62,6 +63,11 @@
                     </StackPanel>
                 </Button>
 
+                <!-- «Джерело зчитки»: a file SPORTident Reader writes, or the USB station read by the app (SPORTident only). -->
+                <Panel IsVisible="{Binding IsAutoReadExpanded}">
+                    <views:ReadoutSourcePanel DataContext="{Binding ReadoutSource}" />
+                </Panel>
+
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto"
                       ColumnSpacing="10" RowSpacing="10"
                       IsVisible="{Binding IsAutoReadExpanded}">
@@ -86,7 +92,8 @@
                     </StackPanel>
 
                     <!-- Row 1: interval (custom +/- stepper, not NumericUpDown) + enable toggle -->
-                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4" VerticalAlignment="Bottom">
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4" VerticalAlignment="Bottom"
+                                IsVisible="{Binding ShowAutoReadInterval}">
                         <TextBlock Text="{Binding Localization[Chips.AutoRead.Interval]}" Classes="label" />
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Content="−" Command="{Binding DecrementIntervalCommand}"

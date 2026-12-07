@@ -27,6 +27,8 @@
     <!-- Microsoft.Extensions.DependencyInjection.Abstractions comes with Microsoft.AspNetCore.App (NU1510 if listed). -->
     <!-- GDI printing on Windows; the API is used only under OperatingSystem.IsWindows(). -->
     <PackageReference Include="System.Drawing.Common" Version="10.0.14" />
+    <!-- The SPORTident read-out station (USB serial); native part ships for win / osx / linux. -->
+    <PackageReference Include="System.IO.Ports" Version="10.0.14" />
     <!-- Printing elsewhere (macOS / Linux): the same layouts drawn by Skia into the PDF / ESC/POS raster sent to CUPS.
          Keep the version equal to the one Avalonia.Skia brings (the app ships one native libSkiaSharp). -->
     <PackageReference Include="SkiaSharp" Version="3.119.4" />

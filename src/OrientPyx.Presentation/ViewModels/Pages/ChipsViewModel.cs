@@ -9,6 +9,7 @@ using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.Services.Undo;
 using OrientPyx.Presentation.ViewModels.Dialogs;
+using OrientPyx.Presentation.ViewModels.Shared;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -40,6 +41,12 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     /// </summary>
     private ChipAutoReadActivity? _autoReadActivity;
 
+    /// <summary>«Джерело зчитки»: a file another program writes, or the USB SPORTident station (shared, per computer).</summary>
+    public ReadoutSourceViewModel ReadoutSource { get; }
+
+    /// <summary>The poll interval matters only when another program writes the file; the station kicks the poll itself.</summary>
+    public bool ShowAutoReadInterval => !ReadoutSource.IsStationMode;
+
     public ChipsViewModel(
         ILocalizationService localization,
         ICompetitionEditorService editor,
@@ -54,9 +61,16 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         IDataChangeBus bus,
         IWorkspaceMode mode,
         IEventFiles eventFiles,
-        IUndoHistory undo)
+        IUndoHistory undo,
+        ReadoutSourceViewModel readoutSource)
         : base(localization)
     {
+        ReadoutSource = readoutSource;
+        readoutSource.ModeChanged += () =>
+        {
+            OnPropertyChanged(nameof(ShowAutoReadInterval));
+            UpdateActivityStatus();
+        };
         UseUndo(undo);
         LayoutStore = layoutStore;
         _appSettings = appSettings;
@@ -515,10 +529,11 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         var fileName = string.IsNullOrWhiteSpace(AutoReadFilePath)
             ? "—"
             : Path.GetFileName(AutoReadFilePath);
-        var key = IsAutoReadPaused
-            ? "Activity.ChipAutoRead.StatusPaused"
-            : "Activity.ChipAutoRead.Status";
-        _autoReadActivity.StatusText = string.Format(Localization.Get(key), fileName, AutoReadIntervalSeconds);
+        _autoReadActivity.StatusText = ReadoutSource.IsStationMode
+            ? string.Format(Localization.Get(IsAutoReadPaused ? "Activity.ChipAutoRead.StatusStationPaused" : "Activity.ChipAutoRead.StatusStation"),
+                fileName, ReadoutSource.PortShortName)
+            : string.Format(Localization.Get(IsAutoReadPaused ? "Activity.ChipAutoRead.StatusPaused" : "Activity.ChipAutoRead.Status"),
+                fileName, AutoReadIntervalSeconds);
     }
 
     // --- Debounced save

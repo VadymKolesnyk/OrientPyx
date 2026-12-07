@@ -82,6 +82,11 @@ public interface IAppStore
 
     Task SaveReadoutTypeAsync(int readoutType, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether read-out comes from a USB station, and its port; (false, "") when never set.</summary>
+    Task<(bool FromStation, string PortName)> GetStationReadoutAsync(CancellationToken cancellationToken = default);
+
+    Task SaveStationReadoutAsync(bool fromStation, string portName, CancellationToken cancellationToken = default);
+
     /// <summary>Returns the stored UI language culture name (e.g. "uk-UA"), or null/blank when never set
     /// (caller applies the default).</summary>
     Task<string?> GetLanguageAsync(CancellationToken cancellationToken = default);

@@ -79,6 +79,8 @@ pages:
   race-day/finish.md:
     - src/OrientPyx.*FinishRead*
     - src/OrientPyx.*Readout*
+    - src/OrientPyx.*SportIdent*
+    - src/OrientPyx.DataAccess/Hardware/*
     - src/OrientPyx.*SplitPrint*
     - src/OrientPyx.*FinishSplits*
     - src/OrientPyx.*UnknownChip*

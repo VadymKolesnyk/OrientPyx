@@ -8,6 +8,7 @@ using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
+using OrientPyx.Presentation.ViewModels.Shared;
 
 namespace OrientPyx.Presentation.ViewModels.Dialogs;
 
@@ -62,8 +63,10 @@ public sealed partial class ChipScanViewModel : ObservableObject
         ITableLayoutStore layoutStore,
         IFileReadoutPoller? poller = null,
         IReadoutParserSelector? parsers = null,
-        bool sportIdentCards = true)
+        bool sportIdentCards = true,
+        ReadoutSourceViewModel? readoutSource = null)
     {
+        ReadoutSource = readoutSource;
         ArgumentNullException.ThrowIfNull(candidates);
         Localization = localization;
         LayoutStore = layoutStore;
@@ -529,6 +532,10 @@ public sealed partial class ChipScanViewModel : ObservableObject
     }
 
     // ── Read-out file watch
+
+    /// <summary>«Джерело зчитки» (file / USB SPORTident station); null in tests, where the panel stays hidden.</summary>
+    public ReadoutSourceViewModel? ReadoutSource { get; }
+
 
     private void StartWatch()
     {

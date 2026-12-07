@@ -69,6 +69,11 @@ public interface IAppSettingsService
 
     Task SaveReadoutTypeAsync(ReadoutType readoutType, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether SPORTident read-out comes straight from a USB station on this computer, and its port.</summary>
+    Task<StationReadoutSettings> GetStationReadoutAsync(CancellationToken cancellationToken = default);
+
+    Task SaveStationReadoutAsync(StationReadoutSettings settings, CancellationToken cancellationToken = default);
+
     /// <summary>Returns the stored UI language culture name, or blank when never set (caller applies the default).</summary>
     Task<string> GetLanguageAsync(CancellationToken cancellationToken = default);
 

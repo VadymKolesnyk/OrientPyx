@@ -56,9 +56,11 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         IUiScaleService uiScale,
         IBusyService busy,
         IUpdateService updates,
-        McpSettingsViewModel mcp)
+        McpSettingsViewModel mcp,
+        StationReadoutService stationReadout)
         : base(localization)
     {
+        _stationReadout = stationReadout;
         Mcp = mcp;
         Mcp.Reload();
         _settings = settings;
@@ -147,8 +149,17 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(IsSportIdent));
         OnPropertyChanged(nameof(IsSportTime));
         if (!_loadingReadoutType)
-            _ = _settings.SaveReadoutTypeAsync(value);
+            SaveReadoutTypeAsync(value).Forget();
     }
+
+    // Persists the timing system, then lets the station link follow it (a station reads only for SPORTident).
+    private async Task SaveReadoutTypeAsync(ReadoutType value)
+    {
+        await _settings.SaveReadoutTypeAsync(value);
+        await _stationReadout.RefreshAsync();
+    }
+
+    private readonly StationReadoutService _stationReadout;
 
     private async Task LoadReadoutTypeAsync()
     {

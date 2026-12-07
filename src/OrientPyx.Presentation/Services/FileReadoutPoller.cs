@@ -14,6 +14,7 @@ namespace OrientPyx.Presentation.Services;
 public sealed class FileReadoutPoller : IFileReadoutPoller
 {
     private CancellationTokenSource? _cts;
+    private SemaphoreSlim? _kick;
 
     public void Start(string filePath, TimeSpan interval, Func<string, Task> onContent,
         Func<Task<string?>>? newFileContent = null)
@@ -27,8 +28,27 @@ public sealed class FileReadoutPoller : IFileReadoutPoller
             interval = TimeSpan.FromSeconds(1);
 
         var cts = new CancellationTokenSource();
+        var kick = new SemaphoreSlim(0, 1);
         _cts = cts;
-        _ = RunAsync(filePath, interval, onContent, newFileContent, cts.Token);
+        _kick = kick;
+        _ = RunAsync(filePath, interval, onContent, newFileContent, kick, cts.Token);
+    }
+
+    /// <summary>
+    /// Reads the file now instead of at the end of the current interval — after the station reader appended a card,
+    /// so it shows at once. No-op when nothing is watched or a read is already due.
+    /// </summary>
+    public void PollNow()
+    {
+        try
+        {
+            if (_kick is { CurrentCount: 0 } kick)
+                kick.Release();
+        }
+        catch (Exception ex) when (ex is SemaphoreFullException or ObjectDisposedException)
+        {
+            // Already kicked, or the watch just stopped.
+        }
     }
 
     /// <summary>
@@ -66,6 +86,7 @@ public sealed class FileReadoutPoller : IFileReadoutPoller
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
+        _kick = null;
     }
 
     private static async Task RunAsync(
@@ -73,6 +94,7 @@ public sealed class FileReadoutPoller : IFileReadoutPoller
         TimeSpan interval,
         Func<string, Task> onContent,
         Func<Task<string?>>? newFileContent,
+        SemaphoreSlim kick,
         CancellationToken token)
     {
         // A background process never joins the undo step of the action that started it.
@@ -97,7 +119,8 @@ public sealed class FileReadoutPoller : IFileReadoutPoller
                 if (content is not null)
                     await onContent(content);
 
-                await Task.Delay(interval, token);
+                // Wait the interval, or less when PollNow kicks the loop.
+                await kick.WaitAsync(interval, token);
             }
         }
         catch (OperationCanceledException)

@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shared="using:OrientPyx.Presentation.ViewModels.Shared"
+             xmlns:controls="using:OrientPyx.Presentation.Controls"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="70"
+             x:Class="OrientPyx.Presentation.Views.Pages.ReadoutSourcePanel"
+             x:DataType="shared:ReadoutSourceViewModel"
+             IsVisible="{Binding IsSportIdent}">
+
+    <!-- «Джерело зчитки» — shared by the finish, «Чіпи» and the chip-scanning dialog. SPORTident only: a file that
+         SPORTident Reader writes, or the USB station read by the app itself (it writes into the same file). -->
+    <StackPanel Spacing="6">
+        <StackPanel Orientation="Horizontal" Spacing="18">
+            <TextBlock Text="{Binding Localization[ReadoutSource.Label]}" Classes="label" VerticalAlignment="Center" />
+            <RadioButton Content="{Binding Localization[ReadoutSource.File]}"
+                         IsChecked="{Binding FromFile, Mode=TwoWay}" />
+            <RadioButton Content="{Binding Localization[ReadoutSource.Station]}"
+                         IsChecked="{Binding FromStation, Mode=TwoWay}" />
+            <controls:Icon Kind="Info" Size="15" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextMuted}"
+                           ToolTip.Tip="{Binding Localization[ReadoutSource.Hint]}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsVisible="{Binding IsStationMode}">
+            <ComboBox Grid.Column="0" MinWidth="240"
+                      ItemsSource="{Binding Ports}"
+                      SelectedItem="{Binding SelectedPort, Mode=TwoWay}"
+                      PlaceholderText="{Binding Localization[ReadoutSource.PortPlaceholder]}" />
+            <Button Grid.Column="1" Classes="ghost" Padding="8,0"
+                    Command="{Binding RefreshPortsCommand}"
+                    ToolTip.Tip="{Binding Localization[ReadoutSource.RefreshPorts]}">
+                <controls:Icon Kind="RefreshCw" Size="15" />
+            </Button>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsStatusOk}" />
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsStatusError}" />
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Classes="muted" IsVisible="{Binding !IsStatusError}" />
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource DangerBrush}" IsVisible="{Binding IsStatusError}" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

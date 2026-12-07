@@ -12,6 +12,7 @@ using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels.Dialogs;
+using OrientPyx.Presentation.ViewModels.Shared;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -87,9 +88,12 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         IWorkspaceMode mode,
         IEventFiles eventFiles,
         IToastService toasts,
-        IDesktopAlerts alerts)
+        IDesktopAlerts alerts,
+        ReadoutSourceViewModel readoutSource)
         : base(localization)
     {
+        ReadoutSource = readoutSource;
+        readoutSource.ModeChanged += OnReadoutSourceModeChanged;
         UseDayLock(dayLock);
         _dayLock = dayLock;
         LayoutStore = layoutStore;
@@ -610,6 +614,22 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
 
     // --- Auto-read wiring
 
+    /// <summary>«Джерело зчитки»: a file another program writes, or the USB SPORTident station (shared, per computer).</summary>
+    public ReadoutSourceViewModel ReadoutSource { get; }
+
+    /// <summary>The poll interval matters only when another program writes the file; the station kicks the poll itself.</summary>
+    public bool ShowAutoReadInterval => !ReadoutSource.IsStationMode;
+
+    // Switching file ⇄ station: the interval shows or hides, and a «no file yet» warning no longer applies to a
+    // file the app creates itself.
+    private void OnReadoutSourceModeChanged()
+    {
+        OnPropertyChanged(nameof(ShowAutoReadInterval));
+        UpdateActivityStatus();
+        if (AutoReadEnabled)
+            _ = ValidateReadoutFileAsync();
+    }
+
     partial void OnAutoReadEnabledChanged(bool value)
     {
         // A read-out IS a write to the day, so a closed day must not start one. The poller's own
@@ -736,6 +756,12 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         {
             if (!File.Exists(path))
             {
+                // Reading from the station: the app creates the file with the first card — nothing to warn about.
+                if (ReadoutSource.IsStationMode)
+                {
+                    AutoReadError = string.Empty;
+                    return;
+                }
                 // No file at all — the timing software isn't exporting here. Point at the readout setup.
                 AutoReadError = Localization.Get(NoFileErrorKey());
                 return;
@@ -1077,8 +1103,11 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
             return;
 
         var fileName = string.IsNullOrWhiteSpace(AutoReadFilePath) ? "—" : Path.GetFileName(AutoReadFilePath);
-        var key = IsAutoReadPaused ? "Activity.FinishRead.StatusPaused" : "Activity.FinishRead.Status";
-        var status = string.Format(Localization.Get(key), fileName, AutoReadIntervalSeconds);
+        var status = ReadoutSource.IsStationMode
+            ? string.Format(Localization.Get(IsAutoReadPaused ? "Activity.FinishRead.StatusStationPaused" : "Activity.FinishRead.StatusStation"),
+                fileName, ReadoutSource.PortShortName)
+            : string.Format(Localization.Get(IsAutoReadPaused ? "Activity.FinishRead.StatusPaused" : "Activity.FinishRead.Status"),
+                fileName, AutoReadIntervalSeconds);
         // Reading into another day than the pages show: name it; the head count below is the shown day's, so leave it out.
         if (_autoReadDay is { } readDay && readDay.Id != _session.CurrentDay?.Id)
         {

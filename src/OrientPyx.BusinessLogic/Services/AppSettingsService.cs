@@ -230,6 +230,15 @@ public sealed class AppSettingsService : IAppSettingsService
     public Task SaveReadoutTypeAsync(ReadoutType readoutType, CancellationToken cancellationToken = default)
         => _appStore.SaveReadoutTypeAsync((int)readoutType, cancellationToken);
 
+    public async Task<StationReadoutSettings> GetStationReadoutAsync(CancellationToken cancellationToken = default)
+    {
+        var (fromStation, port) = await _appStore.GetStationReadoutAsync(cancellationToken);
+        return new StationReadoutSettings(fromStation, port);
+    }
+
+    public Task SaveStationReadoutAsync(StationReadoutSettings settings, CancellationToken cancellationToken = default)
+        => _appStore.SaveStationReadoutAsync(settings.FromStation, settings.PortName.Trim(), cancellationToken);
+
     public async Task<string> GetLanguageAsync(CancellationToken cancellationToken = default)
         => await _appStore.GetLanguageAsync(cancellationToken) ?? string.Empty;
 

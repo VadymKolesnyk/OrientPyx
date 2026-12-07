@@ -36,7 +36,9 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<IWinnersPrintFlow, WinnersPrintFlow>();
         services.AddSingleton<IEventArchiveFlow, EventArchiveFlow>();
         services.AddSingleton<ResultsDebugSnapshot>();
-        services.AddSingleton<IFileReadoutPoller, FileReadoutPoller>();
+        services.AddSingleton<StationReadoutService>();
+        services.AddSingleton<ViewModels.Shared.ReadoutSourceViewModel>();
+        services.AddSingleton<IFileReadoutPoller, ReadoutFeed>();
         services.AddSingleton<IBackgroundActivityService, BackgroundActivityService>();
         services.AddSingleton<IToastService, ToastService>();
         services.AddSingleton<IDesktopAlerts, DesktopAlerts>();
