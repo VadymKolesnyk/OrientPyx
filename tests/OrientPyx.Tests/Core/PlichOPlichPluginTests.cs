@@ -118,7 +118,7 @@ public sealed class PlichOPlichPluginTests
     }
 
     [Fact]
-    public async Task Reports_AdmissionStageAndSeason()
+    public async Task Reports_AdmissionAndStage()
     {
         using var _ = await PluginOnAsync();
         var c = await StageAsync("plrep", Set);
@@ -140,7 +140,7 @@ public sealed class PlichOPlichPluginTests
         // Six counted positions per school (5–9), the empty ones worth 0.
         Assert.Equal(2 + 2 * 6, stage.Document.Sections.First().Rows.Count);
 
-        // Taken out of the scoring by the commission: last, no place; the season counts that stage as 0.
+        // Taken out of the scoring by the commission: last, no place.
         await Editor.SaveDisciplineSettingsAsync(c.Day(1).Id, Set, new Dictionary<string, object?>
         {
             ["outOfScoring"] = TableValue.FromRows(PlichOPlich.OutOfScoring.Columns, ["ліцей №1", "5-9"])
@@ -149,10 +149,5 @@ public sealed class PlichOPlichPluginTests
         var captions2 = stage2.Document!.Sections.First().Rows
             .Where(row => row.Cells[0].Length > 0).Select(row => (row.Cells[0], row.Cells[1])).ToList();
         Assert.Equal([("1", "Гімназія №2"), ("п/з", "Ліцей №1")], captions2);
-
-        var season = await Editor.BuildPluginReportAsync("plich.season", null, Labels());
-        Assert.Null(season.Error);
-        var rows = season.Document!.Sections.Single().Rows.Select(row => string.Join("|", row.Cells)).ToList();
-        Assert.Equal(["1|Гімназія №2|190|190", "2|Ліцей №1|п/з|0"], rows);
     }
 }

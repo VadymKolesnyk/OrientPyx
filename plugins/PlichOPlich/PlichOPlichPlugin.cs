@@ -4,16 +4,16 @@ using PlichOPlich.Rules;
 namespace PlichOPlich;
 
 /// <summary>
-/// «Пліч-о-пліч»: the school orienteering events of the season 2026–2027 (Додаток №9 до Регламенту). A competition
-/// is the season, a day is a stage. The personal disciplines give «Очки» by place (a table edited on the plugin's
-/// page); the reports check the stage applications and compute the team scoring of a stage and of the season.
+/// «Пліч-о-пліч»: the school orienteering events of 2026–2027 (Додаток №9 до Регламенту). The personal disciplines
+/// give «Очки» by place (a table edited on the plugin's page); the reports check the stage applications and compute
+/// the team scoring of the stage.
 /// The two-leg mixed relay is not covered.
 /// </summary>
 public sealed class PlichOPlichPlugin : IOrientPyxPlugin
 {
     public PluginInfo Info => new("plich", "Пліч-о-пліч", "1.0", MinApiVersion: 6,
         Author: "OrientPyx",
-        Description: "Шкільні змагання «Пліч-о-пліч»: очки за місця, мандатна перевірка, загальнокомандний залік етапу й сезону.");
+        Description: "Шкільні змагання «Пліч-о-пліч»: очки за місця, мандатна перевірка, загальнокомандний залік етапу.");
 
     public void Register(IPluginBuilder p)
     {
@@ -24,7 +24,6 @@ public sealed class PlichOPlichPlugin : IOrientPyxPlugin
         p.AddDiscipline<ChoiceDiscipline>();
         p.AddReport<AdmissionReport>();
         p.AddReport<StageReport>();
-        p.AddReport<SeasonReport>();
         p.AddStrings("uk-UA", Strings.Uk);
         p.AddStrings("en-US", Strings.En);
     }
@@ -57,7 +56,7 @@ internal static class Strings
         ["table.school"] = "Школа (як у полі «Клуб»)",
         ["table.age"] = "Вікова група (5-9 або 9-12; порожньо — обидві)",
         ["report.admission"] = "Мандатна перевірка",
-        ["report.admission.description"] = "Заявка кожної школи на етап (вибраний день): кількість у групах учасників і зауваження за пп. 1.4–1.9, 2.2–2.3. Лише попередження — вивести команду із заліку можна в таблиці «Поза загальнокомандним заліком» на сторінці плагіна.",
+        ["report.admission.description"] = "Заявка кожної школи на етап (вибраний день змагання): кількість у групах учасників і зауваження за пп. 1.4–1.9, 2.2–2.3. Лише попередження — вивести команду із заліку можна в таблиці «Поза загальнокомандним заліком» на сторінці плагіна.",
         ["report.onlyProblems"] = "Лише школи й учасники із зауваженнями",
         ["report.noRemarks"] = "без зауважень",
         ["report.outOfScoring"] = "поза заліком (рішення комісії)",
@@ -65,15 +64,11 @@ internal static class Strings
         ["report.notes"] = "Примітки",
         ["report.count"] = "{0}: {1} (Ж {2})",
         ["report.stage.name"] = "Загальнокомандний залік етапу",
-        ["report.stage.description"] = "Етап — вибраний день. У кожній дисципліні зараховуються кращі особисті результати школи незалежно від протоколу (6 — для 5-9 класів, 4 — для 9-12), порожня позиція — 0 очок; рівність — за кількістю перших, других… місць (п. 5.9).",
-        ["report.season"] = "Загальнокомандний залік сезону",
-        ["report.season.description"] = "Сума заліку етапів (днів змагання) по кожній школі; етап, на якому команда була поза заліком, — 0. Рівність — за кількістю перших, других… командних місць на етапах.",
-        ["report.stage"] = "Етап {0}",
+        ["report.stage.description"] = "Залік рахується за вибраний день. У кожній дисципліні зараховуються кращі особисті результати школи незалежно від протоколу (6 — для 5-9 класів, 4 — для 9-12), порожня позиція — 0 очок; рівність — за кількістю перших, других… місць (п. 5.9).",
         ["report.ageGroup"] = "{0} класи",
         ["report.counted"] = "Зараховується {0} кращих результатів у кожній дисципліні",
         ["report.outShort"] = "п/з",
         ["report.outNote"] = "п/з — поза загальнокомандним заліком (рішення мандатної комісії), без місця.",
-        ["report.season.outNote"] = "п/з — етап, на якому команда була поза заліком; у суму не входить.",
         ["report.noSchool"] = "(школу не вказано)",
         ["report.builtin.set"] = "заданий напрямок",
         ["report.builtin.choice"] = "за вибором",
@@ -117,7 +112,7 @@ internal static class Strings
         ["table.school"] = "School (as in the «Club» field)",
         ["table.age"] = "Age group (5-9 or 9-12; blank — both)",
         ["report.admission"] = "Mandate check",
-        ["report.admission.description"] = "Each school's application for the stage (the picked day): head-counts per group and the remarks of §§ 1.4–1.9, 2.2–2.3. Warnings only — take a team out of the scoring in the «Out of the team scoring» table on the plugin's page.",
+        ["report.admission.description"] = "Each school's application for the stage (the picked day of the competition): head-counts per group and the remarks of §§ 1.4–1.9, 2.2–2.3. Warnings only — take a team out of the scoring in the «Out of the team scoring» table on the plugin's page.",
         ["report.onlyProblems"] = "Only schools and runners with remarks",
         ["report.noRemarks"] = "no remarks",
         ["report.outOfScoring"] = "out of the scoring (commission's decision)",
@@ -125,15 +120,11 @@ internal static class Strings
         ["report.notes"] = "Notes",
         ["report.count"] = "{0}: {1} (F {2})",
         ["report.stage.name"] = "Stage team scoring",
-        ["report.stage.description"] = "The stage is the picked day. In each discipline the school's best personal results count regardless of the protocol (6 for grades 5-9, 4 for 9-12); an empty position is 0; a tie — by the number of first, second… places (§ 5.9).",
-        ["report.season"] = "Season team scoring",
-        ["report.season.description"] = "The sum of the stage (day) scoring per school; a stage where the team was out of the scoring counts 0. A tie — by the number of first, second… team places at the stages.",
-        ["report.stage"] = "Stage {0}",
+        ["report.stage.description"] = "The scoring is for the picked day. In each discipline the school's best personal results count regardless of the protocol (6 for grades 5-9, 4 for 9-12); an empty position is 0; a tie — by the number of first, second… places (§ 5.9).",
         ["report.ageGroup"] = "Grades {0}",
         ["report.counted"] = "The best {0} results count in each discipline",
         ["report.outShort"] = "o/s",
         ["report.outNote"] = "o/s — out of the team scoring (mandate commission's decision), no place.",
-        ["report.season.outNote"] = "o/s — a stage where the team was out of the scoring; not in the sum.",
         ["report.noSchool"] = "(no school)",
         ["report.builtin.set"] = "set course",
         ["report.builtin.choice"] = "score by count",

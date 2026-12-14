@@ -28,9 +28,6 @@ internal static class ReportText
         _ => id
     };
 
-    public static string Stage(ReportContext ctx, ReportDay day) =>
-        string.Format(CultureInfo.CurrentCulture, ctx.Text("report.stage"), day.Number);
-
     public static string Notes(ReportContext ctx, Stage stage)
     {
         var notes = new List<string>();
@@ -110,7 +107,6 @@ public sealed class AdmissionReport : Report
         return new ReportDocument
         {
             Title = ctx.Text("report.admission"),
-            Subtitle = ctx.Day is { } d ? ReportText.Stage(ctx, d) : string.Empty,
             Landscape = true,
             Columns =
             [
@@ -184,9 +180,7 @@ public sealed class StageReport : Report
         {
             Title = ctx.Text("report.stage.name"),
             Subtitle = stage is null ? string.Empty
-                : ReportText.Stage(ctx, stage.Day) + (stage.Disciplines.Count > 0
-                    ? " — " + string.Join(", ", stage.Disciplines.Select(d => ReportText.Discipline(ctx, d)))
-                    : string.Empty),
+                : string.Join(", ", stage.Disciplines.Select(d => ReportText.Discipline(ctx, d))),
             Columns =
             [
                 new ReportColumn("report.col.place"),
@@ -195,82 +189,6 @@ public sealed class StageReport : Report
                 new ReportColumn("report.col.protocolPlace"),
                 new ReportColumn("report.col.points"),
             ],
-            Sections = sections
-        };
-    }
-}
-
-/// <summary>
-/// «Залік сезону»: per age group, each school's stage totals (a stage where it was out of the scoring counts 0),
-/// the season sum and the place; a tie is broken by the team's stage places — more first places, then second …
-/// </summary>
-public sealed class SeasonReport : Report
-{
-    public override string Id => "plich.season";
-
-    public override string Name => "report.season";
-
-    public override string Description => "report.season.description";
-
-    public override ReportScope Scope => ReportScope.Competition;
-
-    private sealed class SeasonTeam
-    {
-        public required string School { get; init; }
-        public required string Key { get; init; }
-        public Dictionary<int, (decimal Total, int? Place, bool Out)> Stages { get; } = [];
-        public decimal Total => Stages.Values.Where(s => !s.Out).Sum(s => s.Total);
-        public IEnumerable<int> Places => Stages.Values.Where(s => !s.Out && s.Place is not null).Select(s => s.Place!.Value);
-    }
-
-    public override ReportDocument Build(ReportContext ctx)
-    {
-        var stages = ctx.Days.Select(Stage.Of).ToList();
-        var sections = new List<ReportSection>();
-        foreach (var age in Enum.GetValues<AgeGroup>())
-        {
-            var teams = new Dictionary<string, SeasonTeam>(StringComparer.Ordinal);
-            foreach (var stage in stages)
-                foreach (var (team, place) in stage.Ranked(age))
-                {
-                    if (!teams.TryGetValue(team.SchoolKey, out var season))
-                        teams[team.SchoolKey] = season = new SeasonTeam { School = team.School, Key = team.SchoolKey };
-                    season.Stages[stage.Day.Number] = (team.Total, place, team.OutOfScoring);
-                }
-            if (teams.Count == 0)
-                continue;
-
-            var ranked = TeamScoring.Rank(teams.Values, t => t.Total, t => t.Places, _ => false);
-            var rows = ranked.Select(x =>
-            {
-                var cells = new List<object?> { x.Place, ReportText.School(ctx, x.Team.School) };
-                foreach (var stage in stages)
-                    cells.Add(x.Team.Stages.TryGetValue(stage.Day.Number, out var s)
-                        ? s.Out ? ctx.Text("report.outShort") : ReportText.Num(s.Total)
-                        : null);
-                cells.Add(ReportText.Num(x.Team.Total));
-                return new ReportRow(cells.ToArray());
-            }).ToList();
-            sections.Add(new ReportSection
-            {
-                Title = ReportText.Age(ctx, age),
-                Note = teams.Values.Any(t => t.Stages.Values.Any(s => s.Out)) ? ctx.Text("report.season.outNote") : string.Empty,
-                Rows = rows
-            });
-        }
-
-        var columns = new List<ReportColumn>
-        {
-            new("report.col.place"),
-            new("report.col.school") { Wrap = true },
-        };
-        columns.AddRange(stages.Select(s => new ReportColumn(ReportText.Stage(ctx, s.Day))));
-        columns.Add(new ReportColumn("report.col.total"));
-        return new ReportDocument
-        {
-            Title = ctx.Text("report.season"),
-            Landscape = stages.Count > 5,
-            Columns = columns,
             Sections = sections
         };
     }

@@ -4,7 +4,7 @@ using OrientPyx.Plugins.Sdk.Toolkit;
 
 namespace PlichOPlich.Rules;
 
-// The rules of «Пліч-о-пліч» (Додаток №9, season 2026–2027) as pure functions over simple values — no host, no
+// The rules of «Пліч-о-пліч» (Додаток №9, 2026–2027) as pure functions over simple values — no host, no
 // contexts — so the disciplines, the reports and the tests share one implementation.
 
 /// <summary>«Ч» / «Ж»: the protocol of a group, and a child's gender (field «Стать»).</summary>
