@@ -205,15 +205,15 @@ public sealed partial class DocShotTests
 
         var plugins = await _s.PageAsync<PluginsViewModel>(vm => vm.OpenPluginsCommand);
         await _s.WaitUntilAsync(() => plugins.Plugins.Count >= 2, "standard plugins listed");
-        var penalty = plugins.Plugins.Single(p => p.Id == "missed-penalty");
-        await _s.OnUiAsync(() => penalty.Enabled = true);
+        var plich = plugins.Plugins.Single(p => p.Id == "plich");
+        await _s.OnUiAsync(() => plich.Enabled = true);
         await _s.SettleLongAsync();
-        await _s.ShotAsync("plugins", "«Плагіни → Керування плагінами…»: стандартні плагіни, «Штраф замість зняття» увімкнено.");
-        await _s.OnUiAsync(() => _s.Vm.OpenPluginSettingsCommand.ExecuteAsync("missed-penalty"));
+        await _s.ShotAsync("plugins", "«Плагіни → Керування плагінами…»: стандартні плагіни, «Пліч-о-пліч» увімкнено.");
+        await _s.OnUiAsync(() => _s.Vm.OpenPluginSettingsCommand.ExecuteAsync("plich"));
         await _s.SettleLongAsync();
-        await _s.ShotAsync("plugin-settings", "Сторінка налаштувань плагіна «Штраф замість зняття» (меню «Плагіни»).");
+        await _s.ShotAsync("plugin-settings", "Сторінка налаштувань плагіна «Пліч-о-пліч» (меню «Плагіни»).");
         plugins = await _s.PageAsync<PluginsViewModel>(vm => vm.OpenPluginsCommand);
-        await _s.OnUiAsync(() => plugins.Plugins.Single(p => p.Id == "missed-penalty").Enabled = false);
+        await _s.OnUiAsync(() => plugins.Plugins.Single(p => p.Id == "plich").Enabled = false);
         await _s.SettleLongAsync();
     }
 

@@ -13,7 +13,7 @@
 | `OrientPyx.Plugins.Sdk.Toolkit` | готові алгоритми, якими користується й сама програма |
 | `OrientPyx.Plugins.Sdk.Toolkit.Patterns` | розбір і перевірка шаблонів змішаного напрямку |
 
-Версія API — `ApiVersion.Current` = 5 (див. [`ApiVersion`](#apiversion)). Що з цього випливає для сумісності — у
+Версія API — `ApiVersion.Current` = 6 (див. [`ApiVersion`](#apiversion)). Що з цього випливає для сумісності — у
 [Поширення і версії](sharing.md#versions).
 
 ## Плагін {#plugin}
@@ -57,7 +57,7 @@
 
 ### `ApiVersion` {#apiversion}
 
-`public const int Current = 5` — версія API, яку надає програма. Нова версія лише **додає** можливості: плагін,
+`public const int Current = 6` — версія API, яку надає програма. Нова версія лише **додає** можливості: плагін,
 написаний для старішої, працює й далі. Несумісна зміна підняла б ще й мажорну версію збірки SDK.
 
 | Версія | Що додала |
@@ -67,9 +67,10 @@
 | 3 | налаштування виду змагань групи у звіті (`ReportGroup.Settings`) |
 | 4 | колонка результатів поза онлайн-результатами (`ResultColumnDef.Online`) |
 | 5 | «Макс. запізнення» групи в перевірці відміток (`FinishContext.MaxLate`) |
+| 6 | вид змагань сам дає «Очки» (`Discipline.AwardsPoints`, `Points`, `PointsContext`), спільні налаштування двох видів змагань плагіна (`Discipline.SharesSettingsWith`), назва групи в `AdjustContext.Group` |
 
 Плагін, який користується можливостями версії 2, ставить `MinApiVersion: 2` (версії 3 — `MinApiVersion: 3`, версії 4 —
-`MinApiVersion: 4`, версії 5 — `MinApiVersion: 5`) — тоді
+`MinApiVersion: 4`, версії 5 — `MinApiVersion: 5`, версії 6 — `MinApiVersion: 6`) — тоді
 старіша програма чесно скаже «Needs plugin API 2» на сторінці «Плагіни», замість помилки під час запуску.
 
 ### `ParticipantFieldDef`
@@ -97,6 +98,9 @@
 | `IEnumerable<ResultColumnDef> Columns` | порожньо | власні колонки результатів |
 | `IEnumerable<SettingDef> Settings` | порожньо | власні налаштування |
 | `IEnumerable<string> RequiredFields` | порожньо | ключі полів учасника, які потрібні виду змагань. У таблицях учасників порожнє таке поле червоніє в учасників груп із цим видом змагань; на результати це не впливає. Саме поле однаково треба оголосити через `AddParticipantField` |
+| `bool AwardsPoints` | `false` | API 6. Вид змагань сам дає «Очки» через `Points`: правило «Очки» групи тоді не діє, а очки нараховуються й без правила. Лише для особистих основ (не рогейн і не естафета) |
+| `decimal? Points(PointsContext ctx)` | null | API 6. «Очки» одного результату, якому можна дати місце (OK, не поза конкурсом, без `MarkUnranked`), коли `AwardsPoints`; null — без очок. Виняток — без очок |
+| `string? SharesSettingsWith` | null | API 6. `Id` іншого виду змагань **цього самого плагіна**, чиї налаштування цей використовує: власні `Settings` тоді не діють, на сторінці плагіна — одна картка на обидва. Невідомий `Id` чи вид змагань іншого плагіна — власні налаштування |
 | `void Attach(IDisciplineHost host)` | — | службовий: програма під'єднує вбудовану основу. Не викликайте |
 
 Виклик `base.EvaluateFinish(ctx)` (і так само для інших правил) запускає справжню вбудовану основу з тими самими
@@ -253,6 +257,7 @@ public override FinishStatusResult EvaluateFinish(FinishContext ctx)
 | `TimeSpan Time` | фактичний час; для етапу естафети — час етапу |
 | `DateOnly Date` | дата дня змагань; не задана — дата найранішого фінішу дня; немає зчиток — сьогодні |
 | `int? Leg` | номер етапу естафети; null для особистого результату |
+| `string Group` | API 6. Назва групи учасника в цей день; порожньо, якщо невідома |
 | `ResultRow Row` | результат, який коригується: сюди кладуть значення для колонок і `MarkUnranked` |
 | `SettingValues Settings`, `T Setting<T>(string key)` | налаштування виду змагань на цей день |
 
@@ -289,6 +294,24 @@ public override FinishStatusResult EvaluateFinish(FinishContext ctx)
 | `Guid Id` | службовий ключ програми |
 
 Кладіть у `Set` прості значення: числа, рядки, `bool`, `TimeSpan`.
+
+## Очки: `PointsContext` {#points}
+
+API 6. Що бачить `Discipline.Points` для одного результату — уже після розстановки місць. Лічильники й переможець ті
+самі, що бачить формула правила «Очки»; поза конкурсом ніде не рахуються.
+
+| Член | Опис |
+|---|---|
+| `string Group` | назва групи |
+| `ResultRow Row` | результат із місцем (`Row.Place`) і значеннями колонок |
+| `int GroupSize` | заявлені в групі |
+| `int StartedCount` | ті, хто справді бігли (у зчитці є старт, фініш або відмітка) |
+| `int FinishedCount` | фінішували з OK |
+| `TimeSpan? LeaderTime` | час, за яким поставлено 1 місце; null — місць немає |
+| `int? LeaderScore` | «Бали» переможця для основ із балами; інакше null |
+| `SettingValues Settings`, `T Setting<T>(string key)` | налаштування виду змагань на цей день |
+
+Програма округлює очки до двох знаків.
 
 ## Місця: `RankingContext` {#rank}
 

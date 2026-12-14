@@ -372,6 +372,8 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
                 await Task.Delay(SaveDebounce, cts.Token);
                 var entry = new LegCourseEntry(teamNumber, leg.Leg, leg.BibCourseText ?? string.Empty);
                 await RunUndoAsync(step, () => _editor.SetLegCoursesAsync([entry], cts.Token));
+                // The leg's computed course («дистанція B») follows only on a re-read: our own write skips the bus.
+                RequestReload();
             }
             catch (OperationCanceledException)
             {
@@ -417,6 +419,11 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         if (Teams.FirstOrDefault(t => !before.Contains(t.Id)) is { } created)
             SelectedTeam = created;
     }
+
+    /// <summary>The teams «Присвоєння номерів» numbers: the filtered rows, or — when several rows are selected and
+    /// the user picks it — only the selected ones. Null when the question was cancelled.</summary>
+    public Task<IReadOnlyList<object?>?> ResolveActionRowsAsync(Controls.SheetTable table) =>
+        ActionRows.ResolveAsync(_dialogs, Localization, table, ViewModels.Dialogs.ActionScopeUnit.Teams);
 
     /// <summary>
     /// «Присвоєння номерів» (as on the participants page): numbers the teams the table shows
@@ -624,6 +631,33 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
                 await Task.Delay(SaveDebounce, cts.Token);
                 if (row.ToEdit() is not { } edit)
                     return;
+                var holder = edit.Number is { } typed
+                    ? Teams.FirstOrDefault(t => t.Id != row.Id && t.Model.Number == typed)
+                    : null;
+                if (holder is not null)
+                {
+                    // A number another team holds (Р-20), as with a participant's chip: swap the two numbers, or
+                    // nothing — the row shows its stored number again (its other edits are still saved).
+                    var swap = await AskSwapNumberAsync(row, holder, edit.Number!.Value);
+                    cts.Token.ThrowIfCancellationRequested(); // a newer edit of the row took over meanwhile
+                    if (swap)
+                    {
+                        var swapped = await RunUndoAsync(step, async () =>
+                            await _editor.SetRelayTeamNumbersAsync(
+                                [new RelayTeamNumberChange(row.Id, edit.Number), new RelayTeamNumberChange(holder.Id, row.Model.Number)])
+                            && await _editor.UpdateRelayTeamAsync(edit));
+                        row.NumberError = !swapped;
+                        if (swapped && edit.GroupId != row.Model.GroupId)
+                            await LoadAsync();
+                        else
+                            RequestReload();
+                        return;
+                    }
+                    row.RevertNumber();
+                    if (row.ToEdit() is not { } kept)
+                        return;
+                    edit = kept;
+                }
                 var saved = await RunUndoAsync(step, () => _editor.UpdateRelayTeamAsync(edit, cts.Token));
                 if (!saved)
                     row.NumberError = true;
@@ -632,6 +666,10 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
                     row.NumberError = false;
                     if (edit.GroupId != row.Model.GroupId)
                         await LoadAsync();
+                    else
+                        // A new number moves the leg numbers «101.2» and their courses, a course set / status the
+                        // legs' courses and results: the team and its legs are re-read (our own write skips the bus).
+                        RequestReload();
                 }
             }
             catch (OperationCanceledException)
@@ -641,6 +679,22 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             {
             }
         }
+    }
+
+    // «Номер N уже має команда X»: «Поміняти місцями» (X gets this team's stored number, none when it has none) or
+    // «Нічого не робити».
+    private Task<bool> AskSwapNumberAsync(RelayTeamRowViewModel row, RelayTeamRowViewModel holder, int number)
+    {
+        var who = LogLabel(holder);
+        var hasNumber = row.Model.Number is not null;
+        return _dialogs.ConfirmAsync(new ConfirmDialogViewModel(Localization,
+            titleKey: "RelayTeams.NumberTaken.Title",
+            messageKey: hasNumber ? "RelayTeams.NumberTaken.Message" : "RelayTeams.NumberTaken.MessageNoNumber",
+            confirmKey: "RelayTeams.NumberTaken.Swap",
+            cancelKey: "RelayTeams.NumberTaken.Keep")
+        {
+            MessageArgs = hasNumber ? [number, who, row.Model.Number!.Value] : [number, who]
+        });
     }
 
     // «Дистанції за номером не діятимуть», once per target group: «Перевести все одно» saves the move, «Скасувати» puts
@@ -674,6 +728,8 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             }
             if (moved)
                 await LoadAsync();
+            else
+                RequestReload();
         }
         catch (DayLockedException)
         {
@@ -875,6 +931,22 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
         try
         {
             SelectedGroup = GroupOptions.FirstOrDefault(g => g.GroupId == Model.GroupId) ?? GroupOptions.FirstOrDefault();
+        }
+        finally
+        {
+            _initialized = wasInitialized;
+        }
+    }
+
+    /// <summary>Shows the stored number again without saving — a taken number the user chose not to swap.</summary>
+    public void RevertNumber()
+    {
+        var wasInitialized = _initialized;
+        _initialized = false;
+        try
+        {
+            NumberText = RelayTeamNumbers.Text(Model.Number);
+            NumberError = false;
         }
         finally
         {

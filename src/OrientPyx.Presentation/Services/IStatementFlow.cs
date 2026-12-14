@@ -14,9 +14,10 @@ public interface IStatementFlow
     /// <summary>
     /// Opens the statement modal for the given table's current view. <paramref name="dayId"/> is the day to
     /// scope per-day fields to (day mode), or null to gather them across all days and join with " / " (roster
-    /// mode). A no-op when no competition is selected or the table has no rows.
+    /// mode). <paramref name="rows"/> narrows it to those rows (e.g. the selected ones); null = every shown row.
+    /// A no-op when no competition is selected or the table has no rows.
     /// </summary>
-    Task<StatementOutcome> OpenAsync(SheetTable table, Guid? dayId);
+    Task<StatementOutcome> OpenAsync(SheetTable table, Guid? dayId, IReadOnlyList<object?>? rows = null);
 
     /// <summary>
     /// Prints the statement for the given table's current view straight to the configured A4 printer — no
@@ -25,7 +26,7 @@ public interface IStatementFlow
     /// falls back to opening the printer-picker modal once so the first print can still go through. A no-op when
     /// no competition is selected, the table has no rows, or printing is unsupported on this platform.
     /// </summary>
-    Task<StatementOutcome> PrintDirectAsync(SheetTable table, Guid? dayId);
+    Task<StatementOutcome> PrintDirectAsync(SheetTable table, Guid? dayId, IReadOnlyList<object?>? rows = null);
 }
 
 /// <summary>What a statement run flagged: the participants marked «надруковано» (empty when none) and whether the

@@ -504,7 +504,8 @@ public partial class ParticipantsView : UserControl
         if (_vm is null)
             return;
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.OpenStatementAsync(table);
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.OpenStatementAsync(table, rows);
     }
 
     // Quick print (Ctrl+Shift+P + «Швидкий друк відомості» menu item): print the statement straight to the
@@ -514,7 +515,8 @@ public partial class ParticipantsView : UserControl
         if (_vm is null)
             return;
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.PrintStatementDirectAsync(table);
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.PrintStatementDirectAsync(table, rows);
     }
 
     private async System.Threading.Tasks.Task ExportAsync()
@@ -527,7 +529,9 @@ public partial class ParticipantsView : UserControl
             return;
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        var view = table.ExportView();
+        if (await _vm.ResolveActionRowsAsync(table) is not { } rows)
+            return;
+        var view = table.ExportView(rows);
 
         var result = await _vm.ExportAsync(view);
         if (result is null)
@@ -571,7 +575,8 @@ public partial class ParticipantsView : UserControl
             return;
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.AssignNumbersCommand.ExecuteAsync(table.VisibleItems);
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.AssignNumbersCommand.ExecuteAsync(rows);
     }
 
     // Bulk-assign rental chips. Same shape as OnAssignNumbersClick: read the active table's on-screen
@@ -596,7 +601,8 @@ public partial class ParticipantsView : UserControl
             return;
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.ScanChipsAsync(table);
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.ScanChipsAsync(table, rows);
     }
 
     private async System.Threading.Tasks.Task AssignChipsAsync()
@@ -605,7 +611,8 @@ public partial class ParticipantsView : UserControl
             return;
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.AssignChipsCommand.ExecuteAsync(table.VisibleItems);
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.AssignChipsCommand.ExecuteAsync(rows);
     }
 
     // Mark every shown participant who breaches their group's age window "поза конкурсом". Same shape as
@@ -623,7 +630,8 @@ public partial class ParticipantsView : UserControl
             return;
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.MarkAgeViolatorsOutOfCompetitionCommand.ExecuteAsync(table.VisibleItems);
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.MarkAgeViolatorsOutOfCompetitionCommand.ExecuteAsync(rows);
     }
 
     // Manually re-order the start sequence within a group. Works off the day currently in view (resolved
@@ -667,7 +675,8 @@ public partial class ParticipantsView : UserControl
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
         var preselect = BulkEditKeyFor(table.FocusedColumn);
-        await _vm.BulkEditCommand.ExecuteAsync(new BulkEditRequest(table.VisibleItems, preselect));
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.BulkEditCommand.ExecuteAsync(new BulkEditRequest(rows, preselect));
     }
 
     // A "bulk edit this column" header-menu pick: open the dialog preselected on that column. (The menu
@@ -678,7 +687,8 @@ public partial class ParticipantsView : UserControl
             return;
 
         var table = _vm.IsRosterMode ? RosterTable : DayTable;
-        await _vm.BulkEditCommand.ExecuteAsync(new BulkEditRequest(table.VisibleItems, BulkEditKeyFor(column)));
+        if (await _vm.ResolveActionRowsAsync(table) is { } rows)
+            await _vm.BulkEditCommand.ExecuteAsync(new BulkEditRequest(rows, BulkEditKeyFor(column)));
     }
 
     // «Масово редагувати виділені»: several cells of one column are selected — the dialog edits that

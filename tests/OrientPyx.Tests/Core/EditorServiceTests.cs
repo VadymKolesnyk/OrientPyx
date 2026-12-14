@@ -372,11 +372,11 @@ public sealed class EditorServiceTests
     public async Task UnknownDisciplineWhenThePluginIsOff()
     {
         var plugins = Sp.GetRequiredService<IPluginCatalog>();
-        var wasOn = plugins.IsEnabled("missed-penalty");
-        await plugins.SetEnabledAsync("missed-penalty", false);
+        var wasOn = plugins.IsEnabled("plich");
+        await plugins.SetEnabledAsync("plich", false);
         try
         {
-            var id = new BusinessLogic.Disciplines.DisciplineId("missed-penalty.set-course");
+            var id = new BusinessLogic.Disciplines.DisciplineId("plich.set");
             var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("unk"), discipline: id);
             await c.AddControlsAsync(1, "31", "32");
             await c.AddGroupAsync("Ч21", "31 32");
@@ -391,7 +391,7 @@ public sealed class EditorServiceTests
         }
         finally
         {
-            await plugins.SetEnabledAsync("missed-penalty", wasOn);
+            await plugins.SetEnabledAsync("plich", wasOn);
         }
     }
 

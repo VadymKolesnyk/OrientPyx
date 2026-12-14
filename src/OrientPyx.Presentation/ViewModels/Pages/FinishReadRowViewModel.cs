@@ -74,6 +74,7 @@ public sealed class FinishReadRowViewModel : ObservableObject
         [nameof(ScoreSort)] = ScoreSort,
         [nameof(PlaceText)] = PlaceText,
         [nameof(PlaceMedal)] = PlaceMedal,
+        [nameof(PlaceTooltip)] = PlaceTooltip,
         [nameof(GapText)] = GapText,
         [nameof(StatusText)] = StatusText,
         [nameof(StatusDetail)] = StatusDetail,
@@ -188,6 +189,12 @@ public sealed class FinishReadRowViewModel : ObservableObject
     /// <summary>The medal rank of a podium place — 1/2/3 → gold/silver/bronze — or 0 for any other place
     /// (or none). Drives the place cell's highlight badge.</summary>
     public int PlaceMedal => _row.Place is 1 or 2 or 3 ? _row.Place.Value : 0;
+
+    /// <summary>Hover for the place of a re-read chip's earlier read-out: the place is the latest read-out's (the one
+    /// the results count), not this row's. Null otherwise, which shows no tooltip.</summary>
+    public string? PlaceTooltip => _row.PlaceFromOrder is { } order
+        ? string.Format(_localization.Get("FinishRead.Place.FromLaterReadout"), order)
+        : null;
 
     /// <summary>Loss to the group leader as "+H:mm:ss" for a placed runner behind the leader; blank for the
     /// leader themselves, a non-placed row, or a scoring day (no result time).</summary>

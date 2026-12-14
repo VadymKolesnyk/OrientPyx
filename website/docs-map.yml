@@ -23,6 +23,10 @@ pages:
     - src/OrientPyx.Presentation/*Settings*
     - src/OrientPyx.Presentation/*BackgroundActivit*
     - src/OrientPyx.Presentation/*Toast*
+  start/action-log.md:
+    - src/OrientPyx.DataAccess/Persistence/ActionLog/*
+    - src/OrientPyx.BusinessLogic/Services/CompetitionEditorService.ActionLog.cs
+    - src/OrientPyx.Presentation/*ActionLog*
   start/undo.md:
     - src/OrientPyx.*Undo*
     - src/OrientPyx.Presentation/*EditMenu*
@@ -152,6 +156,8 @@ pages:
   guides/multi-day.md:
     - src/OrientPyx.*SummaryProtocol*
     - src/OrientPyx.*DrawHistory*
+  guides/plich-o-plich.md:
+    - plugins/PlichOPlich/*
   guides/standard-plugins.md:
     - plugins/*
     - src/OrientPyx.*PluginSettings*
@@ -178,7 +184,6 @@ pages:
   plugins/api.md:
     - src/OrientPyx.Plugins.Sdk/*
   plugins/examples.md:
-    - plugins/MissedControlPenalty/*
     - plugins/WeightedRelay/*
   plugins/sharing.md:
     - src/OrientPyx.DataAccess/Plugins/*

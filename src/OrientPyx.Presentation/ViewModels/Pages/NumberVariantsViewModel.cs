@@ -30,6 +30,9 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
     // Saves run one at a time, in the order they were picked (a fill-down paste sets many rows at once).
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _syncingDay;
+    // The combo lists of the last load, per group, with the variants they were built from: a refresh keeps a list while
+    // its group's variants are the same, so a kept row's combo still finds its selection by reference.
+    private Dictionary<Guid, (NumberVariantGroup Group, IReadOnlyList<VariantOption> Options)> _optionsByGroup = [];
 
     public NumberVariantsViewModel(
         ILocalizationService localization,
@@ -122,7 +125,7 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
     /// <summary>The numbers with a variation, one row per number and leg.</summary>
     public ObservableCollection<NumberVariantRowViewModel> Rows { get; } = [];
 
-    /// <summary>The numbers that should have a variation and have none (a row stays here once given one, until reload).</summary>
+    /// <summary>The numbers that should have a variation and have none (a row given one moves up once it is saved).</summary>
     public ObservableCollection<NumberVariantRowViewModel> Unassigned { get; } = [];
 
     /// <summary>The lower table shows: some number of the day was found without a variation.</summary>
@@ -149,10 +152,12 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
     private bool _summaryIsWarning;
 
     /// <inheritdoc />
+    /// <remarks>Merges the tables in place (rows whose data is unchanged keep their object), so the selection and the
+    /// scroll survive.</remarks>
     protected override async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
         await _pendingSaves.WaitAsync();
-        await LoadAsync();
+        await LoadCoreAsync(merge: true);
     }
 
     // ── Undo (Ctrl+Z / Ctrl+Y): one history per day — the day the page shows is the session's. Every pick is a step
@@ -164,7 +169,10 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
     /// <inheritdoc />
     public override Task FlushPendingWritesAsync() => _pendingSaves.WaitAsync();
 
-    public async Task LoadAsync()
+    public Task LoadAsync() => LoadCoreAsync(merge: false);
+
+    // Reads the day and either rebuilds the tables (open / session switch) or merges them in place (a refresh).
+    private async Task LoadCoreAsync(bool merge)
     {
         var hasDay = _session.CurrentDay is not null;
         var (days, data) = await _busy.RunAsync(async () =>
@@ -200,26 +208,42 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
         var none = VariantOption.None;
         var optionsByGroup = data.Groups.ToDictionary(
             g => g.GroupId,
-            g => (IReadOnlyList<VariantOption>)[none, .. g.Variants.Select(v => new VariantOption(v.Code, v.CourseOrder, known: true))]);
+            (NumberVariantGroup g) => merge && _optionsByGroup.TryGetValue(g.GroupId, out var kept) && SameVariants(kept.Group, g)
+                ? kept
+                : (Group: g, Options: (IReadOnlyList<VariantOption>)[none, .. g.Variants.Select(v => new VariantOption(v.Code, v.CourseOrder, known: true))]));
+        var optionsKept = merge && ShowsTeams == data.HasRelayGroups
+            && _optionsByGroup.Count == optionsByGroup.Count
+            && _optionsByGroup.All(kv => optionsByGroup.TryGetValue(kv.Key, out var now) && ReferenceEquals(now.Options, kv.Value.Options));
+        _optionsByGroup = optionsByGroup;
         IReadOnlyList<VariantOption> OptionsFor(NumberVariantRow row)
         {
-            var list = row.GroupId is { } id && optionsByGroup.TryGetValue(id, out var o) ? o : [none];
+            var list = row.GroupId is { } id && optionsByGroup.TryGetValue(id, out var o) ? o.Options : [none];
             return row.Course.Length == 0 || list.Any(v => OrientPyx.Plugins.Sdk.Toolkit.TextKey.Comparer.Equals(v.Code, row.Course))
                 ? list
                 : [.. list, new VariantOption(row.Course, string.Empty, known: false)];
         }
 
         ShowsTeams = data.HasRelayGroups;
-        Rows.Clear();
-        foreach (var row in data.Rows)
-            Rows.Add(new NumberVariantRowViewModel(row, Localization, OptionsFor(row), OnVariantPicked, ShowsTeams));
-        Unassigned.Clear();
-        foreach (var row in data.Unassigned)
-            Unassigned.Add(new NumberVariantRowViewModel(row, Localization, OptionsFor(row), OnVariantPicked, ShowsTeams));
+        NumberVariantRowViewModel Create(NumberVariantRow row)
+            => new(row, Localization, OptionsFor(row), OnVariantPicked, ShowsTeams);
+        if (!optionsKept)
+        {
+            // Another group's variants (or the page's mode) moved: the combos need their new lists — rebuilt rows.
+            Rows.Clear();
+            Unassigned.Clear();
+        }
+        // A row is its data: an unchanged one keeps its object (showing the stored variation again — a pick undone),
+        // a changed one is replaced where it stands.
+        RowSync.Sync(Rows, data.Rows, itemKey: r => r, rowKey: r => r.Model, create: Create, update: (row, _) => row.ShowStored());
+        RowSync.Sync(Unassigned, data.Unassigned, itemKey: r => r, rowKey: r => r.Model, create: Create, update: (row, _) => row.ShowStored());
         HasUnassigned = Unassigned.Count > 0;
         IsEmpty = Rows.Count == 0 && Unassigned.Count == 0;
         RefreshSummary();
     }
+
+    // A group's variant list is the same when its codes and orders are (the record's list compares by reference).
+    private static bool SameVariants(NumberVariantGroup a, NumberVariantGroup b)
+        => a.GroupId == b.GroupId && a.Variants.SequenceEqual(b.Variants);
 
     partial void OnSelectedDayChanged(DayOption? value)
     {
@@ -235,8 +259,9 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
         await _busy.RunAsync(() => _session.SetCurrentDayAsync(day));
     }
 
-    // A variation picked in either table: saved at once (a blank one removes the number's row). The row stays where it
-    // is until the next load, so a column of picks never jumps under the operator.
+    // A variation picked in either table: saved at once (a blank one removes the number's row). Once saved, the page is
+    // re-read: a number given a variation moves to the upper table, its group check and the summary follow. The re-read
+    // waits for the saves still queued and for a cell being edited, so a column of picks (a paste) moves once.
     private void OnVariantPicked(NumberVariantRowViewModel row)
     {
         RefreshSummary();
@@ -253,6 +278,8 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
         try
         {
             await RunUndoAsync(step, () => _editor.SetLegCoursesAsync([entry]));
+            // Our own write skips the change bus: the page asks for its re-read itself.
+            RequestReload();
         }
         catch (DayLockedException)
         {
@@ -327,7 +354,7 @@ public sealed partial class NumberVariantsViewModel : PageViewModelBase
         await _pendingSaves.WaitAsync();
         await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.SetLegCoursesAsync(entries)));
         _log.Action(string.Format(CultureInfo.CurrentCulture, Localization.Get(ModeKey("NumberVariants.MoveToHolderGroup.Log")), entries.Count));
-        await LoadAsync();
+        await LoadCoreAsync(merge: true);
     }
 
     /// <summary>
@@ -402,11 +429,39 @@ public sealed partial class NumberVariantRowViewModel : ObservableObject
     [ObservableProperty]
     private VariantOption? _selectedVariant;
 
+    // True while ShowStored puts the stored variation back: nothing is saved then.
+    private bool _showingStored;
+
+    /// <summary>Shows the stored variation (<see cref="Model"/>) again without saving — a refresh found the row unchanged
+    /// while it still showed a pick since undone.</summary>
+    public void ShowStored()
+    {
+        var stored = VariantOptions.FirstOrDefault(o => TextKey.Comparer.Equals(o.Code, Model.Course)) ?? VariantOption.None;
+        if (ReferenceEquals(stored, _current))
+            return;
+        _showingStored = true;
+        try
+        {
+            SelectedVariant = stored;
+        }
+        finally
+        {
+            _showingStored = false;
+        }
+    }
+
     partial void OnSelectedVariantChanged(VariantOption? value)
     {
         if (value is null || ReferenceEquals(value, _current))
             return;
         _current = value;
+        RaiseCourse();
+        if (!_showingStored)
+            _picked(this);
+    }
+
+    private void RaiseCourse()
+    {
         OnPropertyChanged(nameof(Course));
         OnPropertyChanged(nameof(CourseOrder));
         OnPropertyChanged(nameof(IsMissing));
@@ -414,7 +469,6 @@ public sealed partial class NumberVariantRowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsProblem));
         OnPropertyChanged(nameof(ProblemTooltip));
         OnPropertyChanged(nameof(CanMoveToHolderGroup));
-        _picked(this);
     }
 
     public string Course => _current.Code;

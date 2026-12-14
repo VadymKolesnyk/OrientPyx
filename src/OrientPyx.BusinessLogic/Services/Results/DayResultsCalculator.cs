@@ -182,6 +182,9 @@ internal sealed partial class DayResultsCalculator
         // which case AdjustedTime stays exactly ResultTime. Either way the time keeps its full precision — only the
         // shown text drops the fraction (ShownTime).
         var dayDate = DayDate(day, snapshot.FinishReadouts);
+        var groupNames = snapshot.Groups.ToDictionary(g => g.Id, g => g.Name);
+        string GroupNameOf(Guid? groupId) =>
+            groupId is { } g && groupNames.TryGetValue(g, out var name) ? name : string.Empty;
 
         // Relay (b)+(c): every team's legs in order, adjusted per leg.
         var views = new ParticipantViews(snapshot);
@@ -214,6 +217,7 @@ internal sealed partial class DayResultsCalculator
                 Participant = row.Participant,
                 Time = time,
                 Date = dayDate,
+                Group = GroupNameOf(e.Link.GroupId),
                 Row = row,
                 Settings = SettingsOf(e.Strategy)
             });
@@ -234,7 +238,6 @@ internal sealed partial class DayResultsCalculator
         var byGroup = new Dictionary<Guid, (Guid? GroupId, IDisciplineStrategy Strategy, GroupDaySettings? Settings,
             List<RankEntry> Entries, List<TeamMemberEntry> Members)>();
         var participantsByLink = new Dictionary<Guid, ParticipantView>();
-        var groupNames = snapshot.Groups.ToDictionary(g => g.Id, g => g.Name);
         foreach (var e in evaluated)
         {
             var key = e.Link.GroupId ?? Guid.Empty;
@@ -269,7 +272,7 @@ internal sealed partial class DayResultsCalculator
             bucket.Strategy.Rank(new GroupRankingContext
             {
                 GroupId = bucket.GroupId,
-                GroupName = bucket.GroupId is { } g && groupNames.TryGetValue(g, out var gn) ? gn : string.Empty,
+                GroupName = GroupNameOf(bucket.GroupId),
                 DisciplineSettings = SettingsOf(bucket.Strategy),
                 Participants = participantsByLink,
                 Settings = bucket.Settings,
@@ -290,7 +293,7 @@ internal sealed partial class DayResultsCalculator
         // competition default), keyed off the place/time/score just computed. A rule this catalogue does not know
         // (made by another instance) is taken from the competition's own copy, so every instance scores the same.
         var pointsApp = app with { PointsRules = PointsRuleCopies.WithCopies(app.PointsRules, snapshot.Info?.PointsRulesJson) };
-        AwardPoints(links, settingsByGroup, dayDefault, snapshot.Info, pointsApp, results);
+        AwardPoints(links, settingsByGroup, dayDefault, snapshot.Info, pointsApp, results, GroupNameOf, SettingsOf, views.For);
         AwardRelayPoints(relayInput, pointsApp, teams, results);
 
         // Ranks pass: award «виконаний розряд» (Додаток 89) per group from its rank level, the course rank
@@ -391,18 +394,20 @@ internal sealed partial class DayResultsCalculator
         DisciplineId dayDefault,
         CompetitionInfo? info,
         DayResultsAppData app,
-        Dictionary<Guid, ParticipantDayResult> results)
+        Dictionary<Guid, ParticipantDayResult> results,
+        Func<Guid?, string> groupNameOf,
+        Func<IDisciplineStrategy, SettingValues> settingsOf,
+        Func<Guid, ParticipantView> participantOf)
     {
-        var rules = app.PointsRules;
-        if (rules.Count == 0)
-            return;
-        var ruleById = rules.ToDictionary(r => r.Id);
+        var ruleById = app.PointsRules.ToDictionary(r => r.Id);
         var defaultRuleId = info?.DefaultPointsRuleId;
 
         // The members of each group, paired with their computed result, so points can be ranked per group.
         var membersByGroup = new Dictionary<Guid, List<(Guid LinkId, ParticipantDayResult Result)>>();
+        var participantByLink = new Dictionary<Guid, Guid>();
         foreach (var link in links)
         {
+            participantByLink[link.Id] = link.ParticipantId;
             if (link.GroupId is not { } gid || !results.TryGetValue(link.Id, out var result))
                 continue;
             if (!membersByGroup.TryGetValue(gid, out var list))
@@ -419,11 +424,14 @@ internal sealed partial class DayResultsCalculator
             var ruleId = hasSettings && gs!.PointsRuleId is { } o
                 ? o
                 : defaultRuleId;
-            if (ruleId is not { } id || id == Guid.Empty || !ruleById.TryGetValue(id, out var rule))
-                continue;
             var pointsStrategy = _strategies.For(gs?.DisciplineOverride ?? dayDefault);
             // A relay scores the team's place instead (AwardRelayPoints, Р-37).
             if (pointsStrategy.IsUnknown || pointsStrategy.Competitors == CompetitorModel.TeamWithLegs)
+                continue;
+            // A discipline that awards «Очки» itself (API 6) ignores the group's rule and scores without one.
+            var ownPoints = pointsStrategy.AwardsOwnPoints;
+            PointsRule? rule = null;
+            if (!ownPoints && (ruleId is not { } id || id == Guid.Empty || !ruleById.TryGetValue(id, out rule)))
                 continue;
 
             // Group context the formula references: the leader (place 1) time/score and the three group
@@ -447,6 +455,34 @@ internal sealed partial class DayResultsCalculator
                 if (result.Status != FinishStatus.Ok || result.OutOfCompetition || result.UnrankedReason is not null)
                     continue;
 
+                if (ownPoints)
+                {
+                    var own = pointsStrategy.OwnPoints(new PointsContext
+                    {
+                        Group = groupNameOf(groupId),
+                        Row = new ResultRow(new Dictionary<string, object?>(result.Extra))
+                        {
+                            Id = linkId,
+                            Participant = participantByLink.TryGetValue(linkId, out var pid) ? participantOf(pid) : null,
+                            Status = result.Status,
+                            Time = result.ResultTime,
+                            AdjustedTime = result.AdjustedTime ?? result.ResultTime,
+                            Score = result.Score,
+                            Place = result.Place,
+                            OutOfCompetition = result.OutOfCompetition
+                        },
+                        GroupSize = groupSize,
+                        StartedCount = startedCount,
+                        FinishedCount = finishedCount,
+                        LeaderTime = leader?.AdjustedTime ?? leader?.ResultTime,
+                        LeaderScore = leaderScore,
+                        Settings = settingsOf(pointsStrategy)
+                    });
+                    if (own is { } value)
+                        results[linkId] = results[linkId] with { Points = PointsTable.Normalize(value) };
+                    continue;
+                }
+
                 var input = new PointsRuleInput(
                     Place: result.Place,
                     ResultTimeSeconds: (result.AdjustedTime ?? result.ResultTime)?.TotalSeconds,
@@ -456,7 +492,7 @@ internal sealed partial class DayResultsCalculator
                     GroupSize: groupSize,
                     StartedCount: startedCount,
                     FinishedCount: finishedCount);
-                var points = PointsRuleEvaluator.Evaluate(rule, input);
+                var points = PointsRuleEvaluator.Evaluate(rule!, input);
                 if (points is not null)
                     results[linkId] = results[linkId] with { Points = points };
             }

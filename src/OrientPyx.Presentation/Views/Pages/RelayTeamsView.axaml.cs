@@ -73,11 +73,11 @@ public partial class RelayTeamsView : UserControl
 
     private void OnAssignNumbersClick(object? sender, RoutedEventArgs e) => _ = AssignNumbersAsync();
 
-    // The teams as the table shows them (filtered, sorted) are numbered in that order.
+    // The teams as the table shows them (filtered, sorted) — or only the selected ones — are numbered in that order.
     private async System.Threading.Tasks.Task AssignNumbersAsync()
     {
-        if (_vm is not null)
-            await _vm.AssignNumbersCommand.ExecuteAsync(Sheet.VisibleItems);
+        if (_vm is not null && await _vm.ResolveActionRowsAsync(Sheet) is { } rows)
+            await _vm.AssignNumbersCommand.ExecuteAsync(rows);
     }
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)

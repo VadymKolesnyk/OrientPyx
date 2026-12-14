@@ -32,6 +32,12 @@ public interface ICompetitionEditorService
     /// </summary>
     Task<DayReadiness> GetDayReadinessAsync(Guid dayId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// «Довідка → Журнал дій»: the row changes of the newest <paramref name="maxEntries"/> writes to the competition
+    /// (from every machine of the network mode), newest first, ids resolved to names. Empty with no competition.
+    /// </summary>
+    Task<IReadOnlyList<ActionLogItem>> GetActionLogAsync(int maxEntries, CancellationToken cancellationToken = default);
+
     Task SaveInfoAsync(CompetitionInfo info, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -169,6 +175,13 @@ public interface ICompetitionEditorService
     /// then returns the day's full, ordered group set.
     /// </summary>
     Task<IReadOnlyList<GroupDayRow>> PullAllGroupsIntoDayAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// «Змінити порядок груп»: stores the current day's group order (<c>GroupDaySettings.Order</c>) as the order of
+    /// <paramref name="groupIdsInOrder"/>. The order is what the groups grid, start/result protocols, the draw and the
+    /// online results follow.
+    /// </summary>
+    Task ReorderDayGroupsAsync(IReadOnlyList<Guid> groupIdsInOrder, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Persists an edited group-day row: renames the group (affects all days) and saves the day's
@@ -348,9 +361,10 @@ public interface ICompetitionEditorService
     /// </summary>
     Task<ParticipantDayRow?> AddParticipantToDayAsync(CancellationToken cancellationToken = default);
 
-    /// <summary> Creates a new, blank participant that does not yet run on any day (no day links). Used by the
-    /// roster ("Мандатка") add: the participant appears as a non-member on every day and is assigned days by
-    /// picking a group in the roster's per-day columns. Returns the new participant's roster row. </summary>
+    /// <summary> Creates a new, blank participant who runs on the session's current day with no group yet («без
+    /// групи»; no link when that day is closed). Used by the roster ("Мандатка") add: the other days show the
+    /// participant as a non-member and are assigned by picking a group in the roster's per-day columns. Returns the
+    /// new participant's roster row. </summary>
     Task<ParticipantRosterRow?> AddRosterParticipantAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

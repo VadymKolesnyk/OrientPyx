@@ -140,7 +140,7 @@ public sealed class DiagnosticsTests
         Assert.Equal(CheckState.Warning, firewall.State);
         Assert.Equal("allow-mac-firewall", firewall.Fix?.Key);
         Assert.True(firewall.Fix!.NeedsElevation);
-        Assert.Equal(CheckState.Skipped, Find(checks, "network-profile").State);
+        Assert.DoesNotContain(checks, c => c.Key == "network-profile");
     }
 
     [Fact]

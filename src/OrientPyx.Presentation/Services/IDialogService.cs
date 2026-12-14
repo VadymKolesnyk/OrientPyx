@@ -49,6 +49,10 @@ public interface IDialogService : INotifyPropertyChanged
     /// on save; empty when nothing changed.</summary>
     Task<IReadOnlyList<BusinessLogic.Models.DrawStartAssignment>?> ShowStartOrderAsync(StartOrderViewModel dialog);
 
+    /// <summary>«Змінити порядок груп»: drag the day's groups into a new order. Returns the group ids in the new
+    /// order on save; null when cancelled or unchanged.</summary>
+    Task<IReadOnlyList<Guid>?> ShowGroupOrderAsync(GroupOrderViewModel dialog);
+
     /// <summary>«Швидке зняття»: type a number → set a status, surname auto-filled. Returns the
     /// «participant → status» assignments on save; empty when nothing was entered.</summary>
     Task<IReadOnlyList<QuickWithdrawalAssignment>?> ShowQuickWithdrawalAsync(QuickWithdrawalViewModel dialog);
@@ -82,6 +86,9 @@ public interface IDialogService : INotifyPropertyChanged
 
     /// <summary>Returns the chosen field + value.</summary>
     Task<BulkEditResult?> ShowBulkEditAsync(BulkEditViewModel dialog);
+
+    /// <summary>A table action with several rows selected: the filtered rows or only the selected ones.</summary>
+    Task<ActionScope?> ShowActionScopeAsync(ActionScopeViewModel dialog);
 
     /// <summary>Printer + roll width. True when saved.</summary>
     Task<bool> ShowPrintSettingsAsync(PrintSettingsViewModel dialog);

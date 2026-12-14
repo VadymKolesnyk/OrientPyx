@@ -64,7 +64,8 @@ public sealed class StationDiagnostics : IStationDiagnostics
         var firewall = await GuardAsync(Checks.FirewallRule, CheckFirewallRuleAsync, cancellationToken);
         var profile = await GuardAsync(Checks.NetworkProfile, CheckNetworkProfileAsync, cancellationToken);
         var reach = await GuardAsync(Checks.SelfReach, ct => CheckSelfReachAsync(port, ownHost, firewall, profile, ct), cancellationToken);
-        return [lan, portFree, firewall, profile, reach];
+        // The network profile (Private / Public) exists only on Windows — elsewhere the row would only say «not supported».
+        return _env.Os == NetworkOs.Windows ? [lan, portFree, firewall, profile, reach] : [lan, portFree, firewall, reach];
     }
 
     private DiagnosticCheck CheckLanAddress()

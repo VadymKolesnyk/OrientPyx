@@ -34,7 +34,7 @@ public sealed class PluginCatalogTests
         Assert.True(Directory.Exists(folder), "the sync did not create <data root>/plugins");
 
         var ids = catalog.Plugins.Select(p => p.Info.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
-        Assert.Equal(["missed-penalty", "weighted"], ids);
+        Assert.Equal(["plich", "weighted"], ids);
         Assert.All(catalog.Plugins, p =>
             Assert.StartsWith(folder, Path.GetFullPath(p.Folder), StringComparison.OrdinalIgnoreCase));
 

@@ -27,6 +27,13 @@ public interface IEventFiles
     /// </summary>
     Task<string> SaveDayFileAsync(string eventFolderPath, int dayNumber, string fileName, byte[] content, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The newest <paramref name="maxEntries"/> writes of the competition's action log («Довідка → Журнал дій»),
+    /// oldest first. Every committed change of <c>event.db</c> is appended to it by the process that owns the database
+    /// (locally or on the host, stations' writes included). Empty when the log does not exist yet.
+    /// </summary>
+    Task<IReadOnlyList<Models.ActionLogEntry>> ReadActionLogAsync(string eventFolderPath, int maxEntries, CancellationToken cancellationToken = default);
+
     // ── Local paths of this machine (executed locally in every role)
 
     /// <summary>Where the results-monitor HTML screens of a day are written on this machine.</summary>

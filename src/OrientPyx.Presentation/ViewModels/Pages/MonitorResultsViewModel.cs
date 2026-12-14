@@ -206,7 +206,7 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
         try
         {
             AvailableGroups.Clear();
-            foreach (var g in groups.OrderBy(g => g.Name, StringComparer.CurrentCulture))
+            foreach (var g in groups) // the day's order («Змінити порядок груп»)
                 AvailableGroups.Add(g.Name);
 
             // The shared column layout for all files (seeded from the first legacy per-file layout for old configs).

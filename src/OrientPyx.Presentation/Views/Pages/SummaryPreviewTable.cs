@@ -53,6 +53,9 @@ public sealed class SummaryPreviewTable
     private const double SheetShortSide = 720;
     private const double A4Ratio = 297.0 / 210.0;
     private const double SheetPadding = 26;
+    // The sheet Border's BorderThickness: the content box is narrower by it on each side too. Left out, the
+    // table ran 2 px past the clip and lost its right border (visible on macOS's 2× rendering).
+    private const double SheetBorder = 1;
 
     private readonly Grid _host;
 
@@ -452,7 +455,7 @@ public sealed class SummaryPreviewTable
 
         var landscape = doc.Orientation == ProtocolOrientation.Landscape;
         var sheetWidth = landscape ? SheetShortSide * A4Ratio : SheetShortSide;
-        var printable = sheetWidth - 2 * SheetPadding;
+        var printable = sheetWidth - 2 * (SheetPadding + SheetBorder);
 
         var widths = DistributeWidths(dataFloor, preferredFloor, natural, shrinkFloor, priority, printable);
 

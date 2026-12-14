@@ -82,6 +82,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly MassStartDrawViewModel _massStartDraw;
     private readonly MapCountsViewModel _mapCounts;
     private readonly DayReadinessViewModel _dayReadiness;
+    private readonly ActionLogViewModel _actionLog;
     private readonly NumberVariantsViewModel _numberVariants;
     private readonly PluginsViewModel _plugins;
     private readonly PluginSettingsViewModel _pluginSettings;
@@ -124,6 +125,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         MassStartDrawViewModel massStartDraw,
         MapCountsViewModel mapCounts,
         DayReadinessViewModel dayReadiness,
+        ActionLogViewModel actionLog,
         NumberVariantsViewModel numberVariants,
         PluginsViewModel plugins,
         PluginSettingsViewModel pluginSettings,
@@ -187,6 +189,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _massStartDraw = massStartDraw;
         _mapCounts = mapCounts;
         _dayReadiness = dayReadiness;
+        _actionLog = actionLog;
         _numberVariants = numberVariants;
         _plugins = plugins;
         _pluginSettings = pluginSettings;
@@ -289,7 +292,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                      _dashboard, _competitionInfo, _competitionDays, _controlPoints, _groups, _chips,
                      _finishRead, _participants, _relayTeams, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
                      _protocols, _summaryProtocols, _startProtocols, _onlineResults, _monitorResults,
-                     _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _numberVariants, _plugins, _pluginSettings, Settings, _network,
+                     _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _actionLog, _numberVariants, _plugins, _pluginSettings, Settings, _network,
                  })
         {
             page.HelpRequested += OnPageHelpRequested;
@@ -573,6 +576,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // Loaded on every open: this machine's own writes on the other pages are not on the bus for it.
         await _dayReadiness.LoadAsync();
         _shell.SelectedPage = _dayReadiness;
+    }
+
+    // «Довідка → Журнал дій»: loaded on every open (this machine's own writes are not on the bus for it).
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private async Task OpenActionLogAsync()
+    {
+        await _actionLog.LoadAsync();
+        _shell.SelectedPage = _actionLog;
     }
 
     // Routes a readiness problem to the page it is fixed on (by where, not by discipline) and asks that page to show the
@@ -1160,6 +1171,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenParticipantsCommand.NotifyCanExecuteChanged();
         OpenRegionsCommand.NotifyCanExecuteChanged();
         OpenRelayTeamsCommand.NotifyCanExecuteChanged();
+        OpenNumberVariantsCommand.NotifyCanExecuteChanged();
+        OpenMapCountsCommand.NotifyCanExecuteChanged();
         OpenClubsCommand.NotifyCanExecuteChanged();
         OpenDusshCommand.NotifyCanExecuteChanged();
         OpenRanksCommand.NotifyCanExecuteChanged();
@@ -1178,6 +1191,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenClassicDrawCommand.NotifyCanExecuteChanged();
         OpenMassStartDrawCommand.NotifyCanExecuteChanged();
         OpenDayReadinessCommand.NotifyCanExecuteChanged();
+        OpenActionLogCommand.NotifyCanExecuteChanged();
         OpenPluginsCommand.NotifyCanExecuteChanged();
         OpenPluginSettingsCommand.NotifyCanExecuteChanged();
         OpenPluginReportCommand.NotifyCanExecuteChanged();

@@ -144,22 +144,26 @@ public sealed partial class PluginSettingsViewModel : PageViewModelBase
             var loaded = await _busy.RunAsync(async () =>
             {
                 var used = await _editor.GetDayDisciplinesAsync(day.Id);
-                var list = new List<(IDisciplineStrategy Strategy, BusinessLogic.Models.DisciplineSettingsData Data, bool Used)>();
-                foreach (var discipline in plugin.Disciplines)
+                var list = new List<(IDisciplineStrategy Strategy, IReadOnlyList<IDisciplineStrategy> Sharing,
+                    BusinessLogic.Models.DisciplineSettingsData Data, bool Used)>();
+                var strategies = plugin.Disciplines.Select(d => _strategies.For(new DisciplineId(d.Id))).ToList();
+                foreach (var strategy in strategies)
                 {
-                    var strategy = _strategies.For(new DisciplineId(discipline.Id));
-                    if (strategy.Settings.Count == 0)
+                    // A discipline sharing another's settings (API 6) has no card of its own: the owner's card
+                    // carries both names and counts as used when either is.
+                    if (strategy.Settings.Count == 0 || strategy.SettingsOwnerId != strategy.Id)
                         continue;
+                    var sharing = strategies.Where(s => s.Id == strategy.Id || s.SettingsOwnerId == strategy.Id).ToList();
                     if (await _editor.GetDisciplineSettingsAsync(day.Id, strategy.Id) is { } data)
-                        list.Add((strategy, data, used.Contains(strategy.Id)));
+                        list.Add((strategy, sharing, data, sharing.Any(s => used.Contains(s.Id))));
                 }
                 return list;
             });
 
-            foreach (var (strategy, data, used) in loaded)
+            foreach (var (strategy, sharing, data, used) in loaded)
                 sections.Add(new DisciplineSettingsSection(
                     strategy.Id,
-                    DisciplineLabels.Of(strategy, Localization),
+                    string.Join(", ", sharing.Select(s => DisciplineLabels.Of(s, Localization))),
                     used ? string.Empty : Localization.Get("Page.PluginSettings.NotUsedOnDay"),
                     data.Definitions.Select(def => new SettingItemViewModel(Localization, data.PluginId, def,
                         data.Values.GetValueOrDefault(def.Key), EditTableAsync)).ToList()));

@@ -53,6 +53,9 @@ public sealed class LocalEventFiles : IEventFiles
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<BusinessLogic.Models.ActionLogEntry>> ReadActionLogAsync(string eventFolderPath, int maxEntries, CancellationToken cancellationToken = default)
+        => Task.FromResult(Persistence.ActionLog.ActionLogFile.Read(eventFolderPath, maxEntries, cancellationToken));
+
     public async Task<string> SaveDayFileAsync(
         string eventFolderPath, int dayNumber, string fileName, byte[] content, CancellationToken cancellationToken = default)
     {

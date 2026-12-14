@@ -139,4 +139,7 @@ public sealed record SplitExportLabels(
     /// <summary>Detail-panel value shown in the gap row when the runner leads (no gap).</summary>
     string SplitDetailLeader,
     /// <summary>Detail-panel close-button tooltip.</summary>
-    string SplitDetailClose);
+    string SplitDetailClose,
+    /// <summary>Caption of a free-order group's switch that shows / hides the punches that are not on the runner's
+    /// course (the greyed ones), e.g. "КП поза дистанцією". Blank ⇒ no switch.</summary>
+    string ShowExtraControls = "");

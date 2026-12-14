@@ -132,31 +132,6 @@ public sealed class ShownTimeTests
     }
 
     [Fact]
-    public async Task MissedControlPenalty_ChangedTimeKeepsItsPrecision()
-    {
-        var catalog = Sp.GetRequiredService<IPluginCatalog>();
-        var wasOn = catalog.IsEnabled("missed-penalty");
-        await catalog.SetEnabledAsync("missed-penalty", true);
-        try
-        {
-            var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("mcpcut"), discipline: new DisciplineId("missed-penalty.set-course"));
-            await c.AddControlsAsync(1, "31", "32");
-            await c.AddGroupAsync("Ч21", "31 32");
-            await c.AddRunnerAsync("One", "1", "3001", "Ч21", T(10, 0));
-            await c.AddReadoutAsync(1, "3001", "31", T(10, 0), T(10, 17, 56, 664));
-
-            var r = await c.ResultsAsync();
-            Assert.Equal(T(0, 17, 56, 664), r["One"].ResultTime);
-            Assert.Equal(T(0, 22, 56, 664), r["One"].AdjustedTime);   // computed with full precision…
-            Assert.Equal("0:22:56", ShownTime.Result(r["One"].RankingTime));   // …shown as «Час» 17:56 + 5:00, never 22:57
-        }
-        finally
-        {
-            await catalog.SetEnabledAsync("missed-penalty", wasOn);
-        }
-    }
-
-    [Fact]
     public async Task WeightedRelay_KOneGivesTheShownTime()
     {
         var catalog = Sp.GetRequiredService<IPluginCatalog>();

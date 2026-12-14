@@ -56,6 +56,9 @@
         <DataTemplate DataType="dialogs:StartOrderViewModel">
             <dialogViews:StartOrderView />
         </DataTemplate>
+        <DataTemplate DataType="dialogs:GroupOrderViewModel">
+            <dialogViews:GroupOrderView />
+        </DataTemplate>
         <DataTemplate DataType="dialogs:QuickWithdrawalViewModel">
             <dialogViews:QuickWithdrawalView />
         </DataTemplate>
@@ -106,6 +109,9 @@
         </DataTemplate>
         <DataTemplate DataType="dialogs:ExportFormatViewModel">
             <dialogViews:ExportFormatView />
+        </DataTemplate>
+        <DataTemplate DataType="dialogs:ActionScopeViewModel">
+            <dialogViews:ActionScopeView />
         </DataTemplate>
         <DataTemplate DataType="dialogs:CoursePatternHelpViewModel">
             <dialogViews:CoursePatternHelpView />
@@ -458,6 +464,9 @@
             <MenuItem Header="{Binding Localization[Menu.Help]}">
                 <MenuItem Header="{Binding Localization[Menu.Help.Docs]}"
                           Click="OnDocumentationClick" />
+                <MenuItem Header="{Binding Localization[Menu.Help.ActionLog]}"
+                          IsVisible="{Binding IsEventSelected}"
+                          Command="{Binding OpenActionLogCommand}" />
                 <MenuItem Header="{Binding Localization[Menu.Help.About]}"
                           services:MacMenu.Placement="AppMenu"
                           Command="{Binding OpenAboutCommand}" />

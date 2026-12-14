@@ -500,6 +500,28 @@ public sealed partial class EventStore : IEventStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task ReorderGroupDaySettingsAsync(string eventFolderPath, Guid dayId, IReadOnlyList<Guid> groupIdsInOrder, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var rows = await db.GroupDaySettings
+            .Where(s => s.EventDayId == dayId)
+            .ToListAsync(cancellationToken);
+
+        // Listed groups first, in list order; the rest keep their relative order after them.
+        var rank = new Dictionary<Guid, int>();
+        foreach (var id in groupIdsInOrder)
+            rank.TryAdd(id, rank.Count);
+        var ordered = rows
+            .OrderBy(s => rank.TryGetValue(s.GroupId, out var r) ? r : int.MaxValue)
+            .ThenBy(s => s.Order)
+            .ToList();
+
+        for (var i = 0; i < ordered.Count; i++)
+            ordered[i].Order = i + 1; // tracked: only the rows whose number changes are written (and journalled)
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteGroupDaySettingsAsync(string eventFolderPath, Guid settingsId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);

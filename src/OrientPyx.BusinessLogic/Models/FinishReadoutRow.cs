@@ -65,6 +65,10 @@ public sealed record FinishReadoutRow(
     /// <see cref="ParticipantDayResult.TimeDecimals"/> (0 unless the second ties with another place).</summary>
     public int TimeDecimals { get; init; }
 
+    /// <summary>The log number («Id») of the chip's later read-out the shown <see cref="Place"/> comes from, when this
+    /// row is not the chip's latest read-out (a re-read): the results count only the latest one. Null otherwise.</summary>
+    public int? PlaceFromOrder { get; init; }
+
     /// <summary>Relay: the runner's team number; null outside a relay (then the relay fields below are unused).</summary>
     public int? RelayTeamNumber { get; init; }
 

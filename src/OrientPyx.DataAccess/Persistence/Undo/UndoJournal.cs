@@ -24,6 +24,9 @@ internal sealed class UndoEntityChange
     public Dictionary<string, object?> Before { get; init; } = new(StringComparer.Ordinal);
 
     public Dictionary<string, object?> After { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>For the action log only: unchanged identifying values of a modified row (foreign keys, names, numbers).</summary>
+    public Dictionary<string, object?>? Context { get; init; }
 }
 
 /// <summary>The rows one <c>SaveChanges</c> changed, in the order EF reported them.</summary>

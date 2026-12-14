@@ -189,7 +189,7 @@ internal sealed class SheetHeaderPanel : Grid
                     // resize grip (the banner shows no sort button in this state).
                     for (var k = 0; k < span; k++)
                     {
-                        var sub = BuildSubHeaderText(band.Columns[k], b);
+                        var sub = BuildSubHeaderText(band.Columns[k], band.Header, b);
                         SetColumn(sub, col + k);
                         SetRow(sub, 1);
                         Children.Add(sub);
@@ -240,9 +240,11 @@ internal sealed class SheetHeaderPanel : Grid
 
     // A "День N" sub-header: label + per-day sort button. The whole sub-header is also a band-drag
     // handle (the band drags as a whole from any of its sub-columns), with the sort button excluded.
-    private Border BuildSubHeaderText(SheetColumn column, int bandIndex)
+    private Border BuildSubHeaderText(SheetColumn column, string bandHeader, int bandIndex)
     {
-        var inner = BuildLabelWithSort(column.Header, column);
+        // The tooltip names the band too: a narrow «День N» cell alone doesn't say what it belongs to.
+        var tip = string.IsNullOrEmpty(bandHeader) ? column.Header : $"{bandHeader} — {column.Header}";
+        var inner = BuildLabelWithSort(column.Header, column, tip);
         // Left-only padding so the per-day sort button reaches the sub-column's right edge (see
         // BuildHeaderText). Transparent so the whole sub-cell is hit-testable for the band drag.
         var border = new Border { Background = Brushes.Transparent, Padding = new Thickness(10, 0, 0, 0), Child = inner };
@@ -253,7 +255,8 @@ internal sealed class SheetHeaderPanel : Grid
 
     // Label + right-pinned sort icon button for a sortable column. The sort button is sized large and
     // hugs the right edge (clear of the resize grip); the label gets the remaining space.
-    private Grid BuildLabelWithSort(string text, SheetColumn column)
+    // The label area's tooltip repeats the full name (a narrow column trims it); the sort button keeps its own.
+    private Grid BuildLabelWithSort(string text, SheetColumn column, string? toolTip = null)
     {
         var grid = new Grid
         {
@@ -263,6 +266,9 @@ internal sealed class SheetHeaderPanel : Grid
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = Brushes.Transparent
         };
+        var tip = toolTip ?? text;
+        if (!string.IsNullOrWhiteSpace(tip))
+            ToolTip.SetTip(grid, tip);
         var label = new TextBlock
         {
             Text = text,
@@ -374,7 +380,8 @@ internal sealed class SheetHeaderPanel : Grid
             Background = Brushes.Transparent,
             Margin = new Thickness(10, 0),
             Cursor = new Cursor(StandardCursorType.Hand),
-            [ToolTip.TipProperty] = _loc.Get(band.IsCollapsed ? "Participants.Roster.Expand" : "Participants.Roster.Collapse")
+            // The band's name first (a collapsed band is too narrow to show it), then what a click does.
+            [ToolTip.TipProperty] = BandToolTip(band)
         };
         var bannerText = new TextBlock
         {
@@ -433,6 +440,12 @@ internal sealed class SheetHeaderPanel : Grid
         if (band.IsCollapsed && band.Columns.Count > 0)
             AttachHideMenu(border, band.Columns[0]);
         return border;
+    }
+
+    private string BandToolTip(SheetBand band)
+    {
+        var action = _loc.Get(band.IsCollapsed ? "Participants.Roster.Expand" : "Participants.Roster.Collapse");
+        return string.IsNullOrWhiteSpace(band.Header) ? action : $"{band.Header}\n{action}";
     }
 
     // A right-click on a header cell opens the column's filter editor straight away; the column menu

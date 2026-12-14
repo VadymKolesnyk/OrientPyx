@@ -87,4 +87,17 @@ public abstract class Discipline
 
     /// <summary>Participant field keys the discipline needs (shown as columns on the roster).</summary>
     public virtual IEnumerable<string> RequiredFields => [];
+
+    /// <summary>The discipline awards ranking points «Очки» itself through <see cref="Points"/> (API 6): the group's
+    /// points rule is then ignored, and points are given even when the group has no rule. Individual formats only.</summary>
+    public virtual bool AwardsPoints => false;
+
+    /// <summary>The «Очки» of one placeable result (OK, in competition, not marked unranked) when
+    /// <see cref="AwardsPoints"/> is true; null for none (API 6).</summary>
+    public virtual decimal? Points(PointsContext ctx) => null;
+
+    /// <summary>The <see cref="Id"/> of another discipline of the same plugin whose settings this one uses (API 6):
+    /// its own <see cref="Settings"/> are then ignored and the plugin's page shows one card for both. Null — own
+    /// settings.</summary>
+    public virtual string? SharesSettingsWith => null;
 }

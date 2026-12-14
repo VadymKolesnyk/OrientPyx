@@ -165,6 +165,22 @@ public sealed partial class DialogService : ObservableObject, IDialogService
         }
     }
 
+    public async Task<IReadOnlyList<Guid>?> ShowGroupOrderAsync(GroupOrderViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+
+        Current = dialog;
+        try
+        {
+            return await dialog.Completion;
+        }
+        finally
+        {
+            if (ReferenceEquals(Current, dialog))
+                Current = null;
+        }
+    }
+
     public async Task<IReadOnlyList<QuickWithdrawalAssignment>?> ShowQuickWithdrawalAsync(QuickWithdrawalViewModel dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);
@@ -395,6 +411,22 @@ public sealed partial class DialogService : ObservableObject, IDialogService
     }
 
     public async Task<FinishReadoutEdit?> ShowFinishReadoutEditAsync(FinishReadoutEditViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+
+        Current = dialog;
+        try
+        {
+            return await dialog.Completion;
+        }
+        finally
+        {
+            if (ReferenceEquals(Current, dialog))
+                Current = null;
+        }
+    }
+
+    public async Task<ActionScope?> ShowActionScopeAsync(ActionScopeViewModel dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);
 

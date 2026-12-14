@@ -106,11 +106,44 @@ public sealed class AdjustContext
     /// <summary>The competition day's date (the day's date, else the earliest finish, else today).</summary>
     public DateOnly Date { get; init; }
 
+    /// <summary>The name of the participant's group on the day; empty when unknown (API 6).</summary>
+    public string Group { get; init; } = string.Empty;
+
     /// <summary>The relay leg number; null for an individual result.</summary>
     public int? Leg { get; init; }
 
     /// <summary>The result being adjusted; <see cref="ResultRow.Set"/> values become result columns.</summary>
     public required ResultRow Row { get; init; }
+
+    public SettingValues Settings { get; init; } = SettingValues.Empty;
+
+    public T Setting<T>(string key) => Settings.Get<T>(key);
+}
+
+/// <summary>What <see cref="Discipline.Points"/> sees for one placeable result, after ranking (API 6). The counts
+/// and the leader are the ones a points formula sees; none of them counts a «поза конкурсом» runner.</summary>
+public sealed class PointsContext
+{
+    /// <summary>The group's name.</summary>
+    public string Group { get; init; } = string.Empty;
+
+    /// <summary>The result, with its <see cref="ResultRow.Place"/>.</summary>
+    public required ResultRow Row { get; init; }
+
+    /// <summary>Everyone registered in the group.</summary>
+    public int GroupSize { get; init; }
+
+    /// <summary>Those who actually ran (the read-out shows a start, a finish or a punch).</summary>
+    public int StartedCount { get; init; }
+
+    /// <summary>Those who finished with status OK.</summary>
+    public int FinishedCount { get; init; }
+
+    /// <summary>The ranked time of the group's winner (place 1); null when nobody is placed.</summary>
+    public TimeSpan? LeaderTime { get; init; }
+
+    /// <summary>The «Бали» of the group's winner in a scoring format; null otherwise.</summary>
+    public int? LeaderScore { get; init; }
 
     public SettingValues Settings { get; init; } = SettingValues.Empty;
 

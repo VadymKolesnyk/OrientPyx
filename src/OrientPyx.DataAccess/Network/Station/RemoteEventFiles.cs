@@ -36,6 +36,9 @@ public sealed class RemoteEventFiles : IEventFiles
     public Task<string> SaveDayFileAsync(string eventFolderPath, int dayNumber, string fileName, byte[] content, CancellationToken cancellationToken = default)
         => _remote.SaveDayFileAsync(eventFolderPath, dayNumber, fileName, content, cancellationToken);
 
+    public Task<IReadOnlyList<BusinessLogic.Models.ActionLogEntry>> ReadActionLogAsync(string eventFolderPath, int maxEntries, CancellationToken cancellationToken = default)
+        => _remote.ReadActionLogAsync(eventFolderPath, maxEntries, cancellationToken);
+
     public string MonitorOutputDirectory(string eventFolderPath, string identifier, int dayNumber)
         => Ensure(Path.Combine(AppDatabasePaths.BaseDirectory, "monitor", Safe(Key(eventFolderPath, identifier)), $"day{dayNumber}"));
 

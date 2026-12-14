@@ -301,10 +301,10 @@ public sealed class RosterColumnBuilder
         if (paymentPerDay)
         {
             var paidHeader = _loc.Get("Participants.Col.TotalPaid");
-            var paid = new SheetColumn(SheetCellKind.ResultText)
+            var paid = new SheetColumn(SheetCellKind.RowResultText)
             {
                 Header = paidHeader,
-                // A row-level (not Days[i].) read-only label: DayIndex stays -1 so the factory binds on the row.
+                // A row-level read-only label: RowResultText binds on the row (ResultText would bind Days[-1]. and show nothing).
                 IdentityPath = nameof(ParticipantRosterRowViewModel.FormattedTotalPaid),
                 SortPath = nameof(ParticipantRosterRowViewModel.TotalPaid),
                 SummaryPath = nameof(ParticipantRosterRowViewModel.TotalPaid),

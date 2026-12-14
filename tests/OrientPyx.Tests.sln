@@ -15,8 +15,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrientPyx.DataAccess", "..\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrientPyx.Localization", "..\src\OrientPyx.Localization\OrientPyx.Localization.csproj", "{64D9831E-A4BB-42EE-99FC-B5A54880DFA9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MissedControlPenalty", "..\plugins\MissedControlPenalty\MissedControlPenalty.csproj", "{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WeightedRelay", "..\plugins\WeightedRelay\WeightedRelay.csproj", "{39C815FB-B1AC-4E34-88D1-D6C5F5699BD5}"
 EndProject
 Global
@@ -101,18 +99,6 @@ Global
 		{64D9831E-A4BB-42EE-99FC-B5A54880DFA9}.Release|x64.Build.0 = Release|Any CPU
 		{64D9831E-A4BB-42EE-99FC-B5A54880DFA9}.Release|x86.ActiveCfg = Release|Any CPU
 		{64D9831E-A4BB-42EE-99FC-B5A54880DFA9}.Release|x86.Build.0 = Release|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Debug|x64.Build.0 = Debug|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Debug|x86.Build.0 = Debug|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Release|x64.ActiveCfg = Release|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Release|x64.Build.0 = Release|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Release|x86.ActiveCfg = Release|Any CPU
-		{CFAB915D-D3DD-4EFD-B512-AB6036EDBFA2}.Release|x86.Build.0 = Release|Any CPU
 		{39C815FB-B1AC-4E34-88D1-D6C5F5699BD5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{39C815FB-B1AC-4E34-88D1-D6C5F5699BD5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{39C815FB-B1AC-4E34-88D1-D6C5F5699BD5}.Debug|x64.ActiveCfg = Debug|Any CPU

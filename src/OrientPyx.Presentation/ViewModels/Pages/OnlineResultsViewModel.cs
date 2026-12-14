@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.BusinessLogic.Interfaces;
@@ -62,9 +63,11 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         IActivityLog log,
         IDialogService dialogs,
         IDataChangeBus bus,
-        IWorkspaceMode mode)
+        IWorkspaceMode mode,
+        IDisciplineStrategyProvider strategies)
         : base(localization)
     {
+        _strategies = strategies;
         _editor = editor;
         _session = session;
         _appSettings = appSettings;
@@ -156,6 +159,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     /// per-group override). When false, the published «Очки» column will be empty — surfaced as a warning.</summary>
     [ObservableProperty]
     private bool _hasPointsRule;
+    private readonly IDisciplineStrategyProvider _strategies;
 
     /// <summary>The warning shown when NO rule applies — «жодній групі не призначено правило…».</summary>
     [ObservableProperty]
@@ -360,11 +364,13 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
         var defaultRule = Effective(defaultRuleId);
 
-        // A group earns points when its effective rule (override, else default) resolves to a real rule.
+        // A group earns points when its effective rule (override, else default) resolves to a real rule, or when
+        // its discipline awards «Очки» itself (a plugin, API 6) — then the rule does not matter.
+        bool OwnPoints(GroupDayRow g) => _strategies.For(g.DisciplineOverride ?? g.DayDefaultDiscipline).AwardsOwnPoints;
         bool GroupScores(GroupDayRow g) =>
-            g.PointsRuleId is { } over
+            OwnPoints(g) || (g.PointsRuleId is { } over
                 ? over != Guid.Empty && byId.ContainsKey(over)
-                : defaultRule is not null;
+                : defaultRule is not null);
 
         HasPointsRule = defaultRule is not null || groups.Any(GroupScores);
 
@@ -379,7 +385,9 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         PointsFormulaInfo = defaultRule is not null
             ? string.Format(Localization.Get("OnlineResults.Points.Formula"),
                 defaultRule.Name, DescribeRule(defaultRule))
-            : Localization.Get("OnlineResults.Points.PerGroupOnly");
+            : groups.All(g => OwnPoints(g) || !GroupScores(g))
+                ? Localization.Get("OnlineResults.Points.FromDiscipline")
+                : Localization.Get("OnlineResults.Points.PerGroupOnly");
 
         // Exception groups: those whose effective rule differs from the default (an explicit other rule,
         // or an explicit "no points"). Only meaningful when a default exists.
@@ -388,6 +396,11 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             var exceptions = new List<string>();
             foreach (var g in groups)
             {
+                if (OwnPoints(g))
+                {
+                    exceptions.Add($"{g.Name} — {Localization.Get("OnlineResults.Points.FromDisciplineShort")}");
+                    continue;
+                }
                 if (g.PointsRuleId is not { } over)
                     continue; // inherits the default — not an exception
                 var label = over == Guid.Empty

@@ -47,6 +47,7 @@ public static class EventStoreMethods
         [nameof(IEventStore.AddGroupDaySettingsRangeAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.UpdateGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.DeleteGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
+        [nameof(IEventStore.ReorderGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.UpdateRelaySettingsAsync)] = [DataArea.GroupDaySettings, DataArea.Relay],
         [nameof(IEventStore.UpdateRelayCourseSettingsAsync)] = [DataArea.GroupDaySettings, DataArea.Relay],
 

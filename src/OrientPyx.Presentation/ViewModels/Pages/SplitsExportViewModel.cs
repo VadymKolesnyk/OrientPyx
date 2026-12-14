@@ -286,7 +286,8 @@ public sealed partial class SplitsExportViewModel : PageViewModelBase
         SplitDetailPlace: Localization.Get("Splits.Detail.Place"),
         SplitDetailGap: Localization.Get("Splits.Detail.Gap"),
         SplitDetailLeader: Localization.Get("Splits.Detail.Leader"),
-        SplitDetailClose: Localization.Get("Splits.Detail.Close"));
+        SplitDetailClose: Localization.Get("Splits.Detail.Close"),
+        ShowExtraControls: Localization.Get("Splits.ShowExtraControls"));
 
     // "Спліти - <competition> - [День N - ]<day date>.html" (see ExportFileName).
     private string SuggestedFileName(EventDay day) => ExportFileName.Build(

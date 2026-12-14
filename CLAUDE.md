@@ -25,7 +25,8 @@ Three layers plus a shared localization library and the plugin SDK.
   binary-compat version, bumped only on a breaking change; never tie it to the app's `Version`. `ApiVersion.Current`
   counts additive feature levels (2 = imported fields + reports, 3 = `ReportGroup.Settings`, 4 = `ResultColumnDef.Online`
 — a plugin column kept out of the online results, e.g. weighted relay's «T·K» = the leg's «Результат»; 5 = `FinishContext.MaxLate`
-— the group's «Макс. запізнення», past which rogaine / score-by-time give OVT); a plugin using them sets
+— the group's «Макс. запізнення», past which rogaine / score-by-time give OVT; 6 = `Discipline.AwardsPoints`/`Points`
+(a discipline gives «Очки» itself, rule ignored), `SharesSettingsWith`, `AdjustContext.Group`); a plugin using them sets
   `MinApiVersion` to that level. New `IPluginBuilder` members get a default implementation. The three app projects import its namespaces globally
   (`<Using>` in their `.csproj`).
 

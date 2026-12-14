@@ -62,10 +62,28 @@ public sealed class DisciplineStrategyProvider : IDisciplineStrategyProvider
                     byId[id] = strategy;
                     all.Add(strategy);
                 }
+            ShareSettings(all.OfType<PluginDisciplineStrategy>().ToList(), log);
         }
 
         _byId = byId;
         _all = all;
+    }
+
+    // A plugin discipline naming another of the same plugin in SharesSettingsWith uses that one's settings (API 6).
+    // The owner must keep its own (no chains); an unknown id or another plugin's discipline keeps the discipline's own.
+    private static void ShareSettings(IReadOnlyList<PluginDisciplineStrategy> strategies, IActivityLog? log)
+    {
+        var byId = strategies.ToDictionary(s => s.Id.Value, StringComparer.Ordinal);
+        foreach (var strategy in strategies)
+        {
+            if (strategy.SharesSettingsWith is not { Length: > 0 } ownerId)
+                continue;
+            if (byId.TryGetValue(ownerId, out var owner) && owner != strategy && owner.PluginId == strategy.PluginId
+                && owner.SharesSettingsWith is null)
+                strategy.ShareSettingsOf(owner);
+            else
+                log?.Info($"Plugin '{strategy.PluginId}': discipline '{strategy.Id.Value}' keeps its own settings ('{ownerId}' is not a discipline of the same plugin with its own settings).");
+        }
     }
 
     public IReadOnlyList<IDisciplineStrategy> All => _all.Where(IsAvailable).ToList();

@@ -51,13 +51,13 @@ public sealed class StatementFlow : IStatementFlow
         _fileSaver = fileSaver;
     }
 
-    public async Task<StatementOutcome> OpenAsync(SheetTable table, Guid? dayId)
+    public async Task<StatementOutcome> OpenAsync(SheetTable table, Guid? dayId, IReadOnlyList<object?>? rows = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         if (_session.CurrentEvent is null)
             return StatementOutcome.None;
 
-        var participantIds = CaptureParticipantIds(table);
+        var participantIds = CaptureParticipantIds(rows ?? table.VisibleItems);
         if (participantIds.Count == 0)
             return StatementOutcome.None;
 
@@ -81,13 +81,13 @@ public sealed class StatementFlow : IStatementFlow
         return new StatementOutcome(vm.MarkedParticipantIds.ToList(), vm.PrintedFieldCreated);
     }
 
-    public async Task<StatementOutcome> PrintDirectAsync(SheetTable table, Guid? dayId)
+    public async Task<StatementOutcome> PrintDirectAsync(SheetTable table, Guid? dayId, IReadOnlyList<object?>? rows = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         if (_session.CurrentEvent is null || !_printService.IsSupported)
             return StatementOutcome.None;
 
-        var participantIds = CaptureParticipantIds(table);
+        var participantIds = CaptureParticipantIds(rows ?? table.VisibleItems);
         if (participantIds.Count == 0)
             return StatementOutcome.None;
 
@@ -129,10 +129,10 @@ public sealed class StatementFlow : IStatementFlow
 
     // The participant ids of the shown rows, in on-screen (filtered + sorted) order. Both day-grid and roster
     // row VMs expose ParticipantId.
-    private static List<Guid> CaptureParticipantIds(SheetTable table)
+    private static List<Guid> CaptureParticipantIds(IReadOnlyList<object?> rows)
     {
         var ids = new List<Guid>();
-        foreach (var item in table.VisibleItems)
+        foreach (var item in rows)
         {
             switch (item)
             {

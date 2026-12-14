@@ -462,6 +462,8 @@ public partial class FinishReadView : UserControl
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Child = text,
+            // A re-read chip's earlier read-out: the place is the latest read-out's — say so on hover.
+            [!ToolTip.TipProperty] = new Binding(nameof(FinishReadRowViewModel.PlaceTooltip)),
             [!Border.BackgroundProperty] = new Binding(nameof(FinishReadRowViewModel.PlaceMedal))
             {
                 Converter = new FuncValueConverter<int, IBrush?>(m => m switch

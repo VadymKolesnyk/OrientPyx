@@ -28,7 +28,8 @@ namespace OrientPyx.DataAccess.Documents;
 ///   columns (N = the longest passage in the group). Each runner writes their own visited control code into
 ///   the cell (own order/count), code over cumulative with the leg split (from the cell to the left) + points
 ///   below; a control that scores nothing for the runner (a repeat / off-course punch) is greyed out, as if not on
-///   the course.</item>
+///   the course. A course group (no points) with such punches gets a «КП поза дистанцією» switch: unticked, the
+///   greyed punches drop out and every row closes up to its course controls, its legs counted between them.</item>
 /// </list>
 /// Both tables add a «Варіант» column when some runner of the group ran a named variant, and in a relay group the
 /// runner's team under the name, the team's running time after the leg («Наростаючий», from leg 2 on) under the leg's
@@ -166,6 +167,13 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             meta.Add($"{km.ToString("0.000", CultureInfo.InvariantCulture)} {Esc(labels.DistanceLabel)}");
         if (meta.Count > 0)
             sb.Append("<span class=\"group-meta\">").Append(string.Join(" &middot; ", meta)).Append("</span>");
+        // The free-order table's switch: unticked, the greyed punches (not on the runner's course) drop out, so every
+        // runner's course controls close up and line up column by column. Pure CSS (:has) — it works where the
+        // page's script does not run.
+        if (HasExtraToggle(g, labels))
+            sb.Append("<label class=\"extra-toggle\"><input type=\"checkbox\" checked ")
+              .Append("> ")
+              .Append(Esc(labels.ShowExtraControls)).Append("</label>");
         sb.Append("</div>\n");
     }
 
@@ -376,12 +384,18 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         var runners = g.Rows.Select(r => (Row: r, Passage: PassageControls(r.Splits))).ToList();
         var maxControls = runners.Count == 0 ? 0 : runners.Max(r => r.Passage.Count);
         var showVariant = HasVariant(g);
+        // With the «КП поза дистанцією» switch unticked the greyed punches are hidden (CSS) and each row closes up to
+        // its course controls: the header keeps only the columns the longest course passage needs, and every row is
+        // padded to that width with cells shown only in that mode.
+        var extraToggle = HasExtraToggle(g, labels);
+        var maxCounted = !extraToggle ? 0 : runners.Max(r => CountedControls(r.Passage));
 
         sb.Append("<div class=\"table-wrap\">\n<table class=\"splits scored\">\n<thead>\n<tr>");
         WriteIdentityHeaders(sb, labels, g.HasPoints ? labels.ColumnScore : labels.ColumnResult, showVariant);
         sb.Append("<th class=\"col-dist\">").Append(Esc(labels.ColumnDistance)).Append("</th>");
         for (var i = 0; i < maxControls; i++)
-            sb.Append("<th class=\"col-cp\">").Append(Esc(labels.ControlPrefix)).Append('-').Append(i + 1).Append("</th>");
+            sb.Append(extraToggle && i >= maxCounted ? "<th class=\"col-cp x-col\">" : "<th class=\"col-cp\">")
+              .Append(Esc(labels.ControlPrefix)).Append('-').Append(i + 1).Append("</th>");
         sb.Append("<th class=\"col-cp\">").Append(Esc(labels.ColumnFinish)).Append("</th>");
         sb.Append("</tr>\n</thead>\n<tbody>\n");
 
@@ -407,17 +421,22 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             // personally. A teamless runner (поза конкурсом) has no team context, so fall back to their own
             // scoring punches.
             var teamContext = passage.Any(p => p.CountsForTeam);
+            var finish = FinishPunch(row.Splits);
+            var courseLegs = extraToggle ? CourseLegs(passage, finish, teamContext) : null;
+            var pads = extraToggle ? maxCounted - CountedControls(passage) : 0;
 
-            for (var i = 0; i < maxControls; i++)
-                WriteScoredTopCell(sb, i < passage.Count ? passage[i] : null, teamContext);
-            WriteScoredTopCell(sb, FinishPunch(row.Splits), teamContext);
+            for (var i = 0; i < passage.Count; i++)
+                WriteScoredTopCell(sb, passage[i], teamContext);
+            WriteBlanks(sb, "cp-cell", pads, maxControls - passage.Count);
+            WriteScoredTopCell(sb, finish, teamContext);
             sb.Append("</tr>\n");
 
             // Bottom row: the leg split under each control (and the finish leg / penalty).
             sb.Append("<tr class=\"").Append(rowClass).Append(" leg-row\">");
-            for (var i = 0; i < maxControls; i++)
-                WriteScoredLegCell(sb, i < passage.Count ? passage[i] : null, g.HasPoints, teamContext);
-            WriteScoredLegCell(sb, FinishPunch(row.Splits), g.HasPoints, teamContext);
+            for (var i = 0; i < passage.Count; i++)
+                WriteScoredLegCell(sb, passage[i], g.HasPoints, teamContext, courseLegs);
+            WriteBlanks(sb, "leg-cell", pads, maxControls - passage.Count);
+            WriteScoredLegCell(sb, finish, g.HasPoints, teamContext, courseLegs);
             sb.Append("</tr>\n");
         }
 
@@ -447,7 +466,9 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     }
 
     // Bottom cell of a scored runner: the leg split, plus the punch's points (or the finish penalty) when scored.
-    private static void WriteScoredLegCell(StringBuilder sb, PassagePunch? p, bool hasPoints, bool teamContext)
+    private static void WriteScoredLegCell(
+        StringBuilder sb, PassagePunch? p, bool hasPoints, bool teamContext,
+        IReadOnlyDictionary<PassagePunch, TimeSpan>? courseLegs = null)
     {
         if (p is null)
         {
@@ -460,8 +481,15 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         var counts = isControl && Counts(p, teamContext);
         var extra = !isControl ? "" : counts ? " scoring" : " unscored";
         sb.Append("<td class=\"leg-cell").Append(extra).Append("\">");
-        if (CellLeg(p) is { } l)
-            sb.Append("<span class=\"leg\">").Append(FormatClock(l)).Append("</span>");
+        // With the off-course punches hidden the leg runs from the previous course control, not from a hidden
+        // punch: that second time is carried only where it differs, and the CSS swaps the two.
+        var shown = CellLeg(p);
+        TimeSpan? course = courseLegs is not null && courseLegs.TryGetValue(p, out var c) && c != shown ? c : null;
+        if (shown is { } l)
+            sb.Append(course is null ? "<span class=\"leg\">" : "<span class=\"leg own-leg\">")
+              .Append(FormatClock(l)).Append("</span>");
+        if (course is { } cl)
+            sb.Append("<span class=\"leg course-leg\">").Append(FormatClock(cl)).Append("</span>");
         if (hasPoints && p.Points is { } pt)
         {
             // A negative points value (the finish over-time penalty) reads in red; gained points stay green.
@@ -477,6 +505,47 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     // context, their own scoring punches (OnCourse). A repeat / off-course punch never counts.
     private static bool Counts(PassagePunch p, bool teamContext) =>
         teamContext ? p.CountsForTeam : p.OnCourse;
+
+    // Whether a free-order group gets the «КП поза дистанцією» switch: a course group (no points — scatter, a relay
+    // leg course, a «змішаний» choice pattern) where some runner has a greyed punch to hide.
+    private static bool HasExtraToggle(SplitExportGroup g, SplitExportLabels labels) =>
+        g.Layout != SplitsLayout.Ordered && !g.HasPoints && labels.ShowExtraControls.Length > 0
+        && g.Rows.Select(r => PassageControls(r.Splits)).Any(passage => CountedControls(passage) < passage.Count);
+
+    // How many of a passage's punches are not greyed out (the cells left once the off-course punches are hidden).
+    private static int CountedControls(IReadOnlyList<PassagePunch> passage)
+    {
+        var teamContext = passage.Any(p => p.CountsForTeam);
+        return passage.Count(p => Counts(p, teamContext));
+    }
+
+    // Each counted control's (and the finish's) leg from the previous counted control — what the leg reads once the
+    // greyed punches between them are hidden. A punch with no time has no entry.
+    private static Dictionary<PassagePunch, TimeSpan> CourseLegs(
+        IReadOnlyList<PassagePunch> passage, PassagePunch? finish, bool teamContext)
+    {
+        var legs = new Dictionary<PassagePunch, TimeSpan>(ReferenceEqualityComparer.Instance);
+        TimeSpan? previous = TimeSpan.Zero;
+        foreach (var p in finish is null ? passage : passage.Append(finish))
+        {
+            if (p.Kind == PassageKind.Control && !Counts(p, teamContext))
+                continue;
+            if (p.Elapsed is { } e && previous is { } prev)
+                legs[p] = e - prev;
+            previous = p.Elapsed;
+        }
+        return legs;
+    }
+
+    // A row's blank cells after its passage: the pads that keep a closed-up row as wide as the header while the
+    // greyed punches are hidden (shown only then), then the trailing positional blanks (hidden only then).
+    private static void WriteBlanks(StringBuilder sb, string cellClass, int pads, int trailing)
+    {
+        for (var i = 0; i < pads; i++)
+            sb.Append("<td class=\"").Append(cellClass).Append(" empty x-pad\"></td>");
+        for (var i = 0; i < trailing; i++)
+            sb.Append("<td class=\"").Append(cellClass).Append(" empty x-blank\"></td>");
+    }
 
     // A scored runner's actual passage as the ordered control punches (start/finish markers excluded).
     private static IReadOnlyList<PassagePunch> PassageControls(SplitsView splits) =>
@@ -741,6 +810,15 @@ table.scored td.leg-cell .pts.neg { color: var(--dnf); }
 /* A non-scoring punch (repeat / off-course): greyed in both rows, with a lighter code, as if not on the course. */
 table.scored td.unscored, table.scored td.unscored .code, table.scored td.unscored .cum, table.scored td.unscored .leg { color: #aab0bb; }
 table.scored td.cp-cell.unscored .code { font-weight: 400; }
+/* «КП поза дистанцією» switch: unticked (pure CSS, no script), the greyed punches, the trailing blanks and the columns only
+   they needed drop out, the closed-up rows are padded to the header, and a leg reads from the previous course
+   control. */
+.extra-toggle { color: var(--muted); font-size: 0.75rem; cursor: pointer; user-select: none; }
+.extra-toggle input { vertical-align: middle; margin: 0 4px 0 0; }
+td.x-pad, .course-leg { display: none; }
+section.group:has(.extra-toggle input:not(:checked)) :is(td.unscored, th.x-col, td.x-blank, .own-leg) { display: none; }
+section.group:has(.extra-toggle input:not(:checked)) td.x-pad { display: table-cell; }
+section.group:has(.extra-toggle input:not(:checked)) .course-leg { display: inline; }
 .status { display: inline-block; padding: 0 6px; border-radius: 4px; background: #fde8e6; color: var(--dnf); font-weight: 700; font-size: 0.6875rem; }
 .doc-footer { padding: 16px; text-align: center; color: var(--muted); font-size: 0.6875rem; }
 /* A control cell that opens the detail panel. The two rows of one control are one clickable block: the
@@ -830,7 +908,7 @@ table.ordered tr.leg-row td.detail.picked {
      always gets the same size, whatever the on-screen zoom happens to be. */
   html { font-size: 16px !important; }
   body { background: #fff; font-size: 0.6875rem; }
-  .groups-nav { display: none; }
+  .groups-nav, .extra-toggle { display: none; }
   .table-wrap { border-color: #ccc; }
   table.splits tbody tr.runner { page-break-inside: avoid; }
   #cp-detail { display: none !important; }

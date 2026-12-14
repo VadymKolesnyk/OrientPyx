@@ -124,6 +124,11 @@ public interface IEventStore
 
     Task DeleteGroupDaySettingsAsync(string eventFolderPath, Guid settingsId, CancellationToken cancellationToken = default);
 
+    /// <summary>Re-numbers the day's group order («Порядок груп»): the groups in <paramref name="groupIdsInOrder"/> get
+    /// <c>Order</c> 1, 2, … in list order; a day group not listed keeps its relative place after them. Tracked rows only
+    /// (undoable).</summary>
+    Task ReorderGroupDaySettingsAsync(string eventFolderPath, Guid dayId, IReadOnlyList<Guid> groupIdsInOrder, CancellationToken cancellationToken = default);
+
     /// <summary>Returns all scatter («розсіювання») variant rows for a day (across every group), ordered by
     /// their sort order. Empty when the day has no scatter groups.</summary>
     Task<IReadOnlyList<GroupCourseVariant>> GetCourseVariantsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default);

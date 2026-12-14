@@ -13,7 +13,7 @@ public readonly struct DisciplineId : IEquatable<DisciplineId>, IComparable<Disc
 
     public DisciplineId(string value) => _value = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>The stored identifier, e.g. <c>"SetCourse"</c> or <c>"missed-penalty.set-course"</c>.</summary>
+    /// <summary>The stored identifier, e.g. <c>"SetCourse"</c> or <c>"weighted.relay"</c>.</summary>
     public string Value => _value ?? SetCourseName;
 
     private const string SetCourseName = "SetCourse";

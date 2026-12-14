@@ -101,6 +101,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<IofExportViewModel>();
         services.AddSingleton<MapCountsViewModel>();
         services.AddSingleton<DayReadinessViewModel>();
+        services.AddSingleton<ActionLogViewModel>();
         services.AddSingleton<NumberVariantsViewModel>();
         services.AddSingleton<DrawViewModel>();
         services.AddSingleton<ClassicDrawViewModel>();

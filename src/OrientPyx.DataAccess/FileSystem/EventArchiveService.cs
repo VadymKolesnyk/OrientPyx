@@ -74,6 +74,13 @@ public sealed class EventArchiveService : IEventArchiveService
         // The database itself is not read from the live file: while stations (or this instance) keep writing, the
         // file plus its WAL may be mid-change. SQLite's backup API copies a consistent image through a connection
         // into a temp file, which is packed under the name event.db; the -wal/-shm sidecars are then not needed.
+        //
+        // The zip is written to a temp file next to the destination and moved into place only when complete, so a
+        // failed export never leaves a broken archive under the chosen name. Archives inside the folder (the one
+        // being written included, when the user saves into the competition folder itself) are not packed: reading
+        // the file being written fails, and an archive inside an archive is never wanted.
+        var destination = Path.GetFullPath(destinationArchivePath);
+        var partial = Path.Combine(Path.GetDirectoryName(destination)!, $".opyx-export-{Guid.NewGuid():N}.tmp");
         var dbPath = Path.Combine(folderPath, AppDatabasePaths.EventDatabaseFileName);
         var dbCopy = Path.Combine(Path.GetTempPath(), $"opyx-export-{Guid.NewGuid():N}.db");
         try
@@ -83,43 +90,62 @@ public sealed class EventArchiveService : IEventArchiveService
                 if (File.Exists(dbPath))
                     BackupDatabase(folderPath, dbCopy);
 
-                if (File.Exists(destinationArchivePath))
-                    File.Delete(destinationArchivePath);
+                using (var zip = ZipFile.Open(partial, ZipArchiveMode.Create))
+                    WriteArchive(zip);
 
-                using var zip = ZipFile.Open(destinationArchivePath, ZipArchiveMode.Create);
-                foreach (var file in Directory.EnumerateFiles(folderPath, "*", SearchOption.AllDirectories))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var relative = Path.GetRelativePath(folderPath, file);
-                    if (IsDatabaseFile(relative))
-                        continue;
-                    // Store under "<identifier>/<relative>" with forward slashes (the zip convention).
-                    AddFile(zip, $"{identifier}/{relative.Replace(Path.DirectorySeparatorChar, '/')}", file);
-                }
-
-                if (File.Exists(dbCopy))
-                    AddFile(zip, $"{identifier}/{AppDatabasePaths.EventDatabaseFileName}", dbCopy);
-
-                var sharedEntry = zip.CreateEntry($"{identifier}/{SharedDataEntryName}", CompressionLevel.Optimal);
-                using (var writer = new StreamWriter(sharedEntry.Open()))
-                    writer.Write(sharedJson);
-
-                var pluginsEntry = zip.CreateEntry($"{identifier}/{PluginsEntryName}", CompressionLevel.Optimal);
-                using (var writer = new StreamWriter(pluginsEntry.Open()))
-                    writer.Write(pluginsJson);
+                File.Move(partial, destination, overwrite: true);
             }, cancellationToken);
         }
         finally
         {
-            try
+            TryDelete(dbCopy);
+            TryDelete(partial);
+        }
+
+        void WriteArchive(ZipArchive zip)
+        {
+            foreach (var file in Directory.EnumerateFiles(folderPath, "*", SearchOption.AllDirectories))
             {
-                if (File.Exists(dbCopy))
-                    File.Delete(dbCopy);
+                cancellationToken.ThrowIfCancellationRequested();
+                var relative = Path.GetRelativePath(folderPath, file);
+                if (IsDatabaseFile(relative) || IsArchiveOrPartial(file, destination, partial))
+                    continue;
+                // Store under "<identifier>/<relative>" with forward slashes (the zip convention).
+                AddFile(zip, $"{identifier}/{relative.Replace(Path.DirectorySeparatorChar, '/')}", file);
             }
-            catch (IOException)
-            {
-                // A leftover temp copy is harmless.
-            }
+
+            if (File.Exists(dbCopy))
+                AddFile(zip, $"{identifier}/{AppDatabasePaths.EventDatabaseFileName}", dbCopy);
+
+            var sharedEntry = zip.CreateEntry($"{identifier}/{SharedDataEntryName}", CompressionLevel.Optimal);
+            using (var writer = new StreamWriter(sharedEntry.Open()))
+                writer.Write(sharedJson);
+
+            var pluginsEntry = zip.CreateEntry($"{identifier}/{PluginsEntryName}", CompressionLevel.Optimal);
+            using (var writer = new StreamWriter(pluginsEntry.Open()))
+                writer.Write(pluginsJson);
+        }
+    }
+
+    // The archive being written, its temp file, and any other competition archive left in the folder.
+    private static bool IsArchiveOrPartial(string file, string destination, string partial)
+    {
+        var full = Path.GetFullPath(file);
+        return string.Equals(full, destination, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(full, partial, StringComparison.OrdinalIgnoreCase)
+               || string.Equals(Path.GetExtension(full), ".opyx", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A leftover temp file is harmless.
         }
     }
 

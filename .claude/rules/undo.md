@@ -20,6 +20,13 @@ host's `RpcDispatcher` enters it with the station's **token** as owner.
   reads under `UndoScope.Suppress()` (a read that seeds — the FSOU discount — never joins a step) and `Touch`es the step
   for writes (empty ≠ unknown). Limits: 200 steps per (competition, owner), 200 000 changes, 20 000 per step.
   `ReleaseAsync` forgets a competition's steps.
+- **Action log** («Довідка → Журнал дій», `ActionLogViewModel`): the same recorder captures EVERY committed
+  `SaveChanges` (step or not) and appends it to `<competition>/action-log.jsonl` (`Persistence/ActionLog/ActionLogFile`,
+  one `ActionLogEntry` per line, values as invariant text cut at 300 chars, ≤500 rows per write) with the origin
+  (`DataChangeOrigin.Current ?? SelfOrigin`); a modified row also keeps its identifying columns (`Context`: `*Id`, names,
+  numbers). Bulk DML → one «Bulk» line; migrations are kept out (`SetMigrating`). Read through
+  `IEventFiles.ReadActionLogAsync` (a station asks the host); `CompetitionEditorService.GetActionLogAsync` resolves ids to
+  names. Never journal the log itself into event.db.
 - **Revert**: `IEventStore.RevertUndoStepAsync` (`UndoReverter`): net effect per row → checked against the DB (third
   value / gone = conflict; value already back = skipped, `AlreadyReverted` when everything is) → the state AFTER the
   revert checked for `UndoUniqueRules` (bib, chip per day, names — `TextKey`), `UndoReferenceRules` (every Guid

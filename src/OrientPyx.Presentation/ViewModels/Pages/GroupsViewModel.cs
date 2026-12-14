@@ -936,6 +936,32 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         RaiseColumnVisibility();
     }
 
+    /// <summary>
+    /// «Змінити порядок груп»: drag the day's groups into a new order (the start-order editor's drag). The order is
+    /// the day's <c>GroupDaySettings.Order</c> — what this grid, the protocols, the draw and the online results follow.
+    /// One undo step; other pages and stations reload through the change bus.
+    /// </summary>
+    [RelayCommand]
+    private async Task ReorderGroupsAsync()
+    {
+        if (_session.CurrentDay is null || Groups.Count < 2 || !await EnsureDayEditableAsync())
+            return;
+
+        // Saves still debouncing would be lost on the reload after the reorder.
+        await _pendingSaves.WaitAsync();
+        var items = Groups.Select(g => new GroupOrderItem(g.GroupId, g.Name,
+            string.IsNullOrWhiteSpace(g.DistanceText)
+                ? string.Empty
+                : string.Format(CultureInfo.CurrentCulture, Localization.Get("Groups.Order.Distance"), g.DistanceText.Trim())));
+        var order = await _dialogs.ShowGroupOrderAsync(new GroupOrderViewModel(Localization, items));
+        if (order is null)
+            return;
+
+        await RunUndoAsync(CaptureUndoAction(Localization.Get("Groups.Order")),
+            () => _busy.RunAsync(() => _editor.ReorderDayGroupsAsync(order)));
+        await LoadAsync();
+    }
+
     [RelayCommand]
     private async Task PullAllGroupsAsync()
     {

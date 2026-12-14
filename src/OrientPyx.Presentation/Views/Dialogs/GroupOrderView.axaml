@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:OrientPyx.Presentation.Behaviors"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
+             xmlns:controls="using:OrientPyx.Presentation.Controls"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="700"
+             x:Class="OrientPyx.Presentation.Views.Dialogs.GroupOrderView"
+             x:DataType="dialogs:GroupOrderViewModel">
+
+    <!-- A tall card centred in the host overlay; the list is the same drag surface as the start-order editor. -->
+    <Border Background="{DynamicResource SurfaceCard}"
+            CornerRadius="12"
+            BoxShadow="0 10 40 0 #40000000"
+            Width="560"
+            HorizontalAlignment="Center" VerticalAlignment="Stretch"
+            ClipToBounds="True">
+        <DockPanel LastChildFill="True">
+
+            <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
+                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
+                    Padding="22,16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Hint}" Classes="subtitle" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"
+                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0"
+                    Padding="22,14">
+                <DockPanel>
+                    <Button DockPanel.Dock="Left" Classes="ghost"
+                            Command="{Binding SortByNameCommand}"
+                            ToolTip.Tip="{Binding Localization[Groups.Order.SortByName.Hint]}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:Icon Kind="ArrowUpDown" Size="14" />
+                            <TextBlock Text="{Binding Localization[Groups.Order.SortByName]}" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                        <Button Content="{Binding Localization[Common.Cancel]}"
+                                Classes="ghost"
+                                Command="{Binding CancelCommand}" />
+                        <Button behaviors:AutoFocus.OnOpen="True" Content="{Binding Localization[Common.Save]}"
+                                Classes="accent"
+                                Command="{Binding ConfirmCommand}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Margin="22,18" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8"
+                    ClipToBounds="True">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              DragDrop.AllowDrop="True"
+                              DragDrop.DragOver="OnListDragOver"
+                              DragDrop.DragLeave="OnListDragLeave"
+                              DragDrop.Drop="OnListDrop">
+                    <StackPanel Spacing="0">
+                        <ItemsControl ItemsSource="{Binding Items}" Padding="0,2,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dialogs:GroupOrderItemViewModel">
+                                    <!-- Fixed-height gap holding the insertion line, then the row (as StartOrderView). -->
+                                    <StackPanel Spacing="0">
+                                        <Border Height="6" IsHitTestVisible="False">
+                                            <Border Height="3" CornerRadius="2" Margin="8,0"
+                                                    VerticalAlignment="Center"
+                                                    Background="{DynamicResource AccentBrush}"
+                                                    IsVisible="{Binding ShowDropLineBefore}" />
+                                        </Border>
+                                        <Border Name="GroupRow"
+                                                Background="Transparent"
+                                                Padding="12,5"
+                                                Cursor="Hand"
+                                                Opacity="{Binding !IsDragging, Converter={StaticResource BoolToOpacity}}"
+                                                PointerPressed="OnRowPointerPressed">
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                                <controls:Icon Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                               Kind="GripVertical" Size="13"
+                                                               Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Position}"
+                                                           FontFamily="{StaticResource MonoFont}"
+                                                           Foreground="{DynamicResource TextSecondary}"
+                                                           VerticalAlignment="Center" MinWidth="32" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Details}" FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondary}"
+                                                           VerticalAlignment="Center" Margin="10,0,0,0" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- The line for a drop below the last group, then a little room to drop into. -->
+                        <Border Height="14" IsHitTestVisible="False">
+                            <Border Height="3" CornerRadius="2" Margin="8,0"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource AccentBrush}"
+                                    IsVisible="{Binding ShowDropLineAtEnd}" />
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+        </DockPanel>
+    </Border>
+
+</UserControl>

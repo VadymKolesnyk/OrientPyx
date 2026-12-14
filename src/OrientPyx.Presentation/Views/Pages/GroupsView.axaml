@@ -54,6 +54,15 @@
                         <TextBlock Text="{Binding Localization[Groups.RecalcAge]}" />
                     </StackPanel>
                 </Button>
+                <Button Command="{Binding ReorderGroupsCommand}" Classes="ghost"
+                        Margin="0,0,8,8"
+                        IsEnabled="{Binding !IsDayLocked}"
+                        ToolTip.Tip="{Binding Localization[Groups.Order.ButtonHint]}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <controls:Icon Kind="ListOrdered" Size="15" />
+                        <TextBlock Text="{Binding Localization[Groups.Order]}" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{Binding PullAllGroupsCommand}" Classes="ghost"
                         Margin="0,0,8,8"
                         IsEnabled="{Binding !IsDayLocked}"

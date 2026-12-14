@@ -873,14 +873,19 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     /// <summary>Opens the participant-statement («відомість») modal for the given table's current view (the
     /// page hands in the active table). Scopes per-day fields to the day in view (day mode / a single-day
     /// roster), or gathers them across all days when the roster spans several days.</summary>
-    public async Task OpenStatementAsync(Controls.SheetTable table) =>
-        ApplyPrintedMarks(await _statementFlow.OpenAsync(table, EffectiveDayId));
+    public async Task OpenStatementAsync(Controls.SheetTable table, IReadOnlyList<object?>? rows = null) =>
+        ApplyPrintedMarks(await _statementFlow.OpenAsync(table, EffectiveDayId, rows));
 
     /// <summary>Prints the statement for the given table's current view straight to the configured A4 printer,
     /// with no preview/settings modal (the Ctrl+Shift+P «швидкий друк» path). Scopes per-day fields like
     /// <see cref="OpenStatementAsync"/>.</summary>
-    public async Task PrintStatementDirectAsync(Controls.SheetTable table) =>
-        ApplyPrintedMarks(await _statementFlow.PrintDirectAsync(table, EffectiveDayId));
+    public async Task PrintStatementDirectAsync(Controls.SheetTable table, IReadOnlyList<object?>? rows = null) =>
+        ApplyPrintedMarks(await _statementFlow.PrintDirectAsync(table, EffectiveDayId, rows));
+
+    /// <summary>The rows a table action works on: the filtered rows, or — when several rows are selected and the
+    /// user picks it — only the selected ones. Null when the question was cancelled.</summary>
+    public Task<IReadOnlyList<object?>?> ResolveActionRowsAsync(Controls.SheetTable table) =>
+        ActionRows.ResolveAsync(_dialogs, Localization, table, Dialogs.ActionScopeUnit.Participants);
 
     // Reflects the «Відомість надрукована» flags a statement run just set: the rows' field cells are updated in
     // memory, or — when the flag field was only now created — the page reloads so its new column appears.
@@ -2512,14 +2517,14 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // two batch writes, the cells are updated in memory the way the bulk assignment does, and the statement
     // opens on the same table rows so the hand-out sheet can be printed right away. The dialog's set-up (field,
     // rules, file) is saved for the competition whether it was applied or cancelled.
-    public async Task ScanChipsAsync(Controls.SheetTable table)
+    public async Task ScanChipsAsync(Controls.SheetTable table, IReadOnlyList<object?>? rows = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         if (_session.CurrentEvent is not { } ev || !await EnsureEffectiveDayEditableAsync())
             return;
 
         var candidates = new List<ChipScanCandidate>();
-        foreach (var item in table.VisibleItems)
+        foreach (var item in rows ?? table.VisibleItems)
         {
             switch (item)
             {
@@ -2699,7 +2704,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 string.IsNullOrWhiteSpace(name) ? Localization.Get("Participants.Chip.UnnamedHolder") : name));
 
         // Straight on to the hand-out sheet for the same rows.
-        await OpenStatementAsync(table);
+        await OpenStatementAsync(table, rows);
     }
 
     // ── Mark age-window violators "поза конкурсом"

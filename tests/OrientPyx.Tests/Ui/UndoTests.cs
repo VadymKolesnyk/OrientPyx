@@ -620,7 +620,7 @@ public sealed class UndoTests : IAsyncLifetime
         {
             var columns = await _app.OnUiAsync(() => table.ToggleableColumns().ToList());
             var editable = columns.Where(col => col.Kind is not (SheetCellKind.ResultText or SheetCellKind.CollapsedResultText
-                or SheetCellKind.TotalFee or SheetCellKind.Actions)).ToList();
+                or SheetCellKind.RowResultText or SheetCellKind.TotalFee or SheetCellKind.Actions)).ToList();
             foreach (var column in editable)
             {
                 var parts = column.Key.Split(':');

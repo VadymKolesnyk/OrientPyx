@@ -32,6 +32,10 @@ public sealed class PluginDisciplineStrategy : IDisciplineStrategy
             .Select(c => c with { Label = PluginStrings.Key(pluginId, c.Label) }).ToList(), []);
         RequiredFields = Guard(nameof(Discipline.RequiredFields), () => discipline.RequiredFields.ToList(), []);
         AwardsRanks = Guard(nameof(Discipline.AwardsRanks), () => discipline.AwardsRanks, basedOn.AwardsRanks);
+        AwardsOwnPoints = basedOn.Competitors == CompetitorModel.Individual
+            && Guard(nameof(Discipline.AwardsPoints), () => discipline.AwardsPoints, false);
+        SharesSettingsWith = Guard(nameof(Discipline.SharesSettingsWith), () => discipline.SharesSettingsWith, (string?)null);
+        SettingsOwnerId = Id;
         _overridesRank = discipline.GetType().GetMethod(nameof(Discipline.Rank), [typeof(RankingContext)])
             ?.DeclaringType != typeof(Discipline);
     }
@@ -48,7 +52,25 @@ public sealed class PluginDisciplineStrategy : IDisciplineStrategy
 
     public string NameKey { get; }
 
-    public IReadOnlyList<SettingDef> Settings { get; }
+    public IReadOnlyList<SettingDef> Settings { get; private set; }
+
+    /// <summary>The id the plugin named in <see cref="Discipline.SharesSettingsWith"/>; null for own settings.</summary>
+    public string? SharesSettingsWith { get; }
+
+    public DisciplineId SettingsOwnerId { get; private set; }
+
+    public bool AwardsOwnPoints { get; }
+
+    public decimal? OwnPoints(PointsContext context) =>
+        AwardsOwnPoints ? Guard(nameof(Discipline.Points), () => _discipline.Points(context), (decimal?)null) : null;
+
+    /// <summary>Makes this discipline use <paramref name="owner"/>'s settings (definitions and saved values) —
+    /// called by the provider for a <see cref="Discipline.SharesSettingsWith"/> of the same plugin.</summary>
+    internal void ShareSettingsOf(PluginDisciplineStrategy owner)
+    {
+        SettingsOwnerId = owner.Id;
+        Settings = owner.Settings;
+    }
 
     public IReadOnlyList<ResultColumnDef> ResultColumns { get; }
 

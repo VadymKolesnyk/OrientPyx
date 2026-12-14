@@ -64,6 +64,8 @@ public static class DataAccessServiceCollectionExtensions
         {
             var log = sp.GetRequiredService<IActivityLog>();
             Persistence.Undo.UndoRecorder.Log = log.Info;
+            var workspace = sp.GetRequiredService<IWorkspaceMode>();
+            Persistence.Undo.UndoRecorder.SelfOrigin = () => workspace.SelfOrigin;
             DatabaseMigrator.Log = log.Info;
             var guarded = new Lazy<IEventStore>(() => Persistence.Undo.UndoStoreGuard.Create(sp.GetRequiredService<EventStore>()));
             return NotifyingEventStore.Create(

@@ -716,6 +716,14 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         return ToRow(row, group);
     }
 
+    public async Task ReorderDayGroupsAsync(IReadOnlyList<Guid> groupIdsInOrder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(groupIdsInOrder);
+        var dayId = CurrentDayId;
+        await EnsureDayEditableAsync(dayId, cancellationToken);
+        await _eventStore.ReorderGroupDaySettingsAsync(FolderPath, dayId, groupIdsInOrder, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<GroupDayRow>> PullAllGroupsIntoDayAsync(CancellationToken cancellationToken = default)
     {
         var dayId = CurrentDayId;
@@ -1846,10 +1854,27 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         var folder = FolderPath;
 
-        // The participant starts out "not participating" on every day: just create the identity row
-        // with no day links. The user assigns days by picking a group in the roster's per-day columns.
+        // The participant runs on the session's current day from the start, with no group yet («без групи»), so the
+        // chip and the other member fields are editable at once (a one-day competition shows only this roster). Other
+        // days stay "не бере участі" until a group is picked there; a closed current day gets no link either.
         var participant = new Participant();
         await _eventStore.AddParticipantAsync(folder, participant, cancellationToken);
+
+        if (CurrentDay is { } current)
+        {
+            var days = await _eventStore.GetDaysAsync(folder, cancellationToken);
+            if (days.FirstOrDefault(d => d.Id == current.Id) is { IsLocked: false } day)
+            {
+                var links = await _eventStore.GetParticipantDaysAsync(folder, day.Id, cancellationToken);
+                await _eventStore.AddParticipantDayAsync(folder, new ParticipantDay
+                {
+                    EventDayId = day.Id,
+                    ParticipantId = participant.Id,
+                    Order = links.Count == 0 ? 1 : links.Max(l => l.Order) + 1,
+                    GroupId = null
+                }, cancellationToken);
+            }
+        }
 
         var roster = await GetParticipantRosterAsync(cancellationToken);
         return roster.FirstOrDefault(r => r.ParticipantId == participant.Id);
@@ -3996,6 +4021,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     Penalty = scored?.Penalty,
                     Bonus = score is not null ? link.Bonus : null,
                     TimeDecimals = timeDecimals,
+                    // A re-read chip: the place belongs to its latest read-out, not to this earlier one.
+                    PlaceFromOrder = place is not null
+                        && latestOrderByChip.TryGetValue(chipKey, out var placeOrder) && placeOrder != r.Order
+                        ? placeOrder
+                        : null,
                     RelayTeamNumber = result?.Team?.Number,
                     RelayTeamName = result?.Team?.Name ?? string.Empty,
                     RelayLeg = result?.Leg?.Leg,
@@ -5491,7 +5521,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (CurrentEvent is null)
             return;
 
-        var defs = _strategies.For(disciplineId).Settings;
+        // A discipline sharing another's settings (API 6) saves them under that one, which is what both read.
+        var strategy = _strategies.For(disciplineId);
+        var defs = strategy.Settings;
+        disciplineId = strategy.SettingsOwnerId;
         var coerced = defs.ToDictionary(d => d.Key, d => values.TryGetValue(d.Key, out var v) ? DisciplineSettings.Coerce(v, d) : null);
 
         // Day-scoped values go to the day's row, competition-scoped ones to the row without a day (Р-11); the

@@ -262,6 +262,9 @@ public sealed class ProtocolPreviewTable
     private const double SheetShortSide = 720;          // LandscapeToPageWidthConverter.PortraitShortSide
     private const double A4Ratio = 297.0 / 210.0;
     private const double SheetPadding = 26;             // the white sheet Border's Padding in the Views
+    // The sheet Border's BorderThickness: the content box is narrower by it on each side too. Left out, the
+    // table ran 2 px past the clip and lost its right border (visible on macOS's 2× rendering).
+    private const double SheetBorder = 1;
 
     // Per-column pixel widths sized to the widest content in each column (across the header and every section's
     // rows), then scaled to fill the page's printable width. One shared set for all sections — content-sized but
@@ -358,7 +361,7 @@ public sealed class ProtocolPreviewTable
         // Scale to the sheet's printable width (the inner content width of the page Border).
         var landscape = _previewHost?.Preview.IsLandscape == true;
         var sheetWidth = landscape ? SheetShortSide * A4Ratio : SheetShortSide;
-        var printable = sheetWidth - 2 * SheetPadding;
+        var printable = sheetWidth - 2 * (SheetPadding + SheetBorder);
 
         var widths = DistributeWidths(dataFloor, preferredFloor, natural, shrinkFloor, priority, dataTotal, printable);
 

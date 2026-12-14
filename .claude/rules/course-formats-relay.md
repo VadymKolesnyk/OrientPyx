@@ -49,7 +49,7 @@ assignment, with its own group and the group of the team/runner holding the numb
 never applies it, both cells red; F8 «Перенести в групу команди» rewrites the row's group) and, in a second table,
 `Unassigned` (legs of numbered teams in `ByBib`, or `TeamSet` without a set of their own; numbered runners of a
 non-relay group that has rows). The variation cell is a combo of the group's variants in both tables, saved at once via
-`SetLegCoursesAsync` (`LegCourseEntry.GroupId` = the row's group; blank removes the row); rows stay put until reload.
+`SetLegCoursesAsync` (`LegCourseEntry.GroupId` = the row's group; blank removes the row); after each save the page re-reads (`RequestReload` — own writes skip the bus) and merges the rows in place, so a given number moves up.
 The upper table exports like «Кількість карт».
 
 **IOF 3.0 course details** (`IofXmlParser`): a file of several races reads the `RaceCourseData` whose `raceNumber` is the

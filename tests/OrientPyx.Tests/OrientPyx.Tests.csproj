@@ -16,10 +16,11 @@
     <ProjectReference Include="$(RepoRoot)src\OrientPyx.Localization\OrientPyx.Localization.csproj" />
     <!-- Build the standard plugins too (into artifacts/plugins, where the Debug catalog picks them up)
          without referencing their assemblies. -->
-    <ProjectReference Include="$(RepoRoot)plugins\MissedControlPenalty\MissedControlPenalty.csproj"
-                      ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="$(RepoRoot)plugins\WeightedRelay\WeightedRelay.csproj"
                       ReferenceOutputAssembly="false" Private="false" />
+    <!-- «Пліч-о-пліч» is also referenced: its pure rules (PlichOPlich.Rules) are unit-tested directly; the app still
+         loads its own copy from artifacts/plugins in the plugin's load context. -->
+    <ProjectReference Include="$(RepoRoot)plugins\PlichOPlich\PlichOPlich.csproj" />
   </ItemGroup>
 
   <ItemGroup>

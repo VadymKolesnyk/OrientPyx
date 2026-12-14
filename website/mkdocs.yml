@@ -94,6 +94,7 @@ nav:
       - start/quick-start.md
       - start/overview.md
       - start/undo.md
+      - start/action-log.md
       - start/assistant.md
   - Підготовка змагань:
       - prepare/competition.md
@@ -121,6 +122,7 @@ nav:
       - guides/relay.md
       - guides/multi-day.md
       - guides/standard-plugins.md
+      - guides/plich-o-plich.md
   - Після змагань:
       - after/summary.md
       - after/points-ranks.md

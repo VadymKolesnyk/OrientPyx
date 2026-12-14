@@ -38,6 +38,20 @@ internal static class DatabaseMigrator
 
     public static async Task MigrateAsync(DbContext db, CancellationToken cancellationToken = default)
     {
+        // A migration's statements are no user's change: keep them out of the competition's action log.
+        Undo.UndoRecorder.SetMigrating(db, true);
+        try
+        {
+            await MigrateCoreAsync(db, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Undo.UndoRecorder.SetMigrating(db, false);
+        }
+    }
+
+    private static async Task MigrateCoreAsync(DbContext db, CancellationToken cancellationToken)
+    {
         // No database file yet: EF creates it — in WAL journal mode, which it sets only when IT creates the file — and
         // applies every migration. Nothing here may open a connection first: SQLite would create an empty file on
         // open, EF would then take the database as existing, and the competition would stay in rollback-journal mode,

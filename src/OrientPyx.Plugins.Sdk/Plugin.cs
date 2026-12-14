@@ -6,10 +6,13 @@ namespace OrientPyx.Plugins.Sdk;
 /// <remarks>2 — imported participant fields (<see cref="FieldImport"/>) and plugin reports (<see cref="Report"/>).
 /// 3 — a report reads the discipline settings of a group (<see cref="ReportGroup.Settings"/>).
 /// 4 — a result column can stay out of the online results (<see cref="ResultColumnDef.Online"/>).
-/// 5 — the group's «Макс. запізнення» in the finish check (<see cref="FinishContext.MaxLate"/>).</remarks>
+/// 5 — the group's «Макс. запізнення» in the finish check (<see cref="FinishContext.MaxLate"/>).
+/// 6 — a discipline awards «Очки» itself (<see cref="Discipline.AwardsPoints"/>, <see cref="PointsContext"/>), shares
+/// another discipline's settings (<see cref="Discipline.SharesSettingsWith"/>) and sees the group in
+/// <see cref="AdjustContext.Group"/>.</remarks>
 public static class ApiVersion
 {
-    public const int Current = 5;
+    public const int Current = 6;
 }
 
 /// <summary>

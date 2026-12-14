@@ -52,6 +52,17 @@ public interface IDisciplineStrategy
     /// <summary>True when results of this discipline may earn a sports rank («виконаний розряд», Р-7).</summary>
     bool AwardsRanks { get; }
 
+    /// <summary>True when the discipline awards «Очки» itself (<see cref="OwnPoints"/>) instead of the group's points
+    /// rule — a plugin discipline with <see cref="Discipline.AwardsPoints"/> (API 6); false for the built-ins.</summary>
+    bool AwardsOwnPoints => false;
+
+    /// <summary>The «Очки» the discipline gives one placeable result when <see cref="AwardsOwnPoints"/>.</summary>
+    decimal? OwnPoints(PointsContext context) => null;
+
+    /// <summary>The discipline whose saved settings this one uses (<see cref="Discipline.SharesSettingsWith"/>, API 6);
+    /// <see cref="Id"/> itself for every discipline that keeps its own.</summary>
+    DisciplineId SettingsOwnerId => Id;
+
     /// <summary>
     /// Localization key for this discipline's display name, e.g. <c>"Discipline.Type.Rogaine"</c>.
     /// </summary>

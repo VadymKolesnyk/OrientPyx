@@ -3865,10 +3865,12 @@ public sealed class SheetTable : TemplatedControl
     /// user sees: a realized cell's rendered text wins (so combo labels, collapsed "різні"/"(n днів)"
     /// summaries, payment amounts and checkbox flags match the screen), falling back to the value-path
     /// reader for rows scrolled out of view. The trailing action column carries no value and is excluded.
-    /// Returns an empty table (no columns/rows) when the table hasn't been built yet.
+    /// Returns an empty table (no columns/rows) when the table hasn't been built yet. <paramref name="rowItems"/>
+    /// limits the export to those rows (e.g. the selected ones), in their order.
     /// </summary>
-    public CsvParticipantData ExportView()
+    public CsvParticipantData ExportView(IReadOnlyList<object?>? rowItems = null)
     {
+        var items = rowItems ?? _sortedItems;
         // The visible leaf columns, in the order BuildRow lays cells out; skip the action column (no value).
         var columns = new List<SheetColumn>();
         foreach (var band in _visibleBands)
@@ -3892,11 +3894,12 @@ public sealed class SheetTable : TemplatedControl
                         realized[(ri, sc.ColumnIndex)] = sc;
                 }
 
-        var rows = new List<IReadOnlyList<string>>(_sortedItems.Count);
-        for (var r = 0; r < _sortedItems.Count; r++)
+        var rows = new List<IReadOnlyList<string>>(items.Count);
+        for (var i = 0; i < items.Count; i++)
         {
-            if (_sortedItems[r] is not { } row)
+            if (items[i] is not { } row)
                 continue;
+            var r = rowItems is null ? i : RowIndexOf(row);
             var cells = new string[columns.Count];
             for (var c = 0; c < columns.Count; c++)
                 // The action column was dropped from `columns` but not from the cell layout, so map our

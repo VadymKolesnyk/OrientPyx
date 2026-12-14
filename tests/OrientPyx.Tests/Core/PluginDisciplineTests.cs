@@ -5,7 +5,7 @@ using OrientPyx.Tests.Support;
 
 namespace OrientPyx.Tests.Core;
 
-/// <summary>The two standard plugins judged through the real pipeline: «Штраф замість зняття» and «Зважена естафета».</summary>
+/// <summary>The standard plugin «Зважена естафета» judged through the real pipeline.</summary>
 [Collection(AppCollection.Name)]
 public sealed class PluginDisciplineTests
 {
@@ -29,60 +29,6 @@ public sealed class PluginDisciplineTests
     private sealed class Restore(Func<Task> restore) : IDisposable
     {
         public void Dispose() => restore().GetAwaiter().GetResult();
-    }
-
-    [Fact]
-    public async Task MissedControlPenalty_TurnsAnMpIntoOkWithATimePenalty()
-    {
-        using var _ = await PluginsOnAsync("missed-penalty");
-        var id = new DisciplineId("missed-penalty.set-course");
-        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("mcp"), discipline: id);
-        await c.AddControlsAsync(1, "31", "32", "33", "34");
-        await c.AddGroupAsync("Ч21", "31 32 33 34");
-        await c.AddRunnerAsync("Clean", "1", "1001", "Ч21", T(10, 0));
-        await c.AddRunnerAsync("OneMissed", "2", "1002", "Ч21", T(10, 0));
-        await c.AddRunnerAsync("TooMany", "3", "1003", "Ч21", T(10, 0));
-        await c.AddReadoutAsync(1, "1001", "31 32 33 34", T(10, 0), T(10, 33));
-        await c.AddReadoutAsync(1, "1002", "31 33 34", T(10, 0), T(10, 30));
-        await c.AddReadoutAsync(1, "1003", "", T(10, 0), T(10, 20));           // all four missed > maxMissed 3
-
-        var r = await c.ResultsAsync();
-        Assert.Equal(FinishStatus.Ok, r["OneMissed"].Status);
-        Assert.Equal(["32"], r["OneMissed"].Missed);
-        Assert.Equal(T(0, 30), r["OneMissed"].ResultTime);
-        Assert.Equal(T(0, 35), r["OneMissed"].AdjustedTime);            // 5 default minutes × 1 missed
-        Assert.Equal(1, Convert.ToInt32(r["OneMissed"].Extra["missed"]));
-        Assert.Equal(FinishStatus.Mp, r["TooMany"].Status);
-        Assert.Equal(4, r["TooMany"].Missed.Count);
-        Assert.Equal(1, r["Clean"].Place);                               // 33:00 beats the adjusted 35:00
-        Assert.Equal(2, r["OneMissed"].Place);
-        Assert.Null(r["Clean"].AwardedRank);
-        var data = await c.ProtocolDataAsync();
-        Assert.Contains(data.ExtraColumns, col => col.Key == "missed-penalty.missed");
-    }
-
-    [Fact]
-    public async Task MissedControlPenalty_DaySettingsChangeTheMinutesAndTheLimit()
-    {
-        using var _ = await PluginsOnAsync("missed-penalty");
-        var id = new DisciplineId("missed-penalty.set-course");
-        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("mcp2"), discipline: id);
-        await c.AddControlsAsync(1, "31", "32", "33", "34");
-        await c.AddGroupAsync("Ч21", "31 32 33 34");
-        await c.AddRunnerAsync("One", "1", "1001", "Ч21", T(10, 0));
-        await c.AddRunnerAsync("Two", "2", "1002", "Ч21", T(10, 0));
-        await c.AddReadoutAsync(1, "1001", "31 33 34", T(10, 0), T(10, 30));
-        await c.AddReadoutAsync(1, "1002", "31 34", T(10, 0), T(10, 30));
-        await c.SelectAsync();
-        var editor = Sp.GetRequiredService<ICompetitionEditorService>();
-        await editor.SaveDisciplineSettingsAsync(c.Day(1).Id, id, new Dictionary<string, object?> { ["minutes"] = 2, ["maxMissed"] = 1 });
-
-        var r = await c.ResultsAsync();
-        Assert.Equal(T(0, 32), r["One"].AdjustedTime);
-        Assert.Equal(FinishStatus.Mp, r["Two"].Status);                  // 2 missed > maxMissed 1
-
-        var settings = await editor.GetDisciplineSettingsAsync(c.Day(1).Id, id);
-        Assert.NotNull(settings);
     }
 
     [Fact]
