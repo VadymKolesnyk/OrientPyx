@@ -133,6 +133,9 @@ public sealed partial class CompetitionEditorService
             return;
 
         var folder = FolderPath;
+        // The competition remembers the plugins' names, for «Потрібен плагін» on a machine without the plugin.
+        if (_pluginNames is not null)
+            await _pluginNames.RefreshAsync(folder, cancellationToken);
         var defs = await _eventStore.GetCustomFieldDefsAsync(folder, cancellationToken);
         var keys = defs.Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var order = defs.Count == 0 ? 0 : defs.Max(f => f.Order);

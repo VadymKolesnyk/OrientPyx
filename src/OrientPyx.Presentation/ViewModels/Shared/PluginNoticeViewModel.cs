@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Disciplines.Plugins;
 using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.ViewModels.Pages;
 using OrientPyx.Presentation.Services;
@@ -21,14 +22,18 @@ public sealed partial class PluginNoticeViewModel : ObservableObject
     private readonly ICompetitionEditorService _editor;
     private readonly IDisciplineStrategyProvider _strategies;
     private readonly IWorkspaceMode _mode;
+    private readonly IPluginCatalog _plugins;
     private IReadOnlyList<DisciplineId> _missing = [];
+    private IReadOnlyList<PluginNameCopy> _copies = [];
     private (string PluginId, DisciplineId Fallback)? _failure;
 
     public PluginNoticeViewModel(
         ILocalizationService localization, ISessionService session, ICompetitionEditorService editor,
-        IDisciplineStrategyProvider strategies, PluginRuntimeErrors errors, IDataChangeBus bus, IWorkspaceMode mode)
+        IDisciplineStrategyProvider strategies, PluginRuntimeErrors errors, IDataChangeBus bus, IWorkspaceMode mode,
+        IPluginCatalog plugins)
     {
         _mode = mode;
+        _plugins = plugins;
         Localization = localization;
         _session = session;
         _editor = editor;
@@ -60,9 +65,7 @@ public sealed partial class PluginNoticeViewModel : ObservableObject
 
     public string MissingText => _missing.Count == 0
         ? string.Empty
-        : string.Format(Localization.Get("Banner.MissingPlugin"),
-            string.Join(", ", _missing.Select(id => id.Value)),
-            string.Join(", ", _missing.Select(id => id.Value.Split('.')[0]).Distinct()));
+        : MissingPluginText.Format(Localization, _plugins, _copies, _missing);
 
     public bool HasMissing => _missing.Count > 0;
 
@@ -84,12 +87,15 @@ public sealed partial class PluginNoticeViewModel : ObservableObject
     public async Task RefreshAsync()
     {
         IReadOnlyList<DisciplineId> missing = [];
+        IReadOnlyList<PluginNameCopy> copies = [];
         if (_session.CurrentDay is { } day)
         {
             try
             {
                 var used = await Task.Run(() => _editor.GetDayDisciplinesAsync(day.Id));
                 missing = used.Where(id => _strategies.For(id).IsUnknown).ToList();
+                if (missing.Count > 0)
+                    copies = await Task.Run(() => _editor.GetPluginNameCopiesAsync());
             }
             catch (Exception)
             {
@@ -97,6 +103,7 @@ public sealed partial class PluginNoticeViewModel : ObservableObject
             }
         }
         _missing = missing;
+        _copies = copies;
         RaiseTexts();
     }
 

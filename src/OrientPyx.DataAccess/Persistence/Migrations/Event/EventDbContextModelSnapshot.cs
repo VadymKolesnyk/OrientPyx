@@ -138,6 +138,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.Property<bool>("PaymentPerDay")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PluginsJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PointsRulesJson")
                         .HasColumnType("TEXT");
 

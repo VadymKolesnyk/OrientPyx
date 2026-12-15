@@ -71,7 +71,8 @@ public sealed partial class ImportEventViewModel : ObservableObject
     public string MissingPluginsText => _missingPlugins.Count == 0
         ? string.Empty
         : string.Format(Localization.Get("ImportEvent.MissingPlugins"),
-            string.Join(", ", _missingPlugins.Select(p => string.IsNullOrEmpty(p.Version) ? p.Id : $"{p.Id} {p.Version}")));
+            string.Join(", ", _missingPlugins.Select(p =>
+                (string.IsNullOrWhiteSpace(p.Name) ? p.Id : $"«{p.Name}»") + (string.IsNullOrEmpty(p.Version) ? "" : $" {p.Version}"))));
 
     public bool HasMissingPlugins => _missingPlugins.Count > 0;
 

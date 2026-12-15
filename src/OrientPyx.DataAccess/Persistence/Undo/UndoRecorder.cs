@@ -26,10 +26,12 @@ internal static class UndoRecorder
 {
     private static readonly ConditionalWeakTable<DbContext, ContextState> States = new();
 
-    /// <summary>Derived columns never journalled: the points-rule copy is recomputed after a revert (EditHistoryService).</summary>
+    /// <summary>Derived columns never journalled: the points-rule copy is recomputed after a revert (EditHistoryService);
+    /// the plugin-name copy is refreshed on opening — a name left behind by a revert is harmless.</summary>
     internal static readonly IReadOnlySet<(Type Entity, string Property)> ExcludedColumns = new HashSet<(Type, string)>
     {
         (typeof(CompetitionInfo), nameof(CompetitionInfo.PointsRulesJson)),
+        (typeof(CompetitionInfo), nameof(CompetitionInfo.PluginsJson)),
     };
 
     /// <summary>The journal the recorder writes to (the process-wide one).</summary>

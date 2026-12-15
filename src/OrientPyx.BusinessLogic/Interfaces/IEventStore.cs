@@ -52,6 +52,12 @@ public interface IEventStore
     /// </summary>
     Task SetPointsRulesJsonAsync(string eventFolderPath, string? json, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Sets only the competition's copy of its plugins' names (<see cref="CompetitionInfo.PluginsJson"/>, null = none),
+    /// leaving every other field alone.
+    /// </summary>
+    Task SetPluginsJsonAsync(string eventFolderPath, string? json, CancellationToken cancellationToken = default);
+
     /// <summary>Ordered by number.</summary>
     Task<IReadOnlyList<EventDay>> GetDaysAsync(string eventFolderPath, CancellationToken cancellationToken = default);
 

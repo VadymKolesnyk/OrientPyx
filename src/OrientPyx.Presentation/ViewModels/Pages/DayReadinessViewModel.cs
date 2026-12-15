@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
@@ -21,6 +22,8 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 public sealed partial class DayReadinessViewModel : PageViewModelBase
 {
     private readonly ICompetitionEditorService _editor;
+    private readonly IPluginCatalog _plugins;
+    private IReadOnlyList<PluginNameCopy> _pluginNames = [];
     private readonly ISessionService _session;
     private readonly IBusyService _busy;
     private bool _syncingDay;
@@ -38,6 +41,7 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
         : base(localization)
     {
         _editor = editor;
+        _plugins = plugins;
         _session = session;
         _busy = busy;
         LayoutStore = layoutStore;
@@ -126,12 +130,16 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
     public async Task LoadAsync()
     {
         var day = _session.CurrentDay;
-        var (days, readiness) = await _busy.RunAsync(async () =>
+        var (days, readiness, names) = await _busy.RunAsync(async () =>
         {
             var d = await _editor.GetDaysAsync();
             var r = day is null ? DayReadiness.Empty : await _editor.GetDayReadinessAsync(day.Id);
-            return (d, r);
+            var n = r.Issues.Any(i => i.Kind == ReadinessKind.UnknownDiscipline)
+                ? await _editor.GetPluginNameCopiesAsync()
+                : [];
+            return (d, r, n);
         });
+        _pluginNames = names;
 
         SyncDays(days);
         _dayNumber = readiness.DayNumber;
@@ -139,12 +147,15 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
         RowSync.Sync(Rows, issues,
             itemKey: i => i.Key,
             rowKey: r => r.Key,
-            create: i => new ReadinessRowViewModel(i, Localization, _dayNumber),
+            create: i => new ReadinessRowViewModel(i, Localization, _dayNumber, MissingPluginText),
             update: (row, i) => row.Apply(i, Localization, _dayNumber));
         if (SelectedRow is { } selected && !Rows.Contains(selected))
             SelectedRow = null;
         RefreshSummary(day is not null, readiness.Errors, readiness.Warnings);
     }
+
+    private string MissingPluginText(DisciplineId id) =>
+        Shared.MissingPluginText.Format(Localization, _plugins, _pluginNames, [id]);
 
     private void SyncDays(IReadOnlyList<EventDay> days)
     {

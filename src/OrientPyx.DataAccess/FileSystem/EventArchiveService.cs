@@ -392,15 +392,24 @@ public sealed class EventArchiveService : IEventArchiveService
         }
 
         var builtins = Enum.GetNames<BuiltinDiscipline>().ToHashSet(StringComparer.Ordinal);
+        // A plugin not installed here: its name (and version) from the competition's own copy, if it has one.
+        var copies = PluginNameCopies.Parse((await _eventStore.GetCompetitionInfoAsync(folderPath, cancellationToken))?.PluginsJson);
         return used
             .Where(id => !builtins.Contains(id))
             .Select(id =>
             {
                 var plugin = _plugins.Plugins.FirstOrDefault(p => p.Disciplines.Any(d => d.Id == id));
-                return (PluginId: plugin?.Info.Id ?? id.Split('.')[0], Version: plugin?.Info.Version ?? string.Empty, Id: id);
+                var copy = copies.FirstOrDefault(c => c.Disciplines.Any(d => d.Id == id));
+                return (PluginId: plugin?.Info.Id ?? copy?.Id ?? id.Split('.')[0],
+                    Version: plugin?.Info.Version ?? copy?.Version ?? string.Empty,
+                    Name: plugin?.Info.Name ?? copy?.Name,
+                    Id: id);
             })
             .GroupBy(x => x.PluginId)
-            .Select(g => new RequiredPlugin(g.Key, g.First().Version, g.Select(x => x.Id).Order(StringComparer.Ordinal).ToList()))
+            .Select(g => new RequiredPlugin(g.Key, g.First().Version, g.Select(x => x.Id).Order(StringComparer.Ordinal).ToList())
+            {
+                Name = g.First().Name
+            })
             .ToList();
     }
 

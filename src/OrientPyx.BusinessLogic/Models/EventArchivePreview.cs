@@ -13,4 +13,9 @@ public sealed record EventArchivePreview(string Identifier, bool IdentifierExist
 
 /// <summary>A plugin a competition needs (from the archive manifest): its id, the version it was exported with,
 /// and the discipline ids it provides there.</summary>
-public sealed record RequiredPlugin(string Id, string Version, IReadOnlyList<string> Disciplines);
+public sealed record RequiredPlugin(string Id, string Version, IReadOnlyList<string> Disciplines)
+{
+    /// <summary>The plugin's display name (from the exporting machine's plugin or the competition's copy); null in an older
+    /// archive or when nobody knew it.</summary>
+    public string? Name { get; init; }
+}

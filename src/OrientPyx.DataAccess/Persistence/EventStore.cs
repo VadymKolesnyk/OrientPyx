@@ -98,7 +98,7 @@ public sealed partial class EventStore : IEventStore
             // participant's payment value, so it has its own writer (SetPaymentPerDayAsync). A page that
             // saves a stale CompetitionInfo must not silently flip the mode back.
             // PointsRulesJson likewise has its own writer (SetPointsRulesJsonAsync): a page holding an older
-            // CompetitionInfo must not drop the rule copies written since.
+            // CompetitionInfo must not drop the rule copies written since. PluginsJson too (SetPluginsJsonAsync).
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -113,6 +113,18 @@ public sealed partial class EventStore : IEventStore
             return;
 
         existing.PointsRulesJson = string.IsNullOrWhiteSpace(json) ? null : json;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetPluginsJsonAsync(string eventFolderPath, string? json, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.Competition.FirstOrDefaultAsync(cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.PluginsJson = string.IsNullOrWhiteSpace(json) ? null : json;
         await db.SaveChangesAsync(cancellationToken);
     }
 

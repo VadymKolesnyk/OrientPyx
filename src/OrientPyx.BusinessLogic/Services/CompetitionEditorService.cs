@@ -27,6 +27,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     private readonly IResultsAppData _resultsAppData;
     private readonly PointsRuleCopySync _ruleCopies;
     private readonly IPluginCatalog? _plugins;
+    private readonly PluginNameCopySync? _pluginNames;
 
     public CompetitionEditorService(
         ISessionService session,
@@ -38,9 +39,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         IEventFiles files,
         IResultsAppData resultsAppData,
         PointsRuleCopySync ruleCopies,
-        IPluginCatalog? plugins = null)
+        IPluginCatalog? plugins = null,
+        PluginNameCopySync? pluginNames = null)
     {
         _plugins = plugins;
+        _pluginNames = pluginNames;
         _ruleCopies = ruleCopies;
         _session = session;
         _eventStore = eventStore;
@@ -5511,6 +5514,14 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             .Select(s => s.DisciplineOverride)
             .OfType<DisciplineId>();
         return new[] { day.DefaultDiscipline }.Concat(overrides).Distinct().ToList();
+    }
+
+    public async Task<IReadOnlyList<PluginNameCopy>> GetPluginNameCopiesAsync(CancellationToken cancellationToken = default)
+    {
+        if (CurrentEvent is null)
+            return [];
+        var info = await _eventStore.GetCompetitionInfoAsync(FolderPath, cancellationToken);
+        return PluginNameCopies.Parse(info?.PluginsJson);
     }
 
     public async Task SaveDisciplineSettingsAsync(

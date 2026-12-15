@@ -97,6 +97,14 @@ public class CompetitionInfo
     /// </summary>
     public string? PointsRulesJson { get; set; }
 
+    /// <summary>
+    /// The names of the plugins the competition's disciplines come from, and of those disciplines, as a JSON array —
+    /// see <c>Models.PluginNameCopies</c>. Kept so «Потрібен плагін» can name a plugin that is not installed on this
+    /// machine. Derived (refreshed from the loaded plugins on opening and when a plugin discipline is chosen); written
+    /// only through <c>IEventStore.SetPluginsJsonAsync</c> — <c>SaveCompetitionInfoAsync</c> leaves it alone.
+    /// </summary>
+    public string? PluginsJson { get; set; }
+
     // --- Participants page view
 
     /// <summary>

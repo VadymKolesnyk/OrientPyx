@@ -80,7 +80,10 @@ the format's structure comes from it, the plugin overrides rules: `EvaluateFinis
   `AdjustedTime ?? LegTime`); a relay leg's running time is its own column `ResultColumn.Cumulative`
   («Наростаючий», monitor/online — never the gap column).
 - **Unknown discipline** (plugin missing/disabled): `UnknownDisciplineStrategy` + the «Потрібен плагін» banner
-  above the page (`PluginNoticeViewModel`). `.opyx` export writes `plugins.json` (required plugins); import warns
-  about missing ones but proceeds.
+  above the page (`PluginNoticeViewModel`) and on «Перевірка готовності дня», worded by `MissingPluginText`: names from
+  the competition's own copy (`CompetitionInfo.PluginsJson`, `PluginNameCopies`, refreshed by `PluginNameCopySync` on
+  opening and from `EnsurePluginFieldsAsync`; own writer `SetPluginsJsonAsync`, never journalled), else a loaded but
+  switched-off plugin, else the raw id. `.opyx` export writes `plugins.json` (required plugins, with `Name`); import
+  warns about missing ones but proceeds.
 - **Release**: `build/publish.ps1` builds `plugins/OrientPyx.Plugins.sln` and copies `artifacts/plugins/*` into the
   package's `plugins\` folder. Build plugins locally with `dotnet build plugins/OrientPyx.Plugins.sln`.

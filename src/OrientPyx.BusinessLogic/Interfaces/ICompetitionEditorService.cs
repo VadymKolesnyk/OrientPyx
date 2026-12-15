@@ -857,6 +857,10 @@ public interface ICompetitionEditorService
     /// <summary>The disciplines in use on a day: its default plus every group override, distinct.</summary>
     Task<IReadOnlyList<DisciplineId>> GetDayDisciplinesAsync(Guid dayId, CancellationToken cancellationToken = default);
 
+    /// <summary>The competition's own copy of its plugins' names (<see cref="CompetitionInfo.PluginsJson"/>) — for
+    /// «Потрібен плагін» when the plugin is not installed here. Empty with no competition.</summary>
+    Task<IReadOnlyList<PluginNameCopy>> GetPluginNameCopiesAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Saves a discipline's settings; values are coerced to each setting's type and split by scope.</summary>
     Task SaveDisciplineSettingsAsync(Guid dayId, DisciplineId disciplineId, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken = default);
 

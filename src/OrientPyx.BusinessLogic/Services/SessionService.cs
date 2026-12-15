@@ -24,6 +24,7 @@ public sealed class SessionService : ISessionService
     private readonly IActivityLog _log;
     private readonly IWorkspaceMode _mode;
     private readonly PointsRuleCopySync _ruleCopies;
+    private readonly PluginNameCopySync? _pluginNames;
     private readonly INetworkClient? _station;
 
     // Serialises the bus-driven refreshes so two quick events cannot interleave their reads and writes.
@@ -37,8 +38,10 @@ public sealed class SessionService : ISessionService
         IWorkspaceMode mode,
         IDataChangeBus bus,
         PointsRuleCopySync ruleCopies,
-        INetworkClient? station = null)
+        INetworkClient? station = null,
+        PluginNameCopySync? pluginNames = null)
     {
+        _pluginNames = pluginNames;
         _appStore = appStore;
         _catalog = catalog;
         _eventStore = eventStore;
@@ -189,6 +192,16 @@ public sealed class SessionService : ISessionService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _log.Error("Refresh points rule copies", ex);
+        }
+        // Likewise the names of its plugins (for «Потрібен плагін» on a machine without one).
+        try
+        {
+            if (_pluginNames is not null)
+                await _pluginNames.RefreshAsync(folderPath, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.Error("Refresh plugin name copies", ex);
         }
     }
 

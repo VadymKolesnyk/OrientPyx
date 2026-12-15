@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Localization;
 
@@ -11,13 +12,17 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// </summary>
 public sealed partial class ReadinessRowViewModel : ObservableObject
 {
-    public ReadinessRowViewModel(ReadinessIssue issue, ILocalizationService localization, int dayNumber)
+    public ReadinessRowViewModel(ReadinessIssue issue, ILocalizationService localization, int dayNumber,
+        Func<DisciplineId, string> missingPluginText)
     {
         _issue = issue;
+        _missingPluginText = missingPluginText;
         Refresh(localization, dayNumber);
     }
 
     private ReadinessIssue _issue;
+    // «Потрібен плагін» is worded by the page, which knows the competition's plugin names (MissingPluginText).
+    private readonly Func<DisciplineId, string> _missingPluginText;
 
     public ReadinessIssue Issue => _issue;
 
@@ -71,7 +76,9 @@ public sealed partial class ReadinessRowViewModel : ObservableObject
         Subject = _issue.Subject.Length > 0
             ? _issue.Subject
             : string.Format(CultureInfo.CurrentCulture, localization.Get("DayReadiness.Subject.Day"), dayNumber);
-        Problem = Format(localization.Get(_issue.MessageKey), _issue.Args);
+        Problem = _issue.Kind == ReadinessKind.UnknownDiscipline && _issue.Args.Count > 0
+            ? _missingPluginText(new DisciplineId(_issue.Args[0]))
+            : Format(localization.Get(_issue.MessageKey), _issue.Args);
         Where = localization.Get(WhereKey(_issue.Target));
     }
 

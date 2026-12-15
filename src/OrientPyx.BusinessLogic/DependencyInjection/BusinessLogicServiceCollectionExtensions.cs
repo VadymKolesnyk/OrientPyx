@@ -30,6 +30,8 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddSingleton<LocalResultsAppData>();
         // Keeps each competition's copy of its points rules in step (CompetitionInfo.PointsRulesJson).
         services.AddSingleton<PointsRuleCopySync>();
+        // … and of its plugins' names (CompetitionInfo.PluginsJson).
+        services.AddSingleton(sp => new PluginNameCopySync(sp.GetRequiredService<IEventStore>(), sp.GetService<IPluginCatalog>()));
         services.AddSingleton<ISessionService, SessionService>();
         services.AddSingleton<CompetitionEditorService>();
         services.AddSingleton<ICompetitionEditorService>(sp => UiOffloadProxy<ICompetitionEditorService>.Create(sp.GetRequiredService<CompetitionEditorService>()));

@@ -356,6 +356,7 @@ public sealed class EditorServiceTests
             var required = Assert.Single(missing.MissingPlugins);
             Assert.Equal("weighted", required.Id);
             Assert.Contains("weighted.relay", required.Disciplines);
+            Assert.Equal(plugins.Plugins.Single(p => p.Info.Id == "weighted").Info.Name, required.Name);
 
             var imported = await archive.ImportAsync(path, c.Summary.Identifier + "_copy", overwrite: false);   // proceeds anyway
             Assert.Equal(c.Summary.Identifier + "_copy", imported.Competition.Identifier);
@@ -393,6 +394,44 @@ public sealed class EditorServiceTests
         {
             await plugins.SetEnabledAsync("plich", wasOn);
         }
+    }
+
+    [Fact]
+    public async Task PluginNames_KeptInTheCompetitionForAMachineWithoutThePlugin()
+    {
+        var plugins = Sp.GetRequiredService<IPluginCatalog>();
+        var wasOn = plugins.IsEnabled("plich");
+        await plugins.SetEnabledAsync("plich", false);
+        try
+        {
+            // Switched off, the plugin is still loaded and knows its names: opening the competition copies them.
+            var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("pnames"), discipline: new BusinessLogic.Disciplines.DisciplineId("plich.set"));
+            await c.SelectAsync();
+            var copy = Assert.Single(await Editor.GetPluginNameCopiesAsync());
+            var plugin = plugins.Plugins.Single(p => p.Info.Id == "plich");
+            Assert.Equal("plich", copy.Id);
+            Assert.Equal(plugin.Info.Name, copy.Name);
+            var discipline = Assert.Single(copy.Disciplines);
+            Assert.Equal("plich.set", discipline.Id);
+            Assert.NotEqual("plich.set", discipline.NameIn("uk-UA"));
+
+            // A machine without the plugin keeps the stored names; a discipline no longer used is dropped.
+            var stored = PluginNameCopies.Parse((await Store.GetCompetitionInfoAsync(c.Folder))!.PluginsJson);
+            Assert.Equal(stored, PluginNameCopies.Refresh(stored, [], new HashSet<string> { "plich.set" }), new CopyComparer());
+            Assert.Empty(PluginNameCopies.Refresh(stored, [], new HashSet<string>()));
+        }
+        finally
+        {
+            await plugins.SetEnabledAsync("plich", wasOn);
+        }
+    }
+
+    private sealed class CopyComparer : IEqualityComparer<PluginNameCopy>
+    {
+        public bool Equals(PluginNameCopy? a, PluginNameCopy? b) =>
+            PluginNameCopies.Serialize([a!]) == PluginNameCopies.Serialize([b!]);
+
+        public int GetHashCode(PluginNameCopy obj) => obj.Id.GetHashCode();
     }
 
     [Fact]
