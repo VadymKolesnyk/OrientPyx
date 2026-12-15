@@ -109,4 +109,6 @@ GitHub (кнопкою в «Налаштуваннях»), публікація 
 
 ## Ліцензія
 
-[MIT](LICENSE) © 2026 Vadym Kolesnyk
+[MIT](LICENSE) © 2026 Відокремлений осередок ФСОУ в Одеській області.
+
+Технічна підтримка — Вадим Колесник ([@VadymKolesnyk](https://github.com/VadymKolesnyk)).

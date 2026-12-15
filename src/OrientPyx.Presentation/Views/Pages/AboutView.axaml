@@ -26,7 +26,7 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="16" MaxWidth="560">
+    <StackPanel Spacing="16" MaxWidth="640">
 
         <!-- App identity: name, version, description -->
         <Border Classes="card" Padding="22">
@@ -44,32 +44,38 @@
             </StackPanel>
         </Border>
 
-        <!-- Author, license, source link -->
+        <!-- Copyright holder, technical support, license, source link -->
         <Border Classes="card" Padding="22">
-            <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto"
-                  RowSpacing="10" ColumnSpacing="16">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                  RowSpacing="10" ColumnSpacing="24">
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="label"
                            Text="{Binding Localization[About.Author]}" VerticalAlignment="Center" />
                 <TextBlock Grid.Row="0" Grid.Column="1"
-                           Text="{Binding Localization[About.AuthorName]}" VerticalAlignment="Center" />
+                           Text="{Binding Localization[About.AuthorName]}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" />
 
                 <TextBlock Grid.Row="1" Grid.Column="0" Classes="label"
-                           Text="{Binding Localization[About.License]}" VerticalAlignment="Center" />
+                           Text="{Binding Localization[About.Support]}" VerticalAlignment="Center" />
                 <TextBlock Grid.Row="1" Grid.Column="1"
-                           Text="{Binding Localization[About.LicenseValue]}" VerticalAlignment="Center" />
+                           Text="{Binding Localization[About.SupportName]}" VerticalAlignment="Center" />
 
                 <TextBlock Grid.Row="2" Grid.Column="0" Classes="label"
+                           Text="{Binding Localization[About.License]}" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="2" Grid.Column="1"
+                           Text="{Binding Localization[About.LicenseValue]}" VerticalAlignment="Center" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Classes="label"
                            Text="{Binding Localization[About.Source]}" VerticalAlignment="Center" />
-                <Button Grid.Row="2" Grid.Column="1" Classes="textlink"
+                <Button Grid.Row="3" Grid.Column="1" Classes="textlink"
                         HorizontalAlignment="Left"
                         Click="OnLinkClick" Tag="{Binding GitHubUrl}"
                         ToolTip.Tip="{Binding GitHubUrl}">
                     <TextBlock Text="{Binding GitHubUrl}" />
                 </Button>
 
-                <TextBlock Grid.Row="3" Grid.Column="0" Classes="label"
+                <TextBlock Grid.Row="4" Grid.Column="0" Classes="label"
                            Text="{Binding Localization[About.Docs]}" VerticalAlignment="Center" />
-                <Button Grid.Row="3" Grid.Column="1" Classes="textlink"
+                <Button Grid.Row="4" Grid.Column="1" Classes="textlink"
                         HorizontalAlignment="Left"
                         Click="OnLinkClick" Tag="{Binding DocsUrl}"
                         ToolTip.Tip="{Binding DocsUrl}">

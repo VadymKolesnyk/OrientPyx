@@ -293,8 +293,10 @@
 
   "About.Title": "About",
   "About.Subtitle": "OrientPyx is a desktop application for running orienteering competitions: participants, groups, courses, chips, finish read-out, results calculation and protocol printing.",
-  "About.Author": "Author",
-  "About.AuthorName": "Vadym Kolesnyk",
+  "About.Author": "Copyright holder",
+  "About.AuthorName": "Separate Division of the Orienteering Federation of Ukraine in Odesa Oblast",
+  "About.Support": "Technical support",
+  "About.SupportName": "Vadym Kolesnyk",
   "About.License": "License",
   "About.LicenseValue": "MIT — open source",
   "About.Source": "Source on GitHub",

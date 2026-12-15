@@ -8,6 +8,7 @@
     <Product>OrientPyx</Product>
     <Company>OrientPyx</Company>
     <Authors>OrientPyx</Authors>
+    <Copyright>© 2026 Відокремлений осередок ФСОУ в Одеській області. Технічна підтримка — Вадим Колесник.</Copyright>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

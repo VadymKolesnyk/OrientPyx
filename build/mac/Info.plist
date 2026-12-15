@@ -28,6 +28,8 @@
   <string>__VERSION__</string>
   <key>CFBundleIconFile</key>
   <string>orientpyx.icns</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>© 2026 Відокремлений осередок ФСОУ в Одеській області. Технічна підтримка — Вадим Колесник.</string>
   <key>NSPrincipalClass</key>
   <string>NSApplication</string>
   <key>NSHighResolutionCapable</key>
