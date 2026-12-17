@@ -1936,7 +1936,7 @@
   "Sheet.Status.PaidLine": "Вже заплачено: {0}",
   "Sheet.Status.OwedLine": "Ще мають заплатити: {0}",
   "Sheet.Status.SelectionSum": "Сума виділених: {0}",
-  "Sheet.Status.SelectionCells": "(клітинок: {0})",
+  "Sheet.Status.SelectionCount": "Виділено клітинок: {0}",
   "Sheet.Columns.Button": "Колонки",
   "Sheet.Columns.SaveAsDefault": "Зберегти вигляд для наступних змагань",
   "Sheet.Columns.SaveAsDefault.Tooltip": "Запам'ятати поточний порядок, ширину та набір колонок цієї таблиці як типовий — нові змагання починатимуть із нього.",

@@ -2119,7 +2119,7 @@
   "Sheet.Status.PaidLine": "Already paid: {0}",
   "Sheet.Status.OwedLine": "Still to pay: {0}",
   "Sheet.Status.SelectionSum": "Selected sum: {0}",
-  "Sheet.Status.SelectionCells": "({0} cells)",
+  "Sheet.Status.SelectionCount": "Selected cells: {0}",
   "Sheet.Columns.Button": "Columns",
   "Sheet.Columns.SaveAsDefault": "Save this view for next competitions",
   "Sheet.Columns.SaveAsDefault.Tooltip": "Remember this table's current column order, widths and visible set as the default — new competitions will start from it.",

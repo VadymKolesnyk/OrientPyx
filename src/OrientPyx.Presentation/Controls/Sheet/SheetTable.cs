@@ -1810,12 +1810,17 @@ public sealed class SheetTable : TemplatedControl
         var hasInfo = !string.IsNullOrWhiteSpace(StatusInfo);
         var hasCountColumn = HasCountColumn();
 
-        // The bar is opt-in: it appears only for tables that declare a summary/count column (the
-        // participants tables) or whose page supplies system-info text. Other tables (control points,
-        // groups, …) get no status bar, keeping their appearance unchanged.
-        if (summaryColumns.Count == 0 && !hasInfo && !hasCountColumn && SelectionCaptionPath is null)
+        // The bar is opt-in: it stays for tables that declare a summary/count column (the participants
+        // tables) or whose page supplies system-info text. Other tables (control points, groups, …) show it
+        // only while more than one cell is selected, for that count alone (see UpdateSelectionSum).
+        _ownStatusBar = summaryColumns.Count > 0 || hasInfo || hasCountColumn || SelectionCaptionPath is not null;
+        if (!_ownStatusBar)
         {
-            _statusBar.IsVisible = false;
+            if (_statusCounts is not null)
+                _statusCounts.IsVisible = false;
+            if (_statusSumsRow is not null)
+                _statusSumsRow.IsVisible = false;
+            UpdateSelectionSum();
             return;
         }
         _statusBar.IsVisible = true;
@@ -1882,18 +1887,47 @@ public sealed class SheetTable : TemplatedControl
         }
     }
 
-    // ── Selection sum
-    // The status bar's middle text: the sum of the numeric cells of every summary column (fee / payment)
-    // that the multi-cell selection rectangle covers, per column, plus the number of cells summed —
-    // the spreadsheet habit of selecting a few payments to see what they add up to. Blank when there is
-    // no range or the range touches no summary column. Recomputed on every range change and live edit.
+    // ── Selection count and sum
+    // The status bar's middle text: how many cells the multi-cell selection covers, then the sum of the
+    // numeric cells of every summary column (fee / payment) in it, per column — the spreadsheet habit of
+    // selecting a few payments to see what they add up to. Blank for a single cell. Recomputed on every
+    // range change and live edit.
     private void UpdateSelectionSum()
     {
         if (_statusSelection is null)
             return;
-        var text = SelectionSumText();
+        var text = SelectionStatusText();
         _statusSelection.Text = text;
         _statusSelection.IsVisible = text.Length > 0;
+        // A narrow window trims the line (the sum comes after the count); the hover shows it whole.
+        ToolTip.SetTip(_statusSelection, text.Length > 0 ? text : null);
+        // A table without a bar of its own shows the bar just for this line.
+        if (_statusBar is not null && !_ownStatusBar)
+            _statusBar.IsVisible = text.Length > 0;
+    }
+
+    // True when the table keeps its status bar (counts, sums, page info, selected row); set by UpdateStatusBar.
+    private bool _ownStatusBar;
+
+    // «Виділено клітинок: 12», then «· Сума виділених: …» when the range covers a summary column; blank for one cell.
+    private string SelectionStatusText()
+    {
+        var count = SelectedCellCount();
+        if (count < 2)
+            return string.Empty;
+        var countText = Localization?.Get("Sheet.Status.SelectionCount").Replace("{0}", count.ToString()) ?? count.ToString();
+        var sum = SelectionSumText();
+        return sum.Length == 0 ? countText : countText + " · " + sum;
+    }
+
+    // The cells of the selection rectangle (visible columns × displayed rows); 0 without a range.
+    private int SelectedCellCount()
+    {
+        if (!HasRange)
+            return 0;
+        var rows = Math.Min(Math.Max(_anchorRow, _activeRow), _sortedItems.Count - 1) - Math.Min(_anchorRow, _activeRow) + 1;
+        var cols = Math.Abs(_activeCol - _focusedColumn) + 1;
+        return Math.Max(0, rows) * cols;
     }
 
     private string SelectionSumText()
@@ -1907,7 +1941,6 @@ public sealed class SheetTable : TemplatedControl
         var maxCol = Math.Max(_focusedColumn, _activeCol);
 
         var parts = new List<string>();
-        var cells = 0;
         var leaf = 0;
         foreach (var band in _visibleBands)
             foreach (var column in band.Columns)
@@ -1921,10 +1954,7 @@ public sealed class SheetTable : TemplatedControl
                     if (_sortedItems[r] is not { } row)
                         continue;
                     if (TryReadDecimal(ReadPath(row, column.SummaryPath), out var value))
-                    {
                         sum += value;
-                        cells++;
-                    }
                 }
                 parts.Add($"{ColumnHeader(column)} = {FormatSum(sum)}");
             }
@@ -1932,10 +1962,7 @@ public sealed class SheetTable : TemplatedControl
             return string.Empty;
 
         var joined = string.Join(" · ", parts);
-        if (Localization is not { } loc)
-            return $"Σ {joined} ({cells})";
-        return loc.Get("Sheet.Status.SelectionSum").Replace("{0}", joined)
-            + " " + loc.Get("Sheet.Status.SelectionCells").Replace("{0}", cells.ToString());
+        return Localization?.Get("Sheet.Status.SelectionSum").Replace("{0}", joined) ?? $"Σ {joined}";
     }
 
     private List<SheetColumn> _summaryColumns = new();
@@ -3577,13 +3604,47 @@ public sealed class SheetTable : TemplatedControl
         if (index < 0 || target < 0 || target >= items.Count)
             return false;
 
+        // Scroll before selecting: the ListBox would otherwise bring the new selection into view itself,
+        // the expensive way (see ScrollRowIntoView).
+        ScrollRowIntoView(target);
         _body.SelectedItem = items[target];
-        _body.ScrollIntoView(target);
         // Plain row move: collapse any selection onto the new cell (same column, target row).
         CollapseRange(target, _focusedColumn);
         // The target row may need a layout pass to realize; focus its cell once it exists.
         Dispatcher.UIThread.Post(FocusSelectedRowCell, DispatcherPriority.Loaded);
         return true;
+    }
+
+    // Brings the row at `index` into view. A row just past the viewport's edge (an arrow key on the last or
+    // first visible row) is reached by moving the body's offset by a row: Avalonia's ScrollIntoView of a row
+    // it has not realized treats the viewport as a jump elsewhere and recycles every realized row, and a
+    // recycled row is built anew — so each such step rebuilt the whole screen of rows (a visible lag on
+    // «Мандатка»), where an offset change builds only the row that comes in.
+    private void ScrollRowIntoView(int index)
+    {
+        if (_body is null)
+            return;
+        if (_body.ContainerFromIndex(index) is null && _bodyScroll is { } scroll)
+        {
+            var above = _body.ContainerFromIndex(index - 1); // the target comes right after a realized row
+            var below = above is null ? _body.ContainerFromIndex(index + 1) : null;
+            if ((above ?? below) is { } near && near.TranslatePoint(default, scroll) is { } at)
+            {
+                var height = near.Bounds.Height;
+                var shift = above is not null
+                    ? Math.Max(0, at.Y + 2 * height - scroll.Viewport.Height)
+                    : Math.Min(0, at.Y - height);
+                if (shift != 0)
+                {
+                    // Not onto the very top: at offset 0 the panel anchors on the first row, and while that row
+                    // is not realized yet it is the same jump again. A pixel short, ScrollIntoView finishes it.
+                    scroll.Offset = new Vector(scroll.Offset.X, Math.Max(scroll.Offset.Y + shift, Math.Min(1, scroll.Offset.Y)));
+                    _body.UpdateLayout();
+                }
+            }
+        }
+        // Realized by now (or a real jump): this only lines the row up with the viewport's edge.
+        _body.ScrollIntoView(index);
     }
 
     // Focus the cell at _focusedColumn in the currently selected row's container.
@@ -3623,7 +3684,7 @@ public sealed class SheetTable : TemplatedControl
             return false;
         ExtendRangeTo(row, col);
         if (dRow != 0)
-            _body?.ScrollIntoView(row);
+            ScrollRowIntoView(row);
         return true;
     }
 

@@ -50,6 +50,9 @@ a long-lived object still references (the table, the page, a shared registry or 
 on `ContainerPrepared` and on `IsLocked` change), or subscribe only while the control is in the visual tree
 (`ChipHighlight.Subscription`). Plain `Binding`s (DataContext or `Source =` an INPC/Avalonia object) are weak and fine.
 `tests/Ui/SheetSelectionMemoryTests` guards it (arrow keys + scrolling, roster and day grid).
+For the same reason a key step to the row just past the viewport goes through `ScrollRowIntoView` (offset by a row,
+then select), never a bare `_body.ScrollIntoView`: Avalonia scrolls to an unrealized row as a jump and rebuilds every
+realized row — a whole screen of rows per arrow key at the bottom edge (`tests/Ui/SheetArrowScrollTests`).
 
 Column widths are content-sized then user-resizable; explicit fixed widths are set via the builder's
 `width:` argument. There is no star/`*` sizing — the table left-aligns content-width columns and

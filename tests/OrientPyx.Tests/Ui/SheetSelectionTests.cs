@@ -258,9 +258,9 @@ public sealed class SheetSelectionTests
             .Single(t => t.Name == "PART_StatusSelection").Text);
         _output.WriteLine($"selection sum: [{text}]");
         await _app.ScreenshotAsync("sel-20-payment-sum");
-        Assert.StartsWith("Сума виділених:", text);
+        Assert.StartsWith("Виділено клітинок: 3 · Сума виділених:", text);
         Assert.Contains("= 150.5", text);   // 100 + 50.5; the "x" cell is not a number
-        Assert.Contains("(клітинок: 2)", text);
+        Assert.DoesNotContain("(клітинок", text);
 
         // A plain click collapses the range: the sum disappears.
         await _app.OnUiAsync(() => window.MouseDown(first, MouseButton.Left));
@@ -270,6 +270,65 @@ public sealed class SheetSelectionTests
             .Single(t => t.Name == "PART_StatusSelection").IsVisible);
         Assert.True(hidden, "the selection sum is still shown after the range collapsed");
         AssertNoUiErrors();
+    }
+
+    // A table with no status bar of its own (control points) shows one while more than one cell is selected — the count.
+    [Fact]
+    public async Task ATableWithoutAStatusBarShowsTheSelectedCellCountWhileSelecting()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_cnt"));
+        await c.AddControlsAsync(1, "31", "32", "33");
+        await OpenCompetitionAsync(c.Summary.Identifier);
+
+        await _app.OnUiAsync(() => _app.Vm.OpenControlPointsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var points = Assert.IsType<ControlPointsViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => points.Points.Count == 3, what: "three control points");
+        var table = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().First(t => ReferenceEquals(t.DataContext, points)));
+        await _app.WaitUntilAsync(() => table.VisibleItems.Count == 3, what: "control point rows");
+        await _app.SettleAsync();
+
+        var bar = await _app.OnUiAsync(() => table.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_StatusBar"));
+        Assert.False(await _app.OnUiAsync(() => bar.IsVisible), "control points have no status bar of their own");
+
+        var window = _app.Window;
+        var from = await _app.OnUiAsync(() => CellCenterAt(table, rowIndex: 0, columnIndex: 0));
+        var to = await _app.OnUiAsync(() => CellCenterAt(table, rowIndex: 1, columnIndex: 1));
+        await _app.OnUiAsync(() => window.MouseDown(from, MouseButton.Left));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => window.MouseMove(to, RawInputModifiers.LeftMouseButton));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => window.MouseUp(to, MouseButton.Left, RawInputModifiers.LeftMouseButton));
+        await _app.SettleAsync();
+
+        var text = await _app.OnUiAsync(() => table.GetVisualDescendants().OfType<TextBlock>()
+            .Single(t => t.Name == "PART_StatusSelection").Text);
+        await _app.ScreenshotAsync("sel-21-cell-count");
+        Assert.Equal("Виділено клітинок: 4", text);
+        Assert.True(await _app.OnUiAsync(() => bar.IsVisible), "the bar shows while four cells are selected");
+
+        // One cell again: the bar goes away.
+        await _app.OnUiAsync(() => window.MouseDown(from, MouseButton.Left));
+        await _app.OnUiAsync(() => window.MouseUp(from, MouseButton.Left));
+        await _app.SettleAsync();
+        Assert.False(await _app.OnUiAsync(() => bar.IsVisible), "the bar is still shown after the range collapsed");
+        AssertNoUiErrors();
+    }
+
+    private static Point CellCenterAt(SheetTable table, int rowIndex, int columnIndex)
+    {
+        var row = table.VisibleItems[rowIndex];
+        foreach (var d in table.GetVisualDescendants())
+        {
+            if (d.GetType().Name != "SheetCell" || d is not Control cell || !ReferenceEquals(cell.DataContext, row)
+                || d.GetType().GetProperty("ColumnIndex", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)!
+                    .GetValue(d) is not int index || index != columnIndex)
+                continue;
+            var centre = new Point(cell.Bounds.Width / 2, cell.Bounds.Height / 2);
+            return cell.TranslatePoint(centre, TopLevel.GetTopLevel(table)!) ?? throw new InvalidOperationException("cell not in the tree");
+        }
+        throw new InvalidOperationException($"no realized cell for row {rowIndex} / column {columnIndex}");
     }
 
     [Fact]

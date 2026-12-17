@@ -117,7 +117,7 @@
                                            VerticalAlignment="Center"
                                            FontSize="15" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimary}" />
-                                <!-- Sum of the selected fee/payment cells (blank without a multi-cell selection). -->
+                                <!-- «Виділено клітинок: N» + the sum of selected fee/payment cells (blank without a multi-cell selection). -->
                                 <TextBlock Name="PART_StatusSelection" Grid.Column="2"
                                            IsVisible="False"
                                            VerticalAlignment="Center"
