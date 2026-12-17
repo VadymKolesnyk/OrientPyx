@@ -574,7 +574,8 @@ public sealed class IofExportBuilder : IIofExportBuilder
             family,
             given,
             options.IncludeBirthDates && birthDate is { } bd ? DateOnly.FromDateTime(bd.Date) : null,
-            Blank(runner?.FsouCode));
+            Blank(runner?.FsouCode),
+            runner?.Sex);
     }
 
     // The runner's single organisation: club or region per the option, the other one when that is blank.

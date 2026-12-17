@@ -41,7 +41,7 @@ public static class ResultText
     /// <summary>Ranking points / «Очки» (two fractional digits), blank when no points were awarded.</summary>
     public static string Points(ParticipantDayResult r) => r.Points is { } p ? PointsTable.Format(p) : string.Empty;
 
-    /// <summary>Awarded sports rank / «Виконаний розряд» (Додаток 89), blank when none.</summary>
+    /// <summary>Awarded sports rank / «Виконаний розряд» (Додаток 90), blank when none.</summary>
     public static string AwardedRank(ParticipantDayResult r) => r.AwardedRank ?? string.Empty;
 
     /// <summary>

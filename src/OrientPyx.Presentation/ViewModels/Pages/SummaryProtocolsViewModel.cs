@@ -36,8 +36,8 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
     /// <summary>How many prize places the winners printout includes per group (a standard podium).</summary>
     private const int WinnersTopPlaces = 3;
 
-    /// <summary>How many participant rows the preview shows per page mock-up.</summary>
-    private const int PreviewRowCap = 40;
+    /// <summary>How many participant rows the preview shows (≈10 A4 pages) — the .docx always has every row.</summary>
+    private const int PreviewRowCap = 200;
 
     // Suppresses auto-save + preview refreshes while a template is being applied during a load.
     private bool _applyingSettings;
@@ -105,18 +105,9 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
     [ObservableProperty]
     private bool _isEmpty = true;
 
-    /// <summary>The footer's left part — the software name ("П/З: OrientPyx"), shown on the mock-up page when
-    /// «Друк колонтитулів» is on.</summary>
-    [ObservableProperty]
-    private string _footerSoftware = string.Empty;
-
-    /// <summary>The footer's centre part — the generation stamp.</summary>
-    [ObservableProperty]
-    private string _footerGenerated = string.Empty;
-
-    /// <summary>The footer's right part — the page-number line ("Сторінка 1").</summary>
-    [ObservableProperty]
-    private string _footerPage = string.Empty;
+    /// <summary>A grey line under the preview's last row when it shows only the first rows («…у .docx будуть усі»).
+    /// Set before <see cref="Preview"/>, which the view renders.</summary>
+    public string PreviewNote { get; private set; } = string.Empty;
 
     [ObservableProperty]
     private bool _isLandscape = true;
@@ -502,6 +493,7 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
     {
         if (_applyingSettings)
             return;
+        RefreshPreview(); // the footer is on every preview page
         AutoSave();
     }
 
@@ -577,7 +569,7 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
         if (_applyingSettings)
             return;
         SettingsSaved = false;
-        RefreshPreview();
+        // The preview's header is these properties and its table does not change: no rebuild (the .docx is built anew).
         AutoSave();
     }
 
@@ -587,17 +579,6 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
     partial void OnVenueChanged(string value) => OnHeaderEdited();
     partial void OnCompetitionTypeChanged(string value) => OnHeaderEdited();
     partial void OnDateTextChanged(string value) => OnHeaderEdited();
-
-    // Fills the preview footer with the same three fields the .docx колонтитул prints (the mock-up is page one).
-    private void ApplyPreviewFooter()
-    {
-        FooterSoftware = Localization.Get("Protocols.Footer.Software");
-        var generatedLabel = Localization.Get("Protocols.Footer.Generated");
-        var generated = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
-        FooterGenerated = generatedLabel.Length > 0 ? $"{generatedLabel}: {generated}" : generated;
-        var pageLabel = Localization.Get("Protocols.Footer.Page");
-        FooterPage = pageLabel.Length > 0 ? $"{pageLabel} 1" : "1";
-    }
 
     // "Save for next competitions": stores the current layout as the APPLICATION-LEVEL default, so a
     // competition with no summary template of its own seeds from this. The per-competition template is already
@@ -616,7 +597,7 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
         var data = _data ?? SummaryProtocolData.Empty;
         var document = _builder.Build(data, settings, BuildLabels());
 
-        // Cap the body rows across sections so the page mock-up stays cheap.
+        // Cap the body rows across sections so the preview stays cheap to build; it shows them on A4 pages.
         var remaining = PreviewRowCap;
         var sections = new List<SummaryProtocolSection>();
         foreach (var s in document.Sections)
@@ -643,11 +624,16 @@ public sealed partial class SummaryProtocolsViewModel : PageViewModelBase
             ColumnShrinkPriority = document.ColumnShrinkPriority,
             TableBorders = document.TableBorders,
             Sections = sections,
+            Officials = document.Officials,
+            Footer = document.Footer,
         };
 
+        var total = document.Sections.Sum(s => s.Rows.Count);
+        PreviewNote = total > PreviewRowCap
+            ? string.Format(CultureInfo.CurrentCulture, Localization.Get("Protocols.Preview.Truncated"), PreviewRowCap, total)
+            : string.Empty;
         Preview = capped;
         IsEmpty = sections.Count == 0 || sections.All(s => s.Rows.Count == 0);
-        ApplyPreviewFooter();
     }
 
     // The persisted settings: the user's typed header values (blanks stay blank).

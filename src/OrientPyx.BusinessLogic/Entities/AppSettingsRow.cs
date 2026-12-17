@@ -57,20 +57,26 @@ public class AppSettingsRow
     public string SummaryProtocolJson { get; set; } = string.Empty;
 
     /// <summary>
-    /// Мінімум учасників у групі для дійсності присвоєння будь-якого розряду (Додаток 89, п.7 — «не менше
-    /// трьох»): a group with fewer participants awards no ranks at all. Default 3.
+    /// Fewest placed runners (OK, not «поза конкурсом») a group needs to award any rank (Додаток 90, умови п. 7 —
+    /// «не менше трьох»). Default 3. See <c>RankConditions</c>.
     /// </summary>
     public int RankMinParticipants { get; set; } = 3;
 
     /// <summary>
-    /// Minimum number of distinct regions across the whole competition (day) for any rank to be valid
-    /// (Додаток 89, п.51 — «не менше восьми областей» for individual events). Default 8.
+    /// Fewest distinct regions among a group's placed runners for «МСУ» in an individual event (Додаток 90, умови
+    /// п. 2 — «не менше восьми областей»). Default 8. The other ranks have no such condition.
     /// </summary>
     public int RankMinRegions { get; set; } = 8;
 
     /// <summary>
-    /// How many of the group's highest-ranked participants are summed to compute the group's course rank
-    /// («Ранг змагань») — only the first N current-rank point values count (Додаток 89). Default 12.
+    /// Fewest distinct regions among the runners of a relay group's placed teams for «МСУ» in the relay (Додаток 90,
+    /// умови п. 2 — «не менше шести областей … в естафеті»). Default 6.
+    /// </summary>
+    public int RankMinRegionsRelay { get; set; } = 6;
+
+    /// <summary>
+    /// How many of the group's first placed runners make up its course rank («Ранг змагань») — the sum of their
+    /// current-rank points (Додаток 90, умови п. 7 — «не більше 12»). Default 12.
     /// </summary>
     public int RankCountForRank { get; set; } = 12;
 

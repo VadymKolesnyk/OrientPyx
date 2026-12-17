@@ -1,3 +1,5 @@
+using OrientPyx.BusinessLogic.Enums;
+
 namespace OrientPyx.BusinessLogic.Entities;
 
 /// <summary>
@@ -70,6 +72,30 @@ public class Participant
     /// (<c>UpdateParticipantAsync</c> leaves it alone, like <see cref="PaysRaisedFee"/>).
     /// </summary>
     public bool CheckedIn { get; set; }
+
+    /// <summary>
+    /// «Стать» (competition-level); null = not given. Shown and edited as the system field «Стать»
+    /// (<see cref="Models.CustomField.SexKey"/>, «Ч» / «Ж» — what the plugins read). A blank one is filled from the group
+    /// when the participant is put into a men's / women's group (<see cref="Models.SexRules.OfGroup"/>). Never written by
+    /// the debounced row save (<c>UpdateParticipantAsync</c> leaves it alone): it has its own writer.
+    /// </summary>
+    public Sex? Sex { get; set; }
+
+    /// <summary>
+    /// «№ команди»: the number of the participant's team in a team standing — the team is the participant's region /
+    /// club / ДЮСШ plus this number («м.Київ» and «м.Київ 1» are two teams; blank is a team of its own, not № 1).
+    /// Competition-level; shown and edited as the system field <see cref="Models.CustomField.TeamNumberKey"/>. Not
+    /// <see cref="RelayTeam.Number"/> (a relay team on a day) nor <see cref="Team"/> (a rogaine team's name).
+    /// </summary>
+    public int? ScoringTeamNumber { get; set; }
+
+    /// <summary>
+    /// «ФСТ»: the participant's sports society / department (фізкультурно-спортивне товариство, відомство) as the FSOU
+    /// base writes it — a code such as «О», «С», «У», «Д», «К», «Т», «ЗСУ» (UOF <c>&lt;FST&gt;</c>); blank = none. Stored as
+    /// written. Competition-level; shown and edited as the system field <see cref="Models.CustomField.SportsSocietyKey"/>.
+    /// Never written by the debounced row save (<c>UpdateParticipantAsync</c> leaves it alone): it has its own writer.
+    /// </summary>
+    public string SportsSociety { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
 }

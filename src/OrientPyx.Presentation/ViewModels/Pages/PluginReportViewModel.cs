@@ -23,7 +23,7 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 public sealed partial class PluginReportViewModel : PageViewModelBase, IProtocolPreviewHost
 {
     /// <summary>The on-screen sheet shows at most this many rows; the Word export always has every row.</summary>
-    public const int PreviewRowCap = 3000;
+    public const int PreviewRowCap = 200;
 
     private readonly IPluginCatalog _plugins;
     private readonly ICompetitionEditorService _editor;
@@ -284,12 +284,24 @@ public sealed partial class PluginReportViewModel : PageViewModelBase, IProtocol
                 TruncatedHint = string.Format(Localization.Get("Page.PluginReport.Truncated"), PreviewRowCap, total);
 
             foreach (var official in document.Officials)
-                preview.Officials.Add($"{official.Role}: {official.NameWithCategory}");
-            preview.HasOfficials = preview.Officials.Count > 0;
+                preview.Officials.Add(official);
+            ApplyFooter(preview, document.Footer);
         }
         preview.IsEmpty = preview.Columns.Count == 0 || preview.Sections.All(s => s.Rows.Count == 0);
         ShowEmptyHint = preview.IsEmpty && !preview.HasFilterSummary;
         Preview = preview;
+    }
+
+    // The page footer as the .docx prints it (none when the document has none); the preview numbers the pages.
+    private static void ApplyFooter(ProtocolPreviewViewModel preview, ProtocolFooter? footer)
+    {
+        preview.ShowFooter = footer is not null;
+        if (footer is null)
+            return;
+        var generated = DateTime.Now.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        preview.FooterSoftware = footer.SoftwareName;
+        preview.FooterGenerated = footer.GeneratedLabel.Length > 0 ? $"{footer.GeneratedLabel}: {generated}" : generated;
+        preview.FooterPage = footer.PageLabel;
     }
 
     /// <summary>

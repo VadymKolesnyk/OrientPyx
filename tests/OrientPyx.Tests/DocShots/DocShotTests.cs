@@ -1,4 +1,7 @@
 using Avalonia.Controls;
+using Microsoft.Extensions.DependencyInjection;
+using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels;
 using OrientPyx.Presentation.ViewModels.Pages;
@@ -132,6 +135,8 @@ public sealed partial class DocShotTests
         await _s.PageAsync<SummaryProtocolsViewModel>(vm => vm.OpenSummaryProtocolCommand);
         await _s.ShotAsync("summary-protocol", "«Результати → Протокол по сумі днів».");
 
+        await TeamStandingsShotsAsync();
+
         await _s.PageAsync<SplitsExportViewModel>(vm => vm.OpenSplitsExportCommand);
         await _s.ShotAsync("splits-export", "«Результати → Спліти (HTML)».");
 
@@ -165,6 +170,41 @@ public sealed partial class DocShotTests
 
         await _s.PageAsync<DusshViewModel>(vm => vm.OpenDusshCommand);
         await _s.ShotAsync("dussh", "«Змагання → Довідники → ДЮСШ».");
+    }
+
+    /// <summary>«Загальнокомандний залік» of the cup: its groups have no points rule, so the competition borrows the first
+    /// rule of «Очки» as its default for these shots and gives it back after (the downloadable archive is exported
+    /// before the shots, without it).</summary>
+    private async Task TeamStandingsShotsAsync()
+    {
+        var store = TestEnvironment.Instance.Services.GetRequiredService<IEventStore>();
+        var folder = _s.Session.CurrentEvent!.FolderPath;
+        var info = (await store.GetCompetitionInfoAsync(folder))!;
+        var rule = (await TestEnvironment.Instance.Services.GetRequiredService<IAppStore>().GetPointsRulesAsync()).First();
+        info.DefaultPointsRuleId = rule.Id;
+        await store.SaveCompetitionInfoAsync(folder, info);
+        try
+        {
+            var page = await _s.PageAsync<TeamStandingsViewModel>(vm => vm.OpenTeamStandingsCommand);
+            await _s.OnUiAsync(() =>
+            {
+                page.AddStandingCommand.Execute(null);
+                page.StandingName = "Залік регіонів";
+                page.SelectAllGroupsCommand.Execute(null);
+                page.IndividualCount = 3;
+            });
+            await _s.SettleLongAsync();
+            await _s.ShotAsync("team-standings", "«Результати → Загальнокомандний залік»: залік регіонів, підсумковий протокол.");
+
+            await _s.OnUiAsync(() => page.SelectedDocument = page.DocumentOptions.First(o => o.Value == TeamStandingDocumentKind.List));
+            await _s.SettleLongAsync();
+            await _s.ShotAsync("team-standings-list", "Командний (списочний) протокол: учасники кожної команди з очками за дні.");
+        }
+        finally
+        {
+            info.DefaultPointsRuleId = null;
+            await store.SaveCompetitionInfoAsync(folder, info);
+        }
     }
 
     private async Task SelectParticipantsDayAsync(ParticipantsViewModel page, bool roster)

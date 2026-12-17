@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Localization;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
@@ -27,6 +28,9 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     // The page's save callback, told which column changed (its header key) for the undo step's label.
     private readonly Action<GroupDayRowViewModel, string> _requestSave;
     private readonly Action<GroupDayRowViewModel>? _requestLegCountSave;
+
+    // The year a group's age window is read in for the «Рівень розрядів» hint (the day's year).
+    private readonly int _rankYear;
 
     private bool _initialized;
     private bool _showingLegCount;
@@ -89,6 +93,8 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     private PointsRuleOption _selectedPointsRule;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RankLevelTooYoung))]
+    [NotifyPropertyChangedFor(nameof(RankLevelTooYoungTooltip))]
     private RankLevelOption _selectedRankLevel;
 
     [ObservableProperty]
@@ -96,11 +102,17 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
 
     /// <summary>Earliest allowed birth year, inclusive ("не старше"); blank = no lower bound. Group-level.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RankLevelTooYoung))]
+    [NotifyPropertyChangedFor(nameof(RankLevelTooYoungTooltip))]
     private string _minBirthYearText;
 
     /// <summary>Latest allowed birth year, inclusive ("не молодше"); blank = no upper bound. Group-level.</summary>
     [ObservableProperty]
     private string _maxBirthYearText;
+
+    /// <summary>«Мін. сума віку» of a veterans' relay («Ж135»); blank = none. Group-level, like the age window.</summary>
+    [ObservableProperty]
+    private string _minAgeSumText;
 
     /// <summary>
     /// The competition-wide course-setter, shown as the cell placeholder when this group's own override
@@ -135,8 +147,10 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         string courseSetterPlaceholder,
         string courseSetterCategoryPlaceholder,
         Action<GroupDayRowViewModel, string> requestSave,
-        Action<GroupDayRowViewModel>? requestLegCountSave = null)
+        Action<GroupDayRowViewModel>? requestLegCountSave = null,
+        int? rankYear = null)
     {
+        _rankYear = rankYear ?? DateTime.Today.Year;
         _settingsId = row.SettingsId;
         _groupId = row.GroupId;
         _order = row.Order;
@@ -180,6 +194,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         _masterCountText = FormatInt(row.MasterCount);
         _minBirthYearText = FormatInt(row.MinBirthYear);
         _maxBirthYearText = FormatInt(row.MaxBirthYear);
+        _minAgeSumText = FormatInt(row.MinAgeSum);
 
         // Rogaine penalises over-time by a default rate (1 бал/min), so show that default in the cell when the
         // group set none — the user can still change or clear it (clearing falls back to the same default).
@@ -277,6 +292,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
             MasterCountText = FormatInt(row.MasterCount);
             MinBirthYearText = FormatInt(row.MinBirthYear);
             MaxBirthYearText = FormatInt(row.MaxBirthYear);
+            MinAgeSumText = FormatInt(row.MinAgeSum);
 
             // Same default-penalty rule as the constructor: an unset rogaine penalty shows the default rate.
             var penalty = FormatDecimal(row.PenaltyPerMinute);
@@ -455,7 +471,8 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         MasterCount: ParseInt(MasterCountText),
         MinBirthYear: ParseInt(MinBirthYearText),
         MaxBirthYear: ParseInt(MaxBirthYearText),
-        MaxLateSeconds: ParseTime(MaxLateText));
+        MaxLateSeconds: ParseTime(MaxLateText),
+        MinAgeSum: ParseInt(MinAgeSumText));
 
     partial void OnNameChanged(string value) => QueueSave("Groups.Col.Name");
 
@@ -489,6 +506,20 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
 
     public bool HasUnknownCodes => UnknownCodes.Length > 0;
 
+    /// <summary>
+    /// «Рівень розрядів» is set, but the group's oldest allowed runner («Не старше (рік)») is younger than 12 in the
+    /// day's year: Додаток 90 knows no age category below Ч/Ж 12, so the law gives the group no rank. Only a hint (an
+    /// amber cell) — the ranks are still computed.
+    /// </summary>
+    public bool RankLevelTooYoung =>
+        SelectedRankLevel.Value != GroupRankLevel.None
+        && ParseInt(MinBirthYearText) is { } oldest
+        && _rankYear - oldest < RankQualificationEvaluator.MinRankAge;
+
+    public string RankLevelTooYoungTooltip => RankLevelTooYoung
+        ? Localization.Get("Groups.RankLevel.TooYoung")
+        : string.Empty;
+
     public string UnknownCodesTooltip => HasUnknownCodes
         ? string.Format(Localization.Get("Groups.UnknownCodes.Tooltip"), UnknownCodes)
         : string.Empty;
@@ -519,6 +550,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     partial void OnMasterCountTextChanged(string value) => QueueSave("Groups.Col.MasterCount");
     partial void OnMinBirthYearTextChanged(string value) => QueueSave("Groups.Col.MinBirthYear");
     partial void OnMaxBirthYearTextChanged(string value) => QueueSave("Groups.Col.MaxBirthYear");
+    partial void OnMinAgeSumTextChanged(string value) => QueueSave("Groups.Col.MinAgeSum");
 
     partial void OnSelectedDisciplineChanged(DisciplineOverrideOption value)
     {

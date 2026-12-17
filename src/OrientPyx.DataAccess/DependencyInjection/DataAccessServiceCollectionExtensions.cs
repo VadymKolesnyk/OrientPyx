@@ -161,13 +161,15 @@ public static class DataAccessServiceCollectionExtensions
         // Seed the default points rules once (the nine placement tables + the time-ratio formula).
         store.SeedPointsRulesIfEmptyAsync(DefaultPointsRules).GetAwaiter().GetResult();
 
-        // Seed the default rank qualification table once (Додаток 89, кваліфікаційна таблиця).
+        // Seed the default rank qualification table once (Додаток 90, кваліфікаційна таблиця).
         store.SeedRankQualificationIfEmptyAsync(DefaultRankQualification).GetAwaiter().GetResult();
     }
 
     /// <summary>
     /// The canonical Ukrainian-orienteering rank set seeded on first run (МСМК → б/р ю), each with its
-    /// default points. Editable afterwards on the Ranks page; this is only the starting list.
+    /// default points — «Таблиця оцінки спортивних результатів» of Додаток 90 (умови, п. 7): «третій юнацький», which
+    /// the table does not name, counts as «без розряду (юнаки)». Editable afterwards on the Ranks page; this is only the
+    /// starting list (migration RankRulesAppendix90 moved an older install's untouched 0,5 / 0,3 / 0,5 to these).
     /// </summary>
     private static readonly IReadOnlyList<SportRank> DefaultRanks =
     [
@@ -180,9 +182,9 @@ public static class DataAccessServiceCollectionExtensions
         new() { Name = "III",   Points = 1,   Order = 6 },
         new() { Name = "I-ю",   Points = 3,   Order = 7 },
         new() { Name = "II-ю",  Points = 1,   Order = 8 },
-        new() { Name = "III-ю", Points = 0.5, Order = 9 },
-        new() { Name = "б/р",   Points = 0.5, Order = 10 },
-        new() { Name = "б/р ю", Points = 0.3, Order = 11 },
+        new() { Name = "III-ю", Points = 0.1, Order = 9 },
+        new() { Name = "б/р",   Points = 0.3, Order = 10 },
+        new() { Name = "б/р ю", Points = 0.1, Order = 11 },
     ];
 
     private static PointsRule Table(int order, string name, params int[] places) => new()
@@ -251,7 +253,7 @@ public static class DataAccessServiceCollectionExtensions
     private static int? N(int v) => v == 0 ? null : v;
 
     /// <summary>
-    /// The canonical rank qualification table (Додаток 89) seeded on first run. Rows are course-rank
+    /// The canonical rank qualification table (Додаток 90) seeded on first run. Rows are course-rank
     /// thresholds (high to low); time cells are the max % of the leader's time, points cells the min % of
     /// the leader's score. Editable afterwards on the Ranks page. The 250-rank III-junior time cell is 209
     /// (the official text prints 109, an evident typo among its ~204/170 neighbours).

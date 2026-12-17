@@ -257,7 +257,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         new(RosterField.Score, "Participants.Col.Score", c => c.IsMember),
         // Ranking points («Очки»), shown on every day (any discipline can have a points rule assigned).
         new(RosterField.Points, "Participants.Col.Points", c => c.IsMember),
-        // Awarded sports rank («Виконаний розряд», Додаток 89), computed per group (read-only).
+        // Awarded sports rank («Виконаний розряд», Додаток 90), computed per group (read-only).
         new(RosterField.AwardedRank, "Participants.Col.AwardedRank", c => c.IsMember)
     ];
 
@@ -693,7 +693,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         await RefreshRankOptionsAsync();
         await RefreshFeeDataAsync(hasEvent);
 
-        var fields = hasEvent ? await _busy.RunAsync(() => _editor.GetCustomFieldsAsync()) : [];
+        var fields = hasEvent ? SystemFieldLabels.Localized(await _busy.RunAsync(() => _editor.GetCustomFieldsAsync()), Localization) : [];
         if (!CustomFieldsEqual(CustomFields, fields))
             CustomFields = fields;
         // Which (day, group) requires which fields (a plugin discipline's RequiredFields) — only worth asking with fields.
@@ -787,7 +787,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
         // The additional fields, before any row is built (each row gets one cell per field). The list is replaced
         // only when its content moved (a new reference rebuilds the columns).
-        var fields = hasEvent ? await _busy.RunAsync(() => _editor.GetCustomFieldsAsync()) : [];
+        var fields = hasEvent ? SystemFieldLabels.Localized(await _busy.RunAsync(() => _editor.GetCustomFieldsAsync()), Localization) : [];
         if (!CustomFieldsEqual(CustomFields, fields))
             CustomFields = fields;
         // Which (day, group) requires which fields (a plugin discipline's RequiredFields) — only worth asking with fields.
@@ -1137,7 +1137,10 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         foreach (var row in Participants)
             row.Fields.MarkRequired(For(dayId, row.SelectedGroup?.Id).ToList());
         foreach (var row in Roster)
+        {
             row.Fields.MarkRequired(row.Days.Where(c => c.IsMember).SelectMany(c => For(c.DayId, c.SelectedGroup?.Id)).Distinct().ToList());
+            row.RefreshGroupSex();
+        }
     }
 
     // Value equality for a group option list (what the combos show and what the age / chip checks read).
@@ -2707,6 +2710,22 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         await OpenStatementAsync(table, rows);
     }
 
+    // «Дії → Заповнити стать за групою»: every participant without «Стать» gets their first day's group's (Ч… / Ж…),
+    // competition-wide and in one undoable write; the page then re-reads (own writes do not reload it).
+    [RelayCommand]
+    private async Task FillSexFromGroupsAsync()
+    {
+        if (_session.CurrentEvent is null)
+            return;
+        var step = CaptureUndoAction(Localization.Get("Undo.Label.FillSex"));
+        var filled = await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.FillParticipantSexFromGroupsAsync()));
+        var message = string.Format(Localization.Get("Participants.FillSex.Done"), filled);
+        _log.Action(message);
+        _toasts.Show(Localization.Get("Participants.FillSex"), message);
+        if (filled > 0)
+            await LoadAsync();
+    }
+
     // ── Mark age-window violators "поза конкурсом"
     // Sets «поза конкурсом» (out of competition) on every shown participant whose birth year falls
     // outside their group's allowed age window — the same rule that red-tints the birth-date cell
@@ -4133,6 +4152,12 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             {
                 var linkId = await RunUndoAsync(step, () => _editor.SetParticipantDayGroupAsync(participantId, dayId, groupId));
                 cell.ApplyMembership(isMember: true, linkId: linkId);
+                // The store filled a blank «Стать» from the group in the same write; show it and re-check the group.
+                if (Roster.FirstOrDefault(r => r.ParticipantId == participantId) is { } rosterRow)
+                {
+                    rosterRow.Fields.FillSexFromGroup(cell.SelectedGroup?.Sex);
+                    rosterRow.RefreshGroupSex();
+                }
                 // Joining a day may have copied a chip from another member day (see
                 // ParticipantRosterRowViewModel.CopyChipOnJoin); ApplyMembership ran with saves
                 // suppressed, so persist the (possibly copied) chip now — part of the same step.

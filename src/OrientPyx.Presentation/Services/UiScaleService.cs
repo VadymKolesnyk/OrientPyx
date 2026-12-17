@@ -6,6 +6,7 @@ namespace OrientPyx.Presentation.Services;
 public sealed class UiScaleService : IUiScaleService
 {
     private readonly IAppSettingsService _settings;
+    private readonly SemaphoreSlim _saveGate = new(1, 1);
     private double _scale = 1.0;
 
     public UiScaleService(IAppSettingsService settings)
@@ -45,6 +46,16 @@ public sealed class UiScaleService : IUiScaleService
     public async Task SetScaleAsync(double scale, CancellationToken cancellationToken = default)
     {
         Scale = scale;
-        await _settings.SaveFontScaleAsync(scale, cancellationToken);
+        // A slider sends a burst of values: one write at a time — two first writes into an app.db without its settings
+        // row would both insert it (UNIQUE constraint failed: Settings.Id) — each with the latest value.
+        await _saveGate.WaitAsync(cancellationToken);
+        try
+        {
+            await _settings.SaveFontScaleAsync(Scale, cancellationToken);
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
     }
 }

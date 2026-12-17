@@ -55,7 +55,7 @@ public sealed class PluginDisciplineTests
         await editor.EnsurePluginFieldsAsync();
         Assert.Equal("Ч", await editor.SetParticipantFieldAsync(man.Id, "gender", "ч"));   // case folded to the option
         Assert.Equal("Ж", await editor.SetParticipantFieldAsync(woman.Id, "gender", "Ж"));
-        Assert.Equal("M", await editor.SetParticipantFieldAsync(woman.Id, "gender", "M")); // no synonyms: kept as typed
+        Assert.Equal("Ч", await editor.SetParticipantFieldAsync(woman.Id, "gender", "M")); // the system «Стать»: any common spelling
         Assert.Equal("Ж", await editor.SetParticipantFieldAsync(woman.Id, "gender", "ж"));
 
         var r = await c.ResultsAsync();
@@ -95,7 +95,9 @@ public sealed class PluginDisciplineTests
         Assert.Contains(online.ExtraColumns, x => x.Key == "weighted.time" && x.IsPlugin);
         Assert.DoesNotContain(online.ExtraColumns, x => x.Key == "weighted.adj");
         var fields = await editor.GetCustomFieldsAsync();
-        Assert.Contains(fields, f => f.Key == "gender" && f.Source == "plugin:weighted");
+        // The plugin's «gender» is the system «Стать» (EnsurePluginFieldsAsync makes no field of its own).
+        Assert.Contains(fields, f => f.Key == "gender" && f.IsSystem);
+        Assert.DoesNotContain(fields, f => f.Source == "plugin:weighted");
     }
 
     [Fact]

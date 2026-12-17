@@ -514,7 +514,17 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
 
     /// <summary>The participant's additional fields (Р-13), bound by the <c>field.&lt;key&gt;</c> columns as
     /// <c>Fields[key].Text</c> etc. Set by the page right after the row is built.</summary>
-    public ParticipantFieldsViewModel Fields { get; set; } = ParticipantFieldsViewModel.Empty;
+    public ParticipantFieldsViewModel Fields
+    {
+        get => _fields;
+        set
+        {
+            _fields = value;
+            _fields.SetGroupSex(SelectedGroup?.Sex);
+        }
+    }
+
+    private ParticipantFieldsViewModel _fields = ParticipantFieldsViewModel.Empty;
 
     /// <summary>Group choices for this day (id + name). The day grid offers only real groups — no
     /// "не участвує" sentinel — since a participant shown here is always a day member (leave the day
@@ -694,7 +704,7 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
     public string? ScoreTooltip => ResultText.ScoreTooltip(_result, Localization);
     /// <summary>Ranking points / «Очки» (from the group's points rule); blank when none awarded.</summary>
     public string PointsText => ResultText.Points(_result);
-    /// <summary>Awarded sports rank / «Виконаний розряд» (Додаток 89); blank when none.</summary>
+    /// <summary>Awarded sports rank / «Виконаний розряд» (Додаток 90); blank when none.</summary>
     public string AwardedRankText => ResultText.AwardedRank(_result);
     /// <summary>Raw place for sorting (max when unplaced, so OK results sort to the top).</summary>
     /// <summary>A plugin discipline's result values as display text, by column key (empty when none).</summary>
@@ -842,6 +852,8 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         // So does the course length the chip must hold.
         OnPropertyChanged(nameof(ChipTooSmall));
         OnPropertyChanged(nameof(ChipCapacityTooltip));
+        // And who may run in it (a man in a women's group reads red on «Стать»).
+        _fields.SetGroupSex(value.Sex);
 
         if (!_initialized)
             return;
@@ -857,6 +869,8 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         {
             QueueSave("Participants.Col.Group");
             RecomputeTotal();
+            // The row save fills a blank «Стать» from the group in the same write; show it now.
+            _fields.FillSexFromGroup(value.Sex);
         }
     }
 

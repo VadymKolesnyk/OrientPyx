@@ -26,6 +26,10 @@ and decisions: `docs/day-readiness-check-plan.md`.
   «за номером етапу»), `Services/Relay/NumberVariantRows.Build` («Варіанти за номерами» page). A new red/amber cell
   rule → move it here and add its kind. Tests: `Core/DayReadinessTests` (parity with the participant rows and the
   number-variants page), `Ui/DayReadinessUiTests`.
+- **Team standings & composition** (warnings, `.claude/rules/team-standings.md`): `SexOutOfGroup` (a man in a women's
+  group), `MixedScoringTeam` / `ScoringTeamTooLarge` (only for standings counting the day; `DayReadinessInput.Standings`),
+  `RelayAgeSumTooLow` / `RelayWithoutWoman` (`RelayComposition`, the same as the «Склад» column on «Команди»;
+  `DayReadinessInput.CompetitionYear` = the competition's start year).
 - **Deliberately not checked** (user decisions 2026-11-24): disabled controls, finish read-outs, payment / check-in.
   «Без чіпа» is a warning. Start times: nobody on the day has one → one `DayWithoutStarts` (start station or no draw
   yet); else per group (`GroupWithoutStarts` / relay `RelayNoMassStart`) and per runner (`NoStartTime`); a format whose

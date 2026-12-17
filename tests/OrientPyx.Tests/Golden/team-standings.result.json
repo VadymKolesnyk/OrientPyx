@@ -1,0 +1,322 @@
+{
+  "Days": [
+    1,
+    2
+  ],
+  "Teams": [
+    {
+      "Team": "м.Київ",
+      "Place": 1,
+      "OutOfCompetition": false,
+      "Total": 680,
+      "DayTotals": [
+        500,
+        180
+      ],
+      "Members": [
+        {
+          "FullName": "Київ Один",
+          "BirthYear": 1991,
+          "Days": [
+            {
+              "Group": "Ч21Е",
+              "Place": 1,
+              "Status": "Ok",
+              "Points": 100,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            },
+            {
+              "Group": "Ч21Е",
+              "Place": 2,
+              "Status": "Ok",
+              "Points": 90,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            }
+          ]
+        },
+        {
+          "FullName": "Київ Чотири",
+          "BirthYear": 1994,
+          "Days": [
+            {
+              "Group": "Ж21Е",
+              "Place": 1,
+              "Status": "Ok",
+              "Points": 100,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            },
+            {
+              "Group": "Ж21Е",
+              "Place": 2,
+              "Status": "Ok",
+              "Points": 90,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            }
+          ]
+        },
+        {
+          "FullName": "Київ Два",
+          "BirthYear": 1992,
+          "Days": [
+            {
+              "Group": "Ч21",
+              "Place": 1,
+              "Status": "Ok",
+              "Points": 150,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": true
+            },
+            {
+              "Group": "Ч21Е",
+              "Place": null,
+              "Status": "Dnf",
+              "Points": null,
+              "OutOfCompetition": false,
+              "Counted": false,
+              "TeamShare": false
+            }
+          ]
+        }
+      ],
+      "TeamResults": [
+        {
+          "Day": 1,
+          "Group": "Ч21",
+          "Name": "м.Київ",
+          "Number": 1,
+          "Place": 1,
+          "Points": 300,
+          "Counted": true
+        }
+      ]
+    },
+    {
+      "Team": "Одеська",
+      "Place": 2,
+      "OutOfCompetition": false,
+      "Total": 390,
+      "DayTotals": [
+        290,
+        100
+      ],
+      "Members": [
+        {
+          "FullName": "Одеса Один",
+          "BirthYear": 1995,
+          "Days": [
+            {
+              "Group": "Ч21Е",
+              "Place": 2,
+              "Status": "Ok",
+              "Points": 90,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            },
+            {
+              "Group": "Ч21Е",
+              "Place": 1,
+              "Status": "Ok",
+              "Points": 100,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            }
+          ]
+        },
+        {
+          "FullName": "Одеса Два",
+          "BirthYear": 1996,
+          "Days": [
+            {
+              "Group": "Ч21",
+              "Place": 3,
+              "Status": "Ok",
+              "Points": 100,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": true
+            },
+            null
+          ]
+        },
+        {
+          "FullName": "Одеса Три",
+          "BirthYear": 1997,
+          "Days": [
+            {
+              "Group": "Ч21",
+              "Place": 3,
+              "Status": "Ok",
+              "Points": 100,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": true
+            },
+            null
+          ]
+        }
+      ],
+      "TeamResults": [
+        {
+          "Day": 1,
+          "Group": "Ч21",
+          "Name": "Одеська",
+          "Number": 3,
+          "Place": 3,
+          "Points": 200,
+          "Counted": true
+        }
+      ]
+    },
+    {
+      "Team": "м.Київ 2",
+      "Place": 3,
+      "OutOfCompetition": false,
+      "Total": 60,
+      "DayTotals": [
+        60,
+        0
+      ],
+      "Members": [
+        {
+          "FullName": "Київ Три",
+          "BirthYear": 1993,
+          "Days": [
+            {
+              "Group": "Ч21Е",
+              "Place": 5,
+              "Status": "Ok",
+              "Points": 60,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            },
+            null
+          ]
+        }
+      ],
+      "TeamResults": []
+    },
+    {
+      "Team": "Львівська",
+      "Place": null,
+      "OutOfCompetition": true,
+      "Total": 340,
+      "DayTotals": [
+        160,
+        180
+      ],
+      "Members": [
+        {
+          "FullName": "Львів Два",
+          "BirthYear": 1999,
+          "Days": [
+            {
+              "Group": "Ж21Е",
+              "Place": 2,
+              "Status": "Ok",
+              "Points": 90,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            },
+            {
+              "Group": "Ж21Е",
+              "Place": 1,
+              "Status": "Ok",
+              "Points": 100,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            }
+          ]
+        },
+        {
+          "FullName": "Львів Один",
+          "BirthYear": 1998,
+          "Days": [
+            {
+              "Group": "Ч21Е",
+              "Place": 4,
+              "Status": "Ok",
+              "Points": 70,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            },
+            {
+              "Group": "Ч21Е",
+              "Place": 3,
+              "Status": "Ok",
+              "Points": 80,
+              "OutOfCompetition": false,
+              "Counted": true,
+              "TeamShare": false
+            }
+          ]
+        },
+        {
+          "FullName": "Гість П/К",
+          "BirthYear": 2001,
+          "Days": [
+            {
+              "Group": "Ж21Е",
+              "Place": 3,
+              "Status": "Ok",
+              "Points": 85,
+              "OutOfCompetition": true,
+              "Counted": false,
+              "TeamShare": false
+            },
+            null
+          ]
+        }
+      ],
+      "TeamResults": []
+    }
+  ],
+  "MixedTeams": [
+    {
+      "Day": 1,
+      "Group": "Ч21",
+      "Name": "Збірна",
+      "Number": 2,
+      "Place": 2,
+      "Points": 250,
+      "Teams": [
+        "м.Київ 2",
+        "Одеська"
+      ]
+    }
+  ],
+  "Warnings": [
+    {
+      "Kind": "TooManyMembers",
+      "Subject": "Львівська",
+      "DayNumber": 0,
+      "Count": 3
+    },
+    {
+      "Kind": "TooManyMembers",
+      "Subject": "м.Київ",
+      "DayNumber": 0,
+      "Count": 3
+    },
+    {
+      "Kind": "TooManyMembers",
+      "Subject": "Одеська",
+      "DayNumber": 0,
+      "Count": 3
+    }
+  ]
+}

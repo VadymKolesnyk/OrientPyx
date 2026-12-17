@@ -47,6 +47,8 @@
     <None Include="Golden\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The official IOF Data Standard 3.0 schema the IOF XML export is validated against (see Iof/README.md). -->
     <None Include="Iof\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- An anonymized FSOU (UOF) entry file of a real team championship (see Uof/README.md). -->
+    <None Include="Uof\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -67,6 +67,8 @@ pages:
     - src/OrientPyx.*Dussh*
     - src/OrientPyx.*Uof*
     - src/OrientPyx.*IofEntryList*
+    - src/OrientPyx.*SexRules*
+    - src/OrientPyx.*SystemField*
   prepare/entry-fees.md:
     - src/OrientPyx.*EntryFee*
   prepare/draw.md:
@@ -152,6 +154,7 @@ pages:
     - src/OrientPyx.*Relay*
     - src/OrientPyx.Plugins.Sdk/Toolkit/TeamCourseAssignment*
     - src/OrientPyx.*LegCourse*
+    - src/OrientPyx.*RelayComposition*
     - docs/relay-scenarios.md
   guides/multi-day.md:
     - src/OrientPyx.*SummaryProtocol*
@@ -165,6 +168,9 @@ pages:
     - src/OrientPyx.Presentation/*Plugins*
   after/summary.md:
     - src/OrientPyx.*SummaryProtocol*
+  after/team-standings.md:
+    - src/OrientPyx.*TeamStanding*
+    - src/OrientPyx.*GroupName*
   after/points-ranks.md:
     - src/OrientPyx.*Points*
     - src/OrientPyx.*Ranks*

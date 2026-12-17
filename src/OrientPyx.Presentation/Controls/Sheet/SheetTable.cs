@@ -1503,10 +1503,25 @@ public sealed class SheetTable : TemplatedControl
         foreach (var sig in _bandOrder)
             if (bySig.Remove(sig, out var b))
                 ordered.Add(b);
-        // Any new bands not in the saved order (e.g. a day was added) go to the end in build order.
-        foreach (var b in bands)
-            if (bySig.ContainsValue(b))
-                ordered.Add(b);
+        // A band the saved order does not know (a column added since — a new field, a day) goes right after the band
+        // built before it, so it appears where the build puts it rather than at the far end.
+        for (var i = 0; i < bands.Count; i++)
+        {
+            var b = bands[i];
+            if (!bySig.ContainsValue(b))
+                continue;
+            var at = 0;
+            for (var p = i - 1; p >= 0; p--)
+            {
+                var placed = ordered.IndexOf(bands[p]);
+                if (placed >= 0)
+                {
+                    at = placed + 1;
+                    break;
+                }
+            }
+            ordered.Insert(at, b);
+        }
         return ordered.Count == bands.Count ? ordered : bands;
     }
 
@@ -2152,59 +2167,9 @@ public sealed class SheetTable : TemplatedControl
         return NaturalCompare(va.ToString(), vb.ToString());
     }
 
-    // Natural (human) string order: digit runs are compared by numeric value, the rest case-insensitively.
-    // So "Група 2" < "Група 10" and "КП-9" < "КП-10", instead of the plain lexicographic "10" < "2".
-    private static int NaturalCompare(string? sa, string? sb)
-    {
-        sa ??= string.Empty;
-        sb ??= string.Empty;
-
-        int ia = 0, ib = 0;
-        while (ia < sa.Length && ib < sb.Length)
-        {
-            char ca = sa[ia], cb = sb[ib];
-            bool da = char.IsDigit(ca), db = char.IsDigit(cb);
-
-            if (da && db)
-            {
-                // Skip leading zeros so "007" and "7" compare equal in magnitude.
-                int sa0 = ia, sb0 = ib;
-                while (ia < sa.Length && sa[ia] == '0') ia++;
-                while (ib < sb.Length && sb[ib] == '0') ib++;
-
-                int na = ia; while (na < sa.Length && char.IsDigit(sa[na])) na++;
-                int nb = ib; while (nb < sb.Length && char.IsDigit(sb[nb])) nb++;
-
-                int lenA = na - ia, lenB = nb - ib;
-                if (lenA != lenB)
-                    return lenA < lenB ? -1 : 1; // more (non-zero) digits = larger number
-                for (int k = 0; k < lenA; k++)
-                {
-                    char xa = sa[ia + k], xb = sb[ib + k];
-                    if (xa != xb)
-                        return xa < xb ? -1 : 1;
-                }
-                ia = na; ib = nb;
-                // Equal magnitude: the one with fewer leading zeros sorts first for a stable order.
-                if (ia - sa0 != ib - sb0)
-                    return (ia - sa0) < (ib - sb0) ? -1 : 1;
-            }
-            else if (da != db)
-            {
-                // A digit run sorts before a non-digit at the same position ("1" before "a").
-                return da ? -1 : 1;
-            }
-            else
-            {
-                char la = char.ToUpperInvariant(ca), lb = char.ToUpperInvariant(cb);
-                if (la != lb)
-                    return string.Compare(la.ToString(), lb.ToString(), StringComparison.CurrentCulture);
-                ia++; ib++;
-            }
-        }
-
-        return (sa.Length - ia).CompareTo(sb.Length - ib);
-    }
+    // Natural (human) string order — the shared rule (NaturalText): "Група 2" < "Група 10", "Ж12" < "Ж105".
+    private static int NaturalCompare(string? sa, string? sb) =>
+        OrientPyx.BusinessLogic.Services.Text.NaturalText.Compare(sa, sb);
 
     // Caches reflected PropertyInfo per (declaring type, property name) so a sort over 600 rows does not
     // re-resolve the same property hundreds of times. Misses (no such property) are cached as null.

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
@@ -55,6 +56,27 @@ public sealed class OutputsTests
             _ = summaryBuilder.RankGroups(summaryData, summarySettings);
             // Every day in one IOF file (Event/Race + raceNumber, the running total).
             await Checks.IofListsAreValidAsync(sp, days.Select(d => d.Id).ToArray());
+
+            // The overall team standings over every group and day, both documents.
+            var teamData = await editor.GetTeamStandingsDataAsync(days.Select(d => d.Id).ToList());
+            foreach (var kind in Enum.GetValues<TeamStandingDocumentKind>())
+            {
+                var standing = new TeamStanding
+                {
+                    Name = "all",
+                    Document = kind,
+                    GroupIds = teamData.Groups.Select(g => g.Id).ToList(),
+                    Days = days.Select(d => new TeamStandingDay { DayId = d.Id, DayNumber = d.Number }).ToList(),
+                };
+                var teamResult = sp.GetRequiredService<ITeamStandingsBuilder>().Build(standing, teamData);
+                var header = Labels.Make<TeamStandingsHeader>();
+                var teamLabels = Labels.Make<TeamStandingsLabels>();
+                Checks.IsDocx(kind == TeamStandingDocumentKind.List
+                    ? sp.GetRequiredService<ISummaryProtocolWriter>().Write(
+                        TeamStandingsDocumentBuilder.BuildList(standing, teamResult, header, teamData.Officials, teamLabels))
+                    : sp.GetRequiredService<IResultProtocolWriter>().Write(
+                        TeamStandingsDocumentBuilder.BuildSummary(standing, teamResult, header, teamData.Officials, teamLabels)));
+            }
 
             var statement = await editor.GetStatementDataAsync(null, roster.Select(r => r.ParticipantId).ToList());
             var statementSettings = await editor.GetStatementSettingsAsync() ?? await app.GetStatementSettingsAsync();

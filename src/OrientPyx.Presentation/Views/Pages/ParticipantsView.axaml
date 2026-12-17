@@ -256,6 +256,15 @@
                                         </DockPanel>
                                     </Button>
                                     </StackPanel>
+                                    <!-- «Стать» for everyone without one, from their first day's group (competition-level, so
+                                         not gated by the day lock). One undo step. -->
+                                    <Button Command="{Binding FillSexFromGroupsCommand}" Classes="menu" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="{Binding Localization[Participants.FillSex.Hint]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:Icon Kind="Users" Size="16" />
+                                            <TextBlock Text="{Binding Localization[Participants.FillSex]}" />
+                                        </StackPanel>
+                                    </Button>
                                     <Separator Margin="4,2" IsVisible="{Binding CanToggleRoster}" />
                                     <!-- Copy the people of one day onto another. Offered with two or more
                                          days only. Deliberately OUTSIDE the IsEnabled panel above: it

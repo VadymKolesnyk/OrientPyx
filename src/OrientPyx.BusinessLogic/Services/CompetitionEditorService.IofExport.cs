@@ -188,7 +188,7 @@ public sealed partial class CompetitionEditorService
                     code.Trim(), variant?.SourceCourseName, variant?.SourceCourseFamily, controls is > 0 ? controls : null);
             }
 
-            runners[p.Id] = new IofRunnerData(p.FsouCode.Trim(), link.Chip.Trim(), link.StartTime, resolved, splits, course);
+            runners[p.Id] = new IofRunnerData(p.FsouCode.Trim(), link.Chip.Trim(), link.StartTime, resolved, splits, course, p.Sex);
         }
         return runners;
     }

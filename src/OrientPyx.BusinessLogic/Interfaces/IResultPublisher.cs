@@ -52,6 +52,13 @@ public interface IResultPublisher
     bool ScoreUnsupported { get; }
 
     /// <summary>
+    /// True once the service rejected the <c>team_standings</c> table (the overall team standings; missing on a project set
+    /// up before it). Standings are then no longer sent — nor offered to the site in <c>display_config</c> — until
+    /// <see cref="ResetMetadata"/>; everything else keeps publishing normally.
+    /// </summary>
+    bool StandingsUnsupported { get; }
+
+    /// <summary>
     /// Deletes everything published for the competition <paramref name="slug"/> (result rows, groups and days)
     /// from the online service and forgets the uploaded metadata, so the next <see cref="PublishAsync"/> calls
     /// rebuild it from scratch. Throws <see cref="PublishException"/> on a transport / server error.

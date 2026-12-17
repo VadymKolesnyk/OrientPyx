@@ -27,9 +27,15 @@ namespace OrientPyx.Presentation.Views.Pages;
 /// </summary>
 public sealed class SummaryPreviewTable
 {
+    // The .docx's typography (DocxSummaryProtocolWriter) at the sheet's scale (PreviewSheet): 10 pt Times New Roman for the
+    // table and the captions, cells 30 twips in from their sides and nothing above or below the text, ½-pt rules.
     private const string SerifFont = "Times New Roman";
-    private const double BodyFontSize = 13.5;
-    private const double CaptionFontSize = 16;
+    private static readonly double BodyFontSize = PreviewSheet.Pt(10);
+    private static readonly double CellPadding = PreviewSheet.Twips(30);
+    private static readonly double CaptionAfter = PreviewSheet.Twips(40);
+    private static readonly double TableGap = PreviewSheet.Line(10);
+    private static readonly double Rule = PreviewSheet.Pt(0.5);
+    private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
 
     private static readonly FontFamily Serif = new(SerifFont);
     private static readonly IBrush GridBorder = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33));
@@ -49,17 +55,10 @@ public sealed class SummaryPreviewTable
     private static readonly DataFormat<string> ColumnFormat =
         DataFormat.CreateInProcessFormat<string>("orientpyx-summary-column");
 
-    // Preview sheet geometry (kept in sync with LandscapeToPageSize converter + the sheet padding in the View).
-    private const double SheetShortSide = 720;
-    private const double A4Ratio = 297.0 / 210.0;
-    private const double SheetPadding = 26;
-    // The sheet Border's BorderThickness: the content box is narrower by it on each side too. Left out, the
-    // table ran 2 px past the clip and lost its right border (visible on macOS's 2× rendering).
-    private const double SheetBorder = 1;
-
     private readonly Grid _host;
+    private readonly PreviewPager _pager;
 
-    // The host VM, used to apply a leading-column reorder on drop.
+    // The host VM, used to apply a leading-column reorder on drop (none: the columns stay put).
     private SummaryProtocolsViewModel? _vm;
 
     // The currently rendered document, kept so a drag-over can resolve a column key to its leaf index.
@@ -67,7 +66,7 @@ public sealed class SummaryPreviewTable
 
     // All cells of each LEADING leaf column (header + body), kept so a drag can tint the whole column. Keyed by
     // leaf column index (only the leading columns are populated; the rest stay empty / non-interactive).
-    private readonly Dictionary<int, List<Border>> _leadingCells = [];
+    private readonly Dictionary<int, List<Control>> _leadingCells = [];
 
     // The drop-insertion line, spanning the whole table. Repositioned during drag-over, hidden otherwise.
     private Rectangle? _dropLine;
@@ -75,12 +74,21 @@ public sealed class SummaryPreviewTable
     public SummaryPreviewTable(Grid host)
     {
         _host = host;
+        _pager = new PreviewPager(host);
+        // The header above the table changed height: the pages break elsewhere, the drop line spans the new rows.
+        _pager.Repaged += rows =>
+        {
+            if (_dropLine is { } line)
+                Grid.SetRowSpan(line, rows);
+        };
     }
 
     /// <summary>Sets the host VM the drag-reorder calls back into.</summary>
     public void SetHost(SummaryProtocolsViewModel? vm) => _vm = vm;
 
-    public void Render(SummaryProtocolDocument? document)
+    /// <summary>Renders the document on A4 pages; <paramref name="truncatedNote"/> — a grey line under the last row when
+    /// the document holds only the first rows of the protocol.</summary>
+    public void Render(SummaryProtocolDocument? document, string truncatedNote = "")
     {
         _host.Children.Clear();
         _host.ColumnDefinitions.Clear();
@@ -88,9 +96,15 @@ public sealed class SummaryPreviewTable
         _leadingCells.Clear();
         _dropLine = null;
         _document = document;
+        _pager.Reset();
 
         if (document is null || document.Sections.Count == 0)
             return;
+
+        // Rows that stay on the page of the row after them: a caption and the header tiers; every row of a section
+        // kept together but its last.
+        var keep = new HashSet<int>();
+        var reorder = _vm is not null;
 
         var widths = ComputeColumnWidths(document);
         var leaf = widths.Length;
@@ -102,13 +116,15 @@ public sealed class SummaryPreviewTable
             _leadingCells[c] = [];
 
         var nameCol = document.NameColumnIndex;
+        var edges = PreviewRowLines.Edges(widths, Enumerable.Range(0, leaf));
         var row = 0;
 
         foreach (var section in document.Sections)
         {
             // Group caption (bold), spanning every column.
             _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            AddSpanning(section.GroupName, row, leaf, bold: true, size: CaptionFontSize, topMargin: row == 0 ? 0 : 12);
+            AddSpanning(section.GroupName, row, leaf, bold: true, topMargin: 0);
+            keep.Add(row);
             row++;
 
             // ── Tier 1 (band row)
@@ -117,7 +133,8 @@ public sealed class SummaryPreviewTable
             for (var c = 0; c < leadCount; c++)
             {
                 var header = AddHeader(document.LeadingColumns[c].Caption, c, row, colSpan: 1, rowSpan: 2, shaded: false);
-                WireDrag(header, document.LeadingColumns[c].Key);
+                if (reorder)
+                    WireDrag(header, document.LeadingColumns[c].Key);
                 _leadingCells[c].Add(header);
             }
 
@@ -128,6 +145,7 @@ public sealed class SummaryPreviewTable
                 col += band.SubColumns.Count;
             }
             AddHeader(document.TotalColumnHeader, col, row, colSpan: 1, rowSpan: 2, shaded: false);
+            keep.Add(row);
             row++;
 
             // ── Tier 2 (sub-column row)
@@ -141,27 +159,67 @@ public sealed class SummaryPreviewTable
                     col++;
                 }
             }
+            keep.Add(row);
             row++;
 
-            // ── Data rows
-            foreach (var cells in section.Rows)
+            // ── Data rows (a bold one — a team's «Разом»)
+            var bold = section.BoldRows.ToHashSet();
+            for (var r = 0; r < section.Rows.Count; r++)
             {
+                var cells = section.Rows[r];
                 _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                AddRowLines(row, leaf, document.TableBorders ? edges : null);
                 for (var c = 0; c < leaf; c++)
                 {
                     var text = c < cells.Count ? cells[c] : string.Empty;
                     var isName = c == nameCol;
-                    var cell = AddBody(text, c, row, centred: !isName, wrap: isName, boxed: document.TableBorders);
+                    var cell = AddBody(text, c, row, centred: !isName, wrap: isName, boxed: document.TableBorders,
+                        bold: bold.Contains(r));
                     // Leading body cells are also drag handles, so a column can be grabbed anywhere in it.
                     if (c < leadCount)
                     {
-                        WireDrag(cell, document.LeadingColumns[c].Key);
+                        if (reorder)
+                            WireDrag(cell, document.LeadingColumns[c].Key);
                         _leadingCells[c].Add(cell);
                     }
                 }
+                if (document.KeepSectionsTogether && r < section.Rows.Count - 1)
+                    keep.Add(row);
                 row++;
             }
+
+            // The table's bottom rule and the .docx's empty paragraph after it: a row of its own, so a page may end
+            // before it (Word leaves it at the bottom of the page and starts the next one with the caption).
+            AddGap(row++, leaf, TableGap + (document.TableBorders ? Rule : 0));
         }
+
+        // The notes under the tables, «the first N rows», the officials' signature block — as the .docx ends.
+        if (truncatedNote.Length > 0)
+        {
+            _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            AddSpanning(truncatedNote, row, leaf, bold: false, topMargin: 0, foreground: Brushes.DimGray);
+            row++;
+        }
+        if (document.Officials.Count > 0)
+        {
+            _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var officials = PreviewOfficialsBlock.Build(document.Officials, document.Orientation == ProtocolOrientation.Landscape,
+                BodyFontSize);
+            Grid.SetRow(officials, row);
+            Grid.SetColumnSpan(officials, leaf);
+            _host.Children.Add(officials);
+            row++;
+        }
+
+        // A4 pages: breaks between the rows, the footer on every page.
+        PreviewFooter? footer = null;
+        if (document.Footer is { } f)
+        {
+            var generated = DateTime.Now.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            footer = new PreviewFooter(f.SoftwareName, f.GeneratedLabel.Length > 0 ? $"{f.GeneratedLabel}: {generated}" : generated,
+                f.PageLabel, BodyFontSize);
+        }
+        row = _pager.Paginate(document.Orientation == ProtocolOrientation.Landscape, keep, footer);
 
         // The drop-insertion line, spanning every row. Hidden until a drag hovers a leading header.
         _dropLine = new Rectangle
@@ -179,17 +237,29 @@ public sealed class SummaryPreviewTable
         _host.Children.Add(_dropLine);
     }
 
-    private void AddSpanning(string text, int row, int columnCount, bool bold, double size, double topMargin)
+    private void AddGap(int row, int columnCount, double height)
+    {
+        _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        var gap = new Border { Height = height };
+        Grid.SetRow(gap, row);
+        Grid.SetColumnSpan(gap, columnCount);
+        _host.Children.Add(gap);
+    }
+
+    private void AddSpanning(string text, int row, int columnCount, bool bold, double topMargin,
+        IBrush? foreground = null)
     {
         var block = new TextBlock
         {
             Text = text,
             FontFamily = Serif,
-            Foreground = Brushes.Black,
+            Foreground = foreground ?? Brushes.Black,
+            TextWrapping = TextWrapping.Wrap,
             FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
-            FontSize = size,
+            FontSize = BodyFontSize,
+            LineHeight = PreviewSheet.LineHeightFor(BodyFontSize),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, topMargin, 0, 2)
+            Margin = new Thickness(0, topMargin, 0, CaptionAfter)
         };
         Grid.SetColumn(block, 0);
         Grid.SetColumnSpan(block, columnCount);
@@ -202,9 +272,11 @@ public sealed class SummaryPreviewTable
         var border = new Border
         {
             BorderBrush = GridBorder,
-            BorderThickness = new Thickness(0.8),
+            // ½-pt rules; a box reaches over its right and bottom neighbour's rule, so two boxes share one line.
+            BorderThickness = new Thickness(Rule),
+            Margin = new Thickness(0, 0, -Rule, -Rule),
             Background = shaded ? BandFill : Brushes.Transparent,
-            Padding = new Thickness(3, 2),
+            Padding = new Thickness(CellPadding, 0),
             Child = new TextBlock
             {
                 Text = text,
@@ -212,6 +284,7 @@ public sealed class SummaryPreviewTable
                 Foreground = Brushes.Black,
                 FontWeight = FontWeight.Bold,
                 FontSize = BodyFontSize,
+                LineHeight = PreviewSheet.LineHeightFor(BodyFontSize),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = TextAlignment.Center,
@@ -226,41 +299,48 @@ public sealed class SummaryPreviewTable
         return border;
     }
 
-    // <paramref name="boxed"/> follows the «Друк таблиці» setting: true ⇒ a full cell box like the .docx grid;
-    // false ⇒ a light bottom hairline only, matching the border-less .docx table.
-    private Border AddBody(string text, int col, int row, bool centred, bool wrap, bool boxed)
+    // A data cell is one TextBlock; the row's rules are drawn once per row (AddRowLines). <paramref name="boxed"/> follows
+    // «Друк таблиці»: the text then sits below its row's top rule.
+    private Control AddBody(string text, int col, int row, bool centred, bool wrap, bool boxed, bool bold = false)
     {
-        var border = new Border
+        var block = new TextBlock
         {
-            BorderBrush = boxed ? GridBorder : FaintRule,
-            BorderThickness = boxed ? new Thickness(0.8) : new Thickness(0, 0, 0, 0.5),
-            Background = Brushes.Transparent,
-            Padding = new Thickness(3, 1.5),
-            Child = new TextBlock
-            {
-                Text = text,
-                FontFamily = Serif,
-                Foreground = Brushes.Black,
-                FontSize = BodyFontSize,
-                HorizontalAlignment = centred ? HorizontalAlignment.Center : HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap
-            }
+            Text = text,
+            FontFamily = Serif,
+            Foreground = Brushes.Black,
+            FontSize = BodyFontSize,
+            LineHeight = PreviewSheet.LineHeightFor(BodyFontSize),
+            FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
+            TextAlignment = centred ? TextAlignment.Center : TextAlignment.Left,
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap
         };
-        Grid.SetColumn(border, col);
-        Grid.SetRow(border, row);
-        _host.Children.Add(border);
-        return border;
+        block.Padding = new Thickness(CellPadding, boxed ? Rule : 0, CellPadding, 0);
+        block.Background = Brushes.Transparent; // the whole cell is hit-testable for the drag
+        Grid.SetColumn(block, col);
+        Grid.SetRow(block, row);
+        _host.Children.Add(block);
+        return block;
+    }
+
+    // A row's rules, under its cells and taking no height: the row's box at <paramref name="edges"/> («Друк таблиці»),
+    // else the faint hairline under it.
+    private void AddRowLines(int row, int columnCount, double[]? edges)
+    {
+        var lines = edges is null ? new PreviewRowLines([], FaintRule, 0.5) : new PreviewRowLines(edges, GridBorder, Rule);
+        Grid.SetColumn(lines, 0);
+        Grid.SetColumnSpan(lines, columnCount);
+        Grid.SetRow(lines, row);
+        _host.Children.Add(lines);
     }
 
     // ── Leading-column drag-reorder
 
     // Makes a leading cell (header or body) a drag source + drop target for its column. The column key travels
     // in the cell's Tag so the same handlers serve header and body cells. The 4-arrow move cursor signals it.
-    private void WireDrag(Border cell, string columnKey)
+    private void WireDrag(Control cell, string columnKey)
     {
         cell.Tag = columnKey;
-        cell.Cursor = new Cursor(StandardCursorType.SizeAll);
+        cell.Cursor = MoveCursor;
         cell.PointerPressed += OnCellPointerPressed;
         cell.AddHandler(DragDrop.DragOverEvent, OnCellDragOver);
         cell.AddHandler(DragDrop.DropEvent, OnCellDrop);
@@ -269,7 +349,7 @@ public sealed class SummaryPreviewTable
 
     private async void OnCellPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Border { Tag: string key } cell)
+        if (sender is not Control { Tag: string key } cell)
             return;
         if (!e.GetCurrentPoint(cell).Properties.IsLeftButtonPressed)
             return;
@@ -300,7 +380,7 @@ public sealed class SummaryPreviewTable
 
     private void OnCellDragOver(object? sender, DragEventArgs e)
     {
-        if (sender is not Border { Tag: string targetKey } cell || !TryGetDragged(e, out var draggedKey))
+        if (sender is not Control { Tag: string targetKey } cell || !TryGetDragged(e, out var draggedKey))
         {
             e.DragEffects = DragDropEffects.None;
             e.Handled = true;
@@ -322,7 +402,7 @@ public sealed class SummaryPreviewTable
     {
         ClearHighlight();
 
-        if (sender is not Border { Tag: string targetKey } cell || !TryGetDragged(e, out var draggedKey))
+        if (sender is not Control { Tag: string targetKey } cell || !TryGetDragged(e, out var draggedKey))
             return;
 
         var insertAfter = e.GetPosition(cell).X > cell.Bounds.Width / 2;
@@ -374,14 +454,22 @@ public sealed class SummaryPreviewTable
     {
         if (_leadingCells.TryGetValue(leafIndex, out var cells))
             foreach (var cell in cells)
-                cell.Background = brush;
+                SetFill(cell, brush);
+    }
+
+    private static void SetFill(Control cell, IBrush brush)
+    {
+        if (cell is Border border)
+            border.Background = brush;
+        else if (cell is TextBlock text)
+            text.Background = brush;
     }
 
     private void ClearHighlight()
     {
         foreach (var cells in _leadingCells.Values)
             foreach (var cell in cells)
-                cell.Background = Brushes.Transparent;
+                SetFill(cell, Brushes.Transparent);
         if (_dropLine is { } line)
             line.IsVisible = false;
     }
@@ -395,9 +483,10 @@ public sealed class SummaryPreviewTable
     private double[] ComputeColumnWidths(SummaryProtocolDocument doc)
     {
         var count = doc.LeafColumnCount;
-        const double charPx = BodyFontSize * 0.52;
-        const double padPx = 8;
-        const double minColPx = 22;
+        // The writer's measures (137 twips a character, 30 + 30 twips of cell margins, 300 twips at least) in pixels.
+        var charPx = PreviewSheet.Twips(137);
+        var padPx = PreviewSheet.Twips(60);
+        var minColPx = PreviewSheet.Twips(300);
 
         var captions = LeafCaptions(doc);
         var headerWordChars = new int[count];
@@ -453,9 +542,7 @@ public sealed class SummaryPreviewTable
         for (var c = 0; c < count; c++)
             shrinkFloor[c] = ShrinkFloor(priority[c], dataFloor[c], preferredFloor[c], minColPx);
 
-        var landscape = doc.Orientation == ProtocolOrientation.Landscape;
-        var sheetWidth = landscape ? SheetShortSide * A4Ratio : SheetShortSide;
-        var printable = sheetWidth - 2 * (SheetPadding + SheetBorder);
+        var printable = PreviewSheet.ContentWidth(doc.Orientation == ProtocolOrientation.Landscape);
 
         var widths = DistributeWidths(dataFloor, preferredFloor, natural, shrinkFloor, priority, printable);
 

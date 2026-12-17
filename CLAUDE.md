@@ -275,5 +275,7 @@ These load automatically when you work with matching files; read the one that fi
   competition list's cost, starting with an archive
 - `mcp.md` — the assistant (local MCP server): tool catalogue + handlers, the writer (confirmation, `EditorScope`, undo
   step, `·mcp` origin), the SQL sandbox, the stdio bridge, the window's side
+- `team-standings.md` — «Загальнокомандний залік» (settings, builder, documents, online), `GroupName`, the system fields
+  «Стать» / «№ команди», veteran relay composition
 
 A new subsystem gets its own `paths`-scoped file there plus one line in this list — not a new section in this file.

@@ -95,6 +95,18 @@
                                        TextWrapping="Wrap" />
                         </StackPanel>
 
+                        <!-- The team standings: each one's «Публікувати онлайн», the same tick as on «Загальнокомандний залік». -->
+                        <StackPanel Spacing="4" IsVisible="{Binding HasTeamStandings}">
+                            <TextBlock Text="{Binding Localization[OnlineResults.TeamStandings]}" Classes="label" />
+                            <ItemsControl ItemsSource="{Binding TeamStandings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:OnlineTeamStandingOption">
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding Publish, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
                         <!-- «Очки» rule status: shown only when the «Очки» column is actually enabled below. A
                              warning when nothing is configured (column will be empty), otherwise the effective
                              formula + any exception groups. -->

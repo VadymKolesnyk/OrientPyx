@@ -51,7 +51,7 @@ public sealed class PluginExtensionsTests
     }
 
     [Fact]
-    public async Task Uof_PolFillsThePluginsGenderField_WhenChosen()
+    public async Task Uof_PolFillsTheSystemSex_TheWeightedRelayReadsIt()
     {
         using var _ = await PluginAsync("weighted", true);
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("pfimp"));
@@ -61,28 +61,18 @@ public sealed class PluginExtensionsTests
             + "</UOFData>");
         Assert.Equal("0", data.Participants[1].Raw["Pol"]);
 
-        // The competition runs no weighted discipline, so the field is not there yet — the file can still bring it.
-        var found = await Editor.GetImportFileFieldsAsync(data);
-        var gender = Assert.Single(found, f => f.Key == "gender");
-        Assert.Equal("Pol", gender.SourceName);
-        Assert.Equal(2, gender.Count);
-        Assert.False(gender.Exists);
-        Assert.Equal("Зважена естафета", gender.PluginName);
-
-        // Not chosen in the import window: nothing is created.
-        await Editor.ImportParticipantsAsync(data, clearFirst: false, ParticipantImportScope.AllDays);
-        Assert.DoesNotContain(await Editor.GetCustomFieldsAsync(), f => f.Key == "gender");
-
-        // Chosen: the plugin's field is created and «1»/«0» land as «Ч»/«Ж».
-        await Editor.ImportParticipantsAsync(data with { FileFieldKeys = ["gender"] }, false, ParticipantImportScope.AllDays);
+        // «Стать» is a system field (the plugin's «gender»): always there, not a checkbox of the import window.
+        Assert.DoesNotContain(await Editor.GetImportFileFieldsAsync(data), f => f.Key == "gender");
         var field = Assert.Single(await Editor.GetCustomFieldsAsync(), f => f.Key == "gender");
-        Assert.Equal("weighted", field.PluginId);
-        Assert.Equal(CustomFieldKind.Choice, field.Kind);
+        Assert.True(field.IsSystem);
+        Assert.Null(field.PluginId);
+
+        // «1»/«0» land as «Ч»/«Ж»; no Pol — the women's group gives «Ж».
+        await Editor.ImportParticipantsAsync(data, clearFirst: false, ParticipantImportScope.AllDays);
         var values = await FieldValuesAsync(c, "gender");
         Assert.Equal("Ч", values["Іван Чоловік"]);
         Assert.Equal("Ж", values["Марія Жінка"]);
-        Assert.False(values.ContainsKey("Без Статі"));
-        Assert.True((await Editor.GetImportFileFieldsAsync(data)).Single(f => f.Key == "gender").Exists);
+        Assert.Equal("Ж", values["Без Статі"]);
     }
 
     [Fact]
@@ -100,9 +90,8 @@ public sealed class PluginExtensionsTests
             </EntryList>
             """);
 
-        var gender = Assert.Single(await Editor.GetImportFileFieldsAsync(data), f => f.Key == "gender");
-        Assert.Equal("sex", gender.SourceName);
-        await Editor.ImportParticipantsAsync(data with { FileFieldKeys = ["gender"] }, false, ParticipantImportScope.AllDays);
+        Assert.Equal([OrientPyx.BusinessLogic.Enums.Sex.Female, OrientPyx.BusinessLogic.Enums.Sex.Male], data.Participants.Select(p => p.Sex));
+        await Editor.ImportParticipantsAsync(data, false, ParticipantImportScope.AllDays);
 
         var values = await FieldValuesAsync(c, "gender");
         Assert.Equal("Ж", values["Коваль Ольга"]);
@@ -110,15 +99,16 @@ public sealed class PluginExtensionsTests
     }
 
     [Fact]
-    public async Task Csv_PluginFieldIsATargetAndItsValuesAreTranslated()
+    public async Task Csv_SexIsATargetAndItsValuesAreRead()
     {
         using var _ = await PluginAsync("weighted", true);
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("pfcsv"));
         await c.SelectAsync();
 
-        // The mapping window lists the plugin's field (not created yet) and finds its column by any of its names.
+        // The mapping window lists the system «Стать» and finds its column by any of its names.
         var gender = Assert.Single(await Editor.GetImportFieldsAsync(), f => f.Key == "gender");
-        Assert.False(gender.Exists);
+        Assert.True(gender.Exists);
+        Assert.True(gender.Field.IsSystem);
         Assert.True(gender.Matches("стать"));
         Assert.True(gender.Matches("POL"));
         Assert.True(gender.Matches("Gender"));
@@ -142,8 +132,36 @@ public sealed class PluginExtensionsTests
         Assert.Equal("Ч", values["Один"]);
         Assert.Equal("Ж", values["Два"]);
         Assert.Equal("Ж", values["Три"]);       // an option typed in another case — folded as on manual entry
-        Assert.Equal("X", values["Чотири"]);    // unknown: kept as written (red in the tables, Р-18)
-        Assert.False(values.ContainsKey("П'ять"));
+        // Not a sex («X») or blank: nothing is stored, the women's group gives «Ж».
+        Assert.Equal("Ж", values["Чотири"]);
+        Assert.Equal("Ж", values["П'ять"]);
+    }
+
+    [Fact]
+    public async Task Csv_SystemSex_TakesTheTranslationsOfASwitchedOnPlugin()
+    {
+        // «Пліч-о-пліч» declares «gender» with its own words («учениця» → «Ж»): the system «Стать» keeps them while it is on.
+        using var _ = await PluginAsync("plich", true);
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("pfplich"));
+        await c.SelectAsync();
+
+        var gender = Assert.Single(await Editor.GetImportFieldsAsync(), f => f.Key == "gender");
+        Assert.True(gender.Field.IsSystem);
+        Assert.True(gender.Matches("Стать (Ч/Ж)"));
+        Assert.Equal("Ж", gender.Translate("учениця"));
+
+        UofParticipant Row(string name, string code, string value) => new()
+        {
+            FullName = name, FsouCode = code, Group = "Відкрита", DayNumbers = [1],
+            Fields = new Dictionary<string, string> { ["gender"] = value }
+        };
+        var data = new UofParticipantData { Participants = [Row("Учень", "21", "хлопець"), Row("Учениця", "22", "дівчина"), Row("Учитель", "23", "чол")] };
+        await Editor.ImportParticipantsAsync(data, false, ParticipantImportScope.AllDays);
+
+        var values = await FieldValuesAsync(c, "gender");
+        Assert.Equal("Ч", values["Учень"]);
+        Assert.Equal("Ж", values["Учениця"]);
+        Assert.Equal("Ч", values["Учитель"]);        // the system field's own words still read
     }
 
     [Fact]
@@ -153,7 +171,8 @@ public sealed class PluginExtensionsTests
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("pfoff"));
         await c.SelectAsync();
 
-        Assert.DoesNotContain(await Editor.GetImportFieldsAsync(), f => f.Key == "gender");
+        // Only the system «Стать» — nothing of the plugin's own.
+        Assert.DoesNotContain(await Editor.GetImportFieldsAsync(), f => f.PluginName is not null);
         Assert.DoesNotContain(PluginReports.Enabled(Sp.GetRequiredService<IPluginCatalog>()), r => r.Id == "weighted.check");
         var output = await Editor.BuildPluginReportAsync("weighted.check", c.Day(1).Id, Labels());
         Assert.Null(output.Document);
@@ -165,7 +184,9 @@ public sealed class PluginExtensionsTests
     {
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("pfuser"));
         await c.SelectAsync();
-        var field = await Editor.AddCustomFieldAsync("Pol", CustomFieldKind.Text, []);
+        // «Pol» is «Стать» (a system field): a user field takes another element's name.
+        Assert.Null(await Editor.AddCustomFieldAsync("Pol", CustomFieldKind.Text, []));
+        var field = await Editor.AddCustomFieldAsync("Birthday", CustomFieldKind.Text, []);
         Assert.NotNull(field);
         var data = new UofXmlParser().Parse("<UOFData>" + Sportsman("Хтось", "1", "1") + "</UOFData>");
 
@@ -173,7 +194,7 @@ public sealed class PluginExtensionsTests
         Assert.True(found.Exists);
         Assert.Null(found.PluginName);
         await Editor.ImportParticipantsAsync(data with { FileFieldKeys = [field.Key] }, false, ParticipantImportScope.AllDays);
-        Assert.Equal("1", (await FieldValuesAsync(c, field.Key))["Хтось"]);
+        Assert.Equal("01.01.1990", (await FieldValuesAsync(c, field.Key))["Хтось"]);
     }
 
     private static PluginReportLabels Labels()
@@ -211,7 +232,7 @@ public sealed class PluginExtensionsTests
         await c.SelectAsync();
         await Editor.EnsurePluginFieldsAsync();
         await Editor.SetParticipantFieldAsync(man.Id, "gender", "Ч");
-        await Editor.SetParticipantFieldAsync(odd.Id, "gender", "M");          // not an option — no K
+        await Editor.SetParticipantFieldAsync(odd.Id, "gender", "M");          // the system «Стать» reads «M» as «Ч»
         await Editor.SetParticipantFieldAsync(noYear.Id, "gender", "Ж");
         await Editor.SetParticipantFieldAsync(fine1.Id, "gender", "Ч");
         await Editor.SetParticipantFieldAsync(fine2.Id, "gender", "Ж");
@@ -229,18 +250,15 @@ public sealed class PluginExtensionsTests
         Assert.Empty(doc.Officials);                                     // the report asks for none
         Assert.NotNull(doc.Footer);
 
-        // «Лише команди з проблемами» (default): the two teams with a problem, a caption row over their legs.
+        // «Лише команди з проблемами» (default): the team with a problem, a caption row over its legs.
         var section = Assert.Single(doc.Sections);
         Assert.Equal("W", section.GroupName);
-        Assert.Equal(6, section.Rows.Count);
+        Assert.Equal(3, section.Rows.Count);
         Assert.True(section.Rows[0].IsTeamHeader);
-        Assert.Equal(["601", "Odd team", "", "", "", ""], section.Rows[0].Cells);
+        Assert.Equal(["602", "Missing", "", "", "", ""], section.Rows[0].Cells);
         Assert.True(section.Rows[1].IsSubRow);
-        Assert.Equal(["1", "Man", "1990", "Ч", "0.975", ""], section.Rows[1].Cells);   // 36 years in 2026 → «35–39»
-        Assert.Equal("", section.Rows[2].Cells[4]);                                    // «M» — no K
-        Assert.Contains("«M»", section.Rows[2].Cells[5]);
-        Assert.Equal("немає року народження", section.Rows[4].Cells[5]);
-        Assert.Equal("не вказано стать", section.Rows[5].Cells[5]);
+        Assert.Equal("немає року народження", section.Rows[1].Cells[5]);
+        Assert.Equal("не вказано стать", section.Rows[2].Cells[5]);
         Assert.NotEmpty(Sp.GetRequiredService<IResultProtocolWriter>().Write(doc));
 
         // The report's setting, saved for the competition: every team.
@@ -250,6 +268,8 @@ public sealed class PluginExtensionsTests
         Assert.Equal(false, settings!.Values["onlyProblems"]);
         var all = await Editor.BuildPluginReportAsync("weighted.check", c.Day(1).Id, Labels());
         Assert.Equal(9, all.Document!.Sections.Single().Rows.Count);
+        Assert.Equal(["1", "Man", "1990", "Ч", "0.975", ""], all.Document.Sections.Single().Rows[1].Cells);   // 36 years in 2026 → «35–39»
+        Assert.Equal(["2", "Odd", "1990", "Ч", "0.975", ""], all.Document.Sections.Single().Rows[2].Cells);
         Assert.Equal(["2", "Fine2", "1990", "Ж", "0.860", ""], all.Document.Sections.Single().Rows[8].Cells);
 
         // K comes from the competition's own coefficient table, not the default one.

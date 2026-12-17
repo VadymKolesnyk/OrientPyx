@@ -42,8 +42,8 @@ public sealed partial class StatementViewModel : ObservableObject, IProtocolPrev
     private readonly StatementData _data;
     private readonly StatementHeaderDefaults _headerDefaults;
 
-    // How many participant rows the preview shows — enough to fill an A4 page; the page clips the rest.
-    private const int PreviewRowCap = 40;
+    // How many participant rows the preview shows (≈10 A4 pages) — the .docx always has every row.
+    private const int PreviewRowCap = 200;
 
     // Suppresses per-field preview refreshes + auto-save while a template is being applied during load.
     private bool _applyingSettings;
@@ -401,8 +401,10 @@ public sealed partial class StatementViewModel : ObservableObject, IProtocolPrev
         }
         Preview.IsEmpty = Preview.Sections.Count == 0 || Preview.Sections.All(s => s.Rows.Count == 0);
 
+        Preview.TruncatedNote = section is not null && section.Rows.Count > PreviewRowCap
+            ? string.Format(CultureInfo.CurrentCulture, Localization.Get("Protocols.Preview.Truncated"), PreviewRowCap, section.Rows.Count)
+            : string.Empty;
         Preview.Officials.Clear();
-        Preview.HasOfficials = false;
     }
 
 
@@ -630,7 +632,7 @@ public sealed partial class StatementViewModel : ObservableObject, IProtocolPrev
         var generated = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
         Preview.FooterGenerated = generatedLabel.Length > 0 ? $"{generatedLabel}: {generated}" : generated;
         var pageLabel = Localization.Get("Protocols.Footer.Page");
-        Preview.FooterPage = pageLabel.Length > 0 ? $"{pageLabel} 1" : "1";
+        Preview.FooterPage = pageLabel; // the preview numbers its pages
     }
 
 }

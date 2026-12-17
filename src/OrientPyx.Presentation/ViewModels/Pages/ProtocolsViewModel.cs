@@ -43,8 +43,8 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
     /// <summary>How many prize places the winners printout includes per group (a standard podium).</summary>
     private const int WinnersTopPlaces = 3;
 
-    /// <summary>How many participant rows the preview shows — enough to fill an A4 page; the page clips the rest.</summary>
-    private const int PreviewRowCap = 40;
+    /// <summary>How many participant rows the preview shows (≈10 A4 pages) — the .docx always has every row.</summary>
+    private const int PreviewRowCap = 200;
 
     // Guards SelectedDay sync during LoadAsync so the setter doesn't fight the load.
     private bool _syncingDay;
@@ -552,7 +552,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
             if (remaining <= 0)
                 break;
             var rows = section.Rows.Take(remaining)
-                .Select(r => new ProtocolPreviewRow(r.Cells, r.IsTeamHeader, isSubRow: r.IsSubRow))
+                .Select(r => new ProtocolPreviewRow(r.Cells, r.IsTeamHeader, r.BoldCells, r.IsSubRow))
                 .ToList();
             remaining -= rows.Count;
             Preview.Sections.Add(new ProtocolPreviewSection(
@@ -561,10 +561,14 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
         }
         Preview.IsEmpty = Preview.Sections.Count == 0 || Preview.Sections.All(s => s.Rows.Count == 0);
 
-        // Officials are deliberately NOT shown in the on-screen preview — they're a fixed signature block at
-        // the very bottom of the printed sheet, off the visible mock-up area, and only clutter the preview.
+        // The officials' signature block ends the document, and the preview shows the document page by page.
         Preview.Officials.Clear();
-        Preview.HasOfficials = false;
+        foreach (var official in document.Officials)
+            Preview.Officials.Add(official);
+        var totalRows = document.Sections.Sum(s => s.Rows.Count);
+        Preview.TruncatedNote = totalRows > PreviewRowCap
+            ? string.Format(CultureInfo.CurrentCulture, Localization.Get("Protocols.Preview.Truncated"), PreviewRowCap, totalRows)
+            : string.Empty;
     }
 
     // Joins a section's non-blank course facts into one " · "-separated sub-caption line for the preview.
@@ -780,7 +784,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
         var generated = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
         Preview.FooterGenerated = generatedLabel.Length > 0 ? $"{generatedLabel}: {generated}" : generated;
         var pageLabel = Localization.Get("Protocols.Footer.Page");
-        Preview.FooterPage = pageLabel.Length > 0 ? $"{pageLabel} 1" : "1";
+        Preview.FooterPage = pageLabel; // the preview numbers its pages
     }
 
 }

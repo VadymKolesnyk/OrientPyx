@@ -473,6 +473,44 @@ public sealed class RelayTests
     }
 
     [Fact]
+    public async Task RelayMasterGoesToTheFirstTeamsWithEnoughRegions()
+    {
+        // Додаток 90: «МСУ» for the first places «в естафеті», when the runners represent «не менше шести областей».
+        // MasterCount = 1 → the shared first place (101 and 106); 107 is third, 102 is MP.
+        var c = await BuildBasicAsync();
+        await c.UpdateGroupSettingsAsync("R", 1, s => { s.RankLevel = GroupRankLevel.Adult; s.MasterCount = 1; });
+        var store = Sp.GetRequiredService<IEventStore>();
+        var regions = new List<Region>();
+        for (var i = 0; i < 6; i++)
+        {
+            var region = new Region { Name = $"Область {i}" };
+            await store.AddRegionAsync(c.Folder, region);
+            regions.Add(region);
+        }
+        string[] placed = ["101-1", "101-2", "101-3", "106-1", "106-2", "106-3", "107-1", "107-2", "107-3"];
+        async Task SetRegionsAsync(int count)
+        {
+            for (var i = 0; i < placed.Length; i++)
+            {
+                var runner = c.Runners[placed[i]];
+                runner.RegionId = regions[i % count].Id;
+                await store.UpdateParticipantAsync(c.Folder, runner);
+            }
+        }
+
+        await SetRegionsAsync(5);
+        var r = await c.ResultsAsync();
+        Assert.All(r.Values, x => Assert.Null(x.AwardedRank));   // five regions: no МСУ
+
+        await SetRegionsAsync(6);
+        r = await c.ResultsAsync();
+        foreach (var name in placed.Take(6))
+            Assert.Equal("МСУ", r[name].AwardedRank);
+        Assert.Null(r["107-1"].AwardedRank);
+        Assert.Null(r["102-1"].AwardedRank);
+    }
+
+    [Fact]
     public async Task TeamNumbersMoveBetweenTeamsInOneWriteAndNeverRepeat()
     {
         var c = await BuildBasicAsync();

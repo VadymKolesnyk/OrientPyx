@@ -30,6 +30,8 @@ public sealed partial class CompetitionEditorService
     {
         var fields = (await _eventStore.GetCustomFieldDefsAsync(folder, cancellationToken)).Select(CustomField.From).ToList();
         var sportIdent = ReadoutTypes.FromStored(await _appStore.GetReadoutTypeAsync(cancellationToken)) == ReadoutType.SportIdent;
-        return _readiness.Check(new DayReadinessInput(day, snapshot, fields, sportIdent));
+        var standings = await ReadTeamStandingsAsync(folder, cancellationToken);
+        var year = await GetCompetitionStartYearAsync(folder, cancellationToken);
+        return _readiness.Check(new DayReadinessInput(day, snapshot, fields, sportIdent, standings, year));
     }
 }

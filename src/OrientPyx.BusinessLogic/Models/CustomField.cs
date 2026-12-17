@@ -41,6 +41,62 @@ public sealed record CustomField(
     /// <c>ICompetitionEditorService.MarkStatementPrintedAsync</c>).</summary>
     public const string StatementPrintedKey = "statement-printed";
 
+    /// <summary>The <c>Source</c> of a system field: a participant column the app shows as a field (never stored in
+    /// <c>CustomFieldDefs</c>; the store adds the definitions and the values — <see cref="SystemFields"/>).</summary>
+    public const string SystemSource = "system";
+
+    /// <summary>The key of the system field «Стать» (<see cref="Entities.Participant.Sex"/>) — the key the plugins
+    /// «Зважена естафета» and «Пліч-о-пліч» declare and read (<c>Participant.Field("gender")</c> = «Ч» / «Ж»).</summary>
+    public const string SexKey = "gender";
+
+    /// <summary>The key of the system field «№ команди» (<see cref="Entities.Participant.ScoringTeamNumber"/>): the
+    /// number of the participant's team in a team standing, beside the team's region / club / ДЮСШ.</summary>
+    public const string TeamNumberKey = "team_number";
+
+    /// <summary>The key of the system field «ФСТ» (<see cref="Entities.Participant.SportsSociety"/>): the participant's
+    /// sports society / department code from the FSOU base (UOF <c>&lt;FST&gt;</c>). Equals the key a user field named «ФСТ»
+    /// got, so the migration <c>ParticipantSportsSociety</c> moves such a field into the column.</summary>
+    public const string SportsSocietyKey = "fst";
+
+    /// <summary>The system field «Стать»: a choice of «Ч» / «Ж», stored on the participant.</summary>
+    public static readonly CustomField Sex = new(SexKey, "Стать", CustomFieldKind.Choice,
+        [new ChoiceOption(SexRules.MaleCode), new ChoiceOption(SexRules.FemaleCode)], SystemSource, -3);
+
+    /// <summary>The system field «№ команди»: a positive whole number, stored on the participant.</summary>
+    public static readonly CustomField TeamNumber = new(TeamNumberKey, "№ команди", CustomFieldKind.Number, [], SystemSource, -2);
+
+    /// <summary>The system field «ФСТ»: free text (the FSOU base's code), stored on the participant as written.</summary>
+    public static readonly CustomField SportsSociety = new(SportsSocietyKey, "ФСТ", CustomFieldKind.Text, [], SystemSource, -1);
+
+    /// <summary>The system fields, in column order.</summary>
+    public static IReadOnlyList<CustomField> SystemFields { get; } = [Sex, TeamNumber, SportsSociety];
+
+    /// <summary>True for a key of a system field (<see cref="SystemFields"/>): no user or plugin field may take it.</summary>
+    public static bool IsSystemKey(string? key) =>
+        string.Equals(key, SexKey, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, TeamNumberKey, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, SportsSocietyKey, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The names a new user field may not take: a system field goes by them (compared via <see cref="TextKey"/>).</summary>
+    public static IReadOnlyList<string> ReservedLabels { get; } = ["Стать", "Gender", "Sex", "Пол", "Pol", "№ команди", "ФСТ", "FST"];
+
+    /// <summary>The names a file column / XML element of a system field goes by, besides its label and key.</summary>
+    public static FieldImport? SystemImport(string key) => key switch
+    {
+        SexKey => FieldImport.From("Стать", "Стать (Ч/Ж)", "Pol", "Пол", "Gender", "Sex"),
+        TeamNumberKey => FieldImport.From("№ команди в заліку", "№ залікової команди", "Номер залікової команди", "team number"),
+        SportsSocietyKey => FieldImport.From("FST", "ФСТ/відомство", "ФСТ, відомство", "ФСТ (відомство)", "Відомство"),
+        _ => null
+    };
+
+    /// <summary>A system field (<see cref="SystemFields"/>): always there, never deleted or renamed.</summary>
+    public bool IsSystem => Source == SystemSource;
+
+    /// <summary>The stored number of «№ команди» written as <paramref name="value"/>: a positive whole number; null for
+    /// a blank or anything else.</summary>
+    public static int? ParseTeamNumber(string? value) =>
+        int.TryParse((value ?? string.Empty).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+
     /// <summary>The plugin that declared the field; null for a user field.</summary>
     public string? PluginId => Source.StartsWith(PluginSourcePrefix, StringComparison.Ordinal)
         ? Source[PluginSourcePrefix.Length..]
@@ -57,6 +113,15 @@ public sealed record CustomField(
         var value = (raw ?? string.Empty).Trim();
         if (value.Length == 0)
             return string.Empty;
+
+        // A system field keeps only what its column can hold; anything else is returned as typed (the store keeps
+        // the stored value, the cell reads red until the next reload).
+        if (IsSystem && Key == SexKey)
+            return SexRules.Parse(value) is { } sex ? SexRules.Code(sex) : value;
+        if (IsSystem && Key == TeamNumberKey)
+            return TryParseNumber(value, out var team) && team > 0 && team == decimal.Truncate(team)
+                ? ((int)team).ToString(CultureInfo.InvariantCulture)
+                : value;
 
         switch (Kind)
         {
@@ -84,6 +149,8 @@ public sealed record CustomField(
         var v = (value ?? string.Empty).Trim();
         if (v.Length == 0)
             return false;
+        if (IsSystem && Key == TeamNumberKey)
+            return ParseTeamNumber(v) is null;
         return Kind switch
         {
             CustomFieldKind.Choice => MatchOption(v) is null,

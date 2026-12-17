@@ -54,7 +54,10 @@ public sealed partial class EventStore
             // Р-22: the runners' group on the day follows the team's.
             var members = await db.ParticipantDays.Where(p => p.RelayTeamId == team.Id).ToListAsync(cancellationToken);
             foreach (var member in members)
+            {
                 member.GroupId = team.GroupId;
+                await FillSexFromGroupAsync(db, member.ParticipantId, team.GroupId, cancellationToken);
+            }
         }
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
@@ -223,6 +226,8 @@ public sealed partial class EventStore
 
             link.RelayTeamId = teamId;
             link.Leg = leg;
+            if (link.GroupId != team.GroupId)
+                await FillSexFromGroupAsync(db, link.ParticipantId, team.GroupId, cancellationToken);
             link.GroupId = team.GroupId;   // Р-22
             await db.SaveChangesAsync(cancellationToken);
         }

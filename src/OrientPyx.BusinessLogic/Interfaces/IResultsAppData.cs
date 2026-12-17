@@ -1,4 +1,5 @@
 using OrientPyx.BusinessLogic.Entities;
+using OrientPyx.BusinessLogic.Models;
 
 namespace OrientPyx.BusinessLogic.Interfaces;
 
@@ -16,5 +17,5 @@ public interface IResultsAppData
 
     Task<IReadOnlyList<RankQualificationRow>> GetRankQualificationAsync(CancellationToken cancellationToken = default);
 
-    Task<(int MinParticipants, int MinRegions, int CountForRank)?> GetRankConditionsAsync(CancellationToken cancellationToken = default);
+    Task<RankConditions?> GetRankConditionsAsync(CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:sheet="using:OrientPyx.Presentation.Views.Pages"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -75,60 +76,45 @@
                         <TextBlock Text="{Binding Localization[Protocols.Preview.Hint]}" Classes="subtitle"
                                    TextWrapping="Wrap" />
 
-                        <!-- The document mock-up: a fixed-size page-shaped sheet in true A4 proportions
-                             (portrait / landscape). It does NOT resize with content — content that overflows is
-                             clipped, just like a printed page. Centred on a soft backdrop like a print preview. -->
+                        <!-- The document mock-up: A4 sheets in true proportions (portrait / landscape), one after another — the
+                             table is split into pages, each with its footer, by the code-behind (PreviewPager), as the
+                             .docx breaks it. Centred on a soft backdrop like a print preview. -->
                         <Border Background="#EEF0F4" CornerRadius="6" Padding="24">
                             <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                    CornerRadius="2" Padding="26" ClipToBounds="True"
+                                    CornerRadius="2" UseLayoutRounding="False" Padding="{x:Static sheet:PreviewSheet.Padding}"
                                     HorizontalAlignment="Center" VerticalAlignment="Top"
                                     BoxShadow="0 2 10 0 #22000000"
                                     Width="{Binding Preview.IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=width}"
-                                    Height="{Binding Preview.IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=height}">
-                                <DockPanel LastChildFill="True">
-                                    <!-- The page footer (нижній колонтитул) mocked at the bottom of the sheet, exactly as the .docx
-                                         prints it: software name left, generation stamp centred, page number right. Hidden when
-                                         «Друк колонтитулів» is off. -->
-                                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,*" Margin="0,10,0,0"
-                                          IsVisible="{Binding Preview.ShowFooter}">
-                                        <TextBlock Grid.Column="0" Text="{Binding Preview.FooterSoftware}" FontFamily="Times New Roman"
-                                                   FontSize="10" Foreground="#555" HorizontalAlignment="Left" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Preview.FooterGenerated}" FontFamily="Times New Roman"
-                                                   FontSize="10" Foreground="#555" HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Preview.FooterPage}" FontFamily="Times New Roman"
-                                                   FontSize="10" Foreground="#555" HorizontalAlignment="Right" />
-                                    </Grid>
-                                    <!-- Clipped to the space above the footer: a long protocol runs off the page, it is
-                                         never drawn over the footer. -->
-                                    <StackPanel Spacing="4" ClipToBounds="True">
+                                    MinHeight="{Binding Preview.IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=height}">
+                                    <StackPanel>
                                         <!-- Header text, centred like the printed protocol — editable in place. Each
                                              field is multi-line (Enter inserts a new line). Order, top to bottom:
                                              the organising body (subtitle), then the competition name, then the
                                              title — exactly as the .docx stacks them. -->
                                         <TextBox Classes="protocol-inline" Text="{Binding Subtitle, Mode=TwoWay}"
                                                  PlaceholderText="{Binding SubtitlePlaceholder}"
-                                                 FontSize="12" TextAlignment="Center"
+                                                 FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" TextAlignment="Center"
                                                  AcceptsReturn="True" TextWrapping="Wrap" />
                                         <TextBox Classes="protocol-inline" Text="{Binding CompetitionName, Mode=TwoWay}"
                                                  PlaceholderText="{Binding CompetitionNamePlaceholder}"
-                                                 FontSize="12" TextAlignment="Center"
+                                                 FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" TextAlignment="Center"
                                                  AcceptsReturn="True" TextWrapping="Wrap" />
                                         <TextBox Classes="protocol-inline" Text="{Binding Title, Mode=TwoWay}"
                                                  PlaceholderText="{Binding Localization[Protocols.DefaultTitle]}"
-                                                 FontWeight="Bold" FontSize="15" TextAlignment="Center"
+                                                 FontWeight="Bold" FontSize="{x:Static sheet:PreviewSheet.TitleFontSize}" TextAlignment="Center"
                                                  AcceptsReturn="True" TextWrapping="Wrap" />
-                                        <Grid ColumnDefinitions="*,Auto,*" Margin="0,4,0,0">
+                                        <Grid ColumnDefinitions="*,Auto,*">
                                             <TextBox Grid.Column="0" Classes="protocol-inline" Text="{Binding DateText, Mode=TwoWay}"
                                                      PlaceholderText="{Binding DateTextPlaceholder}"
-                                                     FontSize="11" HorizontalAlignment="Left" TextAlignment="Left"
+                                                     FontSize="{x:Static sheet:PreviewSheet.LineFontSize}" HorizontalAlignment="Left" TextAlignment="Left"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                             <TextBox Grid.Column="1" Classes="protocol-inline" Text="{Binding CompetitionType, Mode=TwoWay}"
                                                      PlaceholderText="{Binding CompetitionTypePlaceholder}"
-                                                     FontSize="11" HorizontalAlignment="Center" TextAlignment="Center"
+                                                     FontSize="{x:Static sheet:PreviewSheet.LineFontSize}" HorizontalAlignment="Center" TextAlignment="Center"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                             <TextBox Grid.Column="2" Classes="protocol-inline" Text="{Binding Venue, Mode=TwoWay}"
                                                      PlaceholderText="{Binding VenuePlaceholder}"
-                                                     FontSize="11" HorizontalAlignment="Right" TextAlignment="Right"
+                                                     FontSize="{x:Static sheet:PreviewSheet.LineFontSize}" HorizontalAlignment="Right" TextAlignment="Right"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                         </Grid>
 
@@ -137,23 +123,11 @@
                                                    IsVisible="{Binding Preview.IsEmpty}" />
 
                                         <!-- The group sections + tables are built in code-behind (print-faithful,
-                                             header drag-reorder). The page clips overflow, so no inner scroll. -->
-                                        <Grid x:Name="PreviewTableHost" Margin="0,8,0,0"
+                                             header drag-reorder). PreviewPager splits them into A4 pages. -->
+                                        <Grid x:Name="PreviewTableHost" Margin="{x:Static sheet:PreviewSheet.TableMargin}"
                                               IsVisible="{Binding !Preview.IsEmpty}" />
 
-                                        <!-- Officials' signature block (chief judge / secretary / jury), printed
-                                             at the end exactly as the .docx does. -->
-                                        <ItemsControl ItemsSource="{Binding Preview.Officials}" Margin="60,16,0,0"
-                                                      IsVisible="{Binding Preview.HasOfficials}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding}" FontFamily="Times New Roman"
-                                                               FontSize="11" Margin="0,3" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
                                     </StackPanel>
-                                </DockPanel>
                             </Border>
                         </Border>
 

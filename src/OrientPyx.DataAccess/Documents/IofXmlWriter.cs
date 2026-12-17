@@ -287,10 +287,12 @@ public sealed class IofXmlWriter : IIofXmlWriter
         w.WriteEndElement();
     }
 
-    // Person: Id*, Name{Family, Given}, BirthDate.
+    // Person: @sex, Id*, Name{Family, Given}, BirthDate.
     private static void Person(XmlWriter w, IofPerson person)
     {
         w.WriteStartElement("Person", Ns);
+        if (person.Sex is { } sex)
+            w.WriteAttributeString("sex", sex == BusinessLogic.Enums.Sex.Female ? "F" : "M");
         if (person.FsouId is { Length: > 0 } id)
         {
             w.WriteStartElement("Id", Ns);

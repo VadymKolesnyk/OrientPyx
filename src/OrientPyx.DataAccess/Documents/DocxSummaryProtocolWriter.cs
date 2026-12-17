@@ -11,7 +11,8 @@ namespace OrientPyx.DataAccess.Documents;
 /// Like the results-protocol writer, but the table has a <b>two-tier boxed header</b>: a top row of leading
 /// identity headers (each vertically merged down through the second tier) + one day-band cell per counted day
 /// (spanning its 2–3 sub-columns) + a merged «Сума», then a second row of the per-day sub-column captions
-/// (М / Час [ / Очки]). One section per group, each its own boxed table. Times New Roman set as the document
+/// (М / Час [ / Очки]). One section per group (per team in the team standings' list protocol), each its own boxed
+/// table. Times New Roman set as the document
 /// default so empty cells inherit the font. Lives in DataAccess (the Open XML SDK must not reach BusinessLogic).
 /// </summary>
 public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
@@ -39,7 +40,7 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
             foreach (var section in document.Sections)
                 AppendSection(body, document, section, widths);
 
-            AppendOfficials(body, document, RightTabPosition(document.Orientation));
+            DocxProtocolParts.AppendOfficials(body, document.Officials, RightTabPosition(document.Orientation));
 
             var footerReference = AppendFooterPart(main, document);
             body.Append(PageSettings(document.Orientation, footerReference));
@@ -87,12 +88,16 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
             body.Append(p);
         }
 
+        // A centred bold line under the header (the team standings' name).
+        if (doc.FilterSummary.Length > 0)
+            body.Append(CentredParagraph(doc.FilterSummary, bold: true, 24));
+
         body.Append(new Paragraph());
     }
 
     private static void AppendSection(Body body, SummaryProtocolDocument doc, SummaryProtocolSection section, int[] widths)
     {
-        body.Append(CaptionParagraph(section.GroupName, bold: true));
+        body.Append(DocxProtocolParts.KeepWithNext(CaptionParagraph(section.GroupName, bold: true)));
         body.Append(BuildTable(doc, section, widths));
         body.Append(new Paragraph());
     }
@@ -151,7 +156,7 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
         // Total column: spans both tiers.
         tier1.Append(HeaderCell(doc.TotalColumnHeader, widths[col], vMerge: MergedCellValues.Restart,
             centred: true, boxed: boxHeader));
-        table.Append(tier1);
+        table.Append(DocxProtocolParts.KeepWithNext(tier1));
 
         // ── Tier 2 (sub-column row)
         var tier2 = new TableRow();
@@ -172,11 +177,13 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
         // Total column: vertical-merge continuation.
         tier2.Append(HeaderCell(string.Empty, widths[col], vMerge: MergedCellValues.Continue, centred: true,
             boxed: boxHeader));
-        table.Append(tier2);
+        table.Append(DocxProtocolParts.KeepWithNext(tier2));
 
-        // ── Data rows
-        foreach (var row in section.Rows)
+        // ── Data rows (a bold row — a team's «Разом»; a section kept together keeps each row with the next)
+        var bold = section.BoldRows.ToHashSet();
+        for (var r = 0; r < section.Rows.Count; r++)
         {
+            var row = section.Rows[r];
             var tr = new TableRow();
             for (var c = 0; c < widths.Length; c++)
             {
@@ -184,9 +191,9 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
                 // The name column is left-aligned and wraps; everything else is centred, single-line. The
                 // leading place column + day sub-cells + total are short codes.
                 var isName = c == doc.NameColumnIndex;
-                tr.Append(DataCell(text, widths[c], centred: !isName, noWrap: !isName));
+                tr.Append(DataCell(text, widths[c], centred: !isName, noWrap: !isName, bold: bold.Contains(r)));
             }
-            table.Append(tr);
+            table.Append(doc.KeepSectionsTogether && r < section.Rows.Count - 1 ? DocxProtocolParts.KeepWithNext(tr) : tr);
         }
 
         return table;
@@ -477,14 +484,17 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
             new Paragraph(new ParagraphProperties(new Justification { Val = JustificationValues.Center }), run));
     }
 
-    private static TableCell DataCell(string text, int widthTwips, bool centred, bool noWrap)
+    private static TableCell DataCell(string text, int widthTwips, bool centred, bool noWrap, bool bold = false)
     {
         var props = new TableCellProperties(
             new TableCellWidth { Width = widthTwips.ToString(), Type = TableWidthUnitValues.Dxa });
         if (noWrap)
             props.Append(new NoWrap());
 
-        var para = new Paragraph(new Run(new Text(text ?? string.Empty) { Space = SpaceProcessingModeValues.Preserve }));
+        var run = new Run(new Text(text ?? string.Empty) { Space = SpaceProcessingModeValues.Preserve });
+        if (bold)
+            run.RunProperties = new RunProperties(new Bold());
+        var para = new Paragraph(run);
         if (centred)
             para.ParagraphProperties = new ParagraphProperties(new Justification { Val = JustificationValues.Center });
         return new TableCell(props, para);
@@ -521,24 +531,6 @@ public sealed class DocxSummaryProtocolWriter : ISummaryProtocolWriter
         if (bold)
             run.RunProperties = new RunProperties(new Bold());
         return new Paragraph(new ParagraphProperties(new SpacingBetweenLines { After = "40" }), run);
-    }
-
-    private static void AppendOfficials(Body body, SummaryProtocolDocument doc, int rightTabTwips)
-    {
-        if (doc.Officials.Count == 0)
-            return;
-        body.Append(new Paragraph());
-        var nameTab = rightTabTwips / 2;
-        foreach (var official in doc.Officials)
-        {
-            var p = new Paragraph(new ParagraphProperties(
-                new SpacingBetweenLines { Before = "60", After = "60" },
-                new Tabs(new TabStop { Val = TabStopValues.Left, Position = nameTab })));
-            p.Append(Run(official.Role));
-            p.Append(new Run(new TabChar()));
-            p.Append(Run(official.NameWithCategory));
-            body.Append(p);
-        }
     }
 
     private static Run Run(string text)

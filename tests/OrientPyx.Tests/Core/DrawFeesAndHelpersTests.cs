@@ -251,19 +251,19 @@ public sealed class DrawFeesAndHelpersTests
         var runner = await c.AddRunnerAsync("A", "1", "", "Ч21");
         await c.SelectAsync();
         var editor = Sp.GetRequiredService<ICompetitionEditorService>();
-        var field = await editor.AddCustomFieldAsync("Стать", CustomFieldKind.Choice, [new ChoiceOption("Ч"), new ChoiceOption("Ж")]);
+        var field = await editor.AddCustomFieldAsync("Розмір", CustomFieldKind.Choice, [new ChoiceOption("S"), new ChoiceOption("M")]);
         Assert.NotNull(field);
-        Assert.Equal("stat", field.Key);
-        Assert.Equal("Ч", await editor.SetParticipantFieldAsync(runner.Id, field.Key, "ч"));
+        Assert.Equal("rozmir", field.Key);
+        Assert.Equal("S", await editor.SetParticipantFieldAsync(runner.Id, field.Key, "s"));
         var rows = await editor.GetParticipantDayRowsAsync();
-        Assert.Equal("Ч", rows.Single().Fields[field.Key]);
+        Assert.Equal("S", rows.Single().Fields[field.Key]);
         var roster = await editor.GetParticipantRosterAsync();
-        Assert.Equal("Ч", roster.Single().Fields[field.Key]);
+        Assert.Equal("S", roster.Single().Fields[field.Key]);
         Assert.Equal("", await editor.SetParticipantFieldAsync(runner.Id, field.Key, " "));
         Assert.False((await editor.GetParticipantDayRowsAsync()).Single().Fields.ContainsKey(field.Key));
         Assert.Null(await editor.AddCustomFieldAsync("   ", CustomFieldKind.Text, []));
         Assert.True(await editor.DeleteCustomFieldAsync(field.Key));
-        Assert.Empty(await editor.GetCustomFieldsAsync());
+        Assert.All(await editor.GetCustomFieldsAsync(), f => Assert.True(f.IsSystem));   // «Стать», «№ команди», «ФСТ» stay
     }
 
     // ---- Search, identifiers, layouts ----------------------------------------------------------------------

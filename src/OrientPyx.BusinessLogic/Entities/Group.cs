@@ -33,58 +33,43 @@ public class Group
     /// </summary>
     public int? MaxBirthYear { get; set; }
 
+    /// <summary>
+    /// A veterans' relay: the least sum of the runners' ages («Ж135» → 135; age = the competition's year minus the birth
+    /// year). Null = no minimum. Group-level like the age window, derived from the name when the group is created
+    /// (<see cref="DeriveMinAgeSum"/>); a team below it is shown on «Команди» and in the day readiness check — its result
+    /// stands (<see cref="Models.RelayComposition"/>).
+    /// </summary>
+    public int? MinAgeSum { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
 
     /// <summary>
-    /// Derives a default age window from a standard orienteering group name and the competition's start year.
-    /// Names of the form &lt;letter&gt;&lt;number&gt; — where the letter is one of Ж/Ч/М/W/M (so "М16", "Ж14",
-    /// "W21", "M35") — encode an age class by the trailing number:
+    /// Derives a default age window from a standard orienteering group name and the competition's start year. A men's
+    /// or women's name with an age (<see cref="Models.GroupName"/>: «М16», «Ж14», «W21», «M35») encodes an age class:
     /// <list type="bullet">
     /// <item>21 → no restriction (the open/elite class).</item>
-    /// <item>below 21 (a youth class, e.g. 16) → members must be <b>younger</b> than that age, i.e. born in
-    /// <c>startYear - age</c> or later → <see cref="MaxBirthYear"/> = null, <see cref="MinBirthYear"/> set.</item>
-    /// <item>above 21 (a veteran class, e.g. 35) → members must be <b>older</b> than that age, i.e. born in
-    /// <c>startYear - age</c> or earlier → <see cref="MinBirthYear"/> = null, <see cref="MaxBirthYear"/> set.</item>
+    /// <item>below 21 (a youth class, e.g. 16) → members must be &lt;b&gt;younger&lt;/b&gt; than that age, i.e. born in
+    /// &lt;c&gt;startYear - age&lt;/c&gt; or later → <see cref="MaxBirthYear"/> = null, <see cref="MinBirthYear"/> set.</item>
+    /// <item>above 21 (a veteran class, e.g. 35) → members must be &lt;b&gt;older&lt;/b&gt; than that age, i.e. born in
+    /// &lt;c&gt;startYear - age&lt;/c&gt; or earlier → <see cref="MinBirthYear"/> = null, <see cref="MaxBirthYear"/> set.</item>
     /// </list>
-    /// Any other name (no recognised letter, no number, "Відкрита", etc.) gets no restriction (both null).
+    /// Any other name (no recognised letter, no number, «Відкрита», a mixed team «МІКС12») gets no restriction, and so does
+    /// a number of 100 or more — that is the minimum sum of a relay team's ages («Ж135»), not an age.
     /// Returns the computed (min, max) bounds; applied at group creation only — never overwrites an
     /// existing window.
     /// </summary>
+    /// <summary>The minimum sum of ages a group name gives («Ж135», «МІКС 165» → 135 / 165); null for any other name.</summary>
+    public static int? DeriveMinAgeSum(string? name) => Models.GroupName.Parse(name).AgeSum;
+
     public static (int? MinBirthYear, int? MaxBirthYear) DeriveAgeWindow(string? name, int startYear)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        var parsed = Models.GroupName.Parse(name);
+        if (parsed.Sex is not (Models.GroupSex.Male or Models.GroupSex.Female) || parsed.Age is not { } age || age == 21)
             return (null, null);
 
-        var trimmed = name.Trim();
-        if (trimmed.Length < 2)
-            return (null, null);
-
-        var letter = char.ToUpperInvariant(trimmed[0]);
-        if (letter is not ('Ж' or 'Ч' or 'М' or 'W' or 'M'))
-            return (null, null);
-
-        // Read the leading run of digits right after the class letter; stop at the first non-digit so
-        // suffixes like "М21Е" or "Ж35B" still parse their number.
-        var digits = 0;
-        var any = false;
-        for (var i = 1; i < trimmed.Length; i++)
-        {
-            var c = trimmed[i];
-            if (c is < '0' or > '9')
-                break;
-            digits = digits * 10 + (c - '0');
-            any = true;
-        }
-
-        if (!any)
-            return (null, null);
-
-        if (digits == 21)
-            return (null, null);
-
-        // Birth year of someone who turns `digits` during the competition year.
-        var boundary = startYear - digits;
-        return digits < 21
+        // Birth year of someone who turns `age` during the competition year.
+        var boundary = startYear - age;
+        return age < 21
             ? (boundary, null)   // youth: born this year or later (younger than the age)
             : (null, boundary);  // veteran: born this year or earlier (older than the age)
     }

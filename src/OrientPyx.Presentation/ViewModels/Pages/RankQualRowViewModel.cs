@@ -6,7 +6,7 @@ using OrientPyx.Localization;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// One editable row of the rank qualification table (Додаток 89): a course-rank threshold and the ten
+/// One editable row of the rank qualification table (Додаток 90): a course-rank threshold and the ten
 /// percentage cells (five time, five points). Cells are held as text so a half-typed number does not snap,
 /// and an empty cell means "rank not attainable" (stored as null). Edits save in the background (debounced
 /// per row) via the page-supplied <c>requestSave</c> callback.

@@ -313,7 +313,14 @@ public sealed class ParticipantTools(McpContext ctx) : IMcpToolHandler
             // in_day first: the other day fields need the person on the day.
             foreach (var e in entries.OrderBy(e => e.Name == "in_day" ? 0 : 1))
             {
-                var key = e.Name;
+                // «Стать» / «№ команди» / «ФСТ» are system fields: sex / team_number / fst are their field.<key>.
+                var key = e.Name switch
+                {
+                    "sex" => CustomField.ColumnPrefix + CustomField.SexKey,
+                    "team_number" => CustomField.ColumnPrefix + CustomField.TeamNumberKey,
+                    "fst" => CustomField.ColumnPrefix + CustomField.SportsSocietyKey,
+                    var other => other
+                };
                 var value = e.Value;
                 if (DayKeys.Contains(key) || (key == "payment" && PaymentPerDay))
                 {
@@ -369,6 +376,10 @@ public sealed class ParticipantTools(McpContext ctx) : IMcpToolHandler
                         || string.Equals(f.Label, fieldKey, StringComparison.OrdinalIgnoreCase))
                         ?? throw new McpToolException($"No additional field '{fieldKey}'; fields: {string.Join(", ", CustomFields.Select(f => f.Key))}.");
                     var text = McpValues.Text(value);
+                    if (def.IsSystem && (text ?? string.Empty).Trim().Length > 0 && def.IsInvalid(def.Normalize(text)))
+                        throw new McpToolException(def.Key == CustomField.SexKey
+                            ? $"{name}: «{text}» is not a sex — give Ч (male) or Ж (female); nothing was changed."
+                            : $"{name}: «{text}» is not a team number — give a positive whole number; nothing was changed.");
                     if (def.IsInvalid(def.Normalize(text)))
                         Warnings.Add($"{name}: «{text}» does not fit «{def.Label}»" +
                             (def.Kind == CustomFieldKind.Choice ? $" (options: {string.Join(", ", def.Options.Select(o => o.Value))})" : $" ({def.Kind.ToString().ToLowerInvariant()})") +

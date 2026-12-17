@@ -836,7 +836,8 @@ public sealed partial class GroupsViewModel : PageViewModelBase
             (DefaultCourseSetter ?? string.Empty).Trim(),
             (DefaultCourseSetterCategory ?? string.Empty).Trim(),
             RequestRowSave,
-            RequestLegCountSave);
+            RequestLegCountSave,
+            rankYear: _session.CurrentDay?.Date?.Year);
         vm.PropertyChanged += OnRowPropertyChanged;
         return vm;
     }

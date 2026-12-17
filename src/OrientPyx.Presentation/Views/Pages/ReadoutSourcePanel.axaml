@@ -23,24 +23,29 @@
                            ToolTip.Tip="{Binding Localization[ReadoutSource.Hint]}" />
         </StackPanel>
 
-        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsVisible="{Binding IsStationMode}">
-            <ComboBox Grid.Column="0" MinWidth="240"
-                      ItemsSource="{Binding Ports}"
-                      SelectedItem="{Binding SelectedPort, Mode=TwoWay}"
-                      PlaceholderText="{Binding Localization[ReadoutSource.PortPlaceholder]}" />
-            <Button Grid.Column="1" Classes="ghost" Padding="8,0"
-                    Command="{Binding RefreshPortsCommand}"
-                    ToolTip.Tip="{Binding Localization[ReadoutSource.RefreshPorts]}">
-                <controls:Icon Kind="RefreshCw" Size="15" />
-            </Button>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsStatusOk}" />
-                <Ellipse Width="8" Height="8" Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsStatusError}" />
-                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Classes="muted" IsVisible="{Binding !IsStatusError}" />
-                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Foreground="{DynamicResource DangerBrush}" IsVisible="{Binding IsStatusError}" />
-            </StackPanel>
-        </Grid>
+        <StackPanel Spacing="4" IsVisible="{Binding IsStationMode}">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                <ComboBox Grid.Column="0" MinWidth="240"
+                          ItemsSource="{Binding Ports}"
+                          SelectedItem="{Binding SelectedPort, Mode=TwoWay}"
+                          PlaceholderText="{Binding Localization[ReadoutSource.PortPlaceholder]}" />
+                <Button Grid.Column="1" Classes="ghost" Padding="8,0"
+                        Command="{Binding RefreshPortsCommand}"
+                        ToolTip.Tip="{Binding Localization[ReadoutSource.RefreshPorts]}">
+                    <controls:Icon Kind="RefreshCw" Size="15" />
+                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsStatusOk}" />
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsStatusError}" />
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Classes="muted" IsVisible="{Binding !IsStatusError}" />
+                    <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource DangerBrush}" IsVisible="{Binding IsStatusError}" />
+                </StackPanel>
+            </Grid>
+            <!-- The list shows only recognised SPORTident stations; with none recognised it falls back to every port. -->
+            <TextBlock Text="{Binding Localization[ReadoutSource.AllPortsHint]}" Classes="muted" TextWrapping="Wrap"
+                       IsVisible="{Binding ShowsAllPorts}" />
+        </StackPanel>
     </StackPanel>
 </UserControl>

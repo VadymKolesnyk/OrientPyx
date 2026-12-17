@@ -230,6 +230,7 @@ public sealed class SportIdentStationTests
         public TaskCompletionSource Acked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public IReadOnlyList<string> GetPortNames() => [PortName];
+        public IReadOnlyList<string> GetStationPortNames() => [PortName];
         public ISerialTransport Open(string portName, int baudRate) => this;
 
         public void Insert(byte command, long number) =>

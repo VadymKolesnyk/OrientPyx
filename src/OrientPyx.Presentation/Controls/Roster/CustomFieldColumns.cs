@@ -23,13 +23,39 @@ internal static class CustomFieldColumns
     {
         foreach (var field in fields ?? [])
         {
+            var band = Band(field, loc);
+            // The system fields stand beside what they describe: «Стать» after the birth date, «№ команди» after the
+            // region / club / ДЮСШ the team is counted by, «ФСТ» after it. (A saved view keeps its own order; a column it
+            // does not know yet goes after its neighbour in this order — SheetTable.)
+            var after = field.Key switch
+            {
+                CustomField.SexKey when field.IsSystem => "id:Participants.Col.BirthDate",
+                CustomField.TeamNumberKey when field.IsSystem => "id:Participants.Col.Dussh",
+                CustomField.SportsSocietyKey when field.IsSystem => CustomField.ColumnPrefix + CustomField.TeamNumberKey,
+                _ => null
+            };
+            var index = after is null ? -1 : bands.FindIndex(b => b.Columns.Any(c => c.Key == after));
+            if (index >= 0)
+                bands.Insert(index + 1, band);
+            else
+                bands.Add(band);
+        }
+    }
+
+    // The header of a field: a system field's is localized, a user / plugin field's is its own label.
+    private static string HeaderOf(CustomField field, ILocalizationService loc) => SystemFieldLabels.LabelOf(field, loc);
+
+    private static SheetBand Band(CustomField field, ILocalizationService loc)
+    {
+        {
             var cell = $"{nameof(ParticipantDayRowViewModel.Fields)}[{field.Key}]";
             var text = $"{cell}.{nameof(ParticipantFieldCellViewModel.Text)}";
             var isFlag = field.Kind == CustomFieldKind.Bool;
+            var header = HeaderOf(field, loc);
             var column = new SheetColumn(SheetCellKind.Custom)
             {
-                Header = field.Label,
-                PickerLabel = field.Label,
+                Header = header,
+                PickerLabel = header,
                 Key = CustomField.ColumnPrefix + field.Key,
                 SortPath = isFlag ? $"{cell}.{nameof(ParticipantFieldCellViewModel.Checked)}" : text,
                 // Paste writes the text (normalised on save: "ж" becomes the option «Ж», a value outside the list
@@ -45,7 +71,12 @@ internal static class CustomFieldColumns
                 column.Width = 110;
                 column.WidthCapped = true;
             }
-            bands.Add(new SheetBand(SheetBand.BandKind.Identity, [column]) { Header = column.Header });
+            else if (field.IsSystem)
+            {
+                column.Width = field.Key is CustomField.SexKey or CustomField.SportsSocietyKey ? 80 : 100;
+                column.WidthCapped = true;
+            }
+            return new SheetBand(SheetBand.BandKind.Identity, [column]) { Header = column.Header };
         }
     }
 

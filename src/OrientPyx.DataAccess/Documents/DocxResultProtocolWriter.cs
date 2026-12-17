@@ -194,11 +194,11 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             caption.Append(BoldRun(section.GroupName));
             caption.Append(new Run(new TabChar()));
             caption.Append(BoldRun(section.CourseSetterText));
-            body.Append(caption);
+            body.Append(DocxProtocolParts.KeepWithNext(caption));
         }
         else
         {
-            body.Append(CaptionParagraph(section.GroupName, bold: true));
+            body.Append(DocxProtocolParts.KeepWithNext(CaptionParagraph(section.GroupName, bold: true)));
         }
 
         // Course sub-caption: length · control count · time limit — only the parts that are known.
@@ -206,7 +206,7 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             .Where(s => s.Length > 0);
         var sub = string.Join("    ", parts);
         if (sub.Length > 0)
-            body.Append(CaptionParagraph(sub, bold: false));
+            body.Append(DocxProtocolParts.KeepWithNext(CaptionParagraph(sub, bold: false)));
 
         body.Append(BuildTable(headers, section.Rows, columnWidths, bodyWrap, doc.TableBorders));
 
@@ -260,10 +260,11 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             foreach (var row in section.Rows)
             {
                 var tr = new TableRow();
-                var bold = row.IsTeamHeader;
                 for (var i = 0; i < headers.Count; i++)
                 {
                     var noWrap = !(i < bodyWrap.Count && bodyWrap[i]);
+                    // A caption row is bold throughout; otherwise the row's own bold cells (as the plain tables do).
+                    var bold = row.IsTeamHeader || (row.BoldCells is { } mask && i < mask.Count && mask[i]);
                     tr.Append(Cell(i < row.Cells.Count ? row.Cells[i] : string.Empty, bold, boxed: false,
                         columnWidths[i], noWrap, subRow: row.IsSubRow, indent: row.IsSubRow && i == 0));
                 }
@@ -660,11 +661,12 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             grid.Append(new GridColumn { Width = columnWidths[i].ToString() });
         table.Append(grid);
 
-        // Header row (bold, boxed). Headers always allow wrapping — a long chosen caption may span two lines.
+        // Header row (bold, boxed), kept with the first data row. Headers always allow wrapping — a long chosen caption
+        // may span two lines.
         var headerRow = new TableRow();
         for (var i = 0; i < headers.Count; i++)
             headerRow.Append(Cell(headers[i], bold: true, boxed: true, columnWidths[i], noWrap: false));
-        table.Append(headerRow);
+        table.Append(DocxProtocolParts.KeepWithNext(headerRow));
 
         foreach (var row in rows)
         {
@@ -758,31 +760,10 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
         }
     }
 
-    // The trailing officials signature block (chief judge / secretary / jury). Each line reads
-    // "<role>        <name (category)>" with the role at a left indent and the name aligned to a centre tab,
-    // mirroring the printed protocol's signature rows. Nothing is printed when there are no officials.
-    private static void AppendOfficials(Body body, ResultProtocolDocument doc, int rightTabTwips)
-    {
-        if (doc.Officials.Count == 0)
-            return;
-
-        // A little breathing room above the block.
-        body.Append(new Paragraph());
-
-        // Role starts at the left margin (no indent), the name at the centre tab — gives the wide gap on the
-        // page without pushing the whole block toward the middle of the sheet.
-        var nameTab = rightTabTwips / 2;
-        foreach (var official in doc.Officials)
-        {
-            var p = new Paragraph(new ParagraphProperties(
-                new SpacingBetweenLines { Before = "60", After = "60" },
-                new Tabs(new TabStop { Val = TabStopValues.Left, Position = nameTab })));
-            p.Append(Run(official.Role));
-            p.Append(new Run(new TabChar()));
-            p.Append(Run(official.NameWithCategory));
-            body.Append(p);
-        }
-    }
+    // The trailing officials signature block (chief judge / secretary / jury): a table set in from the margin with
+    // role and name, one line each (DocxProtocolParts). Nothing is printed when there are no officials.
+    private static void AppendOfficials(Body body, ResultProtocolDocument doc, int rightTabTwips) =>
+        DocxProtocolParts.AppendOfficials(body, doc.Officials, rightTabTwips);
 
     private static Run BoldRun(string text)
     {

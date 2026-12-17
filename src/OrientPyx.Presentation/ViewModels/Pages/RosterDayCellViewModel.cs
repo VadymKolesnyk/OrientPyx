@@ -234,7 +234,7 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
     public string? ScoreTooltip => ResultText.ScoreTooltip(_result, Localization);
     /// <summary>Ranking points / «Очки» (from the group's points rule); blank when none awarded.</summary>
     public string PointsText => ResultText.Points(_result);
-    /// <summary>Awarded sports rank / «Виконаний розряд» (Додаток 89); blank when none.</summary>
+    /// <summary>Awarded sports rank / «Виконаний розряд» (Додаток 90); blank when none.</summary>
     public string AwardedRankText => ResultText.AwardedRank(_result);
 
     /// <summary>

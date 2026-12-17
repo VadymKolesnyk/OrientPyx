@@ -45,6 +45,7 @@ internal static class GroupDayRows
         // per-day settings.
         MinBirthYear: group.MinBirthYear,
         MaxBirthYear: group.MaxBirthYear,
+        MinAgeSum: group.MinAgeSum,
         ParticipantCount: participantCount,
         ScatterVariantCount: variantCount,
         ScatterMaxControlCount: maxVariantControls,

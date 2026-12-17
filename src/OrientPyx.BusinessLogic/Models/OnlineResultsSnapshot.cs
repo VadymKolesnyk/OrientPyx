@@ -49,6 +49,11 @@ public sealed record OnlineResultsSnapshot(
     /// <summary>The keys of the built-in columns the published day cannot fill (<see cref="ResultColumnInfo.Inapplicable"/>:
     /// «Наростаючий» without a relay group, «Бали» without a scored one) — the column editor hides them.</summary>
     public IReadOnlyList<string> InapplicableColumns { get; init; } = [];
+
+    /// <summary>The published team standings, over all their counted days — not the day's own data: the caller adds them
+    /// (recomputed only after a data change, not on every tick). Null — not given with this snapshot: what the site
+    /// has stays; <see cref="OnlineTeamStandings.Empty"/> — none published: the site's rows go.</summary>
+    public OnlineTeamStandings? TeamStandings { get; init; }
 }
 
 /// <summary>One extra result column of the day: its stable key (<c>"&lt;pluginId&gt;.&lt;key&gt;"</c> or

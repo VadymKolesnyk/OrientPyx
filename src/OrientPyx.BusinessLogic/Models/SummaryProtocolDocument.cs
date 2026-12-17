@@ -22,6 +22,9 @@ public sealed class SummaryProtocolDocument
     public string DateText { get; init; } = string.Empty;
     public string CompetitionType { get; init; } = string.Empty;
 
+    /// <summary>A centred bold line under the header (the team standings' name); blank for the «по сумі днів» protocol.</summary>
+    public string FilterSummary { get; init; } = string.Empty;
+
     /// <summary>The leading identity columns (their captions), in on-page order — before the day bands.</summary>
     public IReadOnlyList<SummaryColumnSpec> LeadingColumns { get; init; } = [];
 
@@ -47,6 +50,10 @@ public sealed class SummaryProtocolDocument
 
     /// <summary>In display order.</summary>
     public IReadOnlyList<SummaryProtocolSection> Sections { get; init; } = [];
+
+    /// <summary>Each section stays on one page when it fits (the team standings' teams): Word keeps its rows together,
+    /// the preview moves it to the next page whole.</summary>
+    public bool KeepSectionsTogether { get; init; }
 
     /// <summary>The officials' signature block printed at the end. Empty when none configured.</summary>
     public IReadOnlyList<ProtocolOfficial> Officials { get; init; } = [];
@@ -77,4 +84,7 @@ public sealed class SummaryProtocolSection
     /// <summary>The data rows; each is the ordered cell strings matching the flat leaf-column layout (leading
     /// columns, then each day band's sub-columns left-to-right, then the total column).</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; } = [];
+
+    /// <summary>The indexes of <see cref="Rows"/> drawn bold (a team's «Разом» row).</summary>
+    public IReadOnlyList<int> BoldRows { get; init; } = [];
 }

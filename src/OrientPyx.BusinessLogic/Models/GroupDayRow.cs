@@ -29,7 +29,7 @@ public sealed record GroupDayRow(
     /// <summary>Per-group points-rule override (app-level PointsRule id); null = inherit the competition
     /// default (<c>CompetitionInfo.DefaultPointsRuleId</c>).</summary>
     Guid? PointsRuleId = null,
-    /// <summary>Which sports-rank level this group awards on the day (Додаток 89). None = no ranks.</summary>
+    /// <summary>Which sports-rank level this group awards on the day (Додаток 90). None = no ranks.</summary>
     GroupRankLevel RankLevel = GroupRankLevel.None,
     /// <summary>How many «Майстер спорту» titles to award to the top placed runners (adult groups);
     /// null = none.</summary>
@@ -56,4 +56,6 @@ public sealed record GroupDayRow(
     RelayCourseMode CourseMode = RelayCourseMode.Group,
     /// <summary>«Макс. запізнення» in seconds (rogaine, score-by-time): how long after the time limit a finish still
     /// counts, later = OVT; null = the discipline's default (30 min).</summary>
-    int? MaxLateSeconds = null);
+    int? MaxLateSeconds = null,
+    /// <summary>«Мін. сума віку» of a veterans' relay (group-level, like the age window); null = none.</summary>
+    int? MinAgeSum = null);

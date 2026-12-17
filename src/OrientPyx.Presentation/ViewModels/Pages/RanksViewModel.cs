@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels.Dialogs;
@@ -76,7 +77,7 @@ public sealed partial class RanksViewModel : PageViewModelBase
 
     public ObservableCollection<RankRowViewModel> Ranks { get; } = [];
 
-    /// <summary>The rank qualification table (Додаток 89), one row per course-rank threshold.</summary>
+    /// <summary>The rank qualification table (Додаток 90), one row per course-rank threshold.</summary>
     public ObservableCollection<RankQualRowViewModel> Qual { get; } = [];
 
     /// <summary>The row selected in the grid; the Delete key acts on it.</summary>
@@ -87,13 +88,17 @@ public sealed partial class RanksViewModel : PageViewModelBase
     [ObservableProperty]
     private RankQualRowViewModel? _selectedQual;
 
-    /// <summary>Minimum participants in a group for any rank to be valid (editable text). Debounced save.</summary>
+    /// <summary>Minimum placed runners in a group for any rank to be valid (editable text). Debounced save.</summary>
     [ObservableProperty]
     private string _minParticipantsText = "3";
 
-    /// <summary>Minimum distinct regions across the competition for any rank to be valid (editable text).</summary>
+    /// <summary>Minimum distinct regions among a group's placed runners for «МСУ» (individual) (editable text).</summary>
     [ObservableProperty]
     private string _minRegionsText = "8";
+
+    /// <summary>Minimum distinct regions among a relay group's placed teams for «МСУ» in the relay (editable text).</summary>
+    [ObservableProperty]
+    private string _minRegionsRelayText = "6";
 
     /// <summary>How many top-ranked participants count toward a group's course rank (editable text). Default 12.</summary>
     [ObservableProperty]
@@ -134,7 +139,7 @@ public sealed partial class RanksViewModel : PageViewModelBase
 
         var ranks = await _busy.RunAsync(() => _appStore.GetRanksAsync());
         var qual = await _busy.RunAsync(() => _appStore.GetRankQualificationAsync());
-        var conditions = await _busy.RunAsync(() => _appStore.GetRankConditionsAsync()) ?? (3, 8, 12);
+        var conditions = await _busy.RunAsync(() => _appStore.GetRankConditionsAsync()) ?? RankConditions.Default;
 
         if (!merge)
         {
@@ -154,9 +159,10 @@ public sealed partial class RanksViewModel : PageViewModelBase
             create: CreateQualRow,
             update: (row, item) => row.Apply(item));
 
-        MinParticipantsText = conditions.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        MinRegionsText = conditions.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        CountForRankText = conditions.Item3.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        MinParticipantsText = conditions.MinParticipants.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        MinRegionsText = conditions.MinRegionsMaster.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        MinRegionsRelayText = conditions.MinRegionsMasterRelay.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        CountForRankText = conditions.CountForRank.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _conditionsLoaded = true;
     }
 
@@ -275,6 +281,7 @@ public sealed partial class RanksViewModel : PageViewModelBase
 
     partial void OnMinParticipantsTextChanged(string value) => QueueConditionsSave();
     partial void OnMinRegionsTextChanged(string value) => QueueConditionsSave();
+    partial void OnMinRegionsRelayTextChanged(string value) => QueueConditionsSave();
     partial void OnCountForRankTextChanged(string value) => QueueConditionsSave();
 
     private void QueueConditionsSave()
@@ -292,10 +299,12 @@ public sealed partial class RanksViewModel : PageViewModelBase
         try
         {
             await Task.Delay(SaveDebounce, token);
-            var min = ParsePositive(MinParticipantsText);
-            var regions = ParsePositive(MinRegionsText);
-            var count = ParsePositive(CountForRankText);
-            await Task.Run(() => _appStore.SaveRankConditionsAsync(min, regions, count, token), token);
+            var conditions = new RankConditions(
+                ParsePositive(MinParticipantsText),
+                ParsePositive(MinRegionsText),
+                ParsePositive(MinRegionsRelayText),
+                ParsePositive(CountForRankText));
+            await Task.Run(() => _appStore.SaveRankConditionsAsync(conditions, token), token);
         }
         catch (OperationCanceledException) { }
         catch { }

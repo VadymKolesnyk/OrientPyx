@@ -97,7 +97,7 @@ public sealed class McpPolicyTests
             runtime.SetMode(McpMode.ReadOnly);
             var listed = McpKit.Dispatcher.ListedTools();
             Assert.All(listed, t => Assert.Equal(McpToolClass.Read, t.Class));
-            Assert.Equal(16, listed.Count);
+            Assert.Equal(17, listed.Count);
             runtime.SetMode(McpMode.ConfirmChanges);
             Assert.Equal(McpToolCatalog.All.Count, McpKit.Dispatcher.ListedTools().Count);
         }
@@ -248,11 +248,15 @@ public sealed class McpAnalyticsTests
     public async Task DescribeDataListsTheTablesAndTheAdditionalFields()
     {
         var c = await McpKit.CompetitionAsync("mcpdesc");
-        await McpKit.Editor.AddCustomFieldAsync("Стать", CustomFieldKind.Choice, [new ChoiceOption("Ч"), new ChoiceOption("Ж")]);
+        await McpKit.Editor.AddCustomFieldAsync("Футболка", CustomFieldKind.Choice, [new ChoiceOption("S"), new ChoiceOption("M")]);
         var answer = await McpKit.CallAsync("describe_data", new { table = "participants" });
         var columns = answer.GetProperty("tables")[0].GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("name").GetString()).ToList();
         Assert.Contains("full_name", columns);
         Assert.Contains(columns, n => n!.StartsWith("field_", StringComparison.Ordinal));
+        // «Стать» / «№ команди» are participant columns, not additional fields.
+        Assert.Contains("sex", columns);
+        Assert.Contains("team_number", columns);
+        Assert.DoesNotContain("field_gender", columns);
         Assert.Contains("«Бали»", answer.GetProperty("rules").GetString());
     }
 

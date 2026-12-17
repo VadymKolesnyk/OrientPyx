@@ -10,6 +10,13 @@ public interface ISerialPortCatalog
     IReadOnlyList<string> GetPortNames();
 
     /// <summary>
+    /// The ports of <see cref="GetPortNames"/> that belong to a SPORTident USB device (BSM7 / BSM8-USB, SRR — USB id
+    /// VID 10C4 / PID 800A): told by the USB device itself, without opening any port. Empty when none is recognised —
+    /// nothing plugged in, or a station behind a USB-RS232 adapter, which only the user can tell.
+    /// </summary>
+    IReadOnlyList<string> GetStationPortNames();
+
+    /// <summary>
     /// Opens <paramref name="portName"/> at <paramref name="baudRate"/>, 8N1. Throws
     /// <see cref="UnauthorizedAccessException"/> when another program holds the port and
     /// <see cref="IOException"/> (or <see cref="FileNotFoundException"/>) when it is not there.

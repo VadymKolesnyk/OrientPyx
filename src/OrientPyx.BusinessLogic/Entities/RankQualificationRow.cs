@@ -1,7 +1,7 @@
 namespace OrientPyx.BusinessLogic.Entities;
 
 /// <summary>
-/// One row of the rank qualification table (Додаток 89, кваліфікаційна таблиця) — an application-level,
+/// One row of the rank qualification table (Додаток 90, кваліфікаційна таблиця) — an application-level,
 /// editable lookup seeded on first run. Each row is keyed by a course-rank threshold (<see cref="Rank"/>):
 /// for a computed course rank R, the row with the largest <see cref="Rank"/> ≤ R applies.
 ///

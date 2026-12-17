@@ -205,9 +205,9 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
 
     // A rank cut-off time as "hh:mm:ss" (the time a result must not exceed to earn the rank), matching the
     // printed sheet's two-digit-hour form (e.g. "00:24:08").
-    private static string FormatCutoffTime(double seconds)
+    private static string FormatCutoffTime(int seconds)
     {
-        var t = TimeSpan.FromSeconds(Math.Round(seconds));
+        var t = TimeSpan.FromSeconds(seconds);
         return $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}";
     }
 

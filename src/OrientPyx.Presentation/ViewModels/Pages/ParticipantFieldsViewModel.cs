@@ -50,6 +50,23 @@ public sealed class ParticipantFieldsViewModel
             cell.IsRequired = keys.Contains(key, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Tells the «Стать» cell who runs in the participant's group (a man in a women's group reads red).</summary>
+    public void SetGroupSex(GroupSex? groupSex)
+    {
+        if (_cells.TryGetValue(CustomField.SexKey, out var cell))
+            cell.GroupSex = groupSex;
+    }
+
+    /// <summary>A blank «Стать» shows the sex the group gives (a men's / women's group) — what the store wrote in the
+    /// same save as the group change; no save of its own.</summary>
+    public void FillSexFromGroup(GroupSex? groupSex)
+    {
+        if (_cells.TryGetValue(CustomField.SexKey, out var cell)
+            && cell.Value.Trim().Length == 0
+            && SexRules.Of(groupSex) is { } sex)
+            cell.ApplySaved(SexRules.Code(sex));
+    }
+
     /// <summary>The current value of every field, by key (blank values included as empty).</summary>
     public IReadOnlyDictionary<string, string> Values =>
         _cells.ToDictionary(c => c.Key, c => c.Value.Value);
@@ -101,7 +118,16 @@ public sealed partial class ParticipantFieldCellViewModel : ObservableObject
 
     /// <summary>A value outside the choice list / a non-number, or — when the participant's discipline requires
     /// this field (<see cref="IsRequired"/>) — no value at all.</summary>
-    public bool IsInvalid => _field.IsInvalid(Value) || (IsRequired && Value.Trim().Length == 0);
+    public bool IsInvalid => _field.IsInvalid(Value) || (IsRequired && Value.Trim().Length == 0) || ViolatesGroup;
+
+    /// <summary>The «Стать» of a man in a women's group (Правила, розд. VII п. 1, пп. 3) — red like a breached age window.</summary>
+    public bool ViolatesGroup =>
+        _field.IsSystem && _field.Key == CustomField.SexKey && SexRules.Violates(SexRules.Parse(Value), GroupSex);
+
+    /// <summary>Who runs in the participant's group (set by the row for the «Стать» cell; null elsewhere).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInvalid), nameof(ViolatesGroup))]
+    private GroupSex? _groupSex;
 
     /// <summary>Set by the page for a member of a group whose discipline requires this field (a plugin's RequiredFields).</summary>
     [ObservableProperty]

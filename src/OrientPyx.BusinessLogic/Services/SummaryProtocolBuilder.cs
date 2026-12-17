@@ -503,8 +503,9 @@ public sealed class SummaryProtocolBuilder : ISummaryProtocolBuilder
         return string.Format(CultureInfo.CurrentCulture, format, day.Number, dateText);
     }
 
-    // The day-band date as "30 травня" (day + genitive month name) — matches the printed sheet.
-    private static string FormatBandDate(DateTimeOffset date)
+    // The day-band date as "30 травня" (day + genitive month name) — matches the printed sheet. The team standings'
+    // list protocol shares it.
+    internal static string FormatBandDate(DateTimeOffset date)
     {
         var month = CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames;
         var m = date.Month - 1;

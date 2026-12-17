@@ -34,7 +34,7 @@ public enum RosterField
     Score,
     // Ranking points («Очки»), computed from the group's points rule; shown on every day (read-only).
     Points,
-    // Awarded sports rank («Виконаний розряд», Додаток 89), computed per group (read-only).
+    // Awarded sports rank («Виконаний розряд», Додаток 90), computed per group (read-only).
     AwardedRank
 }
 

@@ -45,6 +45,18 @@ public sealed record UofParticipant
     public string Rank { get; init; } = string.Empty;
     public string Payment { get; init; } = string.Empty;
 
+    /// <summary>«Стать» as the file gives it (UOF <c>&lt;Pol&gt;</c> 1 / 0, IOF <c>Person@sex</c> M / F); null = none — the
+    /// import then fills a blank one from the group. A CSV column mapped onto «Стать» arrives in <see cref="Fields"/>.</summary>
+    public Enums.Sex? Sex { get; init; }
+
+    /// <summary>«№ команди» in a team standing (UOF <c>&lt;RelayLeg&gt;</c> of a region team, «м.Київ8» → 8); null = none.
+    /// Never a relay team number on a day (<see cref="RelayTeamNumber"/>).</summary>
+    public int? ScoringTeamNumber { get; init; }
+
+    /// <summary>«ФСТ» (UOF <c>&lt;FST&gt;</c>: the sports society / department code, «О», «С», «ЗСУ»…); blank = none. A CSV column
+    /// mapped onto «ФСТ» arrives in <see cref="Fields"/>.</summary>
+    public string SportsSociety { get; init; } = string.Empty;
+
     /// <summary>All non-blank coaches, already joined with ", ".</summary>
     public string Coach { get; init; } = string.Empty;
 

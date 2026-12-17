@@ -60,9 +60,13 @@ public sealed class UndoRoundTripTests
         await Do("status (link + read-out)", () => Editor.SetParticipantDayResultStatusAsync(P("103"), day1, FinishStatus.Dnf));
         var field = "";
         await Do("new field", async () =>
-            field = (await Editor.AddCustomFieldAsync("Стать", CustomFieldKind.Text, []))!.Key);
+            field = (await Editor.AddCustomFieldAsync("Футболка", CustomFieldKind.Text, []))!.Key);
         await Do("field value", () => Editor.SetParticipantFieldAsync(P("101"), field, "Ч"));
         await Do("field value of a runner deleted later", () => Editor.SetParticipantFieldAsync(P("202"), field, "Ж"));
+        // The system fields are participant columns.
+        await Do("sex", () => Editor.SetParticipantFieldAsync(P("101"), CustomField.SexKey, "Ж"));
+        await Do("team number", () => Editor.SetParticipantFieldAsync(P("202"), CustomField.TeamNumberKey, "3"));
+        await Do("sports society", () => Editor.SetParticipantFieldAsync(P("101"), CustomField.SportsSocietyKey, "Д"));
         await Do("bonus", () => Editor.SetParticipantDayBonusAsync(P("201"), day1, 3));
         await Do("start time", () => Editor.SetParticipantDayStartTimeAsync(P("201"), day2, new TimeSpan(11, 0, 0)));
         await Do("out of competition", () => Editor.SetParticipantDayOutOfCompetitionAsync(P("203"), day1, true));

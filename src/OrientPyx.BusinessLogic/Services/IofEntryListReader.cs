@@ -67,6 +67,7 @@ internal static class IofEntryListReader
                 FullName = name,
                 BirthDate = BirthDate(person),
                 FsouCode = FsouCode(person),
+                Sex = SexOf(person),
                 Club = club,
                 Region = region,
                 Group = Value(Child(entry, "Class"), "Name"),
@@ -102,6 +103,7 @@ internal static class IofEntryListReader
                     FullName = name,
                     BirthDate = BirthDate(person),
                     FsouCode = FsouCode(person),
+                    Sex = SexOf(person),
                     Club = club,
                     Region = region,
                     Group = group,
@@ -150,6 +152,7 @@ internal static class IofEntryListReader
             FullName = name,
             BirthDate = BirthDate(person),
             FsouCode = FsouCode(person),
+            Sex = SexOf(person),
             Club = club,
             Region = region,
             Group = group,
@@ -200,6 +203,15 @@ internal static class IofEntryListReader
             ? (string.Empty, name)
             : (name, string.Empty);
     }
+
+    // Person@sex: «M» / «F» (IOF 3.0 PersonSex); anything else — none.
+    private static Enums.Sex? SexOf(XElement? person) =>
+        (person is null ? null : Attribute(person, "sex")) switch
+        {
+            "M" or "m" => Enums.Sex.Male,
+            "F" or "f" => Enums.Sex.Female,
+            _ => null
+        };
 
     // Person/Id type="FSOU"; an untyped Id counts only when it is the person's only Id.
     private static string FsouCode(XElement? person)

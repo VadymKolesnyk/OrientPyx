@@ -72,15 +72,16 @@ public class GroupDaySettings
     public Guid? PointsRuleId { get; set; }
 
     /// <summary>
-    /// Which sports-rank level this group awards on this day (Додаток 89). <see cref="GroupRankLevel.None"/>
+    /// Which sports-rank level this group awards on this day (Додаток 90). <see cref="GroupRankLevel.None"/>
     /// means no ranks are computed for the group. Persisted as a string in the database.
     /// </summary>
     public GroupRankLevel RankLevel { get; set; } = GroupRankLevel.None;
 
     /// <summary>
-    /// How many «Майстер спорту» titles to award in this group on this day (simplified МС rule): the top
-    /// N placed runners with an OK result get «МСУ». Null/0 = none. Only meaningful when
-    /// <see cref="RankLevel"/> is <see cref="GroupRankLevel.Adult"/> (juniors cannot earn МС).
+    /// How many «Майстер спорту» titles to award in this group on this day: the top N placed runners get «МСУ» — in a
+    /// relay, every runner of the top N teams — when the placed runners represent enough regions (Додаток 90, умови
+    /// п. 2; <c>RankConditions</c>). Null/0 = none. Only meaningful when <see cref="RankLevel"/> is
+    /// <see cref="GroupRankLevel.Adult"/> (juniors cannot earn МС).
     /// </summary>
     public int? MasterCount { get; set; }
 

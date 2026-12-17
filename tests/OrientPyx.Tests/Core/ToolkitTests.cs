@@ -450,7 +450,7 @@ public sealed class ToolkitTests
     // ---- Rank qualification --------------------------------------------------------------------------------
 
     [Fact]
-    public void RankQualification_AwardsByTimePercentAndByPoints()
+    public void RankQualification_AwardsByTheNormOfTheLeadersResult()
     {
         var rows = new List<RankQualificationRow>
         {
@@ -458,14 +458,46 @@ public sealed class ToolkitTests
                     PointsKms = 95, PointsFirst = 85, PointsSecond = 70, PointsThird = 50, PointsThirdJunior = 30, Order = 0 },
             new() { Rank = 100, TimeKms = 110, TimeFirst = 125, TimeSecond = 140, TimeThird = 160, TimeThirdJunior = 190, Order = 1 },
         };
-        Assert.Equal("КМСУ", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, pointsBased: false, percent: 104));
-        Assert.Equal("II", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 120));
-        Assert.Null(RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 151));
-        Assert.Equal("КМСУ", RankQualificationEvaluator.Award(rows, 150, GroupRankLevel.Adult, false, 109)); // the row with the largest Rank ≤ course rank applies
-        Assert.Equal("I-ю", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Junior, false, 125));
-        Assert.Equal("I", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, pointsBased: true, percent: 90));
-        Assert.Null(RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.None, false, 100));
-        Assert.Null(RankQualificationEvaluator.Award([], 50, GroupRankLevel.Adult, false, 100));
+        // Leader 1000 s: КМС ≤ 1050 s, I ≤ 1150 s, II ≤ 1300 s, III ≤ 1500 s, III-ю ≤ 1800 s.
+        Assert.Equal("КМСУ", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, pointsBased: false, result: 1040, leaderResult: 1000));
+        Assert.Equal("II", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 1200, 1000));
+        Assert.Null(RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 1510, 1000));
+        // A «юнак» of an adult group who misses III still meets III-ю.
+        Assert.Equal("III-ю", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 1510, 1000, junior: true));
+        Assert.Equal("III", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 1450, 1000, junior: true));
+        Assert.Equal("КМСУ", RankQualificationEvaluator.Award(rows, 150, GroupRankLevel.Adult, false, 1090, 1000)); // the row with the largest Rank ≤ course rank applies
+        Assert.Equal("I-ю", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Junior, false, 1250, 1000));
+        Assert.Equal("I", RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, pointsBased: true, result: 90, leaderResult: 100));
+        Assert.Null(RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.None, false, 1000, 1000));
+        Assert.Null(RankQualificationEvaluator.Award([], 50, GroupRankLevel.Adult, false, 1000, 1000));
+        Assert.Null(RankQualificationEvaluator.Award(rows, 50, GroupRankLevel.Adult, false, 1000, 0));
+    }
+
+    [Fact]
+    public void RankQualification_NormsAreRoundedInTheRunnersFavour()
+    {
+        // Додаток 90, умови п. 5: a time norm up to the whole second, a score norm down to the whole point.
+        Assert.Equal(1946, RankQualificationEvaluator.Norm(1801, 108, pointsBased: false)); // 30:01 × 108 % = 32:25,08 → 32:26
+        Assert.Equal(1944, RankQualificationEvaluator.Norm(1800, 108, pointsBased: false)); // exact stays exact
+        Assert.Equal(38, RankQualificationEvaluator.Norm(47, 82, pointsBased: true));       // 47 × 82 % = 38,54 → 38
+
+        var rows = new List<RankQualificationRow>
+        {
+            new() { Rank = 250, TimeKms = 108, TimeFirst = 123, TimeSecond = 142, TimeThird = 170, TimeThirdJunior = 209,
+                    PointsKms = 92, PointsFirst = 82, PointsSecond = 70, PointsThird = 57, PointsThirdJunior = 49 },
+        };
+        Assert.Equal("КМСУ", RankQualificationEvaluator.Award(rows, 250, GroupRankLevel.Adult, false, 1946, 1801));
+        Assert.Equal("I", RankQualificationEvaluator.Award(rows, 250, GroupRankLevel.Adult, false, 1947, 1801));
+        Assert.Equal("I", RankQualificationEvaluator.Award(rows, 250, GroupRankLevel.Adult, true, 38, 47));
+        Assert.Equal("II", RankQualificationEvaluator.Award(rows, 250, GroupRankLevel.Adult, true, 37, 47));
+    }
+
+    [Fact]
+    public void RankQualification_JuniorByBirthYear()
+    {
+        Assert.True(RankQualificationEvaluator.IsJunior(2008, 2026));   // 18 this year
+        Assert.False(RankQualificationEvaluator.IsJunior(2007, 2026));  // 19
+        Assert.False(RankQualificationEvaluator.IsJunior(null, 2026));  // unknown birth year: not a junior
     }
 
     // ---- Settings -------------------------------------------------------------------------------------------

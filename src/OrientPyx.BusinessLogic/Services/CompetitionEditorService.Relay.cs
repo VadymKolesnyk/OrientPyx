@@ -187,6 +187,8 @@ public sealed partial class CompetitionEditorService
         await ComputeDayResultsAsync(folder, day, cancellationToken, snapshot: snapshot, teamResults: teamResults);
 
         var participants = snapshot.Participants.ToDictionary(p => p.Id);
+        var groupById = snapshot.Groups.GroupBy(g => g.Id).ToDictionary(g => g.Key, g => g.First());
+        var competitionYear = await GetCompetitionStartYearAsync(folder, cancellationToken);
         var linksByTeam = snapshot.Links.Where(l => l.RelayTeamId is not null)
             .GroupBy(l => l.RelayTeamId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -219,7 +221,14 @@ public sealed partial class CompetitionEditorService
             {
                 Unplaced = unplaced,
                 AssignedCourseSet = team.Number is { } n && assignedSets.TryGetValue(n, out var set) ? set : string.Empty,
-                NumberCourses = NumberCourses(team, snapshot.LegCourseAssignments)
+                NumberCourses = NumberCourses(team, snapshot.LegCourseAssignments),
+                Composition = groupById.TryGetValue(team.GroupId, out var teamGroup)
+                    ? RelayComposition.Check(teamGroup.Name, teamGroup.MinAgeSum, competitionYear, legs
+                        .Where(l => l.ParticipantId is { } id && participants.ContainsKey(id))
+                        .Select(l => participants[l.ParticipantId!.Value])
+                        .Select(p => new RelayCompositionMember(p.Sex, p.BirthDate?.Year))
+                        .ToList())
+                    : null
             });
         }
 

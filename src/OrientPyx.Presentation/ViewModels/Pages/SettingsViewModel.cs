@@ -185,7 +185,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
             if (Math.Abs(_uiScale.Scale - value) < 0.0001)
                 return;
 
-            _ = _uiScale.SetScaleAsync(value);
+            _uiScale.SetScaleAsync(value).Forget();
             OnPropertyChanged();
             OnPropertyChanged(nameof(FontScalePercent));
         }

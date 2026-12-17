@@ -56,6 +56,8 @@ public static class McpToolCatalog
     private static readonly JsonObject ParticipantFields = Map(
         "Fields to set. Person: full_name, bib (номер), birth_date (YYYY-MM-DD), club, region, dussh (ДЮСШ), rank (розряд), coach, " +
         "representative, team, fsou_code, fsou_member (bool), note, checked_in (мандатку пройдено, bool), pays_raised_fee (bool), " +
+        "sex (стать: Ч / Ж; a blank one is filled from a Ч…/Ж… group), team_number (№ команди in a team standing, int; \"\" = none), " +
+        "fst (ФСТ: sports society / department code from the FSOU base — О, С, У, Д, К, Т, ЗСУ…; \"\" = none), " +
         "field.<key> (additional field, see describe_data), discount.<name> (bool). Day (needs 'day'): group, chip, start_time " +
         "(HH:mm:ss, null = none), out_of_competition (П/К, bool), status (OK/MP/DNF/DNS/DSQ/OVT, null = computed), bonus (int, ±«Бали»), " +
         "payment, raised_fee (bool), in_day (bool: add to / take off the day; off the only day = deleted). Club/region/dussh by name; null clears.");
@@ -123,6 +125,15 @@ public static class McpToolCatalog
             "(сума днів), finish_log (журнал зчитки), relay_teams, number_variants (варіанти за номерами), entry_fees (внески), " +
             "start_list (стартовий протокол).",
             Obj(Req("kind", Enum("Which report.", ReportKinds)), Day), McpToolClass.Read, Idempotent: true),
+        new("team_standings", "Team standings",
+            "The overall team standings (загальнокомандний залік) of the competition as the «Загальнокомандний залік» page computes " +
+            "them: per standing the teams (region / club / ДЮСШ + «№ команди») with place, total and day sums, the team results " +
+            "that count, the «збірні» team results that do not, and the warnings; a team over the standing's size not kept in is " +
+            "out_of_competition (no place). details=true adds every member's day results (group, place, «Очки», whether counted; " +
+            "team_share = a relay / team rogaine run: the team's place and the member's equal share of its points).",
+            Obj(Opt("standing", Str("Standing name or id; default every standing.")),
+                Opt("details", Bool("Include the members' results (default false)."))),
+            McpToolClass.Read, Idempotent: true),
         new("get_settings", "Settings",
             "Stored settings of the competition as JSON (the same that save_settings patches): protocols, draw, monitor, online " +
             "publishing (no keys), statement, IOF export, chip scan, a discipline's settings, a plugin report's settings.",
@@ -182,11 +193,12 @@ public static class McpToolCatalog
         new("upsert_groups", "Groups",
             "Adds groups to a day or changes them: course (порядок КП, e.g. '31 45 33' or a pattern for mixed), distance, discipline " +
             "override, time limit, max late (макс. запізнення), penalty per minute, required control count, age window (birth years), " +
+            "minimum sum of ages of a veterans' relay (мін. сума віку), " +
             "points rule, rank level (розряди), course setter, entry fee. Undoable.",
             Obj(Competition, Day,
                 Req("groups", Arr(Obj(Req("name", Str("Group name (an existing one is changed)."))),
                     "Groups. Fields: name, new_name, course, distance_km, discipline, time_limit_min, max_late_min, penalty_per_min, " +
-                    "required_controls, min_birth_year, max_birth_year, points_rule (name or id; null clears), rank_level (none/adult/junior), " +
+                    "required_controls, min_birth_year, max_birth_year, min_age_sum, points_rule (name or id; null clears), rank_level (none/adult/junior), " +
                     "master_count, course_setter, course_setter_category, entry_fee (null clears). Null clears a value."))),
             McpToolClass.Write, Undoable: true),
         new("remove_groups", "Remove groups",

@@ -15,6 +15,7 @@ public enum ReadinessKind
     DuplicateChip,
     ChipTooSmall,
     BirthYearOutOfGroup,
+    SexOutOfGroup,
     RequiredFieldEmpty,
     InvalidFieldValue,
     DuplicateNumber,
@@ -32,7 +33,20 @@ public enum ReadinessKind
     RelayTeamIncomplete,
     RelayTeamWithoutNumber,
     NumberVariantWrongGroup,
-    NumberWithoutVariant
+    NumberWithoutVariant,
+
+    /// <summary>A relay / rogaine team of a group counted in a team standing whose members are of different scoring
+    /// teams: its result gives the standing nothing.</summary>
+    MixedScoringTeam,
+
+    /// <summary>A scoring team of a standing has more members than its «Макс. учасників у команді».</summary>
+    ScoringTeamTooLarge,
+
+    /// <summary>A veterans' relay team whose runners' ages add up to less than the group's «Мін. сума віку».</summary>
+    RelayAgeSumTooLow,
+
+    /// <summary>A mixed relay team («МІКС») with no woman on its legs.</summary>
+    RelayWithoutWoman
 }
 
 /// <summary>Where a problem is fixed — the page «Перейти» opens. Declared in the order the list shows them.</summary>
@@ -44,7 +58,8 @@ public enum ReadinessTarget
     Group,
     Participant,
     RelayTeam,
-    NumberVariants
+    NumberVariants,
+    TeamStandings
 }
 
 /// <summary>Which cell of the target row holds the problem (an intent — the page maps it onto its column).</summary>

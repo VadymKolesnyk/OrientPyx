@@ -71,6 +71,13 @@ public sealed partial class ReadoutSourceViewModel : ViewModelBase
     /// <summary>No port to choose: the station is not plugged in or its driver is missing.</summary>
     public bool HasNoPorts => Ports.Count == 0;
 
+    /// <summary>
+    /// No SPORTident station is recognised among the ports, so the list offers every port (the station is unplugged,
+    /// or it sits behind a USB-RS232 adapter); a hint under the picker says so.
+    /// </summary>
+    [ObservableProperty]
+    private bool _showsAllPorts;
+
     /// <summary>The status line under the port picker.</summary>
     public string StatusText => Describe(_station.Status);
 
@@ -98,6 +105,9 @@ public sealed partial class ReadoutSourceViewModel : ViewModelBase
         {
             _applying = false;
         }
+        // A station found in place of a port that is gone (or of none yet): keep it, so the link follows.
+        if (SelectedPort is not null && SelectedPort != _station.Settings.PortName)
+            SaveAsync().Forget();
         RaiseStatus();
         ModeChanged?.Invoke();
     }
@@ -105,12 +115,24 @@ public sealed partial class ReadoutSourceViewModel : ViewModelBase
     [RelayCommand]
     private void RefreshPorts() => FillPorts(SelectedPort);
 
-    // The ports now present; the saved one stays listed (and selected) even when unplugged, so the choice survives.
+    // Only the SPORTident stations plugged in now (told by their USB id); every port when none is recognised. The saved
+    // port stays listed (and selected) even when unplugged, so the choice survives — unless a station is plugged in
+    // while the saved port is gone (another station, a new COM number): then the station takes its place.
     private void FillPorts(string? keep)
     {
-        var names = _ports.GetPortNames().ToList();
-        if (!string.IsNullOrWhiteSpace(keep) && !names.Contains(keep, StringComparer.OrdinalIgnoreCase))
-            names.Insert(0, keep);
+        var all = _ports.GetPortNames();
+        var stations = _ports.GetStationPortNames();
+        var names = (stations.Count > 0 ? stations : all).ToList();
+        if (stations.Count > 0 && (string.IsNullOrWhiteSpace(keep) || !all.Contains(keep, StringComparer.OrdinalIgnoreCase)))
+            keep = stations[0];
+        if (!string.IsNullOrWhiteSpace(keep))
+        {
+            var listed = names.FirstOrDefault(n => n.Equals(keep, StringComparison.OrdinalIgnoreCase));
+            if (listed is null)
+                names.Insert(0, keep);
+            else
+                keep = listed;
+        }
 
         var wasApplying = _applying;
         _applying = true;
@@ -119,20 +141,18 @@ public sealed partial class ReadoutSourceViewModel : ViewModelBase
             Ports.Clear();
             foreach (var name in names)
                 Ports.Add(name);
-            SelectedPort = !string.IsNullOrWhiteSpace(keep) ? keep : Ports.FirstOrDefault(LooksLikeStation) ?? Ports.FirstOrDefault();
+            // No station and nothing chosen: no guess among foreign ports (Bluetooth links, modems) — the user picks.
+            SelectedPort = !string.IsNullOrWhiteSpace(keep) ? keep : null;
         }
         finally
         {
             _applying = wasApplying;
         }
+        ShowsAllPorts = stations.Count == 0 && all.Count > 0;
         OnPropertyChanged(nameof(HasNoPorts));
         if (!_applying && SelectedPort != _station.Settings.PortName)
             SaveAsync().Forget();
     }
-
-    // A SPORTident station enumerates through a Silicon Labs bridge: «SLAB_USBtoUART» on macOS.
-    private static bool LooksLikeStation(string port) =>
-        port.Contains("SLAB", StringComparison.OrdinalIgnoreCase) || port.Contains("usbserial", StringComparison.OrdinalIgnoreCase);
 
     partial void OnFromStationChanged(bool value)
     {

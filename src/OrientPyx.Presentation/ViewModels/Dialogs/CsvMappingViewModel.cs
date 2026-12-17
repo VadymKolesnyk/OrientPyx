@@ -60,7 +60,7 @@ public sealed partial class CsvMappingViewModel : ObservableObject
             var target = ImportTarget.Field(field.Key);
             // A plugin field the competition does not have yet says whose it is (the import creates it, Р-60).
             var label = field.Exists || field.PluginName is null
-                ? field.Field.Label
+                ? Pages.SystemFieldLabels.LabelOf(field.Field, Localization)
                 : string.Format(System.Globalization.CultureInfo.CurrentCulture,
                     Localization.Get("CsvImport.PluginField"), field.Field.Label, field.PluginName);
             rows.Add(new CsvFieldMapping(Localization, target, columns,

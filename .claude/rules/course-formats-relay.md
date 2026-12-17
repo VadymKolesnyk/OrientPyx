@@ -82,14 +82,18 @@ course), summary («за очками» counts relay points; «за часом»
   runners than legs leaves the extras so; evaluated alone, never placed; listed in `RelayTeamRow.Unplaced` and in red
   on «Команди»; `IEventStore.ReleaseRelayRunnerAsync` takes a runner off the team.
 - **UOF relay** (`UofXmlParser`): «3Е» in `ProgEvent` = the runner's relay day (`UofParticipant.RelayDayNumbers`),
-  `GrupRel` = the relay group there (`GroupOn(day)`), `Prim` = team name, `PsRel` = leg (`<RelayLeg>` is a region-team
-  number, not read). The import matches a number-less team by its exact name in the group, sets a missing `LegCount`
+  `GrupRel` = the relay group there (`GroupOn(day)`), `Prim` = team name, `PsRel` = leg (`<RelayLeg>` is the number of
+  a region's team in the team standings → «№ команди», and the region loses that suffix: «м.Київ8» → «м.Київ» №8). The import matches a number-less team by its exact name in the group, sets a missing `LegCount`
   from the file, marks the relay group-days (`RelayGroupDay`) or makes a new all-relay day a relay day, never skips a
   runner, and reports teams created / without a leg / without a team (`ParticipantImportResult`, `RelayImportReport`).
   A **relay event of its own** (baz4051 «2-х етапні естафети»: no «Е» day and no `GrupRel` anywhere) is read otherwise:
   `Group` = relay group, `Prim` = team, `RelayLeg` = leg (`PsRel` 0; a file filling `PsRel` keeps it); such rows are
   `UofParticipant.RelayOnImportedDays` ([JsonIgnore]) and `ResolveImportedRelayDaysAsync` (editor, before the store)
   gives them the import's days — the target day, else the file's days, else the competition's relay days, else every day.
+  A `RelayLeg` equal to the region's suffix never makes a file such an event (`UofXmlParser.RelayEventLegElement`).
+- **Composition** (veteran / mixed relays): `Group.MinAgeSum` («Мін. сума віку», from «Ж135») and the group name's sex
+  give `RelayTeamRow.Composition` (`RelayComposition`: age sum over the runners on legs, «немає жінки», «чоловік у жіночій
+  команді») — the «Склад» column on «Команди» and two readiness warnings; the team's result never changes.
   After any participant import, `RelayDaySwitchOffer` asks per day with new teams whose own type is not a relay
   (`GetRelayDaySwitchesAsync`) to make it one (`SwitchDayToRelayAsync`: groups keep what they run — the former type
   becomes their own override, a built-in relay override is cleared).

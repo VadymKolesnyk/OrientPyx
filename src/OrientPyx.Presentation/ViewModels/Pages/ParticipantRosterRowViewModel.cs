@@ -339,7 +339,27 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
 
     /// <summary>The participant's additional fields (Р-13), bound by the <c>field.&lt;key&gt;</c> columns as
     /// <c>Fields[key].Text</c> etc. Set by the page right after the row is built.</summary>
-    public ParticipantFieldsViewModel Fields { get; set; } = ParticipantFieldsViewModel.Empty;
+    public ParticipantFieldsViewModel Fields
+    {
+        get => _fields;
+        set
+        {
+            _fields = value;
+            RefreshGroupSex();
+        }
+    }
+
+    private ParticipantFieldsViewModel _fields = ParticipantFieldsViewModel.Empty;
+
+    /// <summary>Re-reads who runs in the participant's groups for the «Стать» cell: a women's group on any day they run
+    /// makes a man's «Стать» red.</summary>
+    public void RefreshGroupSex()
+    {
+        var sexes = Days.Where(c => c.IsMember).Select(c => c.SelectedGroup?.Sex).ToList();
+        _fields.SetGroupSex(sexes.Contains(BusinessLogic.Models.GroupSex.Female)
+            ? BusinessLogic.Models.GroupSex.Female
+            : sexes.FirstOrDefault(s => s is not null));
+    }
 
     /// <summary>Per-discount checkboxes, one per discount column in build order (FSOU-member first).</summary>
     public ObservableCollection<DiscountFlagViewModel> DiscountFlags { get; }

@@ -117,6 +117,9 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
     /// <summary>Some relay group of the day gives its teams a course set (Р-41) — the «Набір дистанцій» column shows.</summary>
     public bool ShowCourseSetColumn { get; private set; }
 
+    /// <summary>Some team's group has composition rules (a sum of ages, a women's / mixed team) — the «Склад» column shows.</summary>
+    public bool ShowCompositionColumn { get; private set; }
+
     /// <summary>Raised when the set of team columns may have changed; the view rebuilds its bands.</summary>
     public event EventHandler? ColumnsChanged;
 
@@ -241,9 +244,11 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             OnPropertyChanged(nameof(HasRelayGroups));
         }
         var showSet = GroupOptions.Any(g => g.CourseMode == RelayCourseMode.TeamSet);
-        if (showSet != ShowCourseSetColumn)
+        var showComposition = data.Teams.Any(t => t.Composition is not null);
+        if (showSet != ShowCourseSetColumn || showComposition != ShowCompositionColumn)
         {
             ShowCourseSetColumn = showSet;
+            ShowCompositionColumn = showComposition;
             ColumnsChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -865,6 +870,8 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
 
             OnPropertyChanged(nameof(LegsText));
             OnPropertyChanged(nameof(HasUnplaced));
+            OnPropertyChanged(nameof(CompositionText));
+            OnPropertyChanged(nameof(CompositionBroken));
             OnPropertyChanged(nameof(CourseSetPlaceholder));
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(TimeText));
@@ -968,6 +975,13 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
 
     /// <summary>The team has runners without a leg — the «Етапи» cell is tinted red until fixed.</summary>
     public bool HasUnplaced => Model.Unplaced.Count > 0;
+
+    /// <summary>«Склад»: the sum of ages against the group's minimum and the sex rules («сума віку 128 &lt; 135; немає
+    /// жінки»); blank when the group asks nothing.</summary>
+    public string CompositionText => Model.Composition is { } c ? RelayCompositionText.Format(c, Localization) : string.Empty;
+
+    /// <summary>The team breaks its group's composition rules — the «Склад» cell is red (the result stands).</summary>
+    public bool CompositionBroken => Model.Composition?.IsBroken == true;
 
     public string StatusText => Model.Result is { } r ? RelayText.TeamStatus(r, Localization) : string.Empty;
 

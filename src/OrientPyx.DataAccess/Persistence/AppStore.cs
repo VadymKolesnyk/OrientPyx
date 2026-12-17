@@ -295,35 +295,25 @@ public sealed class AppStore : IAppStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<(int MinParticipants, int MinRegions, int CountForRank)?> GetRankConditionsAsync(CancellationToken cancellationToken = default)
+    public async Task<RankConditions?> GetRankConditionsAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         if (row is null)
             return null;
-        return (row.RankMinParticipants, row.RankMinRegions, row.RankCountForRank);
+        return new RankConditions(row.RankMinParticipants, row.RankMinRegions, row.RankMinRegionsRelay, row.RankCountForRank);
     }
 
-    public async Task SaveRankConditionsAsync(int minParticipants, int minRegions, int countForRank, CancellationToken cancellationToken = default)
+    public async Task SaveRankConditionsAsync(RankConditions conditions, CancellationToken cancellationToken = default)
     {
         await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var row = await db.Settings.FirstOrDefaultAsync(cancellationToken);
         if (row is null)
-        {
-            db.Settings.Add(new AppSettingsRow
-            {
-                Id = 1,
-                RankMinParticipants = minParticipants,
-                RankMinRegions = minRegions,
-                RankCountForRank = countForRank
-            });
-        }
-        else
-        {
-            row.RankMinParticipants = minParticipants;
-            row.RankMinRegions = minRegions;
-            row.RankCountForRank = countForRank;
-        }
+            db.Settings.Add(row = new AppSettingsRow { Id = 1 });
+        row.RankMinParticipants = conditions.MinParticipants;
+        row.RankMinRegions = conditions.MinRegionsMaster;
+        row.RankMinRegionsRelay = conditions.MinRegionsMasterRelay;
+        row.RankCountForRank = conditions.CountForRank;
 
         await db.SaveChangesAsync(cancellationToken);
     }

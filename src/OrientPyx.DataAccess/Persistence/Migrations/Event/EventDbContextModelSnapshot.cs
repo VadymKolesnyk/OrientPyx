@@ -413,6 +413,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.Property<int?>("MaxBirthYear")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("MinAgeSum")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("MinBirthYear")
                         .HasColumnType("INTEGER");
 
@@ -708,6 +711,16 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Representative")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ScoringTeamNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Sex")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SportsSociety")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -1019,6 +1032,21 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.HasKey("Id");
 
                     b.ToTable("SummaryProtocolSettings");
+                });
+
+            modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.TeamStandingsSettingsRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TeamStandingsSettings");
                 });
 #pragma warning restore 612, 618
         }

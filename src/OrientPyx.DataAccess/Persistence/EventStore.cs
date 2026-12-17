@@ -421,7 +421,10 @@ public sealed partial class EventStore : IEventStore
 
         // Tracked updates (not ExecuteUpdate), so the undo journal sees every moved row.
         foreach (var link in await db.ParticipantDays.Where(pd => pd.GroupId == sourceGroupId).ToListAsync(cancellationToken))
+        {
             link.GroupId = targetGroupId;
+            await FillSexFromGroupAsync(db, link.ParticipantId, targetGroupId, cancellationToken);
+        }
 
         // Relay teams of the merged group move with their runners.
         foreach (var team in await db.RelayTeams.Where(t => t.GroupId == sourceGroupId).ToListAsync(cancellationToken))
@@ -453,6 +456,18 @@ public sealed partial class EventStore : IEventStore
 
         existing.MinBirthYear = minBirthYear;
         existing.MaxBirthYear = maxBirthYear;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task UpdateGroupMinAgeSumAsync(string eventFolderPath, Guid groupId, int? minAgeSum, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.Groups.FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.MinAgeSum = minAgeSum;
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -964,12 +979,15 @@ public sealed partial class EventStore : IEventStore
                 GroupId = groupId
             };
             db.ParticipantDays.Add(link);
+            await FillSexFromGroupAsync(db, participantId, groupId, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
             return link.Id;
         }
 
         // Already a member: change only the group, preserving the day's chip/order/start time.
+        if (existing.GroupId != groupId)
+            await FillSexFromGroupAsync(db, participantId, groupId, cancellationToken);
         existing.GroupId = groupId;
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
@@ -1016,8 +1034,10 @@ public sealed partial class EventStore : IEventStore
             .Where(v => v.EventDayId == dayId).OrderBy(v => v.Order).ToListAsync(cancellationToken);
         var disciplineSettings = await db.PluginSettings.AsNoTracking()
             .Where(s => s.EventDayId == dayId || s.EventDayId == null).ToListAsync(cancellationToken);
-        // Additional-field values feed the discipline rules (ParticipantView.Field, e.g. «Стать»).
-        var fieldValues = await db.ParticipantFieldValues.AsNoTracking().ToListAsync(cancellationToken);
+        // Additional-field values feed the discipline rules (ParticipantView.Field, e.g. «Стать» — a system field, read
+        // from the participants themselves).
+        var fieldValues = SystemFieldValues.With(
+            await db.ParticipantFieldValues.AsNoTracking().ToListAsync(cancellationToken), participants);
         var relayTeams = OrderTeams(await db.RelayTeams.AsNoTracking()
             .Where(t => t.EventDayId == dayId).ToListAsync(cancellationToken));
         var legCourses = await db.LegCourseAssignments.AsNoTracking()
@@ -1062,7 +1082,23 @@ public sealed partial class EventStore : IEventStore
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         db.ParticipantDays.Add(link);
+        await FillSexFromGroupAsync(db, link.ParticipantId, link.GroupId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    // A blank «Стать» is filled from the group the participant is put into (a men's / women's group gives it), in the
+    // same SaveChanges as the group change: the group's write is the one the user made, and the participant's row save
+    // never writes the sex, so nothing pending can overwrite it.
+    private static async Task FillSexFromGroupAsync(EventDbContext db, Guid participantId, Guid? groupId, CancellationToken cancellationToken)
+    {
+        if (groupId is not { } id)
+            return;
+        var participant = await db.Participants.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
+        if (participant is null || participant.Sex is not null)
+            return;
+        var name = await db.Groups.Where(g => g.Id == id).Select(g => g.Name).FirstOrDefaultAsync(cancellationToken);
+        if (SexRules.OfGroup(name) is { } sex)
+            participant.Sex = sex;
     }
 
     public async Task UpdateParticipantDayAsync(string eventFolderPath, ParticipantDay link, CancellationToken cancellationToken = default)
@@ -1073,6 +1109,8 @@ public sealed partial class EventStore : IEventStore
         if (existing is null)
             return;
 
+        if (existing.GroupId != link.GroupId)
+            await FillSexFromGroupAsync(db, existing.ParticipantId, link.GroupId, cancellationToken);
         existing.Order = link.Order;
         existing.GroupId = link.GroupId;
         existing.Chip = link.Chip;
@@ -1316,6 +1354,26 @@ public sealed partial class EventStore : IEventStore
             });
             present.Add(link.ParticipantId);
             copied++;
+        }
+
+        // A copied participant with no «Стать» gets the one their group gives (the same rule as any group change).
+        if (copied > 0)
+        {
+            var copiedIds = db.ParticipantDays.Local
+                .Where(l => l.EventDayId == request.TargetDayId && db.Entry(l).State == EntityState.Added)
+                .Select(l => (l.ParticipantId, l.GroupId))
+                .ToList();
+            var ids = copiedIds.Select(c => c.ParticipantId).ToHashSet();
+            var blanks = await db.Participants.Where(p => ids.Contains(p.Id) && p.Sex == null).ToListAsync(cancellationToken);
+            if (blanks.Count > 0)
+            {
+                var groupNames = await db.Groups.AsNoTracking().ToDictionaryAsync(g => g.Id, g => g.Name, cancellationToken);
+                var groupOf = copiedIds.ToDictionary(c => c.ParticipantId, c => c.GroupId);
+                foreach (var participant in blanks)
+                    if (groupOf.GetValueOrDefault(participant.Id) is { } gid
+                        && SexRules.OfGroup(groupNames.GetValueOrDefault(gid)) is { } sex)
+                        participant.Sex = sex;
+            }
         }
 
         if (copied > 0 || groupsCreated > 0)
@@ -1658,6 +1716,29 @@ public sealed partial class EventStore : IEventStore
         });
     }
 
+    public async Task<string?> GetTeamStandingsJsonAsync(string eventFolderPath, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+        var row = await db.TeamStandingsSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+        return row?.Json;
+    }
+
+    public async Task SaveTeamStandingsJsonAsync(string eventFolderPath, string json, CancellationToken cancellationToken = default)
+    {
+        // Single competition-level row (Id = 1), the summary protocol's way.
+        await UpsertWithUniqueRetryAsync(eventFolderPath, async db =>
+        {
+            var row = await db.TeamStandingsSettings.FirstOrDefaultAsync(cancellationToken);
+            if (row is null)
+                db.TeamStandingsSettings.Add(new TeamStandingsSettingsRow { Id = 1, Json = json });
+            else
+                row.Json = json;
+            await db.SaveChangesAsync(cancellationToken);
+        });
+    }
+
     public async Task<string?> GetSummaryProtocolJsonAsync(string eventFolderPath, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
@@ -1827,11 +1908,18 @@ public sealed partial class EventStore : IEventStore
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         var fields = await db.CustomFields.AsNoTracking().ToListAsync(cancellationToken);
-        return fields.OrderBy(f => f.Order).ThenBy(f => f.Label, StringComparer.CurrentCultureIgnoreCase).ToList();
+        // The system fields («Стать», «№ команди», «ФСТ») are participant columns, listed as fields first; a stored row
+        // with one of their keys (none after the migrations ParticipantSexAndTeamNumber / ParticipantSportsSociety) is not shown.
+        return CustomField.SystemFields.Select(f => f.ToDef())
+            .Concat(fields.Where(f => !CustomField.IsSystemKey(f.Key))
+                .OrderBy(f => f.Order).ThenBy(f => f.Label, StringComparer.CurrentCultureIgnoreCase))
+            .ToList();
     }
 
     public async Task<bool> AddCustomFieldDefAsync(string eventFolderPath, CustomFieldDef field, CancellationToken cancellationToken = default)
     {
+        if (CustomField.IsSystemKey(field.Key))
+            return false;
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         if (await db.CustomFields.AnyAsync(f => f.Key == field.Key, cancellationToken))
             return false;
@@ -1850,6 +1938,8 @@ public sealed partial class EventStore : IEventStore
 
     public async Task UpdateCustomFieldDefAsync(string eventFolderPath, CustomFieldDef field, CancellationToken cancellationToken = default)
     {
+        if (CustomField.IsSystemKey(field.Key))
+            return;
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         var existing = await db.CustomFields.FirstOrDefaultAsync(f => f.Key == field.Key, cancellationToken);
         if (existing is null)
@@ -1863,6 +1953,8 @@ public sealed partial class EventStore : IEventStore
 
     public async Task DeleteCustomFieldDefAsync(string eventFolderPath, string key, CancellationToken cancellationToken = default)
     {
+        if (CustomField.IsSystemKey(key))
+            return;
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         // Tracked deletes (not ExecuteDelete), so the undo journal sees the field and every value; one SaveChanges.
         db.ParticipantFieldValues.RemoveRange(await db.ParticipantFieldValues
@@ -1877,12 +1969,21 @@ public sealed partial class EventStore : IEventStore
     public async Task<IReadOnlyList<ParticipantFieldValue>> GetParticipantFieldValuesAsync(string eventFolderPath, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
-        return await db.ParticipantFieldValues.AsNoTracking().ToListAsync(cancellationToken);
+        var stored = await db.ParticipantFieldValues.AsNoTracking().ToListAsync(cancellationToken);
+        var participants = await db.Participants.AsNoTracking()
+            .Where(p => p.Sex != null || p.ScoringTeamNumber != null || p.SportsSociety != "")
+            .ToListAsync(cancellationToken);
+        return SystemFieldValues.With(stored, participants);
     }
 
     public async Task SetParticipantFieldValueAsync(
         string eventFolderPath, Guid participantId, string key, string value, CancellationToken cancellationToken = default)
     {
+        if (CustomField.IsSystemKey(key))
+        {
+            await SetSystemFieldValueAsync(eventFolderPath, participantId, key, value, cancellationToken);
+            return;
+        }
         await UpsertWithUniqueRetryAsync(eventFolderPath, async db =>
         {
             var row = await db.ParticipantFieldValues
@@ -1902,6 +2003,68 @@ public sealed partial class EventStore : IEventStore
             }
             await db.SaveChangesAsync(cancellationToken);
         });
+    }
+
+    // A system field's value goes to its participant column: «Стать» by any of its spellings (SexRules.Parse), «№ команди»
+    // as a positive whole number, «ФСТ» as written. Blank clears it; a value the column cannot hold leaves the stored one.
+    private static async Task SetSystemFieldValueAsync(
+        string eventFolderPath, Guid participantId, string key, string value, CancellationToken cancellationToken)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+        var participant = await db.Participants.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
+        if (participant is null)
+            return;
+        var blank = string.IsNullOrWhiteSpace(value);
+        if (string.Equals(key, CustomField.SexKey, StringComparison.OrdinalIgnoreCase))
+        {
+            if (blank)
+                participant.Sex = null;
+            else if (SexRules.Parse(value) is { } sex)
+                participant.Sex = sex;
+        }
+        else if (string.Equals(key, CustomField.SportsSocietyKey, StringComparison.OrdinalIgnoreCase))
+        {
+            participant.SportsSociety = blank ? string.Empty : value.Trim();
+        }
+        else
+        {
+            if (blank)
+                participant.ScoringTeamNumber = null;
+            else if (CustomField.ParseTeamNumber(value) is { } number)
+                participant.ScoringTeamNumber = number;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<int> FillParticipantSexFromGroupsAsync(string eventFolderPath, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+        // Tracked updates (not ExecuteUpdate), so the whole fill is one undoable step.
+        var blanks = await db.Participants.Where(p => p.Sex == null).ToListAsync(cancellationToken);
+        if (blanks.Count == 0)
+            return 0;
+        var groupNames = await db.Groups.AsNoTracking().ToDictionaryAsync(g => g.Id, g => g.Name, cancellationToken);
+        var dayNumbers = await db.Days.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Number, cancellationToken);
+        var ids = blanks.Select(p => p.Id).ToHashSet();
+        // The group of the participant's first day (by day number) that has a group.
+        var firstGroup = (await db.ParticipantDays.AsNoTracking()
+                .Where(l => ids.Contains(l.ParticipantId) && l.GroupId != null)
+                .ToListAsync(cancellationToken))
+            .GroupBy(l => l.ParticipantId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(l => dayNumbers.GetValueOrDefault(l.EventDayId, int.MaxValue)).First().GroupId!.Value);
+        var filled = 0;
+        foreach (var participant in blanks)
+        {
+            if (firstGroup.TryGetValue(participant.Id, out var groupId)
+                && SexRules.OfGroup(groupNames.GetValueOrDefault(groupId)) is { } sex)
+            {
+                participant.Sex = sex;
+                filled++;
+            }
+        }
+        if (filled > 0)
+            await db.SaveChangesAsync(cancellationToken);
+        return filled;
     }
 
     public async Task<string?> GetImportMappingJsonAsync(string eventFolderPath, string headerSetHash, CancellationToken cancellationToken = default)
@@ -2069,7 +2232,7 @@ public sealed partial class EventStore : IEventStore
             if (existing is null)
             {
                 var (min, max) = Group.DeriveAgeWindow(trimmed, startYear);
-                existing = new Group { Name = trimmed, MinBirthYear = min, MaxBirthYear = max };
+                existing = new Group { Name = trimmed, MinBirthYear = min, MaxBirthYear = max, MinAgeSum = Group.DeriveMinAgeSum(trimmed) };
                 db.Groups.Add(existing);
                 groups.Add(existing);
             }
@@ -2274,6 +2437,22 @@ public sealed partial class EventStore : IEventStore
                 updated++;
             }
 
+            // The system fields «Стать» / «№ команди» / «ФСТ» (participant columns): read from the file's own element (UOF
+            // <Pol> / <RelayLeg> / <FST>, IOF sex) or from a mapped column (CSV «field.gender»). The same rule as an additional
+            // field: a blank never clears, a day-scoped import fills a blank but does not rewrite an existing athlete's value.
+            var srcSex = src.Sex ?? SexRules.Parse(src.Fields.GetValueOrDefault(CustomField.SexKey));
+            var srcTeamNumber = src.ScoringTeamNumber ?? CustomField.ParseTeamNumber(src.Fields.GetValueOrDefault(CustomField.TeamNumberKey));
+            var rewritesShared = !currentDayOnly || isNewParticipant;
+            if (srcSex is not null && (rewritesShared || participant.Sex is null))
+                participant.Sex = srcSex;
+            if (srcTeamNumber is not null && (rewritesShared || participant.ScoringTeamNumber is null))
+                participant.ScoringTeamNumber = srcTeamNumber;
+            var srcSociety = src.SportsSociety.Trim() is { Length: > 0 } fromFile
+                ? fromFile
+                : src.Fields.GetValueOrDefault(CustomField.SportsSocietyKey)?.Trim() ?? string.Empty;
+            if (srcSociety.Length > 0 && (rewritesShared || participant.SportsSociety.Trim().Length == 0))
+                participant.SportsSociety = srcSociety;
+
             // Additional-field values: a blank cell never clears a stored value (Р-19); an unknown field key is skipped.
             foreach (var (fieldKey, raw) in src.Fields)
             {
@@ -2319,6 +2498,9 @@ public sealed partial class EventStore : IEventStore
                 var group = ResolveGroup(src.GroupOn(dayNumber));
                 if (group is not null)
                     EnsureGroupOnDay(day.Id, group.Id);
+                // A participant still without «Стать» gets the one the group gives (the same rule as any group change).
+                if (participant.Sex is null && group is not null)
+                    participant.Sex = SexRules.OfGroup(group.Name);
 
                 // In per-day mode the file's payment goes onto every day this import enters the athlete on
                 // (in current-day-only mode that is exactly the target day) — never onto their other days.
@@ -2393,11 +2575,37 @@ public sealed partial class EventStore : IEventStore
         var relay = relayRows.Count > 0
             ? await ImportRelayLegsAsync(db, relayRows, cancellationToken)
             : default;
+        var usedRegions = (await db.Participants.Where(p => p.RegionId != null).Select(p => p.RegionId!.Value)
+            .Distinct().ToListAsync(cancellationToken)).ToHashSet();
         await tx.CommitAsync(cancellationToken);
         progress?.Report(ImportProgress.Of(ImportStage.Done));
 
         return new ParticipantImportResult(Added: added, Updated: updated, DaysCreated: daysCreated,
-            RelayTeamsCreated: relay.TeamsCreated, RelayUnplaced: relay.Unplaced, RelayWithoutTeam: relayWithoutTeam);
+            RelayTeamsCreated: relay.TeamsCreated, RelayUnplaced: relay.Unplaced, RelayWithoutTeam: relayWithoutTeam,
+            EmptyTeamRegions: EmptyTeamRegions(regions, usedRegions));
+    }
+
+    // Regions nobody is in whose name is another region's plus a number («м.Київ8» beside «м.Київ», «Чернівецька 2»
+    // beside «Чернівецька»): left by an import from before the region's team number was read apart.
+    private static IReadOnlyList<string> EmptyTeamRegions(IReadOnlyList<Region> regions, IReadOnlySet<Guid> used)
+    {
+        var names = regions.Select(r => r.Name).ToList();
+        return regions
+            .Where(r => !used.Contains(r.Id))
+            .Where(r =>
+            {
+                var name = r.Name.Trim();
+                var digits = 0;
+                while (digits < name.Length && char.IsAsciiDigit(name[name.Length - 1 - digits]))
+                    digits++;
+                if (digits == 0 || digits == name.Length)
+                    return false;
+                var bare = name[..^digits].TrimEnd(' ', '-', '–', '_');
+                return bare.Length > 0 && names.Any(n => TextKey.Same(n, bare));
+            })
+            .Select(r => r.Name)
+            .OrderBy(n => n, StringComparer.CurrentCulture)
+            .ToList();
     }
 
     // The group-days the file runs as a relay while neither the day nor the group does yet: their discipline becomes

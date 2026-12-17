@@ -69,6 +69,29 @@ public sealed class DayReadinessTests
     }
 
     [Fact]
+    public async Task AManInAWomensGroup_IsAWarning_AWomanInAMensGroupIsFine()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("ready-sex"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ж21", "31");
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Він", "1", "8100001", "Ч21", T(10, 0));
+        await c.AddRunnerAsync("Вона", "2", "8100002", "Ж21", T(10, 1));
+        // Each moved to the other group: the sex the first group gave stays (Правила, розд. VII п. 1, пп. 3).
+        await c.UpdateLinkAsync("Він", 1, l => l.GroupId = c.Groups["Ж21"].Id);
+        await c.UpdateLinkAsync("Вона", 1, l => l.GroupId = c.Groups["Ч21"].Id);
+
+        var readiness = await CheckAsync(c);
+
+        var issue = Assert.Single(Of(readiness, ReadinessKind.SexOutOfGroup));
+        Assert.Equal("Він", issue.Subject);
+        Assert.Equal(ReadinessSeverity.Warning, issue.Severity);
+        Assert.Equal(ReadinessField.CustomField, issue.Field);
+        Assert.Equal(CustomField.SexKey, issue.FieldKey);
+        Assert.Equal(["Ж21"], issue.Args);
+    }
+
+    [Fact]
     public async Task UnknownDay_IsEmpty()
     {
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("ready-unknown"));
@@ -105,7 +128,7 @@ public sealed class DayReadinessTests
         await c.AddRunnerAsync("Field", "10", "8100010", "Ч21", start);
 
         await c.SelectAsync();
-        var field = await Editor.AddCustomFieldAsync("Стать", CustomFieldKind.Choice, [new ChoiceOption("Ч"), new ChoiceOption("Ж")]);
+        var field = await Editor.AddCustomFieldAsync("Футболка", CustomFieldKind.Choice, [new ChoiceOption("S"), new ChoiceOption("M")]);
         Assert.NotNull(field);
         await store.SetParticipantFieldValueAsync(c.Folder, c.Runners["Field"].Id, field.Key, "X");
 

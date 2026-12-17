@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using OrientPyx.BusinessLogic.Models;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -53,13 +54,9 @@ public sealed partial class ProtocolPreviewViewModel : ObservableObject
     /// <summary>The group sections, in display order — each rendered as its own caption + table (like the .docx).</summary>
     public ObservableCollection<ProtocolPreviewSection> Sections { get; } = [];
 
-    /// <summary>The officials' signature lines printed below the table (chief judge / secretary / jury), each
-    /// "<role>: <name (category)>". Empty when none are configured.</summary>
-    public ObservableCollection<string> Officials { get; } = [];
-
-    /// <summary>True when there are officials to print (drives the block's visibility on the page).</summary>
-    [ObservableProperty]
-    private bool _hasOfficials;
+    /// <summary>The officials' signature block printed below the table (chief judge / secretary / jury), drawn by the
+    /// preview table as the .docx lays it out. Empty when none are configured.</summary>
+    public ObservableCollection<ProtocolOfficial> Officials { get; } = [];
 
     /// <summary>Whether the table is drawn as a full border grid («Друк таблиці»). When false only the header
     /// row is boxed and the data rows keep the light separator rules — mirroring the .docx export.</summary>
@@ -79,9 +76,14 @@ public sealed partial class ProtocolPreviewViewModel : ObservableObject
     [ObservableProperty]
     private string _footerGenerated = string.Empty;
 
-    /// <summary>The footer's right part — the page-number line ("Сторінка 1").</summary>
+    /// <summary>The footer's right part — the page label ("Сторінка"); the preview numbers its pages after it.</summary>
     [ObservableProperty]
     private string _footerPage = string.Empty;
+
+    /// <summary>A grey line under the last row when the preview shows only the first rows («…у .docx будуть усі»);
+    /// blank when it shows them all.</summary>
+    [ObservableProperty]
+    private string _truncatedNote = string.Empty;
 }
 
 /// <summary>

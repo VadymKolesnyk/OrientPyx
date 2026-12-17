@@ -698,7 +698,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (group is null)
         {
             var (min, max) = await DeriveAgeWindowAsync(trimmed, cancellationToken);
-            group = new Group { Name = trimmed, MinBirthYear = min, MaxBirthYear = max };
+            group = new Group { Name = trimmed, MinBirthYear = min, MaxBirthYear = max, MinAgeSum = Group.DeriveMinAgeSum(trimmed) };
             await _eventStore.AddGroupAsync(FolderPath, group, cancellationToken);
         }
 
@@ -790,9 +790,9 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // Rename the group (affects every day it runs on); empty names are ignored. A name that matches
         // another group (TextKey — so a Latin/Cyrillic look-alike counts too) merges this group into it.
         var target = (row.Name ?? string.Empty).Trim();
+        var groups = await _eventStore.GetGroupsAsync(FolderPath, cancellationToken);
         if (target.Length > 0)
         {
-            var groups = await _eventStore.GetGroupsAsync(FolderPath, cancellationToken);
             var other = groups.FirstOrDefault(g =>
                 g.Id != row.GroupId && TextKey.Same(g.Name, target));
             if (other is not null)
@@ -807,6 +807,9 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // it is written straight to the group rather than the per-day settings below.
         await _eventStore.UpdateGroupAgeWindowAsync(
             FolderPath, row.GroupId, row.MinBirthYear, row.MaxBirthYear, cancellationToken);
+        // «Мін. сума віку» (a veterans' relay) is group-level too; written only when it moved.
+        if (groups.FirstOrDefault(g => g.Id == row.GroupId) is { } stored && stored.MinAgeSum != row.MinAgeSum)
+            await _eventStore.UpdateGroupMinAgeSumAsync(FolderPath, row.GroupId, row.MinAgeSum, cancellationToken);
 
         await _eventStore.UpdateGroupDaySettingsAsync(FolderPath, new GroupDaySettings
         {
@@ -846,11 +849,15 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         foreach (var group in groups)
         {
             var (min, max) = Group.DeriveAgeWindow(group.Name, startYear);
-            // Skip groups whose window already matches what the name derives — nothing to write.
-            if (group.MinBirthYear == min && group.MaxBirthYear == max)
+            var ageSum = Group.DeriveMinAgeSum(group.Name);
+            // Skip groups whose window (and minimum age sum) already matches what the name derives — nothing to write.
+            if (group.MinBirthYear == min && group.MaxBirthYear == max && group.MinAgeSum == ageSum)
                 continue;
 
-            await _eventStore.UpdateGroupAgeWindowAsync(folder, group.Id, min, max, cancellationToken);
+            if (group.MinBirthYear != min || group.MaxBirthYear != max)
+                await _eventStore.UpdateGroupAgeWindowAsync(folder, group.Id, min, max, cancellationToken);
+            if (group.MinAgeSum != ageSum)
+                await _eventStore.UpdateGroupMinAgeSumAsync(folder, group.Id, ageSum, cancellationToken);
             updated++;
         }
         return updated;
@@ -1002,7 +1009,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             if (!groupsByName.TryGetValue(name, out var group))
             {
                 var (min, max) = Group.DeriveAgeWindow(name, startYear);
-                group = new Group { Name = name, MinBirthYear = min, MaxBirthYear = max };
+                group = new Group { Name = name, MinBirthYear = min, MaxBirthYear = max, MinAgeSum = Group.DeriveMinAgeSum(name) };
                 await _eventStore.AddGroupAsync(folder, group, cancellationToken);
                 groupsByName[name] = group;
             }
@@ -2441,6 +2448,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 PluginColumnKeys = ExtraResultColumn.PluginKeys(strategy),
                 Discipline = discipline,
                 UsesScore = strategy.UsesControlPointPoints,
+                GroupId = s.GroupId,
+                Competitors = strategy.Competitors,
             });
         }
 
@@ -3434,7 +3443,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             PointsRules = rules,
             HasRankData = true,
             RankQualification = await _resultsAppData.GetRankQualificationAsync(cancellationToken),
-            RankConditions = await _resultsAppData.GetRankConditionsAsync(cancellationToken) ?? (3, 8, 12),
+            RankConditions = await _resultsAppData.GetRankConditionsAsync(cancellationToken) ?? RankConditions.Default,
             Ranks = await _resultsAppData.GetRanksAsync(cancellationToken)
         };
     }
@@ -5317,6 +5326,19 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             if (src.IsFsouMember && !existing.IsFsouMember)
                 changes.Add(new ImportPreviewChange("IsFsouMember", null, "−", "+"));
             if (src.Payment.Trim().Length > 0) Change("Payment", existing.Payment, src.Payment);
+
+            // «Стать» / «№ команди» / «ФСТ» read by the parser itself (UOF Pol / RelayLeg / FST, IOF sex) — a mapped CSV
+            // column comes through the fields below.
+            if (src.Sex is { } sex && !src.Fields.ContainsKey(CustomField.SexKey))
+                Change(CustomField.ColumnPrefix + CustomField.SexKey,
+                    fieldValues.GetValueOrDefault((existing.Id, CustomField.SexKey)) ?? string.Empty, SexRules.Code(sex));
+            if (src.ScoringTeamNumber is { } teamNumber && !src.Fields.ContainsKey(CustomField.TeamNumberKey))
+                Change(CustomField.ColumnPrefix + CustomField.TeamNumberKey,
+                    fieldValues.GetValueOrDefault((existing.Id, CustomField.TeamNumberKey)) ?? string.Empty,
+                    teamNumber.ToString(CultureInfo.InvariantCulture));
+            if (src.SportsSociety.Trim().Length > 0 && !src.Fields.ContainsKey(CustomField.SportsSocietyKey))
+                Change(CustomField.ColumnPrefix + CustomField.SportsSocietyKey,
+                    fieldValues.GetValueOrDefault((existing.Id, CustomField.SportsSocietyKey)) ?? string.Empty, src.SportsSociety);
 
             // Additional fields: a blank cell never clears a stored value.
             foreach (var (key, raw) in src.Fields)

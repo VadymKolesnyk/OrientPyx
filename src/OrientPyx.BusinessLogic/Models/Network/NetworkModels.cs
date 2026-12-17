@@ -6,7 +6,11 @@ namespace OrientPyx.BusinessLogic.Models.Network;
 /// a host and a station with different versions refuse to pair.</summary>
 public static class NetworkProtocol
 {
-    public const int Version = 12;
+    // 13: «Стать» / «№ команди» on the participant, the overall team standings (IEventStore.FillParticipantSexFromGroupsAsync,
+    // Get/SaveTeamStandingsJsonAsync), Group.MinAgeSum.
+    // 14: IResultsAppData.GetRankConditionsAsync returns RankConditions (the relay «МСУ» regions added).
+    // 15: «ФСТ» on the participant (UofParticipant.SportsSociety in the import).
+    public const int Version = 15;
 
     /// <summary>UDP port of the host discovery broadcast (the same on every machine).</summary>
     public const int DiscoveryPort = 47831;

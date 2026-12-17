@@ -67,11 +67,12 @@
              (black, transparent, no chrome) but is a TextBox so the header can be edited in place. A faint
              background appears on hover/focus to signal it is editable. -->
         <Style Selector="TextBox.protocol-inline">
+            <Setter Property="FontFamily" Value="Times New Roman" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="3" />
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="3,1" />
+            <Setter Property="Padding" Value="3,0" />
             <Setter Property="Foreground" Value="Black" />
             <Setter Property="CaretBrush" Value="Black" />
         </Style>

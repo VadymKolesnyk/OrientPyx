@@ -189,7 +189,7 @@ public sealed class DayColumnBuilder
         bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Points", nameof(ParticipantDayRowViewModel.PointsText),
             sortPath: nameof(ParticipantDayRowViewModel.PointsSort), fixedWidth: 70));
 
-        // Awarded sports rank («Виконаний розряд», Додаток 89), computed per group from its rank level and
+        // Awarded sports rank («Виконаний розряд», Додаток 90), computed per group from its rank level and
         // the qualification table — read-only. Blank when the group awards no ranks / not rankable.
         bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.AwardedRank", nameof(ParticipantDayRowViewModel.AwardedRankText), fixedWidth: 120));
 

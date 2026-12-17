@@ -653,11 +653,11 @@ public sealed class DisciplineRulesTests
     {
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("rank"));
         var store = Sp.GetRequiredService<IEventStore>();
-        // Rank conditions need ≥ minRegions distinct regions among the day's runners; create them.
+        // «МСУ» needs ≥ MinRegionsMaster distinct regions among the group's placed runners; create them.
         var app = Sp.GetRequiredService<IAppStore>();
-        var conditions = await app.GetRankConditionsAsync() ?? (3, 8, 12);
+        var conditions = await app.GetRankConditionsAsync() ?? RankConditions.Default;
         var regions = new List<Region>();
-        for (var i = 0; i < Math.Max(conditions.MinRegions, 1); i++)
+        for (var i = 0; i < Math.Max(conditions.MinRegionsMaster, 1); i++)
         {
             var region = new Region { Name = $"Регіон {i}" };
             await store.AddRegionAsync(c.Folder, region);
@@ -683,8 +683,9 @@ public sealed class DisciplineRulesTests
     }
 
     [Fact]
-    public async Task Ranks_NotAwardedWithTooFewRegions()
+    public async Task Ranks_TooFewRegionsStopOnlyTheMaster()
     {
+        // Додаток 90: «не менше восьми областей» is a condition of «МСУ» alone — the other ranks have none.
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("rankno"));
         await c.AddControlsAsync(1, "31");
         await c.AddGroupAsync("Ч21", "31", s => { s.RankLevel = GroupRankLevel.Adult; s.MasterCount = 1; });
@@ -694,6 +695,93 @@ public sealed class DisciplineRulesTests
             await c.AddReadoutAsync(1, $"21{i:00}", "31", T(10, 0), T(10, 10 + i));
         }
         var r = await c.ResultsAsync();
+        // Course rank 4 × 100 = 400 → КМС ≤ 114 %, I ≤ 129 %, II ≤ 150 % of the leader's 10:00.
+        Assert.Equal("КМСУ", r["R0"].AwardedRank);  // the winner, but no regions → no МСУ
+        Assert.Equal("КМСУ", r["R1"].AwardedRank);  // 11:00 = 110 %
+        Assert.Equal("I", r["R2"].AwardedRank);     // 12:00 = 120 %
+        Assert.Equal("II", r["R3"].AwardedRank);    // 13:00 = 130 % (I ≤ 12:54)
+    }
+
+    [Fact]
+    public async Task Ranks_OnlyPlacedRunnersMakeTheCourseRank()
+    {
+        // «не більше 12 і не менше трьох … спортсменів, які показали кращі результати»: non-starters never add to
+        // the course rank, however high their own rank.
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("rankplaced"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31", s => s.RankLevel = GroupRankLevel.Adult);
+        for (var i = 0; i < 3; i++)
+        {
+            await c.AddRunnerAsync($"F{i}", $"{i + 1}", $"22{i:00}", "Ч21", T(10, 0), p => p.Rank = "III");
+            await c.AddReadoutAsync(1, $"22{i:00}", "31", T(10, 0), new TimeSpan(10, 10, 0) + TimeSpan.FromSeconds(new[] { 0, 30, 100 }[i]));
+        }
+        for (var i = 0; i < 7; i++)
+            await c.AddRunnerAsync($"D{i}", $"{i + 10}", $"23{i:00}", "Ч21", T(10, 0), p => p.Rank = "КМСУ");
+
+        var r = await c.ResultsAsync();
+        // Course rank 3 × 1 = 3 (not 3 + 7 × 30): only III ≤ 105 % of the leader's 10:00.
+        Assert.Equal("III", r["F0"].AwardedRank);
+        Assert.Equal("III", r["F1"].AwardedRank);   // 10:30 = 105 %
+        Assert.Null(r["F2"].AwardedRank);           // 11:40
+        Assert.All(Enumerable.Range(0, 7), i => Assert.Null(r[$"D{i}"].AwardedRank));
+
+        var calc = (await c.ProtocolDataAsync()).Groups.Single(g => g.Name == "Ч21").RankCalculation;
+        Assert.NotNull(calc);
+        Assert.Equal(3, calc.Rank);
+        Assert.Equal("III", calc.CourseClass);
+        Assert.Equal(630, calc.Entries.Single(e => e.RankName == "III").CutoffTimeSeconds);
+    }
+
+    [Fact]
+    public async Task Ranks_FewerThanThreePlacedAwardNothing()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("rank2"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31", s => s.RankLevel = GroupRankLevel.Adult);
+        for (var i = 0; i < 5; i++)
+        {
+            await c.AddRunnerAsync($"R{i}", $"{i + 1}", $"24{i:00}", "Ч21", T(10, 0), p => p.Rank = "МСУ");
+            if (i < 2)
+                await c.AddReadoutAsync(1, $"24{i:00}", "31", T(10, 0), T(10, 10 + i));
+        }
+        var r = await c.ResultsAsync();
         Assert.All(r.Values, x => Assert.Null(x.AwardedRank));
     }
+
+    [Fact]
+    public async Task Ranks_BlankRankCountsAsNoRankOfTheGroupLevel()
+    {
+        var app = Sp.GetRequiredService<IAppStore>();
+        var ranks = await app.GetRanksAsync();
+        Assert.Equal(0.3, ranks.Single(x => x.Name == "б/р").Points);
+        Assert.Equal(0.1, ranks.Single(x => x.Name == "б/р ю").Points);
+        Assert.Equal(0.1, ranks.Single(x => x.Name == "III-ю").Points);
+
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("rankblank"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31", s => s.RankLevel = GroupRankLevel.Adult);
+        await c.AddGroupAsync("Ч14", "31", s => s.RankLevel = GroupRankLevel.Junior);
+        for (var i = 0; i < 10; i++)
+        {
+            // Every runner of Ч21 is an adult (born 1990) except J, a «юнак» of 17 (born 2009, the day is in 2026).
+            var junior = i == 9;
+            await c.AddRunnerAsync(junior ? "J" : $"A{i}", $"{i + 1}", $"25{i:00}", "Ч21", T(10, 0),
+                p => p.BirthDate = new DateTimeOffset(junior ? 2009 : 1990, 1, 15, 0, 0, 0, CompetitionBuilder.Offset));
+            await c.AddRunnerAsync($"Y{i}", $"{i + 20}", $"26{i:00}", "Ч14", T(10, 0),
+                p => p.BirthDate = new DateTimeOffset(2012, 1, 15, 0, 0, 0, CompetitionBuilder.Offset));
+            var seconds = i switch { 0 => 0, 8 => 150, 9 => 150, _ => 10 + i };
+            await c.AddReadoutAsync(1, $"25{i:00}", "31", T(10, 0), new TimeSpan(10, 10, 0) + TimeSpan.FromSeconds(seconds));
+            await c.AddReadoutAsync(1, $"26{i:00}", "31", T(10, 0), new TimeSpan(10, 10, 0) + TimeSpan.FromSeconds(i == 9 ? 84 : i));
+        }
+
+        var r = await c.ResultsAsync();
+        // Ч21: 10 × 0,3 = 3 exactly (row «3»: III ≤ 105 %, III-ю ≤ 129 %) — not 2,999… of a double sum.
+        Assert.Equal("III", r["A0"].AwardedRank);
+        Assert.Null(r["A8"].AwardedRank);            // 10:00 → 12:30 = 125 %: an adult gets no III-ю
+        Assert.Equal("III-ю", r["J"].AwardedRank);  // the same 125 % for a «юнак»
+        // Ч14: 10 × 0,1 = 1 (row «1»: only III-ю ≤ 114 %).
+        Assert.Equal("III-ю", r["Y0"].AwardedRank);
+        Assert.Equal("III-ю", r["Y9"].AwardedRank); // 11:24 = 114 %
+    }
+
 }

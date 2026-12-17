@@ -17,6 +17,10 @@ public partial class GroupsView : UserControl
     private static readonly Avalonia.Media.ISolidColorBrush UnknownCodeBrush =
         new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(0x55, 0xDC, 0x26, 0x26));
 
+    // Amber over a «Рівень розрядів» the law does not provide for (a group younger than 12) — a hint, not an error.
+    private static readonly Avalonia.Media.ISolidColorBrush RankHintBrush =
+        new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(0x55, 0xF5, 0x9E, 0x0B));
+
     private GroupsViewModel? _vm;
 
     public GroupsView()
@@ -184,13 +188,15 @@ public partial class GroupsView : UserControl
                    nameof(GroupDayRowViewModel.SelectedPointsRule),
                    nameof(PointsRuleOption.Label),
                    minWidth: 170)
-            // Which sports-rank level this group awards (Додаток 89), and how many «Майстер спорту» to award.
+            // Which sports-rank level this group awards (Додаток 90), and how many «Майстер спорту» to award.
             .Combo("Groups.Col.RankLevel",
                    nameof(GroupDayRowViewModel.RankLevelOptions),
                    nameof(GroupDayRowViewModel.SelectedRankLevel),
                    nameof(RankLevelOption.Label),
                    minWidth: 150,
                    sortPath: $"{nameof(GroupDayRowViewModel.SelectedRankLevel)}.Value")
+            .CellTint(nameof(GroupDayRowViewModel.RankLevelTooYoung), RankHintBrush,
+                      nameof(GroupDayRowViewModel.RankLevelTooYoungTooltip))
             .Text("Groups.Col.MasterCount", nameof(GroupDayRowViewModel.MasterCountText),
                   editPath: nameof(GroupDayRowViewModel.MasterCountText), minWidth: 90,
                   mask: SheetColumnBuilder.NumericMask.Integer)
@@ -201,8 +207,15 @@ public partial class GroupsView : UserControl
                   mask: SheetColumnBuilder.NumericMask.Integer)
             .Text("Groups.Col.MaxBirthYear", nameof(GroupDayRowViewModel.MaxBirthYearText),
                   editPath: nameof(GroupDayRowViewModel.MaxBirthYearText), minWidth: 110,
-                  mask: SheetColumnBuilder.NumericMask.Integer)
-            .DeleteAction(OnDeleteButton, "Groups.Delete");
+                  mask: SheetColumnBuilder.NumericMask.Integer);
+        // «Мін. сума віку» of a veterans' relay («Ж135»): on a day with a relay, editable for its relay groups.
+        if (_vm.ShowLegCountColumn)
+            builder.Text("Groups.Col.MinAgeSum", nameof(GroupDayRowViewModel.MinAgeSumText),
+                         editPath: nameof(GroupDayRowViewModel.MinAgeSumText), minWidth: 110,
+                         mask: SheetColumnBuilder.NumericMask.Integer,
+                         enabledPath: nameof(GroupDayRowViewModel.IsRelay),
+                         opacityPath: nameof(GroupDayRowViewModel.IsRelay));
+        builder.DeleteAction(OnDeleteButton, "Groups.Delete");
 
         Sheet.Bands = builder.Bands;
 

@@ -49,6 +49,10 @@ public sealed record RelayTeamRow(
     public string AssignedCourseSet { get; init; } = string.Empty;
 
     public IReadOnlyList<RelayNumberCourse> NumberCourses { get; init; } = [];
+
+    /// <summary>The group's composition rules for the team's runners on legs (sum of ages, sex); null when the group asks
+    /// none.</summary>
+    public RelayComposition? Composition { get; init; }
 }
 
 /// <summary>

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:sheet="using:OrientPyx.Presentation.Views.Pages"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -161,50 +162,36 @@
 
                         <Border Background="#EEF0F4" CornerRadius="6" Padding="24">
                             <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                    CornerRadius="2" Padding="26" ClipToBounds="True"
+                                    CornerRadius="2" UseLayoutRounding="False" Padding="{x:Static sheet:PreviewSheet.Padding}"
                                     HorizontalAlignment="Center" VerticalAlignment="Top"
                                     BoxShadow="0 2 10 0 #22000000"
                                     Width="{Binding IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=width}"
-                                    Height="{Binding IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=height}">
-                                <DockPanel LastChildFill="True">
-                                    <!-- The page footer (нижній колонтитул) mocked at the bottom of the sheet, exactly as the .docx
-                                         prints it: software name left, generation stamp centred, page number right. Hidden when
-                                         «Друк колонтитулів» is off. -->
-                                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,*" Margin="0,10,0,0"
-                                          IsVisible="{Binding PageFooter}">
-                                        <TextBlock Grid.Column="0" Text="{Binding FooterSoftware}" FontFamily="Times New Roman"
-                                                   FontSize="10" Foreground="#555" HorizontalAlignment="Left" />
-                                        <TextBlock Grid.Column="1" Text="{Binding FooterGenerated}" FontFamily="Times New Roman"
-                                                   FontSize="10" Foreground="#555" HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding FooterPage}" FontFamily="Times New Roman"
-                                                   FontSize="10" Foreground="#555" HorizontalAlignment="Right" />
-                                    </Grid>
-                                    <!-- Clipped to the space above the footer: a long document runs off the page, never over the footer. -->
-                                    <StackPanel Spacing="4" ClipToBounds="True">
+                                    MinHeight="{Binding IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=height}">
+                                    <StackPanel>
                                         <TextBox Classes="protocol-inline" Text="{Binding Subtitle, Mode=TwoWay}"
                                                  PlaceholderText="{Binding SubtitlePlaceholder}"
-                                                 FontSize="12" TextAlignment="Center"
+                                                 FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" TextAlignment="Center"
                                                  AcceptsReturn="True" TextWrapping="Wrap" />
                                         <TextBox Classes="protocol-inline" Text="{Binding CompetitionName, Mode=TwoWay}"
                                                  PlaceholderText="{Binding CompetitionNamePlaceholder}"
-                                                 FontSize="12" TextAlignment="Center"
+                                                 FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" TextAlignment="Center"
                                                  AcceptsReturn="True" TextWrapping="Wrap" />
                                         <TextBox Classes="protocol-inline" Text="{Binding Title, Mode=TwoWay}"
                                                  PlaceholderText="{Binding Localization[SummaryProtocol.DefaultTitle]}"
-                                                 FontWeight="Bold" FontSize="15" TextAlignment="Center"
+                                                 FontWeight="Bold" FontSize="{x:Static sheet:PreviewSheet.TitleFontSize}" TextAlignment="Center"
                                                  AcceptsReturn="True" TextWrapping="Wrap" />
-                                        <Grid ColumnDefinitions="*,Auto,*" Margin="0,4,0,0">
+                                        <Grid ColumnDefinitions="*,Auto,*">
                                             <TextBox Grid.Column="0" Classes="protocol-inline" Text="{Binding DateText, Mode=TwoWay}"
                                                      PlaceholderText="{Binding DateTextPlaceholder}"
-                                                     FontSize="11" HorizontalAlignment="Left" TextAlignment="Left"
+                                                     FontSize="{x:Static sheet:PreviewSheet.SummaryLineFontSize}" HorizontalAlignment="Left" TextAlignment="Left"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                             <TextBox Grid.Column="1" Classes="protocol-inline" Text="{Binding CompetitionType, Mode=TwoWay}"
                                                      PlaceholderText="{Binding CompetitionTypePlaceholder}"
-                                                     FontSize="11" HorizontalAlignment="Center" TextAlignment="Center"
+                                                     FontSize="{x:Static sheet:PreviewSheet.SummaryLineFontSize}" HorizontalAlignment="Center" TextAlignment="Center"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                             <TextBox Grid.Column="2" Classes="protocol-inline" Text="{Binding Venue, Mode=TwoWay}"
                                                      PlaceholderText="{Binding VenuePlaceholder}"
-                                                     FontSize="11" HorizontalAlignment="Right" TextAlignment="Right"
+                                                     FontSize="{x:Static sheet:PreviewSheet.SummaryLineFontSize}" HorizontalAlignment="Right" TextAlignment="Right"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                         </Grid>
 
@@ -212,10 +199,9 @@
                                                    FontStyle="Italic" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
                                                    IsVisible="{Binding IsEmpty}" />
 
-                                        <Grid x:Name="PreviewTableHost" Margin="0,8,0,0"
+                                        <Grid x:Name="PreviewTableHost" Margin="{x:Static sheet:PreviewSheet.SummaryTableMargin}"
                                               IsVisible="{Binding !IsEmpty}" />
                                     </StackPanel>
-                                </DockPanel>
                             </Border>
                         </Border>
 

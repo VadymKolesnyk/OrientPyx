@@ -17,6 +17,14 @@ public sealed partial class CompetitionEditorService
         var fields = new List<ImportField>();
         foreach (var field in stored)
         {
+            // A system field («Стать», «№ команди») goes by its own names (Pol, Gender, …); the plugins that share the
+            // key «gender» read it, they do not own it — but their names and value translations still apply while they
+            // are on («учениця» → «Ж» of «Пліч-о-пліч»).
+            if (field.IsSystem)
+            {
+                fields.Add(new ImportField(field, SystemImport(field.Key, declared.Values.Select(d => d.Def)), null, Exists: true));
+                continue;
+            }
             // A plugin field keeps the plugin's import names while the plugin is on — so does a field of the user's
             // that a plugin shares by its key (Р-17); any field also goes by its own name.
             (ParticipantFieldDef? Def, string? PluginName) plugin =
@@ -45,7 +53,8 @@ public sealed partial class CompetitionEditorService
             return [];
 
         var found = new List<ImportFileField>();
-        foreach (var field in await GetImportFieldsAsync(cancellationToken))
+        // A system field is read by the parser itself (UOF <Pol>, IOF sex → UofParticipant.Sex), never offered here.
+        foreach (var field in (await GetImportFieldsAsync(cancellationToken)).Where(f => !f.Field.IsSystem))
         {
             string? source = null;
             var count = 0;
@@ -119,6 +128,28 @@ public sealed partial class CompetitionEditorService
             foreach (var def in plugin.Fields)
                 declared.TryAdd((plugin.Info.Id, def.Key), (def, plugin.Info.Name));
         return declared;
+    }
+
+    // The import of a system field: its own names, then the names and translations of the switched-on plugins that
+    // declare its key (the system field's own names and translations come first).
+    private static FieldImport? SystemImport(string key, IEnumerable<ParticipantFieldDef> declared)
+    {
+        var import = CustomField.SystemImport(key);
+        foreach (var def in declared)
+        {
+            if (def.Import is not { } own || !string.Equals(def.Key, key, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (import is null)
+            {
+                import = own;
+                continue;
+            }
+            var merged = FieldImport.From([.. import.Names, .. own.Names.Where(n => !import.Matches(n))]);
+            foreach (var (fileValue, value) in import.Values.Concat(own.Values))
+                merged = merged.Value(fileValue, value);
+            import = merged;
+        }
+        return import;
     }
 
     // The competition's copy of a field a plugin declares (Р-17).

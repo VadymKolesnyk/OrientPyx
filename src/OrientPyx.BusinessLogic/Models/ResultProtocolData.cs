@@ -57,7 +57,7 @@ public sealed record ResultProtocolGroup(
     string CourseSetter = "",
     /// <summary>Optional judge category for the effective course-setter. Blank when none.</summary>
     string CourseSetterCategory = "",
-    /// <summary>The rank-award calculation summary for this group (Додаток 89), or null when the group awards
+    /// <summary>The rank-award calculation summary for this group (Додаток 90), or null when the group awards
     /// no rank (level None, or the validity conditions fail). When present and the awarded-rank column is
     /// shown, the builder prints it as an explanatory line under the group's table.</summary>
     GroupRankCalculation? RankCalculation = null,
@@ -72,6 +72,13 @@ public sealed record ResultProtocolGroup(
 
     /// <summary>The group's discipline on the day (its own, else the day's).</summary>
     public DisciplineId Discipline { get; init; } = DisciplineId.SetCourse;
+
+    /// <summary>The group's id — what the team standings match a section by (a name changes with a rename).</summary>
+    public Guid GroupId { get; init; }
+
+    /// <summary>Who competes in the group on the day (the discipline strategy's <see cref="CompetitorModel"/>): individual
+    /// results, relay teams (<see cref="RelayTeams"/>) or rogaine teams (rows grouped by <see cref="ResultProtocolRow.Team"/>).</summary>
+    public CompetitorModel Competitors { get; init; } = CompetitorModel.Individual;
 
     /// <summary>True when the group's format scores control points (<c>UsesControlPointPoints</c>: за вибором за часом,
     /// рогейн) — its runners have «Бали» (<see cref="ParticipantDayResult.Score"/>).</summary>
@@ -98,7 +105,7 @@ public sealed record RelayProtocolLeg(int Leg, ResultProtocolRow? Runner);
 
 /// <summary>
 /// The rank-award calculation for one group, surfaced under its results table so the printed protocol shows
-/// <i>how</i> the «виконаний розряд» values were derived (Додаток 89). Mirrors the on-sheet line
+/// <i>how</i> the «виконаний розряд» values were derived (Додаток 90). Mirrors the on-sheet line
 /// "Клас дистанції: КМС ; Ранг змагань: 790 балів ; КМСУ 120% 00:24:08 ; I 135% 00:27:09 …": the course class
 /// (the highest rank attainable in the applicable qualification bracket for the group's level), the computed
 /// course rank, and one entry per attainable rank with its qualifying percentage and the result cut-off it
@@ -117,14 +124,15 @@ public sealed record GroupRankCalculation(
 
 /// <summary>
 /// One attainable rank within a <see cref="GroupRankCalculation"/>: the rank name, the qualifying percentage
-/// of the leader's result, and the implied cut-off — a <see cref="CutoffTimeSeconds"/> for a time discipline
-/// (result no slower than this) or a <see cref="CutoffScore"/> for a point-scoring one (score no lower).
-/// Exactly one cut-off is set per the group's discipline; the other is null.
+/// of the leader's result, and the norm it gives (<c>RankQualificationEvaluator.Norm</c>, rounded in the runner's
+/// favour) — a <see cref="CutoffTimeSeconds"/> in whole seconds for a time discipline (result no slower than this)
+/// or a <see cref="CutoffScore"/> for a point-scoring one (score no lower). Exactly one cut-off is set per the
+/// group's discipline; the other is null.
 /// </summary>
 public sealed record RankCalculationEntry(
     string RankName,
     int Percent,
-    double? CutoffTimeSeconds,
+    int? CutoffTimeSeconds,
     int? CutoffScore);
 
 /// <summary>

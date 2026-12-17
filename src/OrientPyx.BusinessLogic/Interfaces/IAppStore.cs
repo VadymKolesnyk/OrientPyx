@@ -58,12 +58,11 @@ public interface IAppStore
 
     Task SaveStartProtocolJsonAsync(StartProtocolKind kind, string json, CancellationToken cancellationToken = default);
 
-    /// <summary>Returns the rank-validity conditions (min participants, min distinct regions per group, and how
-    /// many top-ranked members count toward the group's course rank), or null when never set (caller applies
-    /// the defaults).</summary>
-    Task<(int MinParticipants, int MinRegions, int CountForRank)?> GetRankConditionsAsync(CancellationToken cancellationToken = default);
+    /// <summary>Returns the rank-award conditions, or null when never set (the caller applies
+    /// <see cref="RankConditions.Default"/>).</summary>
+    Task<RankConditions?> GetRankConditionsAsync(CancellationToken cancellationToken = default);
 
-    Task SaveRankConditionsAsync(int minParticipants, int minRegions, int countForRank, CancellationToken cancellationToken = default);
+    Task SaveRankConditionsAsync(RankConditions conditions, CancellationToken cancellationToken = default);
 
     /// <summary>Returns the app-level online live-results connection settings (Supabase URL, service-role
     /// key, public frontend base URL, publish interval), applying defaults when never saved.</summary>

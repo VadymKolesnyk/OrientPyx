@@ -31,6 +31,12 @@ chips, printing and alerts are untouched — never add a second import path for 
   (not `tty.*`) without Bluetooth/debug-console; reads run on a background thread with a 200 ms timeout feeding a channel
   (`SerialStream.ReadAsync` ignores cancellation on Windows). macOS needs the Silicon Labs CP210x DriverKit driver; the
   BSM8 enumerates as VID 10C4 / PID 800A → `/dev/cu.SLAB_USBtoUART`.
+- **Port list = recognised stations only**: `ISerialPortCatalog.GetStationPortNames` tells a SPORTident device by its USB
+  id without opening a port (opening a Bluetooth serial link can hang for seconds) — Windows: `HKLM\SYSTEM\CurrentControlSet
+  \Enum\USB\VID_10C4&PID_800A\<serial>\Device Parameters\PortName` ∩ the present ports (the tree keeps phantoms);
+  Linux: sysfs `idVendor/idProduct` above `/sys/class/tty/<port>`; macOS: `SLAB_USBtoUART` / `usbserial` names. None
+  recognised → every port + the «AllPortsHint» line (a station behind a USB-RS232 adapter). The saved port stays listed
+  even when unplugged; a recognised station replaces it only when it is gone, and no foreign port is ever auto-picked.
 - **UI**: `Views/Pages/ReadoutSourcePanel` + singleton `ViewModels/Shared/ReadoutSourceViewModel` (radio «Файл / Станція»,
   port list, live status `ReadoutSource.Status.<SiStationState>`), shown only for SportIdent; pages hide «Інтервал» via
   `ShowAutoReadInterval`, and the finish skips the «no file yet» warning in station mode. A «Тип відмітки» change calls

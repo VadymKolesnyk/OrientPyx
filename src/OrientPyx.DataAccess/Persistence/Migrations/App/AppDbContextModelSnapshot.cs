@@ -100,6 +100,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.App
                     b.Property<int>("RankMinRegions")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("RankMinRegionsRelay")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ReadoutFromStation")
                         .HasColumnType("INTEGER");
 

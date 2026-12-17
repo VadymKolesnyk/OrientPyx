@@ -12,7 +12,21 @@ namespace OrientPyx.Presentation.Services;
 /// </summary>
 public static class RelayImportReport
 {
-    public static Task ShowAsync(
+    public static async Task ShowAsync(
+        ParticipantImportResult result, UofParticipantData data, IDialogService dialogs, ILocalizationService localization)
+    {
+        await ShowRelayAsync(result, data, dialogs, localization);
+        // Regions an earlier import made of a region's team («м.Київ8»): now empty, the runners are in «м.Київ» № 8.
+        if (result.EmptyTeamRegions is { Count: > 0 } regions)
+            await dialogs.ConfirmAsync(new ConfirmDialogViewModel(
+                localization, "ParticipantsImport.TeamRegions.Title", "ParticipantsImport.TeamRegions.Message", confirmKey: "Common.Ok")
+            {
+                IsMessage = true,
+                MessageArgs = [string.Join(Environment.NewLine, regions.Select(r => "• " + r))]
+            });
+    }
+
+    private static Task ShowRelayAsync(
         ParticipantImportResult result, UofParticipantData data, IDialogService dialogs, ILocalizationService localization)
     {
         if (!result.HasRelay)

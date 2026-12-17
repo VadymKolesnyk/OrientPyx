@@ -1,5 +1,6 @@
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
 
 namespace OrientPyx.BusinessLogic.Services;
 
@@ -19,6 +20,6 @@ public sealed class LocalResultsAppData : IResultsAppData
     public Task<IReadOnlyList<RankQualificationRow>> GetRankQualificationAsync(CancellationToken cancellationToken = default)
         => _appStore.GetRankQualificationAsync(cancellationToken);
 
-    public Task<(int MinParticipants, int MinRegions, int CountForRank)?> GetRankConditionsAsync(CancellationToken cancellationToken = default)
+    public Task<RankConditions?> GetRankConditionsAsync(CancellationToken cancellationToken = default)
         => _appStore.GetRankConditionsAsync(cancellationToken);
 }

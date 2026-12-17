@@ -35,6 +35,7 @@ public class EventDbContext : DbContext
     public DbSet<ResultProtocolSettingsRow> ResultProtocolSettings => Set<ResultProtocolSettingsRow>();
     public DbSet<StartProtocolSettingsRow> StartProtocolSettings => Set<StartProtocolSettingsRow>();
     public DbSet<SummaryProtocolSettingsRow> SummaryProtocolSettings => Set<SummaryProtocolSettingsRow>();
+    public DbSet<TeamStandingsSettingsRow> TeamStandingsSettings => Set<TeamStandingsSettingsRow>();
     public DbSet<StatementSettingsRow> StatementSettings => Set<StatementSettingsRow>();
     public DbSet<ChipScanSettingsRow> ChipScanSettings => Set<ChipScanSettingsRow>();
     public DbSet<IofExportSettingsRow> IofExportSettings => Set<IofExportSettingsRow>();
@@ -68,7 +69,12 @@ public class EventDbContext : DbContext
             .Property(g => g.DisciplineOverride)
             .HasConversion(disciplineId);
 
-        // The group's rank level (Додаток 89) persists as its string name.
+        // «Стать» persists as its name («Male» / «Female»), null = not given.
+        modelBuilder.Entity<Participant>()
+            .Property(p => p.Sex)
+            .HasConversion<string>();
+
+        // The group's rank level (Додаток 90) persists as its string name.
         modelBuilder.Entity<GroupDaySettings>()
             .Property(g => g.RankLevel)
             .HasConversion<string>();

@@ -31,13 +31,13 @@ public partial class SummaryProtocolsView : UserControl
             vm.PropertyChanged += OnVmPropertyChanged;
 
         _previewTable?.SetHost(_vm);
-        _previewTable?.Render(_vm?.Preview);
+        _previewTable?.Render(_vm?.Preview, _vm?.PreviewNote ?? string.Empty);
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SummaryProtocolsViewModel.Preview))
-            _previewTable?.Render(_vm?.Preview);
+            _previewTable?.Render(_vm?.Preview, _vm?.PreviewNote ?? string.Empty);
     }
 
     // Build the protocol (the VM owns the build + settings persistence), then run the save dialog and write the

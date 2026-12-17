@@ -93,6 +93,14 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         // Singleton VM: reload on a session change. Publishing belongs to the competition and day it was started on
         // (_runDay): another competition stops it; another day on the pages, closing the day, saving «Інформація» or
         // a station's edit do not. SessionChanged may be raised on a pool thread, so marshal onto the UI thread.
+        // The team standings are added up over several days — recomputed on the next tick only after the publication's
+        // competition changed (any area, any day: a read-out on another day moves a standing too), not on every tick.
+        bus.Changed += (_, change) =>
+        {
+            if (string.Equals(change.EventFolderPath, _runEvent, StringComparison.Ordinal))
+                _standingsDirty = true;
+        };
+
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             if (IsPublishing && !string.Equals(_runEvent, _session.CurrentEvent?.FolderPath, StringComparison.Ordinal))
@@ -123,6 +131,13 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
     [ObservableProperty]
     private bool _standings;
+
+    /// <summary>The competition's team standings (with a name), each with its «Публікувати онлайн» — the tick of
+    /// «Загальнокомандний залік», shown here too.</summary>
+    public ObservableCollection<OnlineTeamStandingOption> TeamStandings { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasTeamStandings;
 
     /// <summary>The «Сума» tie-break choices: «Типово» (the site's own rule), every day, «Без пріоритету».</summary>
     public ObservableCollection<DayOption> PriorityDayOptions { get; } = [];
@@ -247,7 +262,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         _previewSource = null;
         _previewSourceDay = Guid.Empty;
 
-        var (api, publish, rules, info, groups, days) = await _busy.RunAsync(async () =>
+        var (api, publish, rules, info, groups, days, teamStandings) = await _busy.RunAsync(async () =>
         {
             var a = await _appSettings.GetOnlineApiSettingsAsync();
             var p = await _editor.GetOnlinePublishSettingsAsync();
@@ -259,7 +274,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
                 ? (IReadOnlyList<GroupDayRow>)[]
                 : await _editor.GetGroupDayRowsAsync();
             var d = await _editor.GetDaysAsync();
-            return (a, p, r, i, g, d);
+            var t = await _editor.GetTeamStandingsSettingsAsync();
+            return (a, p, r, i, g, d, t);
         });
 
         // Day picker — same pattern as the other per-day pages: switching the day re-points the session.
@@ -315,8 +331,33 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
         UpdatePointsColumnVisible();
         UpdatePointsRuleStatus(rules, info?.DefaultPointsRuleId, groups);
+        LoadTeamStandings(teamStandings);
         RebuildLinks();
         RequestPreviewRefresh(immediate: true);
+    }
+
+    // The standings' «Публікувати онлайн», read with the page (the standings page reads the setting afresh when shown).
+    // A standing without a name is never published, so it is not listed.
+    private void LoadTeamStandings(TeamStandingsSettings settings)
+    {
+        TeamStandings.Clear();
+        foreach (var standing in settings.Standings.Where(s => s.Name.Trim().Length > 0))
+            TeamStandings.Add(new OnlineTeamStandingOption(standing.Id, standing.Name.Trim(), standing.PublishOnline,
+                SetStandingPublishedAsync));
+        HasTeamStandings = TeamStandings.Count > 0;
+    }
+
+    // A tick here: the standing's own setting, read afresh and written back; the next tick publishes the new set.
+    private async Task SetStandingPublishedAsync(Guid standingId, bool publish)
+    {
+        RebuildLinks();
+        var settings = await _editor.GetTeamStandingsSettingsAsync();
+        var standing = settings.Standings.FirstOrDefault(s => s.Id == standingId);
+        if (standing is null || standing.PublishOnline == publish)
+            return;
+        standing.PublishOnline = publish;
+        await _editor.SaveTeamStandingsSettingsAsync(settings);
+        _standingsDirty = true;
     }
 
     // True when the current options already represent exactly these days (same count and numbers, in order).
@@ -423,7 +464,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             : Localization.Get("OnlineResults.Points.TableKind");
 
     // Builds the shareable spectator links in the frontend's hash form: {base}/#/{slug}/d{n} per day,
-    // plus a «Сума» link when standings are on. Empty when the base URL or slug isn't set.
+    // plus a «Сума» link when standings are on and a «Командний залік» one ({slug}/team — the site's tabs switch between
+    // several standings) when any team standing is published. Empty when the base URL or slug isn't set.
     private void RebuildLinks()
     {
         Links.Clear();
@@ -436,6 +478,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             Links.Add($"{baseUrl}/#/{Slug}/d{d}");
         if (Standings)
             Links.Add($"{baseUrl}/#/{Slug}/sum");
+        if (TeamStandings.Any(s => s.Publish))
+            Links.Add($"{baseUrl}/#/{Slug}/team");
     }
 
     partial void OnSlugChanged(string value)
@@ -575,6 +619,9 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         _consecutiveFailures = 0;
         _lastFailureKey = null;
         _firstTickLogged = false;
+        _standingsDirty = true;
+        _standingsCache = null;
+        _lastStandingsNote = null;
 
         // Persist the current options + that publishing is enabled, and reset the publisher's metadata cache.
         // Drop any pending debounced auto-save so it can't overwrite Enabled with the pre-start value.
@@ -667,7 +714,10 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         if (publish is null)
             return;
 
-        var snapshot = Localize(await _editor.GetOnlineResultsSnapshotAsync(day.Id, ct));
+        var snapshot = Localize(await _editor.GetOnlineResultsSnapshotAsync(day.Id, ct)) with
+        {
+            TeamStandings = await CurrentStandingsAsync(ct),
+        };
         await _publishGate.WaitAsync(ct);
         try
         {
@@ -685,11 +735,10 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         {
             // One line per run in the activity log that the site really got the results (not just «started»).
             _firstTickLogged = true;
-            _log.Info($"Online results: day {day.Number} published ({snapshot.Rows.Count} rows, {finished} placed)");
+            _log.Info($"Online results: day {day.Number} published ({snapshot.Rows.Count} rows, {finished} placed, " +
+                $"{snapshot.Teams.Count} relay teams)");
         }
-        AppendLog(string.Format(
-            Localization.Get("OnlineResults.Log.Tick"),
-            day.Number, snapshot.Rows.Count, finished));
+        AppendLog(TickText(day.Number, snapshot));
 
         // Note (once, until it changes) how many runners are online without a start number — published under a
         // stand-in key and shown without a number, so a forgotten number is still noticed.
@@ -726,8 +775,57 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             _scoreUnsupportedLogged = true;
             AppendLog(Localization.Get("OnlineResults.Log.ScoreUnsupported"));
         }
+        NoteStandings(snapshot.TeamStandings);
 
         UpdateActivityStatus();
+    }
+
+    // --- Team standings online
+
+    // Set by any data change of the publication's competition; the next tick recomputes the standings.
+    private volatile bool _standingsDirty = true;
+    private OnlineTeamStandings? _standingsCache;
+    private string? _lastStandingsNote;
+    private bool _standingsUnsupportedLogged;
+
+    // The published team standings: the cached ones unless the competition's data changed since they were computed.
+    private async Task<OnlineTeamStandings> CurrentStandingsAsync(CancellationToken ct)
+    {
+        if (!_standingsDirty && _standingsCache is { } cached)
+            return cached;
+        _standingsDirty = false; // a change while computing marks it again
+        try
+        {
+            _standingsCache = await _editor.GetOnlineTeamStandingsAsync(ct);
+        }
+        catch
+        {
+            _standingsDirty = true;
+            throw;
+        }
+        return _standingsCache;
+    }
+
+    // Which standings are online, logged when that set changes; the «no team_standings table» warning once per app run.
+    private void NoteStandings(OnlineTeamStandings? standings)
+    {
+        if (standings is null)
+            return;
+        if (standings.Standings.Count > 0 && _publisher.StandingsUnsupported)
+        {
+            if (!_standingsUnsupportedLogged)
+            {
+                _standingsUnsupportedLogged = true;
+                AppendLog(Localization.Get("OnlineResults.Log.StandingsUnsupported"));
+            }
+            return;
+        }
+        var note = string.Join(", ", standings.Standings.Select(s => $"«{s.Name}» ({s.Teams.Count})"));
+        if (note == _lastStandingsNote)
+            return;
+        _lastStandingsNote = note;
+        if (note.Length > 0)
+            AppendLog(string.Format(Localization.Get("OnlineResults.Log.Standings"), note));
     }
 
     // Whether this run's first successful tick is already in the activity log.
@@ -811,14 +909,15 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
                     await _publisher.ClearEventAsync(_api, publish.Slug);
                     AppendLog(Localization.Get("OnlineResults.Log.ReloadCleared"));
 
+                    // The team standings go once, with the first day.
+                    var standings = (OnlineTeamStandings?)await _editor.GetOnlineTeamStandingsAsync();
                     foreach (var day in days)
                     {
-                        var snapshot = Localize(await _editor.GetOnlineResultsSnapshotAsync(day.Id));
+                        var snapshot = Localize(await _editor.GetOnlineResultsSnapshotAsync(day.Id)) with { TeamStandings = standings };
+                        standings = null;
                         await _publisher.PublishAsync(publish, _api, snapshot);
 
-                        AppendLog(string.Format(
-                            Localization.Get("OnlineResults.Log.Tick"),
-                            day.Number, snapshot.Rows.Count, snapshot.Rows.Count(r => r.Place is not null)));
+                        AppendLog(TickText(day.Number, snapshot));
                         if (DuplicatesText(snapshot) is { Length: > 0 } dup)
                             AppendLog(string.Format(Localization.Get("OnlineResults.Log.DuplicateNumbers"), day.Number, dup));
                     }
@@ -840,6 +939,20 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         {
             IsReloading = false;
         }
+    }
+
+    // «День N: учасників X, результатів Y»; a relay day's teams go to their own table, so it counts them instead
+    // («естафетних команд X, результатів Y») — and both on a day with individual and relay groups.
+    private string TickText(int dayNumber, OnlineResultsSnapshot snapshot)
+    {
+        var placed = snapshot.Rows.Count(r => r.Place is not null);
+        if (snapshot.Teams.Count == 0)
+            return string.Format(Localization.Get("OnlineResults.Log.Tick"), dayNumber, snapshot.Rows.Count, placed);
+        var teamsPlaced = snapshot.Teams.Count(t => t.Place is not null);
+        return snapshot.Rows.Count == 0
+            ? string.Format(Localization.Get("OnlineResults.Log.TickRelay"), dayNumber, snapshot.Teams.Count, teamsPlaced)
+            : string.Format(Localization.Get("OnlineResults.Log.TickMixed"), dayNumber, snapshot.Rows.Count, placed,
+                snapshot.Teams.Count, teamsPlaced);
     }
 
     // The last un-numbered count noted, so the note is logged only when it changes (not on every tick). Reset when

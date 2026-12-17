@@ -105,6 +105,7 @@ public sealed partial class ReadinessRowViewModel : ObservableObject
         ReadinessTarget.Group => "Menu.Competition.Groups",
         ReadinessTarget.RelayTeam => "Menu.Competition.RelayTeams",
         ReadinessTarget.NumberVariants => "Menu.Competition.NumberVariants",
+        ReadinessTarget.TeamStandings => "Menu.Protocols.TeamStandings",
         _ => "Menu.Participants"
     };
 }

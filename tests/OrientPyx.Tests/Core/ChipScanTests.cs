@@ -231,13 +231,13 @@ public sealed class ChipScanTests
         var first = await Editor.MarkStatementPrintedAsync([a.Id], "Відомість надрукована");
         Assert.True(first.FieldCreated);
         Assert.Equal(CustomField.StatementPrintedKey, first.Key);
-        var field = Assert.Single(await Editor.GetCustomFieldsAsync());
+        var field = Assert.Single(await Editor.GetCustomFieldsAsync(), f => !f.IsSystem);
         Assert.Equal(CustomFieldKind.Bool, field.Kind);
         Assert.Equal("Відомість надрукована", field.Label);
 
         var again = await Editor.MarkStatementPrintedAsync([a.Id, b.Id], "ignored");
         Assert.False(again.FieldCreated);
-        Assert.Single(await Editor.GetCustomFieldsAsync());
+        Assert.Single(await Editor.GetCustomFieldsAsync(), f => !f.IsSystem);
         var roster = await Editor.GetParticipantRosterAsync();
         Assert.All(roster, r => Assert.Equal("1", r.Fields[CustomField.StatementPrintedKey]));
     }

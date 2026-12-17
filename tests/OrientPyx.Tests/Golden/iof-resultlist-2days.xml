@@ -38,7 +38,7 @@
       <NumberOfControls>3</NumberOfControls>
     </Course>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Id type="FSOU">12345</Id>
         <Name>
           <Family>Іваненко</Family>
@@ -107,7 +107,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Name>
           <Family>Петренко</Family>
           <Given>Олег</Given>
@@ -175,7 +175,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Name>
           <Family>Без</Family>
           <Given>Зчитки</Given>
@@ -196,7 +196,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Name>
           <Family>Гість</Family>
           <Given>Ігор</Given>
@@ -245,7 +245,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Name>
           <Family>Коваль</Family>
           <Given>Андрій</Given>
@@ -290,7 +290,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Name>
           <Family>Сидоренко</Family>
           <Given>Іван</Given>
@@ -337,7 +337,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="M">
         <Name>
           <Family>Шевчук</Family>
           <Given>Степан</Given>
@@ -401,7 +401,7 @@
       <NumberOfControls>3</NumberOfControls>
     </Course>
     <PersonResult>
-      <Person>
+      <Person sex="F">
         <Name>
           <Family>Бондар</Family>
           <Given>Ольга</Given>
@@ -476,7 +476,7 @@
       </Result>
     </PersonResult>
     <PersonResult>
-      <Person>
+      <Person sex="F">
         <Name>
           <Family>Мороз</Family>
           <Given>Ганна</Given>

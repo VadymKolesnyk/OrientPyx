@@ -42,11 +42,14 @@ user page: `website/content/start/assistant.md`.
   delete the merged one, re-add its day links on the kept one, fill blanks — tracked, one step), `FileTools`
   (`inspect_file`), `GroupRuleTools` (`assign_groups`, an undoable plan). `get_background_status` reads the window's
   activities through `IMcpUi.ActivitiesAsync`. `export kind=plugin_report` builds `BuildPluginReportAsync` and names the
-  file by the report's name key (`IOutputLabels.FileName("key:<NameKey>")`).
+  file by the report's name key (`IOutputLabels.FileName("key:<NameKey>")`). `ResultTools.team_standings` reads a team
+  standing (`standing` = name / id, optional `details` with members and «збірні») through the page's own builder; the
+  system fields are `sex` / `team_number` in the participant tools (`update_group` also takes `min_age_sum`).
 - **Analytics tables** (`Analytics/AnalyticsSchema` + `AnalyticsDatasetBuilder`): built from
   `ICompetitionEditorService.GetAnalyticsDayDataAsync` (one snapshot → the protocols' results and the split export's
   passages) and the roster; columns snake_case, times seconds (`*_s`), `*_text` = `ShownTime`. A new column → the schema
-  (with its meaning) and the builder; `McpAnalyticsTests` compares with the protocol.
+  (with its meaning) and the builder; `McpAnalyticsTests` compares with the protocol. `participants.sex` / `team_number`
+  and `groups.min_age_sum` come from the system fields / `Group.MinAgeSum`.
 - **Modes** (`McpMode`, stored as an int in `AppSettingsRow.McpMode`): 0 «Лише читання» (write tools not listed),
   1 «Зміни з підтвердженням» (every write waits), 2 «Лише небезпечні зміни з підтвердженням» (`Write` direct, `Risky` waits),
   3 «Без підтвердження» (nothing waits — the settings page asks once before switching to it; NeverViaMcp still refused).

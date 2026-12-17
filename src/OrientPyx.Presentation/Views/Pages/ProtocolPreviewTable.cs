@@ -30,16 +30,18 @@ public sealed class ProtocolPreviewTable
     private static readonly DataFormat<string> ColumnFormat =
         DataFormat.CreateInProcessFormat<string>("orientpyx-protocol-column");
 
-    // Print-faithful look: serif font, compact size, only the header row boxed (data rows border-less). The
-    // sizes run a touch larger than the .docx point sizes because the on-screen preview reads smaller than the
-    // printed sheet at the same nominal size — bumped so the preview better matches the actual Word output.
+    // Print-faithful look: the .docx's own typography (DocxResultProtocolWriter) at the sheet's scale (PreviewSheet) —
+    // 11 pt Times New Roman for the table and the captions, 9.5 pt for a relay leg, cells 40 twips in from their sides
+    // and nothing above or below the text, single line spacing — so a preview page holds the rows a Word page holds.
     private const string SerifFont = "Times New Roman";
-    // Sized so the preview matches the .docx (13 pt body / ~40 rows per page). These run a touch larger than the
-    // nominal .docx point sizes because the on-screen sheet reads smaller than the printed page at the same size.
-    private const double BodyFontSize = 15.5;
-    private const double SubRowFontSize = 13.5;
-    private const double CaptionFontSize = 17;
-    private const double SubcaptionFontSize = 15.5;
+    private static readonly double BodyFontSize = PreviewSheet.Pt(11);
+    private static readonly double SubRowFontSize = PreviewSheet.Pt(9.5);
+    private static readonly double CellPadding = PreviewSheet.Twips(40);
+    private static readonly double SubRowIndent = PreviewSheet.Twips(40 + 170);
+    // A caption paragraph's 40-twip spacing after; the empty paragraph after a table; a ½-pt cell border.
+    private static readonly double CaptionAfter = PreviewSheet.Twips(40);
+    private static readonly double TableGap = PreviewSheet.Line(11);
+    private static readonly double Rule = PreviewSheet.Pt(0.5);
 
     // A header wraps between words; columns whose longest word is no longer than this are kept on one line.
     // Matches DocxResultProtocolWriter.HeaderWordCap.
@@ -53,6 +55,10 @@ public sealed class ProtocolPreviewTable
 
     private static readonly FontFamily Serif = new(SerifFont);
     private static readonly IBrush HeaderBorder = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33));
+    // The hairline under a row of a border-less table (the .docx has none: it only helps the eye on screen).
+    private static readonly IBrush FaintRule = new SolidColorBrush(Color.FromRgb(0xE2, 0xE2, 0xE2));
+    // The 4-arrow «move» cursor of a column that can be dragged — one for every cell.
+    private static readonly Cursor MoveCursor = new(StandardCursorType.SizeAll);
 
     // Column highlight while dragging: a translucent accent wash over the hovered column, a fainter wash over
     // the dragged column, and a thick insertion line where the dragged column would land.
@@ -61,12 +67,14 @@ public sealed class ProtocolPreviewTable
     private static readonly IBrush DropLineBrush = new SolidColorBrush(Color.FromRgb(0x6D, 0x4A, 0xFF));
 
     private readonly Grid _host;
+    private readonly PreviewPager _pager;
     private IProtocolPreviewHost? _previewHost;
+    private bool _rebuildQueued;
 
     // All cells of each column across every section (header + body), kept so a drag can tint a whole column.
     // Index = column index. Header cells carry no fill (only a box), body cells are transparent, so the wash
     // is applied/cleared uniformly.
-    private readonly List<List<Border>> _columnCells = [];
+    private readonly List<List<Control>> _columnCells = [];
 
     // The drop-insertion line, spanning the whole table. Repositioned during drag-over, hidden otherwise.
     private Rectangle? _dropLine;
@@ -74,6 +82,13 @@ public sealed class ProtocolPreviewTable
     public ProtocolPreviewTable(Grid host)
     {
         _host = host;
+        _pager = new PreviewPager(host);
+        // The header above the table changed height: the pages break elsewhere, the drop line spans the new rows.
+        _pager.Repaged += rows =>
+        {
+            if (_dropLine is { } line)
+                Grid.SetRowSpan(line, rows);
+        };
     }
 
     /// <summary>Points the table at a new host VM (or null), (re)subscribing to its preview collections.</summary>
@@ -83,6 +98,7 @@ public sealed class ProtocolPreviewTable
         {
             old.Preview.Columns.CollectionChanged -= OnPreviewChanged;
             old.Preview.Sections.CollectionChanged -= OnPreviewChanged;
+            old.Preview.Officials.CollectionChanged -= OnPreviewChanged;
             old.Preview.PropertyChanged -= OnPreviewPropertyChanged;
         }
         _previewHost = host;
@@ -90,20 +106,36 @@ public sealed class ProtocolPreviewTable
         {
             h.Preview.Columns.CollectionChanged += OnPreviewChanged;
             h.Preview.Sections.CollectionChanged += OnPreviewChanged;
+            h.Preview.Officials.CollectionChanged += OnPreviewChanged;
             h.Preview.PropertyChanged += OnPreviewPropertyChanged;
         }
         Rebuild();
     }
 
-    private void OnPreviewChanged(object? sender, NotifyCollectionChangedEventArgs e) => Rebuild();
+    // A page fills its preview a column / section at a time: the table is built once, after the current change.
+    private void OnPreviewChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueRebuild();
 
-    // Orientation changes the page's printable width, so the content-fit column widths must be recomputed —
-    // rebuild on IsLandscape. (Other header-text properties don't affect the table, so they're ignored.)
+    private void QueueRebuild()
+    {
+        if (_rebuildQueued)
+            return;
+        _rebuildQueued = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _rebuildQueued = false;
+            Rebuild();
+        });
+    }
+
+    // Orientation changes the page's printable width (the content-fit column widths and the page height); the grid,
+    // the footer and the «first N rows» note change the table or its pages. (The header text is not in the table.)
     private void OnPreviewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ProtocolPreviewViewModel.IsLandscape) ||
-            e.PropertyName == nameof(ProtocolPreviewViewModel.ShowTableBorders))
-            Rebuild();
+        if (e.PropertyName is nameof(ProtocolPreviewViewModel.IsLandscape)
+            or nameof(ProtocolPreviewViewModel.ShowTableBorders)
+            or nameof(ProtocolPreviewViewModel.ShowFooter)
+            or nameof(ProtocolPreviewViewModel.TruncatedNote))
+            QueueRebuild();
     }
 
     private void Rebuild()
@@ -114,12 +146,16 @@ public sealed class ProtocolPreviewTable
         _columnCells.Clear();
         _dropLine = null;
 
+        _pager.Reset();
         if (_previewHost is not { } host)
             return;
         var columns = host.Preview.Columns;
         var sections = host.Preview.Sections;
         if (columns.Count == 0 || sections.Count == 0)
             return;
+
+        // Rows that stay on the page of the row after them (captions, header rows): the pager keeps them together.
+        var keep = new HashSet<int>();
 
         // Explicit, content-proportional pixel widths — computed with the SAME algorithm the .docx writer uses
         // (widest content per column across every section, scaled to fill the page width), so the preview lines
@@ -153,6 +189,7 @@ public sealed class ProtocolPreviewTable
                 _host.Children.Add(header);
                 _columnCells[c].Add(header);
             }
+            keep.Add(row);
             row++;
         }
 
@@ -164,27 +201,28 @@ public sealed class ProtocolPreviewTable
             {
                 // Shaded full-width caption band (bold, centred) — the minute divider.
                 _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                AddBandRow(section.GroupName, row, columns.Count, topMargin: s == 0 ? 0 : 4);
+                AddBandRow(section.GroupName, row, columns.Count);
+                keep.Add(row);
                 row++;
             }
             else
             {
-                // Group caption (bold) — spans all columns. A little top gap between sections. The course-setter
-                // (начальник дистанції), when present, is shown right-aligned on the same caption row.
+                // Group caption (bold) — spans all columns. The course-setter (начальник дистанції), when present, is
+                // shown right-aligned on the same row.
                 _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                AddSpanningText(section.GroupName, row, columns.Count, bold: true, size: CaptionFontSize,
-                    topMargin: s == 0 ? 0 : 12);
+                AddSpanningText(section.GroupName, row, columns.Count, bold: true, topMargin: 0);
                 if (section.CourseSetter.Length > 0)
-                    AddSpanningText(section.CourseSetter, row, columns.Count, bold: true, size: CaptionFontSize,
-                        topMargin: s == 0 ? 0 : 12, alignRight: true);
+                    AddSpanningText(section.CourseSetter, row, columns.Count, bold: true, topMargin: 0, alignRight: true);
+                keep.Add(row);
                 row++;
 
                 // Course sub-caption (only when present).
                 if (section.Subcaption.Length > 0)
                 {
                     _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                    AddSpanningText(section.Subcaption, row, columns.Count, bold: false, size: SubcaptionFontSize,
-                        topMargin: 0, foreground: Brushes.DimGray);
+                    AddSpanningText(section.Subcaption, row, columns.Count, bold: false, topMargin: 0,
+                        foreground: Brushes.DimGray);
+                    keep.Add(row);
                     row++;
                 }
 
@@ -201,15 +239,19 @@ public sealed class ProtocolPreviewTable
                     _host.Children.Add(header);
                     _columnCells[c].Add(header);
                 }
+                keep.Add(row);
                 row++;
             }
 
             // Body rows. Normal sections are border-less (just a bottom hairline); the banded judges' protocol
             // draws a full cell grid so its rows sit in boxes like the printed sheet (matches the .docx).
+            var slots = PreviewColumnSlots.For(columns.Count, section.HiddenColumns);
+            var edges = PreviewRowLines.Edges(widths, slots.Select(s => s.Start));
             foreach (var bodyRow in section.Rows)
             {
                 _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                foreach (var (c, start, span) in PreviewColumnSlots.For(columns.Count, section.HiddenColumns))
+                AddRowLines(row, columns.Count, gridded ? edges : null);
+                foreach (var (c, start, span) in slots)
                 {
                     var text = c < bodyRow.Cells.Count ? bodyRow.Cells[c] : string.Empty;
                     // Per-cell bold (the statement's own-chip cells) OR'd with the whole-row team-caption bold.
@@ -227,16 +269,55 @@ public sealed class ProtocolPreviewTable
                 row++;
             }
 
-            // Rank-derivation line under the table (Додаток 89), when the group awards a rank and its column is
+            // Rank-derivation line under the table (Додаток 90), when the group awards a rank and its column is
             // shown — spans every column, like the .docx's caption paragraph.
             if (section.HasRankCalculation)
             {
+                keep.Add(row - 1); // the line stays under its table
                 _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                AddSpanningText(section.RankCalculation, row, columns.Count, bold: false,
-                    size: SubcaptionFontSize, topMargin: 2, foreground: Brushes.DimGray);
+                AddSpanningText(section.RankCalculation, row, columns.Count, bold: false, topMargin: 0,
+                    foreground: Brushes.DimGray);
+                row++;
+            }
+
+            // The table's bottom rule and the .docx's empty paragraph after it (the judges' protocol is one table: after
+            // its last minute only) — a row of its own, so a page may end before it, as in Word.
+            if (!section.IsBanded || s == sections.Count - 1)
+            {
+                _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                var gap = new Border { Height = TableGap + (gridded ? Rule : 0) };
+                Grid.SetRow(gap, row);
+                Grid.SetColumnSpan(gap, columns.Count);
+                _host.Children.Add(gap);
                 row++;
             }
         }
+
+        // «The preview shows the first N rows» — the .docx has them all.
+        if (host.Preview.TruncatedNote.Length > 0)
+        {
+            _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            AddSpanningText(host.Preview.TruncatedNote, row, columns.Count, bold: false, topMargin: 0,
+                foreground: Brushes.DimGray);
+            row++;
+        }
+
+        // The officials' signature block, as the .docx ends.
+        if (host.Preview.Officials.Count > 0)
+        {
+            _host.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var officials = PreviewOfficialsBlock.Build(host.Preview.Officials, host.Preview.IsLandscape, BodyFontSize);
+            Grid.SetRow(officials, row);
+            Grid.SetColumnSpan(officials, columns.Count);
+            _host.Children.Add(officials);
+            row++;
+        }
+
+        // A4 pages: breaks between the rows, a footer on every page.
+        var footer = host.Preview.ShowFooter
+            ? new PreviewFooter(host.Preview.FooterSoftware, host.Preview.FooterGenerated, host.Preview.FooterPage, BodyFontSize)
+            : null;
+        row = _pager.Paginate(host.Preview.IsLandscape, keep, footer);
 
         // The drop-insertion line, spanning every row. Hidden until a drag hovers a header.
         _dropLine = new Rectangle
@@ -256,16 +337,6 @@ public sealed class ProtocolPreviewTable
 
     // ── Content-proportional column widths (mirrors the .docx writer so the preview matches the document)
 
-    // The preview sheet's geometry, kept in sync with LandscapeToPageWidthConverter + the sheet padding in the
-    // protocol Views, so the table fills the same printable width the document does. (Short side × A4 ratio for
-    // the long side; minus the sheet's left+right padding for the content width.)
-    private const double SheetShortSide = 720;          // LandscapeToPageWidthConverter.PortraitShortSide
-    private const double A4Ratio = 297.0 / 210.0;
-    private const double SheetPadding = 26;             // the white sheet Border's Padding in the Views
-    // The sheet Border's BorderThickness: the content box is narrower by it on each side too. Left out, the
-    // table ran 2 px past the clip and lost its right border (visible on macOS's 2× rendering).
-    private const double SheetBorder = 1;
-
     // Per-column pixel widths sized to the widest content in each column (across the header and every section's
     // rows), then scaled to fill the page's printable width. One shared set for all sections — content-sized but
     // equal between groups. Same shape as DocxResultProtocolWriter.ComputeColumnWidths so the two agree.
@@ -284,9 +355,10 @@ public sealed class ProtocolPreviewTable
         //  • fullWordChars  — the full caption's longest word. PREFERRED: fit it when there's room, else fall
         //    back to the short caption.
         //  • naturalChars   — full caption length, used only to share out leftover slack.
-        const double charPx = BodyFontSize * 0.52; // ≈ average glyph advance for the serif body font
-        const double padPx = 8;                    // BuildBodyCell horizontal padding (4 + 4)
-        const double minColPx = 26;
+        // The writer's measures (137 twips a character, 40 + 40 twips of cell margins, 360 twips at least) in pixels.
+        var charPx = PreviewSheet.Twips(137);
+        var padPx = PreviewSheet.Twips(80);
+        var minColPx = PreviewSheet.Twips(360);
 
         var shortWordChars = new int[count];
         var fullWordChars = new int[count];
@@ -358,10 +430,8 @@ public sealed class ProtocolPreviewTable
             shrinkFloor[c] = ShrinkFloor(priority[c], dataFloor[c], preferredFloor[c], minColPx);
         }
 
-        // Scale to the sheet's printable width (the inner content width of the page Border).
-        var landscape = _previewHost?.Preview.IsLandscape == true;
-        var sheetWidth = landscape ? SheetShortSide * A4Ratio : SheetShortSide;
-        var printable = sheetWidth - 2 * (SheetPadding + SheetBorder);
+        // Scale to the page's printable width (inside the .docx margins).
+        var printable = PreviewSheet.ContentWidth(_previewHost?.Preview.IsLandscape == true);
 
         var widths = DistributeWidths(dataFloor, preferredFloor, natural, shrinkFloor, priority, dataTotal, printable);
 
@@ -547,15 +617,15 @@ public sealed class ProtocolPreviewTable
     }
 
     // A shaded full-width caption band (bold, centred) spanning every column — the judges' minute divider.
-    private void AddBandRow(string text, int row, int columnCount, double topMargin)
+    private void AddBandRow(string text, int row, int columnCount)
     {
         var band = new Border
         {
             Background = BandFill,
             BorderBrush = BandBorder,
-            BorderThickness = new Thickness(0.8),
-            Padding = new Thickness(4, 2),
-            Margin = new Thickness(0, topMargin, 0, 0),
+            BorderThickness = new Thickness(Rule),
+            Margin = new Thickness(0, 0, -Rule, -Rule),
+            Padding = new Thickness(CellPadding, 0),
             Child = new TextBlock
             {
                 Text = text,
@@ -563,6 +633,7 @@ public sealed class ProtocolPreviewTable
                 Foreground = Brushes.Black,
                 FontWeight = FontWeight.Bold,
                 FontSize = BodyFontSize,
+                LineHeight = PreviewSheet.LineHeightFor(BodyFontSize),
                 HorizontalAlignment = HorizontalAlignment.Center
             }
         };
@@ -572,8 +643,9 @@ public sealed class ProtocolPreviewTable
         _host.Children.Add(band);
     }
 
-    private void AddSpanningText(string text, int row, int columnCount, bool bold, double size,
-        double topMargin, IBrush? foreground = null, bool alignRight = false)
+    // A caption paragraph across the table, in the table font, with the .docx's 40 twips after it.
+    private void AddSpanningText(string text, int row, int columnCount, bool bold, double topMargin,
+        IBrush? foreground = null, bool alignRight = false)
     {
         var block = new TextBlock
         {
@@ -581,9 +653,11 @@ public sealed class ProtocolPreviewTable
             FontFamily = Serif,
             Foreground = foreground ?? Brushes.Black,
             FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
-            FontSize = size,
+            FontSize = BodyFontSize,
+            LineHeight = PreviewSheet.LineHeightFor(BodyFontSize),
+            TextWrapping = TextWrapping.Wrap,
             HorizontalAlignment = alignRight ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-            Margin = new Thickness(0, topMargin, 0, 2)
+            Margin = new Thickness(0, topMargin, 0, CaptionAfter)
         };
         Grid.SetColumn(block, 0);
         Grid.SetColumnSpan(block, columnCount);
@@ -591,65 +665,74 @@ public sealed class ProtocolPreviewTable
         _host.Children.Add(block);
     }
 
-    private static Border BuildHeaderCell(ProtocolPreviewColumn col, string caption)
+    // A row's rules, under its cells and taking no height: the row's box at <paramref name="edges"/> (a gridded table),
+    // else the faint hairline under it (the .docx row is just its text).
+    private void AddRowLines(int row, int columnCount, double[]? edges)
     {
-        var header = new Border
-        {
-            BorderBrush = HeaderBorder,
-            BorderThickness = new Thickness(0.8),
-            Padding = new Thickness(4, 2),
-            // A transparent (non-null) background makes the WHOLE cell — not just the text — hit-testable, so
-            // the drag works over empty space and empty columns too.
-            Background = Brushes.Transparent,
-            // The 4-arrow "move" cursor signals a column reorder by dragging.
-            Cursor = new Cursor(StandardCursorType.SizeAll),
-            DataContext = col,
-            Child = new TextBlock
-            {
-                Text = caption,
-                FontFamily = Serif,
-                Foreground = Brushes.Black,
-                FontWeight = FontWeight.Bold,
-                FontSize = BodyFontSize,
-                VerticalAlignment = VerticalAlignment.Center
-            }
-        };
-        return header;
+        var lines = edges is null ? new PreviewRowLines([], FaintRule, 0.5) : new PreviewRowLines(edges, HeaderBorder, Rule);
+        Grid.SetColumn(lines, 0);
+        Grid.SetColumnSpan(lines, columnCount);
+        Grid.SetRow(lines, row);
+        _host.Children.Add(lines);
     }
+
+    // A header cell: a box of ½-pt rules reaching over its right and bottom neighbour's rule by its own width, so two
+    // boxes share one line (as Word's grid does) and a row is no taller than its text plus one rule.
+    private static Border BoxedCell(TextBlock text, ProtocolPreviewColumn col, double leftPadding) => new()
+    {
+        BorderBrush = HeaderBorder,
+        BorderThickness = new Thickness(Rule),
+        Margin = new Thickness(0, 0, -Rule, -Rule),
+        Padding = new Thickness(leftPadding, 0, CellPadding, 0),
+        // A transparent (non-null) background makes the WHOLE cell — not just the text — hit-testable, so the drag
+        // works over empty space and empty columns too.
+        Background = Brushes.Transparent,
+        Cursor = MoveCursor,
+        DataContext = col,
+        Child = text
+    };
+
+    private static Control BuildHeaderCell(ProtocolPreviewColumn col, string caption) => BoxedCell(new TextBlock
+    {
+        Text = caption,
+        FontFamily = Serif,
+        Foreground = Brushes.Black,
+        FontWeight = FontWeight.Bold,
+        FontSize = BodyFontSize,
+        LineHeight = PreviewSheet.LineHeightFor(BodyFontSize),
+        TextWrapping = TextWrapping.Wrap
+    }, col, CellPadding);
 
     // A body cell carries its column in DataContext so it is ALSO a drag source/target — columns can be
     // reordered by dragging anywhere in the column, not just its header. Free-text columns wrap long values to
     // the next line (no ellipsis), matching the printed protocol; short-code columns (рік, № з/п, результат,
     // місце, кваліфікація, номер) never wrap — their column is always sized for the longest value.
-    // A sub-row (a relay leg under its team) is drawn smaller, its first cell indented.
-    private static Border BuildBodyCell(string text, bool bold, ProtocolPreviewColumn col, bool boxed,
-        bool subRow = false, bool firstColumn = false) => new()
+    // A sub-row (a relay leg under its team) is drawn smaller, its first cell indented. A cell is one TextBlock — the
+    // row's rules are drawn once per row (PreviewRowLines); in a gridded table it sits below its row's top rule.
+    private static Control BuildBodyCell(string text, bool bold, ProtocolPreviewColumn col, bool boxed,
+        bool subRow = false, bool firstColumn = false)
     {
-        // Boxed (banded judges' protocol): a full cell grid, like the printed sheet — adjacent borders overlap to
-        // a single rule. Otherwise just a hairline under each row (no inner grid), so normal sections read clean.
-        BorderBrush = boxed ? HeaderBorder : new SolidColorBrush(Color.FromRgb(0xE2, 0xE2, 0xE2)),
-        BorderThickness = boxed ? new Thickness(0.8) : new Thickness(0, 0, 0, 0.5),
-        Padding = new Thickness(subRow && firstColumn ? 12 : 4, 1.5, 4, 1.5),
-        // Transparent (non-null) background so the entire cell area is hit-testable — the drag works over the
-        // blank part of a cell and over empty cells, not only over the text glyphs.
-        Background = Brushes.Transparent,
-        Cursor = new Cursor(StandardCursorType.SizeAll), // 4-arrow move cursor
-        DataContext = col,
-        Child = new TextBlock
+        var left = subRow && firstColumn ? SubRowIndent : CellPadding;
+        var block = new TextBlock
         {
             Text = text,
             FontFamily = Serif,
             Foreground = Brushes.Black,
             FontSize = subRow ? SubRowFontSize : BodyFontSize,
+            LineHeight = PreviewSheet.LineHeightFor(subRow ? SubRowFontSize : BodyFontSize),
             FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
-            VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = col.BodyWraps ? TextWrapping.Wrap : TextWrapping.NoWrap
-        }
-    };
+        };
+        block.Padding = new Thickness(left, boxed ? Rule : 0, CellPadding, 0);
+        block.Background = Brushes.Transparent; // the whole cell is hit-testable for the drag
+        block.Cursor = MoveCursor;
+        block.DataContext = col;
+        return block;
+    }
 
     // Makes a cell (header or body) a drag source + drop target for its column's reorder. Both kinds carry the
     // column in DataContext, so the same handlers serve both — letting the user grab a column anywhere in it.
-    private void WireDrag(Border cell)
+    private void WireDrag(Control cell)
     {
         // Fixed columns (a plugin report): no drag, and no «move» cursor promising one.
         if (_previewHost is { CanReorderColumns: false })
@@ -667,7 +750,7 @@ public sealed class ProtocolPreviewTable
 
     private async void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not Border { DataContext: ProtocolPreviewColumn col } header)
+        if (sender is not Control { DataContext: ProtocolPreviewColumn col } header)
             return;
         if (!e.GetCurrentPoint(header).Properties.IsLeftButtonPressed)
             return;
@@ -698,7 +781,7 @@ public sealed class ProtocolPreviewTable
 
     private void OnHeaderDragOver(object? sender, DragEventArgs e)
     {
-        if (sender is not Border { DataContext: ProtocolPreviewColumn target } header ||
+        if (sender is not Control { DataContext: ProtocolPreviewColumn target } header ||
             _previewHost is not { } host || !TryGetDragged(e, out var draggedKey))
         {
             e.DragEffects = DragDropEffects.None;
@@ -727,7 +810,7 @@ public sealed class ProtocolPreviewTable
     {
         ClearHighlight();
 
-        if (sender is not Border { DataContext: ProtocolPreviewColumn target } header ||
+        if (sender is not Control { DataContext: ProtocolPreviewColumn target } header ||
             _previewHost is not { } host || !TryGetDragged(e, out var draggedKey))
             return;
 
@@ -783,7 +866,7 @@ public sealed class ProtocolPreviewTable
     private void FillColumn(int columnIndex, IBrush brush)
     {
         foreach (var cell in _columnCells[columnIndex])
-            cell.Background = brush;
+            SetFill(cell, brush);
     }
 
     private void ClearHighlight()
@@ -791,8 +874,16 @@ public sealed class ProtocolPreviewTable
         foreach (var column in _columnCells)
             foreach (var cell in column)
                 // Reset to transparent (NOT null) so cells stay fully hit-testable for the next drag.
-                cell.Background = Brushes.Transparent;
+                SetFill(cell, Brushes.Transparent);
         if (_dropLine is { } line)
             line.IsVisible = false;
+    }
+
+    private static void SetFill(Control cell, IBrush brush)
+    {
+        if (cell is Border border)
+            border.Background = brush;
+        else if (cell is TextBlock text)
+            text.Background = brush;
     }
 }

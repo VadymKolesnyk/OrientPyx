@@ -177,13 +177,18 @@ public partial class RelayTeamsView : UserControl
             builder.Text("RelayTeams.Col.CourseSet", nameof(RelayTeamRowViewModel.CourseSetText),
                   editPath: nameof(RelayTeamRowViewModel.CourseSetText), minWidth: 110,
                   placeholderPath: nameof(RelayTeamRowViewModel.CourseSetPlaceholder));
-        Sheet.Bands = builder
+        builder
             .Combo("RelayTeams.Col.StatusOverride",
                    nameof(RelayTeamRowViewModel.StatusOptions),
                    nameof(RelayTeamRowViewModel.SelectedStatus),
                    nameof(FinishStatusOption.Label), minWidth: 130)
             .Text("RelayTeams.Col.Legs", nameof(RelayTeamRowViewModel.LegsText), minWidth: 70)
-            .CellTint(nameof(RelayTeamRowViewModel.HasUnplaced), Avalonia.Media.Brushes.MistyRose)
+            .CellTint(nameof(RelayTeamRowViewModel.HasUnplaced), Avalonia.Media.Brushes.MistyRose);
+        // «Склад» (a veterans' relay's sum of ages, a women's / mixed team): red when the team breaks its group's rules.
+        if (_vm.ShowCompositionColumn)
+            builder.Text("RelayTeams.Col.Composition", nameof(RelayTeamRowViewModel.CompositionText), minWidth: 150)
+                .CellTint(nameof(RelayTeamRowViewModel.CompositionBroken), Avalonia.Media.Brushes.MistyRose);
+        Sheet.Bands = builder
             .Text("RelayTeams.Col.Status", nameof(RelayTeamRowViewModel.StatusText), minWidth: 110)
             .Text("RelayTeams.Col.Time", nameof(RelayTeamRowViewModel.TimeText), minWidth: 90)
             .Text("RelayTeams.Col.Place", nameof(RelayTeamRowViewModel.PlaceText), minWidth: 70,

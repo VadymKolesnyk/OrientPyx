@@ -93,7 +93,8 @@ public sealed partial class CustomFieldsViewModel : ObservableObject
                 locked.Add(f.Key);
 
         Rows.Clear();
-        foreach (var field in fields)
+        // «Стать» / «№ команди» are participant columns, not additional fields: never renamed, retyped or deleted here.
+        foreach (var field in fields.Where(f => !f.IsSystem))
             Rows.Add(NewRow(field, locked.Contains(field.Key)));
     }
 
@@ -169,8 +170,15 @@ public sealed partial class CustomFieldsViewModel : ObservableObject
     // waits for the ones before it, whatever their outcome.
     private void OnRowEdited(CustomFieldRowViewModel row)
     {
-        Changed = true;
         var field = row.ToField();
+        // A system field goes by that name: the rename is refused (the store would ignore it too).
+        if (CustomField.ReservedLabels.Any(r => OrientPyx.Plugins.Sdk.Toolkit.TextKey.Same(r, field.Label)))
+        {
+            Warning = string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                Localization.Get("CustomFields.ReservedLabel"), field.Label.Trim());
+            return;
+        }
+        Changed = true;
         var step = CaptureUndo(string.Format(Localization.Get("Undo.Label.Cell"),
             Localization.Get("Undo.Entity.CustomFieldDef"), field.Label));
         var previous = _saveChain;

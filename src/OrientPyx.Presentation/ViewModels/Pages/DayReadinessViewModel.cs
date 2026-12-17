@@ -56,7 +56,9 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
         // Live data (another station's writes) — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Days, DataArea.ControlPoints, DataArea.Groups, DataArea.GroupDaySettings, DataArea.CourseVariants,
-            DataArea.Participants, DataArea.ParticipantDays, DataArea.CustomFields, DataArea.Relay);
+            DataArea.Participants, DataArea.ParticipantDays, DataArea.CustomFields, DataArea.Relay,
+            // The team standings counting the day: their settings and what names a scoring team.
+            DataArea.Settings, DataArea.Regions, DataArea.Clubs, DataArea.Dusshes);
         // A plugin switched on or off changes which disciplines are known.
         plugins.EnabledChanged += (_, _) => RequestReload();
         localization.PropertyChanged += (_, _) => RefreshTexts();

@@ -1,0 +1,356 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:sheet="using:OrientPyx.Presentation.Views.Pages"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
+             xmlns:controls="using:OrientPyx.Presentation.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="760"
+             x:Class="OrientPyx.Presentation.Views.Pages.TeamStandingsView"
+             x:DataType="pages:TeamStandingsViewModel">
+
+    <UserControl.Styles>
+        <!-- The date line in the document's size: 11 pt in the summary protocol, 10 pt in the list («по сумі днів»). -->
+        <Style Selector="Grid.dateline > TextBox">
+            <Setter Property="FontSize" Value="{x:Static sheet:PreviewSheet.LineFontSize}" />
+        </Style>
+        <Style Selector="Grid.dateline.list > TextBox">
+            <Setter Property="FontSize" Value="{x:Static sheet:PreviewSheet.SummaryLineFontSize}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel LastChildFill="True">
+
+        <!-- Heading + Word export -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{Binding Localization[Page.TeamStandings.Title]}" Classes="h1"
+                           FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
+                <TextBlock Text="{Binding Text}" Classes="subtitle" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="help" Command="{Binding ShowHelpCommand}"
+                        ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                <Button Classes="accent" IsEnabled="{Binding HasStanding}"
+                        Click="OnExportWordClick"
+                        Content="{Binding ExportWordLabel}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="400,*" ColumnSpacing="16">
+
+            <!-- The settings panel -->
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="12" Margin="0,0,6,0">
+
+                    <!-- The standings: new / rename / delete / a regulations' template -->
+                    <Border Classes="card" Padding="18">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Localization[TeamStandings.List.Title]}" Classes="h2" VerticalAlignment="Center"
+                                           FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.List"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Standings}" SelectedItem="{Binding SelectedStanding, Mode=TwoWay}"
+                                     MaxHeight="180">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:TeamStandingItemViewModel">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="{Binding Localization[TeamStandings.List.Empty]}" Classes="subtitle"
+                                       TextWrapping="Wrap" IsVisible="{Binding !HasStanding}" />
+                            <WrapPanel Orientation="Horizontal">
+                                <Button Classes="ghost" Margin="0,0,8,6" Command="{Binding AddStandingCommand}"
+                                        Content="{Binding Localization[TeamStandings.Add]}" />
+                                <Button Classes="ghost" Margin="0,0,8,6">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Localization[TeamStandings.Template]}" />
+                                        <controls:Icon Kind="ChevronDown" Size="12" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                            <LayoutTransformControl>
+                                                <LayoutTransformControl.LayoutTransform>
+                                                    <ScaleTransform ScaleX="{ReflectionBinding Scale, Source={StaticResource UiScale}}"
+                                                                    ScaleY="{ReflectionBinding Scale, Source={StaticResource UiScale}}" />
+                                                </LayoutTransformControl.LayoutTransform>
+                                                <StackPanel Spacing="2" Margin="4" MinWidth="240">
+                                                    <Button Classes="menu" HorizontalAlignment="Stretch" Click="OnTemplateClick" Tag="KchuAdults"
+                                                        Content="{Binding Localization[TeamStandings.Template.KchuAdults]}" />
+                                                    <Button Classes="menu" HorizontalAlignment="Stretch" Click="OnTemplateClick" Tag="KchuYouth"
+                                                        Content="{Binding Localization[TeamStandings.Template.KchuYouth]}" />
+                                                    <Button Classes="menu" HorizontalAlignment="Stretch" Click="OnTemplateClick" Tag="KchuVeterans"
+                                                        Content="{Binding Localization[TeamStandings.Template.KchuVeterans]}" />
+                                                </StackPanel>
+                                            </LayoutTransformControl>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <Button Classes="ghost" Margin="0,0,8,6" Command="{Binding DeleteStandingCommand}"
+                                        IsEnabled="{Binding HasStanding}"
+                                        Content="{Binding Localization[TeamStandings.Delete]}" />
+                            </WrapPanel>
+                            <StackPanel Spacing="4" IsVisible="{Binding HasStanding}">
+                                <TextBlock Text="{Binding Localization[TeamStandings.Name]}" Classes="label" />
+                                <TextBox Text="{Binding StandingName, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Teams -->
+                    <Border Classes="card" Padding="18" IsVisible="{Binding HasStanding}">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Localization[TeamStandings.Teams.Title]}" Classes="h2" VerticalAlignment="Center"
+                                           FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.Teams"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{Binding Localization[TeamStandings.TeamBy]}" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="160" ItemsSource="{Binding TeamByOptions}"
+                                          SelectedItem="{Binding SelectedTeamBy, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:LocalizedChoice">
+                                            <TextBlock Text="{Binding Caption}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <CheckBox IsChecked="{Binding UseTeamNumber, Mode=TwoWay}"
+                                      Content="{Binding Localization[TeamStandings.UseTeamNumber]}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{Binding Localization[TeamStandings.MaxMembers]}" VerticalAlignment="Center" />
+                                <TextBox Text="{Binding MaxMembersText, Mode=TwoWay}" MinWidth="64" TextAlignment="Center"
+                                         PlaceholderText="—" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Groups -->
+                    <Border Classes="card" Padding="18" IsVisible="{Binding HasStanding}">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Localization[TeamStandings.Groups.Title]}" Classes="h2" VerticalAlignment="Center"
+                                           FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.Groups"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="ghost" Padding="10,4" Command="{Binding SelectAllGroupsCommand}"
+                                        Content="{Binding Localization[SummaryProtocol.Groups.All]}" />
+                                <Button Classes="ghost" Padding="10,4" Command="{Binding SelectNoGroupsCommand}"
+                                        Content="{Binding Localization[SummaryProtocol.Groups.None]}" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Groups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:TeamStandingGroupItemViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,2">
+                                            <CheckBox IsChecked="{Binding Included, Mode=TwoWay}" Content="{Binding Name}"
+                                                      MinWidth="90" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Hint}" Classes="muted" VerticalAlignment="Center"
+                                                       IsVisible="{Binding HasHint}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Days -->
+                    <Border Classes="card" Padding="18" IsVisible="{Binding HasStanding}">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Localization[TeamStandings.Days.Title]}" Classes="h2" VerticalAlignment="Center"
+                                           FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.Days"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Days}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:TeamStandingDayItemViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                            <CheckBox VerticalAlignment="Center" MinWidth="170"
+                                                      IsChecked="{Binding Counted, Mode=TwoWay}" Content="{Binding Label}" />
+                                            <Button Classes="ghost" Padding="6,2" Content="↑"
+                                                    Command="{Binding $parent[ItemsControl].((pages:TeamStandingsViewModel)DataContext).MoveDayUpCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Classes="ghost" Padding="6,2" Content="↓"
+                                                    Command="{Binding $parent[ItemsControl].((pages:TeamStandingsViewModel)DataContext).MoveDayDownCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Counting: the best n individual + N team results a day, the tie-break -->
+                    <Border Classes="card" Padding="18" IsVisible="{Binding HasStanding}">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Localization[TeamStandings.Scoring.Title]}" Classes="h2" VerticalAlignment="Center"
+                                           FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.Scoring"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
+                                <TextBlock Grid.Row="0" Text="{Binding Localization[TeamStandings.IndividualCount]}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Border Grid.Row="0" Grid.Column="1">
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Content="−" Command="{Binding DecrementIndividualCommand}" Width="32" Classes="ghost stepper" />
+                                    <TextBox Text="{Binding IndividualCount, Mode=TwoWay}" MinWidth="56"
+                                             TextAlignment="Center" VerticalAlignment="Center" />
+                                    <Button Content="+" Command="{Binding IncrementIndividualCommand}" Width="32" Classes="ghost stepper" />
+                                </StackPanel>
+                                </Border>
+                                <!-- Only when a counted day has a relay / team rogaine in the standing's groups. -->
+                                <TextBlock Grid.Row="1" Text="{Binding Localization[TeamStandings.TeamResultCount]}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding HasTeamDays}" />
+                                <Border Grid.Row="1" Grid.Column="1" IsVisible="{Binding HasTeamDays}">
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Content="−" Command="{Binding DecrementTeamResultsCommand}" Width="32" Classes="ghost stepper" />
+                                    <TextBox Text="{Binding TeamResultCount, Mode=TwoWay}" MinWidth="56"
+                                             TextAlignment="Center" VerticalAlignment="Center" />
+                                    <Button Content="+" Command="{Binding IncrementTeamResultsCommand}" Width="32" Classes="ghost stepper" />
+                                </StackPanel>
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="{Binding Localization[TeamStandings.TieBreak]}" />
+                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TieBreakOptions}"
+                                      SelectedItem="{Binding SelectedTieBreak, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:LocalizedChoice">
+                                        <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsTieBreakOnDay}">
+                                <TextBlock Text="{Binding Localization[TeamStandings.TieBreakDay]}" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="170" ItemsSource="{Binding TieBreakDayOptions}"
+                                          SelectedItem="{Binding SelectedTieBreakDay, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:TeamStandingDayItemViewModel">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- The document -->
+                    <Border Classes="card" Padding="18" IsVisible="{Binding HasStanding}">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Localization[TeamStandings.Document.Title]}" Classes="h2" VerticalAlignment="Center"
+                                           FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.Document"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                            </StackPanel>
+                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding DocumentOptions}"
+                                      SelectedItem="{Binding SelectedDocument, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:LocalizedChoice">
+                                        <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <CheckBox IsChecked="{Binding IsLandscape, Mode=TwoWay}"
+                                      Content="{Binding Localization[Protocols.Layout.Landscape]}" />
+                            <CheckBox IsChecked="{Binding TableBorders, Mode=TwoWay}"
+                                      Content="{Binding Localization[Protocols.Layout.TableBorders]}" />
+                            <CheckBox IsChecked="{Binding PageFooter, Mode=TwoWay}"
+                                      Content="{Binding Localization[Protocols.Layout.PageFooter]}" />
+                            <CheckBox IsChecked="{Binding PublishOnline, Mode=TwoWay}"
+                                      Content="{Binding Localization[TeamStandings.PublishOnline]}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- The document -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12">
+                    <Border Classes="card" Padding="16" IsVisible="{Binding HasWarnings}">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <controls:Icon Kind="TriangleAlert" Size="16" Foreground="{DynamicResource DangerBrush}" />
+                                <TextBlock Text="{Binding Localization[TeamStandings.Warnings]}" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Warnings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:TeamStandingWarningItemViewModel">
+                                        <!-- A team over «Макс. учасників»: «поза конкурсом» (on by default) — no place. -->
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                            <TextBlock Grid.Column="0" Text="{Binding Text}" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" />
+                                            <CheckBox Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                      IsVisible="{Binding HasToggle}"
+                                                      IsChecked="{Binding OutOfCompetition, Mode=TwoWay}"
+                                                      Content="{Binding $parent[ItemsControl].((pages:TeamStandingsViewModel)DataContext).Localization[TeamStandings.Warning.OutOfCompetition]}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasStanding}">
+                        <TextBlock Text="{Binding Localization[Protocols.Preview.Title]}" Classes="h2"
+                                   VerticalAlignment="Center"
+                                   FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                        <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.TeamStandings.Preview"
+                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                    </StackPanel>
+
+                    <!-- The page mock-up: the header is edited in place, the table is the shared protocol preview -->
+                    <Border Background="#EEF0F4" CornerRadius="6" Padding="24" HorizontalAlignment="Left"
+                            IsVisible="{Binding HasStanding}">
+                        <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="2" UseLayoutRounding="False" Padding="{x:Static sheet:PreviewSheet.Padding}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                BoxShadow="0 2 10 0 #22000000"
+                                Width="{Binding IsLandscape, Converter={StaticResource LandscapeToPageSize}, ConverterParameter=width}">
+                            <StackPanel>
+                                <TextBox Classes="protocol-inline" Text="{Binding Subtitle, Mode=TwoWay}"
+                                         PlaceholderText="{Binding SubtitlePlaceholder}"
+                                         FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" TextAlignment="Center" AcceptsReturn="True" TextWrapping="Wrap" />
+                                <TextBox Classes="protocol-inline" Text="{Binding CompetitionName, Mode=TwoWay}"
+                                         PlaceholderText="{Binding CompetitionNamePlaceholder}"
+                                         FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" TextAlignment="Center" AcceptsReturn="True" TextWrapping="Wrap" />
+                                <TextBox Classes="protocol-inline" Text="{Binding Title, Mode=TwoWay}"
+                                         PlaceholderText="{Binding TitlePlaceholder}"
+                                         FontWeight="Bold" FontSize="{x:Static sheet:PreviewSheet.TitleFontSize}" TextAlignment="Center"
+                                         AcceptsReturn="True" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,Auto,*" Classes="dateline" Classes.list="{Binding IsListDocument}">
+                                    <TextBox Grid.Column="0" Classes="protocol-inline" Text="{Binding DateText, Mode=TwoWay}"
+                                             PlaceholderText="{Binding DateTextPlaceholder}" HorizontalAlignment="Left" TextAlignment="Left" />
+                                    <TextBox Grid.Column="1" Classes="protocol-inline" Text="{Binding CompetitionType, Mode=TwoWay}" HorizontalAlignment="Center" TextAlignment="Center" />
+                                    <TextBox Grid.Column="2" Classes="protocol-inline" Text="{Binding Venue, Mode=TwoWay}"
+                                             PlaceholderText="{Binding VenuePlaceholder}" HorizontalAlignment="Right" TextAlignment="Right" />
+                                </Grid>
+                                <TextBlock Text="{Binding Preview.FilterSummary}" FontFamily="Times New Roman" FontWeight="Bold"
+                                           FontSize="{x:Static sheet:PreviewSheet.SubtitleFontSize}" Foreground="Black" TextAlignment="Center" TextWrapping="Wrap"
+                                           IsVisible="{Binding Preview.HasFilterSummary}" />
+
+                                <TextBlock Text="{Binding Localization[TeamStandings.Preview.Empty]}" Foreground="#888"
+                                           FontStyle="Italic" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"
+                                           IsVisible="{Binding Preview.IsEmpty}" />
+
+                                <!-- The table, built in code-behind: the summary by the shared protocol preview table, the
+                                     list (a block per team) by the «по сумі днів» one. Both split it into A4 pages. -->
+                                <Grid x:Name="PreviewTableHost" Margin="{x:Static sheet:PreviewSheet.TableMargin}" IsVisible="{Binding ShowSummaryTable}" />
+                                <Grid x:Name="ListTableHost" Margin="{x:Static sheet:PreviewSheet.SummaryTableMargin}" IsVisible="{Binding IsListDocument}" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+
+</UserControl>

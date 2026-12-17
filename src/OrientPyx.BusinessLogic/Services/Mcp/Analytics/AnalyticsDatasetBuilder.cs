@@ -120,8 +120,12 @@ public sealed class AnalyticsDatasetBuilder
     private Task<IReadOnlyList<ParticipantRosterRow>> RosterAsync(CancellationToken cancellationToken) =>
         _roster ??= Editor.GetParticipantRosterAsync(cancellationToken);
 
+    // The additional fields; «Стать» / «№ команди» / «ФСТ» are participant columns here (sex, team_number, fst), not field_* ones.
     private Task<IReadOnlyList<CustomField>> FieldsAsync(CancellationToken cancellationToken) =>
-        _fields ??= Editor.GetCustomFieldsAsync(cancellationToken);
+        _fields ??= UserFieldsAsync(cancellationToken);
+
+    private async Task<IReadOnlyList<CustomField>> UserFieldsAsync(CancellationToken cancellationToken) =>
+        (await Editor.GetCustomFieldsAsync(cancellationToken)).Where(f => !f.IsSystem).ToList();
 
     private Task<IReadOnlyList<RentalChip>> RentalChipsAsync(CancellationToken cancellationToken) =>
         _rentalChips ??= Editor.GetRentalChipsAsync(cancellationToken);
@@ -184,7 +188,7 @@ public sealed class AnalyticsDatasetBuilder
                 ("discipline", (gs.DisciplineOverride ?? data.Day.DefaultDiscipline).Value), ("course", gs.CourseOrder),
                 ("distance_km", gs.DistanceKm), ("required_controls", gs.RequiredControlCount), ("time_limit_s", gs.TimeLimitSeconds),
                 ("max_late_s", gs.MaxLateSeconds), ("penalty_per_min", gs.PenaltyPerMinute), ("min_birth_year", g?.MinBirthYear),
-                ("max_birth_year", g?.MaxBirthYear), ("points_rule_id", PointsRuleText(gs.PointsRuleId)), ("rank_level", Lower(gs.RankLevel)),
+                ("max_birth_year", g?.MaxBirthYear), ("min_age_sum", g?.MinAgeSum), ("points_rule_id", PointsRuleText(gs.PointsRuleId)), ("rank_level", Lower(gs.RankLevel)),
                 ("master_count", gs.MasterCount), ("leg_count", gs.LegCount), ("course_mode", Snake(gs.CourseAssignmentMode.ToString())),
                 ("course_setter", gs.CourseSetter), ("entry_fee", g?.EntryFee), ("participants", counts.GetValueOrDefault(gs.GroupId)));
         }
@@ -250,6 +254,9 @@ public sealed class AnalyticsDatasetBuilder
                 ("pays_raised_fee", p.PaysRaisedFee), ("entry_fee", p.TotalEntryFee), ("payment", Blank(p.Payment)),
                 ("discounts", string.Join(", ", p.SelectedDiscountIds.Select(id => discounts.GetValueOrDefault(id)).Where(n => n is not null))),
                 ("days", p.Days.Count(d => d.IsMember)),
+                ("sex", Blank(p.Fields.GetValueOrDefault(CustomField.SexKey))),
+                ("team_number", CustomField.ParseTeamNumber(p.Fields.GetValueOrDefault(CustomField.TeamNumberKey))),
+                ("fst", Blank(p.Fields.GetValueOrDefault(CustomField.SportsSocietyKey))),
             };
             foreach (var f in fields)
                 values.Add((AnalyticsSchema.FieldColumn(f.Key), FieldValue(f, p.Fields.GetValueOrDefault(f.Key))));

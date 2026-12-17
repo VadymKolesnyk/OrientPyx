@@ -623,6 +623,20 @@ public interface ICompetitionEditorService
 
     Task SaveSummaryProtocolSettingsAsync(SummaryProtocolSettings settings, CancellationToken cancellationToken = default);
 
+    /// <summary>The competition's overall team standings (загальнокомандний залік), each standing's days in step with the
+    /// competition's (a new day added counted). An empty set when none is stored.</summary>
+    Task<TeamStandingsSettings> GetTeamStandingsSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task SaveTeamStandingsSettingsAsync(TeamStandingsSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>What a team standing is added up from (<see cref="ITeamStandingsBuilder"/>): the given days' groups with the
+    /// results the protocols print, the people with their region / club / ДЮСШ and «№ команди», the groups, the officials.</summary>
+    Task<TeamStandingsData> GetTeamStandingsDataAsync(IReadOnlyCollection<Guid> dayIds, CancellationToken cancellationToken = default);
+
+    /// <summary>The standings with «Публікувати онлайн», each over all its counted days (<see cref="OnlineTeamStandings"/>);
+    /// <see cref="OnlineTeamStandings.Empty"/> when none is published.</summary>
+    Task<OnlineTeamStandings> GetOnlineTeamStandingsAsync(CancellationToken cancellationToken = default);
+
     /// <summary> Gathers the split-export data for one day: every group that runs on the day, with its course
     /// metadata, discipline layout (ordered set-course vs scored) and its participant rows — each carrying the
     /// discipline-built <see cref="SplitsView"/> (the passage/splits) and the computed result. Only members
@@ -1013,6 +1027,10 @@ public interface ICompetitionEditorService
     /// stored value.</summary>
     Task<string> SetParticipantFieldAsync(Guid participantId, string key, string? value, CancellationToken cancellationToken = default);
 
+    /// <summary>«Дії → Заповнити стать за групою»: every participant without «Стать» gets the one the group of their
+    /// first day gives (Ч… / Ж…; a mixed or unnamed group gives none). One write, undoable. Returns how many were filled.</summary>
+    Task<int> FillParticipantSexFromGroupsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Creates the participant fields declared by the plugins whose disciplines the competition uses (Р-17).</summary>
     Task EnsurePluginFieldsAsync(CancellationToken cancellationToken = default);
 
@@ -1139,8 +1157,11 @@ public interface ICompetitionEditorService
 /// <param name="RelayUnplaced">Relay runners put on a team without a leg — more runners than the team's legs.</param>
 /// <param name="RelayWithoutTeam">Relay-day runners the file gives no team (or no relay group) — entered on the day
 /// without one.</param>
+/// <param name="EmptyTeamRegions">Regions left without anybody whose name is another region's plus a team number
+/// («м.Київ8» beside «м.Київ»): what an earlier import made of a region team; the user deletes them on «Регіони».</param>
 public readonly record struct ParticipantImportResult(
-    int Added, int Updated, int DaysCreated, int RelayTeamsCreated = 0, int RelayUnplaced = 0, int RelayWithoutTeam = 0)
+    int Added, int Updated, int DaysCreated, int RelayTeamsCreated = 0, int RelayUnplaced = 0, int RelayWithoutTeam = 0,
+    IReadOnlyList<string>? EmptyTeamRegions = null)
 {
     /// <summary>The import touched relay teams — the result is worth reporting.</summary>
     public bool HasRelay => RelayTeamsCreated > 0 || RelayUnplaced > 0 || RelayWithoutTeam > 0;

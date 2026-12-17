@@ -115,6 +115,9 @@ public interface IEventStore
     /// <summary>Both bounds inclusive, either optional; shared across days.</summary>
     Task UpdateGroupAgeWindowAsync(string eventFolderPath, Guid groupId, int? minBirthYear, int? maxBirthYear, CancellationToken cancellationToken = default);
 
+    /// <summary>Sets a group's «Мін. сума віку» (<see cref="Entities.Group.MinAgeSum"/>); null clears it.</summary>
+    Task UpdateGroupMinAgeSumAsync(string eventFolderPath, Guid groupId, int? minAgeSum, CancellationToken cancellationToken = default);
+
     /// <summary>Ordered by sort order.</summary>
     Task<IReadOnlyList<GroupDaySettings>> GetGroupDaySettingsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default);
 
@@ -431,6 +434,11 @@ public interface IEventStore
 
     Task SaveSummaryProtocolJsonAsync(string eventFolderPath, string json, CancellationToken cancellationToken = default);
 
+    /// <summary>The overall team standings (<c>TeamStandingsSettings</c> as JSON), competition-level; null when none is stored.</summary>
+    Task<string?> GetTeamStandingsJsonAsync(string eventFolderPath, CancellationToken cancellationToken = default);
+
+    Task SaveTeamStandingsJsonAsync(string eventFolderPath, string json, CancellationToken cancellationToken = default);
+
     /// <summary>Participant statement («відомість»); null ⇒ caller seeds from the app-level default.</summary>
     Task<string?> GetStatementJsonAsync(string eventFolderPath, CancellationToken cancellationToken = default);
 
@@ -471,12 +479,20 @@ public interface IEventStore
     /// <summary>Deletes a field together with every participant's value of it (Р-15), in one transaction.</summary>
     Task DeleteCustomFieldDefAsync(string eventFolderPath, string key, CancellationToken cancellationToken = default);
 
-    /// <summary>Every stored additional-field value of the competition.</summary>
+    /// <summary>Every additional-field value of the competition — the stored ones plus the system fields' values read
+    /// from the participants' columns («Стать» = «Ч» / «Ж», «№ команди»; <see cref="Models.SystemFieldValues"/>).</summary>
     Task<IReadOnlyList<ParticipantFieldValue>> GetParticipantFieldValuesAsync(string eventFolderPath, CancellationToken cancellationToken = default);
 
-    /// <summary>Sets one participant's value of a field; a blank value deletes the stored one.</summary>
+    /// <summary>Sets one participant's value of a field; a blank value deletes the stored one. A system field
+    /// (<see cref="Models.CustomField.IsSystemKey"/>) writes its participant column instead (a value the column cannot hold
+    /// is ignored).</summary>
     Task SetParticipantFieldValueAsync(
         string eventFolderPath, Guid participantId, string key, string value, CancellationToken cancellationToken = default);
+
+    /// <summary>«Заповнити стать за групою»: every participant without «Стать» gets the one the group of their first
+    /// day (with a group) gives — a men's / women's group, never a mixed or unnamed one. Tracked updates in one
+    /// SaveChanges (one undo step). Returns how many were filled.</summary>
+    Task<int> FillParticipantSexFromGroupsAsync(string eventFolderPath, CancellationToken cancellationToken = default);
 
     /// <summary>The saved CSV/Excel column mapping for a header set; null when none.</summary>
     Task<string?> GetImportMappingJsonAsync(string eventFolderPath, string headerSetHash, CancellationToken cancellationToken = default);

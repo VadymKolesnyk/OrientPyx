@@ -1,0 +1,7725 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<!-- Знеособлена копія заявки ФСОУ (ID змагань 4004). Див. README.md поруч. -->
+<UOFData>
+<UOFVersion>0.1.0</UOFVersion>
+<ModifyDate>17.12.2026</ModifyDate>
+<ModifyTime>02:21:04.0</ModifyTime>
+<CreateProgram>export_baz.php</CreateProgram>
+<Events>4004</Events>
+<Names>Командний чемпіонат України (дорослі, юніори), Кубок України (етапи) (бігом)
+
+ID змагань 4004
+</Names>
+<Orgs>Міністерство молоді та спорту України, Федерація
+спортивного орієнтування України, Управління молоді та
+спорту Чернівецької обласної державної адміністрації,
+Відокремлений підрозділ ФСОУ
+у Чернівецькій обл., КСО «Буковина»</Orgs>
+<Idreg>25</Idreg>
+<Period>07.05.2026 - 11.05.2026</Period>
+<mps>Чернівецька область</mps>
+<gsud>Головний суддя  Іван ПЕТРЕНКО</gsud>
+<gsek>Головний секретар Олена ТКАЧЕНКО</gsek>
+<tsud>Секретар Тарас МЕЛЬНИК</tsud>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Павленко Степан</FIO>
+<FOUCode>90001</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.04.2012</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Group>OPEN</Group>
+<Region>Хмельницька</Region>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Савченко Юрій</FIO>
+<FOUCode>90002</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>08.11.2011</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Яковенко Д.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>OPEN</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 1</Club>
+<Chip>7548419</Chip>
+<DUSSH>ДЮСШ №1</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Петренко Владислав</Predst>
+<FIO>Павленко Анна</FIO>
+<FOUCode>90003</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.01.2019</Birthday>
+<Qualification>б/р ю</Qualification>
+<Trener>Гончар В.А.</Trener>
+<Trener>Кушнір Р.О.</Trener>
+<Trener></Trener>
+<Group>Ж10</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 2</Club>
+<Chip>1271105</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Бондаренко Злата</FIO>
+<FOUCode>90004</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>05.01.2016</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Яковенко Д.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж10</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 1</Club>
+<Chip>7821749</Chip>
+<DUSSH>ДЮСШ №1</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Василь</Predst>
+<FIO>Василенко Наталія</FIO>
+<FOUCode>90005</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>19.01.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар В.А.</Trener>
+<Trener>Кушнір Р.О.</Trener>
+<Group>Ж12</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 2</Club>
+<Chip>8300578</Chip>
+<DUSSH>ДЮСШ №2</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Чернівці 2 - 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Зінченко Тетяна</FIO>
+<FOUCode>90006</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>27.12.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8697354</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Гончар Поліна</FIO>
+<FOUCode>90007</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.08.2015</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ж12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8215934</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Гнатюк Валерія</FIO>
+<FOUCode>90008</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.02.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<Chip>1675752</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Білик Мирослава</FIO>
+<FOUCode>90009</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>20.11.2014</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Group>Ж12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8154096</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Романюк Вероніка</FIO>
+<FOUCode>90010</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>14.06.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Коваль Я.Т.</Trener>
+<Group>Ж12</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 7</Club>
+<FST>О</FST>
+<Chip>8857379</Chip>
+<DUSSH>ДЮСШ №6</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Клименко Соломія</FIO>
+<FOUCode>90011</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>19.11.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Головко Аліна</FIO>
+<FOUCode>90012</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>28.04.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Шевчук Соломія</FIO>
+<FOUCode>90013</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.07.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ж12</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8412723</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Тимченко Аліна</FIO>
+<FOUCode>90014</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>28.11.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ж12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8375043</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Лисенко Марія</FIO>
+<FOUCode>90015</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>28.07.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці-2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Остапчук Дарина</FIO>
+<FOUCode>90016</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>22.03.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8927068</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Павленко Євгенія</FIO>
+<FOUCode>90017</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>12.08.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Білик Оксана</Trener>
+<Group>Ж12</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<FST>О</FST>
+<Chip>1450272</Chip>
+<DUSSH>ДЮСШ №8</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Прокопенко Софія</FIO>
+<FOUCode>90018</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.11.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8702318</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Кравченко Любов</FIO>
+<FOUCode>90019</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>04.09.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ж12</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8825391</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 5</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Харченко Ольга</FIO>
+<FOUCode>90020</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.05.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Group>Ж12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8894161</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Ткаченко Наталія</FIO>
+<FOUCode>90021</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.05.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ж12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8086339</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Савченко Анна</FIO>
+<FOUCode>90022</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>22.08.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Черкаська</Region>
+<Chip>8167582</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Черкаска 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ігор</Predst>
+<FIO>Степаненко Катерина</FIO>
+<FOUCode>90023</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>25.05.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Тимченко Б.А.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Чернівецька</Region>
+<Chip>8434748</Chip>
+<DUSSH>ДЮСШ №10</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці-2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ігор</Predst>
+<FIO>Мартинюк Любов</FIO>
+<FOUCode>90024</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>04.08.2015</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Тимченко Б.А.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 11</Club>
+<Chip>8378384</Chip>
+<DUSSH>ДЮСШ №10</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Вдовиченко Катерина</FIO>
+<FOUCode>90025</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>17.07.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Group>Ж12</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Яковенко Оксана</FIO>
+<FOUCode>90026</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>24.11.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>1359769</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 6</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Бондаренко Дарина</FIO>
+<FOUCode>90027</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>20.07.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Гуменюк Аліна</FIO>
+<FOUCode>90028</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>16.03.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Білик Оксана</Trener>
+<Group>Ж12</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<Chip>1091324</Chip>
+<DUSSH>ДЮСШ №8</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Гуменюк Соломія</FIO>
+<FOUCode>90029</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>02.03.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8681011</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Гончар Марія</FIO>
+<FOUCode>90030</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.05.2016</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж12</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>1191493</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 6</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Шевчук Любов</FIO>
+<FOUCode>90031</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.08.2015</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ж12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>2087214</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Ярмолюк Поліна</FIO>
+<FOUCode>90032</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.09.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Group>Ж14</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Василенко Марія</FIO>
+<FOUCode>90033</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>24.06.2013</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Group>Ж14</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Панченко Валерія</FIO>
+<FOUCode>90034</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>07.07.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ж14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Онищенко Вікторія</FIO>
+<FOUCode>90035</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>12.07.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<FST>О</FST>
+<Chip>8537558</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Марченко Ольга</FIO>
+<FOUCode>90036</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>26.02.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ж14</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Олійник Христина</FIO>
+<FOUCode>90037</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>19.11.2013</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ж14</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8174980</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 7</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Лисенко Любов</FIO>
+<FOUCode>90038</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>14.03.2013</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8325928</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Захарченко Олеся</FIO>
+<FOUCode>90039</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.09.2012</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Остапчук Р.Я.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<Chip>8488329</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Бойко Ольга</FIO>
+<FOUCode>90040</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>25.10.2013</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Кузьменко П.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>2715185</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Демченко Наталія</FIO>
+<FOUCode>90041</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.02.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Захарченко Ю.Н.</Trener>
+<Group>Ж14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8512349</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Білик Юлія</FIO>
+<FOUCode>90042</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.02.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Group>Ж14</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Гуменюк Злата</FIO>
+<FOUCode>90043</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>28.09.2013</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Гнатюк І.Р.</Trener>
+<Group>Ж14</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<Chip>8987603</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Бойко Соломія</FIO>
+<FOUCode>90044</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.02.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ж14</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8527364</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Панченко Діана</FIO>
+<FOUCode>90045</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.12.2012</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<FST>У</FST>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1-2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,3E</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Олеся</Predst>
+<FIO>Руденко Ольга</FIO>
+<FOUCode>90046</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>08.08.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Павленко А.І.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Одеська</Region>
+<Club>Клуб 16</Club>
+<Chip>8348383</Chip>
+<DUSSH>ДЮСШ №15</DUSSH>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Гнатюк Злата</FIO>
+<FOUCode>90047</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.04.2012</Birthday>
+<Qualification>І</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ж14</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8044944</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 7</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Гуменюк Валерія</FIO>
+<FOUCode>90048</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.09.2013</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8598077</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Клименко Христина</FIO>
+<FOUCode>90049</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>04.02.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<Chip>8769486</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Панченко Дарина</FIO>
+<FOUCode>90050</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.09.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8704599</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Степаненко Діана</FIO>
+<FOUCode>90051</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.05.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Кириленко Н.К.</Trener>
+<Group>Ж14</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<Chip>8724068</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Клименко Ольга</FIO>
+<FOUCode>90052</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.12.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<Chip>8856616</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 7</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Клименко Євгенія</FIO>
+<FOUCode>90053</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.09.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Остапчук Р.Я.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<Chip>8070762</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Головко Анна</FIO>
+<FOUCode>90054</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>16.03.2013</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Group>Ж14</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Руденко Соломія</FIO>
+<FOUCode>90055</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.10.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ж14</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<FST>О</FST>
+<Chip>8129086</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Демченко Тетяна</FIO>
+<FOUCode>90056</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>06.10.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж14</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8209411</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Гончар Надія</FIO>
+<FOUCode>90057</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.01.2013</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Гнатюк І.Р.</Trener>
+<Group>Ж14</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<FST>С</FST>
+<Chip>8521271</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Нестеренко Катерина</FIO>
+<FOUCode>90058</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.12.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Кириленко Н.К.</Trener>
+<Group>Ж14</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Павленко Мирослава</FIO>
+<FOUCode>90059</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.04.2012</Birthday>
+<Qualification>І</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ж14</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8575722</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Яковенко Ірина</Predst>
+<FIO>Кириленко Злата</FIO>
+<FOUCode>90060</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>25.11.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Демченко А.Ю.</Trener>
+<Group>Ж16</Group>
+<Region>Харківська</Region>
+<DUSSH>ДЮСШ №17</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ж16-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Бойко Ярина</FIO>
+<FOUCode>90061</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.04.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Головко П.Н.</Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<FST>О</FST>
+<Chip>8314164</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Полтавська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Тарасенко Аліна</FIO>
+<FOUCode>90062</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>16.04.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<Chip>8280874</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Кириленко Оксана</FIO>
+<FOUCode>90063</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.10.2011</Birthday>
+<Qualification>І</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ж16</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<Chip>8996898</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 8</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Тарасенко Євгенія</FIO>
+<FOUCode>90064</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.11.2010</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Остапчук Р.Я.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<Chip>8997833</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Петренко Аліна</FIO>
+<FOUCode>90065</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.01.2011</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ж16 - 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Олійник Євгенія</FIO>
+<FOUCode>90066</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.04.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8361736</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Савченко Олександр</Predst>
+<FIO>Ковальчук Марія</FIO>
+<FOUCode>90067</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.09.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Клименко С.Л.</Trener>
+<Trener>Пономаренко Є.Є.</Trener>
+<Group>Ж16</Group>
+<Region>Харківська</Region>
+<Club>Клуб 16</Club>
+<FST>У</FST>
+<Chip>8198237</Chip>
+<DUSSH>ДЮСШ №18</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ж16-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Наталія</Predst>
+<FIO>Гуменюк Марія</FIO>
+<FOUCode>90068</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.04.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Руденко Д.Д.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Житомирська</Region>
+<Club>Клуб 18</Club>
+<Chip>8876041</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Коростишів 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Харченко Олеся</FIO>
+<FOUCode>90069</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.02.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ж16 - 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Коваль Валерія</FIO>
+<FOUCode>90070</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.02.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8186976</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ірина</Predst>
+<FIO>Сидоренко Соломія</FIO>
+<FOUCode>90071</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>27.01.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ж16</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8997863</Chip>
+<DUSSH>ДЮСШ №19</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Вінниця_юніорки</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Ярмолюк Ярина</FIO>
+<FOUCode>90072</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.05.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ж16 - 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Зінченко Марія</FIO>
+<FOUCode>90073</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.04.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Дячук Л.А.</Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8278732</Chip>
+<DUSSH>ДЮСШ №20</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Клуб 4-OK</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Бойко Надія</FIO>
+<FOUCode>90074</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.07.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ж16</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8594211</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 8</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Кравченко Євгенія</FIO>
+<FOUCode>90075</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.03.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Чернівецька</Region>
+<Chip>7922824</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Семенюк Анна</FIO>
+<FOUCode>90076</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.01.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Чернівецька</Region>
+<Chip>7587918</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Олійник Наталія</FIO>
+<FOUCode>90077</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.12.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ярмолюк Т.С.</Trener>
+<Trener>Коваль Р.Є.</Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8629998</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Тимченко Мирослава</FIO>
+<FOUCode>90078</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.04.2011</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Марченко Діана</FIO>
+<FOUCode>90079</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>27.05.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8158043</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Сидоренко Марія</FIO>
+<FOUCode>90080</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.08.2012</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Дячук Л.А.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8024217</Chip>
+<DUSSH>ДЮСШ №20</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Клуб 4-OK</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Наталія</Predst>
+<FIO>Ковальчук Ярина</FIO>
+<FOUCode>90081</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.11.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Руденко Д.Д.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Житомирська</Region>
+<Club>Клуб 18</Club>
+<Chip>8342645</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Коростишів 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Поліщук Оксана</FIO>
+<FOUCode>90082</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.10.2011</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Остапчук Р.Я.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<Chip>8082157</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Семенюк Валерія</FIO>
+<FOUCode>90083</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.08.2010</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Group>Ж16</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 16</Club>
+<Chip>1932470</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1-2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Мельник Уляна</FIO>
+<FOUCode>90084</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.02.2010</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ж16</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1-2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Поліщук Тетяна</FIO>
+<FOUCode>90085</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.08.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ж16</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8640423</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Захарченко Тимофій</Predst>
+<FIO>Ярмолюк Ольга</FIO>
+<FOUCode>90086</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.01.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бойко І.Т.</Trener>
+<Trener>Мартинюк А.Л.</Trener>
+<Group>Ж16</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 20</Club>
+<FST>К</FST>
+<Chip>8880006</Chip>
+<DUSSH>ДЮСШ №21</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Вінниця_юніорки</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Поліщук Вікторія</FIO>
+<FOUCode>90087</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.06.2011</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Білик Оксана</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<Chip>1976450</Chip>
+<DUSSH>ДЮСШ №8</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Ткаченко Оксана</FIO>
+<FOUCode>90088</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.06.2010</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Group>Ж16</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Руденко Анастасія</FIO>
+<FOUCode>90089</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.06.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Білик Оксана</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<Chip>8320287</Chip>
+<DUSSH>ДЮСШ №8</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Захарченко Тимофій</Predst>
+<FIO>Литвиненко Анна</FIO>
+<FOUCode>90090</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>15.09.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бойко І.Т.</Trener>
+<Trener>Мартинюк А.Л.</Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 20</Club>
+<FST>К</FST>
+<DUSSH>ДЮСШ №21</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Вінниця_юніорки</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Наталія</Predst>
+<FIO>Онищенко Ольга</FIO>
+<FOUCode>90091</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.03.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Лисенко Л.Т.</Trener>
+<Trener>Руденко Д.Д.</Trener>
+<Group>Ж16</Group>
+<Region>Житомирська</Region>
+<Club>Клуб 18</Club>
+<Chip>8167470</Chip>
+<DUSSH>ДЮСШ №22</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Коростишів 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Мороз Надія</FIO>
+<FOUCode>90092</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.03.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ж16</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8922386</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Онищенко Юлія</FIO>
+<FOUCode>90093</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>25.02.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Павленко А.І.</Trener>
+<Group>Ж16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8554911</Chip>
+<DUSSH>ДЮСШ №15</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Клуб 4-OK</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Яковенко Ірина</Predst>
+<FIO>Тимченко Зоряна</FIO>
+<FOUCode>90094</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.03.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Демченко А.Ю.</Trener>
+<Group>Ж16</Group>
+<Region>Харківська</Region>
+<DUSSH>ДЮСШ №17</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ж16-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Яковенко Ірина</Predst>
+<FIO>Шевчук Катерина</FIO>
+<FOUCode>90095</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.01.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Кузьменко П.Г.</Trener>
+<Group>Ж18</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<TDSCH>0</TDSCH>
+<Prim>Харків Ч18</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Бойко Анастасія</FIO>
+<FOUCode>90096</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>08.12.2008</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Group>Ж18</Group>
+<Region>Сумська</Region>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Дячук Ольга</FIO>
+<FOUCode>90097</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.11.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ж18</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8040674</Chip>
+<DUSSH>ДЮСШ №24</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Остапчук Наталія</FIO>
+<FOUCode>90098</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.07.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ж18</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8900579</Chip>
+<DUSSH>ДЮСШ №24</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Прокопенко Наталія</FIO>
+<FOUCode>90099</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.11.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Trener>Мельник Є.Г.</Trener>
+<Group>Ж18</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<FST>О</FST>
+<Chip>8161621</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Остапчук Євгенія</FIO>
+<FOUCode>90100</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.07.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Білик Оксана</Trener>
+<Group>Ж18</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<FST>О</FST>
+<Chip>1523014</Chip>
+<DUSSH>ДЮСШ №8</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Левченко Христина</Predst>
+<FIO>Кириленко Соломія</FIO>
+<FOUCode>90101</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>08.01.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар Ю.Д.</Trener>
+<Group>Ж18</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 21</Club>
+<Chip>1150786</Chip>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+<GrupRel>Ж18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Ярмолюк Вероніка</FIO>
+<FOUCode>90102</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>12.09.2009</Birthday>
+<Qualification>І</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж18</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч18</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Ткаченко Ярина</FIO>
+<FOUCode>90103</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.03.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ж20</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8308822</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Поліщук Соломія</FIO>
+<FOUCode>90104</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.02.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Остапчук Р.Я.</Trener>
+<Group>Ж20</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<Chip>8969844</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці/Франківськ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,3E</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Онищенко Любов</FIO>
+<FOUCode>90105</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.11.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Group>Ж20</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8594446</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Головко Наталія</FIO>
+<FOUCode>90106</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.06.2006</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мельник Є.Г.</Trener>
+<Trener>Панченко С.Я.</Trener>
+<Group>Ж20</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<FST>О</FST>
+<Chip>8914958</Chip>
+<DUSSH>ДЮСШ №25</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Василенко Захар</Predst>
+<FIO>Прокопенко Анна</FIO>
+<FOUCode>90107</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.12.2006</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Панченко О.Я.</Trener>
+<Trener>Марченко К.Ю.</Trener>
+<Group>Ж20</Group>
+<Region>Донецька</Region>
+<Club>Клуб 22</Club>
+<Chip>8537816</Chip>
+<DUSSH>ДЮСШ №26</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Харченко Зоряна</FIO>
+<FOUCode>90108</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.10.2006</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ж20</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Нестеренко Зоряна</FIO>
+<FOUCode>90109</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.05.1998</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ж21А</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 23</Club>
+<FST>І</FST>
+<Chip>8615006</Chip>
+<DUSSH>ДЮСШ №27</DUSSH>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Тимченко Марія</FIO>
+<FOUCode>90110</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.05.2000</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ж21А</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Назар</Predst>
+<FIO>Романюк Оксана</FIO>
+<FOUCode>90111</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.11.1989</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ж21А</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 24</Club>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Харченко Соломія</FIO>
+<FOUCode>90112</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>11.11.2004</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Trener>Остапчук В.Л.</Trener>
+<Trener></Trener>
+<Group>Ж21Е</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<Chip>8199012</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Савченко Олександр</Predst>
+<FIO>Лисенко Софія</FIO>
+<FOUCode>90113</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.12.2002</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Клименко С.Л.</Trener>
+<Trener>Пономаренко Є.Є.</Trener>
+<Group>Ж21Е</Group>
+<Region>Харківська</Region>
+<Club>Клуб 16</Club>
+<FST>У</FST>
+<Chip>8112169</Chip>
+<DUSSH>ДЮСШ №18</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч21</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Дячук Наталія</FIO>
+<FOUCode>90114</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>12.10.1987</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Тимченко О.Я.</Trener>
+<Trener>Кравченко С.П.</Trener>
+<Trener>Павленко П.В.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 4</Club>
+<FST>О</FST>
+<Chip>8100482</Chip>
+<VUZ>ВНЗ 1</VUZ>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1.2</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Клименко Діана</FIO>
+<FOUCode>90115</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>11.04.1998</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Кузьменко П.Г.</Trener>
+<Trener>Кузьменко М.К.</Trener>
+<Trener>Вдовиченко Ю.С.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 6</Club>
+<FST>О</FST>
+<Chip>8454249</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1.2</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Яковенко Валерія</FIO>
+<FOUCode>90116</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.12.2004</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ж21Е</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8801778</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 8</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Микола</Predst>
+<FIO>Захарченко Анна</FIO>
+<FIO_LAT>Zakharchenko</FIO_LAT>
+<FIO_LAT2>Anna</FIO_LAT2>
+<IOFCode>900001</IOFCode>
+<FOUCode>90117</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.04.1994</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Степаненко М.Л.</Trener>
+<Trener>Кравченко Марія</Trener>
+<Group>Ж21Е</Group>
+<Region>Львівська</Region>
+<Club>Клуб 25</Club>
+<Chip>8012276</Chip>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Прокопенко Оксана</FIO>
+<FOUCode>90118</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>08.04.2007</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Ярмолюк Т.С.</Trener>
+<Trener>Павленко А.І.</Trener>
+<Trener>Клименко С.Л.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 4</Club>
+<Chip>8867868</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1.1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Тимофій</Predst>
+<FIO>Кравченко Олена</FIO>
+<FOUCode>90119</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>16.07.2003</Birthday>
+<Qualification>І</Qualification>
+<Trener>Кравченко С.П.</Trener>
+<Group>Ж21Е</Group>
+<Region>Луганська</Region>
+<Club>Клуб 4</Club>
+<DUSSH>ДЮСШ №28</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Луганська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Прокопенко Олеся</FIO>
+<FOUCode>90120</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.03.1999</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Кравченко С.П.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 4</Club>
+<FST>О</FST>
+<Chip>8640071</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1.1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Соломія</Predst>
+<FIO>Петренко Олеся</FIO>
+<FOUCode>90121</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>14.02.1992</Birthday>
+<Qualification>І</Qualification>
+<Trener>Бондаренко М.Н.</Trener>
+<Group>Ж21Е</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 26</Club>
+<Chip>8412990</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці/Франківськ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Павленко Олеся</Predst>
+<FIO>Павленко Любов</FIO>
+<FIO_LAT>Pavlenko</FIO_LAT>
+<FIO_LAT2>Liubov</FIO_LAT2>
+<IOFCode>900002</IOFCode>
+<FOUCode>90122</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>27.08.1991</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ж21Е</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8074492</Chip>
+<DUSSH>ДЮСШ №19</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Вінниця 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Зінченко Софія</FIO>
+<FOUCode>90123</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>11.02.2005</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 4</Club>
+<Chip>8468092</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1.2</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Панченко Олеся</FIO>
+<FOUCode>90124</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.11.1998</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener>Головко С.Г.</Trener>
+<Group>Ж21Е</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<FST>У</FST>
+<Chip>8944250</Chip>
+<VUZ>ВНЗ 2</VUZ>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці/Франківськ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Вдовиченко Юлія</Predst>
+<FIO>Романюк Анастасія</FIO>
+<FOUCode>90125</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.07.2005</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бойко Б.Г.</Trener>
+<Trener>Клименко П.Є.</Trener>
+<Group>Ж21Е</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>Д</FST>
+<Chip>8430049</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Вінниця 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Кравченко Уляна</FIO>
+<FIO_LAT>Kravchenko</FIO_LAT>
+<FIO_LAT2>Uliana</FIO_LAT2>
+<IOFCode>900003</IOFCode>
+<FOUCode>90126</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.10.1990</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Гончар Ю.О.</Trener>
+<Trener>Вдовиченко Ю.С.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 6</Club>
+<FST>К</FST>
+<Chip>8603125</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1.1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Пономаренко Вікторія</FIO>
+<FOUCode>90127</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>14.06.1983</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Гнатюк І.Д.</Trener>
+<Group>Ж21Е</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 1</Club>
+<FST>Д</FST>
+<Chip>8000732</Chip>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Гуменюк Ярина</FIO>
+<FOUCode>90128</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.09.2005</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мельник Є.Г.</Trener>
+<Trener>Панченко С.Я.</Trener>
+<Group>Ж21Е</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8473214</Chip>
+<DUSSH>ДЮСШ №25</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Нестеренко Оксана</Predst>
+<FIO>Литвиненко Ольга</FIO>
+<FOUCode>90129</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.09.1986</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Ковальчук Ю.Н.</Trener>
+<Trener>Вдовиченко Р.А.</Trener>
+<Group>Ж21Е</Group>
+<Region>м.Київ2</Region>
+<Club>Клуб 4</Club>
+<Chip>8545904</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Василь</Predst>
+<FIO>Кириленко Поліна</FIO>
+<FOUCode>90130</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.03.1982</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ж35</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 2</Club>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Матвій</Predst>
+<FIO>Головко Марія</FIO>
+<FOUCode>90131</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.09.1987</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Олійник Юлія</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж35</Group>
+<Region>Чернівецька2</Region>
+<Club>Клуб 27</Club>
+<Chip>8364266</Chip>
+<DUSSH>ДЮСШ №10</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2-1</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Марченко Христина</Predst>
+<FIO>Тарасенко Дарина</FIO>
+<FOUCode>90132</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.11.1983</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Group>Ж35</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Романюк Анна</FIO>
+<FOUCode>90133</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.04.1989</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ж35</Group>
+<Region>Івано-Франківська</Region>
+<Chip>2940744</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Івано-Франківська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Сидоренко Богдан</Predst>
+<FIO>Поліщук Олена</FIO>
+<FOUCode>90134</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.09.1988</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ж35</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<Chip>1941169</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Вінниця</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж105</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Нестеренко Аліна</FIO>
+<FOUCode>90135</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.11.1983</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ж35</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8391050</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Кушнір Христина</FIO>
+<FIO_LAT>Kushnir</FIO_LAT>
+<FIO_LAT2>Khrystyna</FIO_LAT2>
+<IOFCode>900004</IOFCode>
+<FOUCode>90136</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>08.07.1986</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Петренко Я.Л.</Trener>
+<Group>Ж35</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<FST>С</FST>
+<Chip>8266595</Chip>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Богдан</Predst>
+<FIO>Харченко Наталія</FIO>
+<FOUCode>90137</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>12.04.1979</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Олійник Т.О.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж45</Group>
+<Region>м.Київ</Region>
+<FST>О</FST>
+<Chip>8718197</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>0</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Кузьменко Анна</FIO>
+<FOUCode>90138</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>14.01.1980</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Group>Ж45</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Шевчук Євгенія</Predst>
+<FIO>Харченко Ірина</FIO>
+<FOUCode>90139</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.09.1972</Birthday>
+<Qualification>б/р</Qualification>
+<Group>Ж45</Group>
+<Region>Донецька</Region>
+<Chip>8258957</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Донецька 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Андрій</Predst>
+<FIO>Вдовиченко Соломія</FIO>
+<FOUCode>90140</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.01.1975</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Бондаренко А.Є.</Trener>
+<Trener>Остапчук Р.Я.</Trener>
+<Group>Ж45</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<FST>У</FST>
+<Chip>8185361</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Гуменюк Анна</FIO>
+<FOUCode>90141</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.04.1979</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Кузьменко С.С.</Trener>
+<Group>Ж45</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>1988535</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Андрій</Predst>
+<FIO>Харченко Олена</FIO>
+<FOUCode>90142</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.10.1974</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Головко С.Г.</Trener>
+<Trener>Павленко М.Б.</Trener>
+<Group>Ж45</Group>
+<Region>Чернівецька2</Region>
+<Club>Клуб 14</Club>
+<FST>У</FST>
+<Chip>8318125</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2-1</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Захарченко Тимофій</Predst>
+<FIO>Вдовиченко Ярина</FIO>
+<FOUCode>90143</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.03.1978</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бойко І.Т.</Trener>
+<Trener>Мартинюк А.Л.</Trener>
+<Group>Ж45</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 20</Club>
+<FST>К</FST>
+<Chip>8247132</Chip>
+<DUSSH>ДЮСШ №21</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Вінниця</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж105</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Вдовиченко Юлія</Predst>
+<FIO>Ковальчук Аліна</FIO>
+<FOUCode>90144</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.12.1965</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бойко Б.Г.</Trener>
+<Group>Ж45</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<Chip>8194351</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Вінниця 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Матвій</Predst>
+<FIO>Романюк Зоряна</FIO>
+<FOUCode>90145</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.08.1961</Birthday>
+<Qualification>І</Qualification>
+<Trener>Прокопенко Д.Я.</Trener>
+<Group>Ж55</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<FST>У</FST>
+<Chip>8191478</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1В</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж200</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Мороз Олеся</FIO>
+<FOUCode>90146</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.02.1968</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ж55</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8797645</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Тимофій</Predst>
+<FIO>Зінченко Оксана</FIO>
+<FOUCode>90147</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.11.1967</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ж55</Group>
+<Region>Луганська</Region>
+<Club>Клуб 4</Club>
+<TDSCH>1</TDSCH>
+<Prim>Луганська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гуменюк Дмитро</Predst>
+<FIO>Романюк Мирослава</FIO>
+<FOUCode>90148</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.10.1964</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ж55</Group>
+<Region>Донецька</Region>
+<Club>Клуб 28</Club>
+<Chip>8116361</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Донецька 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Шевчук Євгенія</Predst>
+<FIO>Демченко Катерина</FIO>
+<FOUCode>90149</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.07.1967</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ж55</Group>
+<Region>Донецька</Region>
+<Club>Клуб 4</Club>
+<Chip>8455250</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Донецька 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Ярина</Predst>
+<FIO>Олійник Ольга</FIO>
+<FOUCode>90150</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>12.01.1957</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Бондаренко Г.О.</Trener>
+<Group>Ж65</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 29</Club>
+<Chip>8818957</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці 1В</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ж200</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Тимофій</Predst>
+<FIO>Тарасенко Надія</FIO>
+<FOUCode>90151</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.10.1956</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ж65</Group>
+<Region>Луганська</Region>
+<Club>Клуб 4</Club>
+<FST>О</FST>
+<Chip>2864186</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Луганська 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мельник Остап</Predst>
+<FIO>Гончар Олеся</FIO>
+<FOUCode>90152</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.08.1957</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Василенко Є.О.</Trener>
+<Group>Ж65</Group>
+<Region>Волинська</Region>
+<Club>Клуб 30</Club>
+<FST>Д</FST>
+<Chip>8524194</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Волинська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч105</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Пономаренко Злата</FIO>
+<FOUCode>90153</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>16.05.1959</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Group>Ж65</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<Chip>8176350</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1В</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ж200</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Кириленко Анастасія</FIO>
+<FOUCode>90154</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>21.01.1951</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ж75</Group>
+<Region>Чернівецька2</Region>
+<Club>Клуб 31</Club>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2-1</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>0</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ж165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мельник Тетяна</Predst>
+<FIO>Тимченко Євген</FIO>
+<FOUCode>90155</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.08.2016</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Гончар Я.К.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч10</Group>
+<Region>Волинська</Region>
+<Club>Клуб 32</Club>
+<Chip>8094883</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Мороз Євген</FIO>
+<FOUCode>90156</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.09.2016</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч10</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Назар</Predst>
+<FIO>Ткаченко Василь</FIO>
+<FOUCode>90157</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>09.07.2016</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Group>Ч10</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 24</Club>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ігор</Predst>
+<FIO>Панченко Денис</FIO>
+<FOUCode>90158</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.06.2016</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Тимченко Б.А.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч10</Group>
+<Region>Чернівецька</Region>
+<Chip>8405165</Chip>
+<DUSSH>ДЮСШ №10</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці-2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Зінченко Сергій</FIO>
+<FOUCode>90159</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>15.01.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ч12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Гончар Степан</FIO>
+<FOUCode>90160</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>01.12.2015</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ч12</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8331758</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 5</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Кузьменко Денис</FIO>
+<FOUCode>90161</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>02.06.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8027536</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ 1</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Гончар Тимофій</FIO>
+<FOUCode>90162</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>19.06.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8222562</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 5</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Василенко Павло</FIO>
+<FOUCode>90163</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>11.07.2016</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8536796</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 5</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Остапчук Матвій</FIO>
+<FOUCode>90164</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>17.03.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Group>Ч12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8325691</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Харченко Кирило</FIO>
+<FOUCode>90165</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>21.12.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8230462</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Шевчук Ігор</FIO>
+<FOUCode>90166</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>21.07.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8441654</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ 1</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Мороз Ігор</FIO>
+<FOUCode>90167</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>15.10.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ч12</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8249655</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 5</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Ткаченко Матвій</FIO>
+<FOUCode>90168</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>15.06.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<Chip>1137550</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Збірна 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Василенко Дмитро</FIO>
+<FOUCode>90169</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>15.11.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ч12</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8662834</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 6</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Демченко Ігор</FIO>
+<FOUCode>90170</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>01.02.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8202430</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Дячук Павло</FIO>
+<FOUCode>90171</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.11.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Group>Ч12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8154868</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Збірна 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Гончар Матвій</FIO>
+<FOUCode>90172</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>24.09.2015</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Яковенко Ірина</Predst>
+<FIO>Левченко Максим</FIO>
+<FOUCode>90173</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>17.11.2015</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Демченко А.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Харківська</Region>
+<Club>Клуб 16</Club>
+<DUSSH>ДЮСШ №17</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Збірна 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Харченко Максим</FIO>
+<FOUCode>90174</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>17.12.2015</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гнатюк І.Р.</Trener>
+<Group>Ч12</Group>
+<Region>Черкаська</Region>
+<FST>Д</FST>
+<Chip>8437793</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Ткаченко Петро</FIO>
+<FOUCode>90175</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.11.2015</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8988535</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Бойко Євген</FIO>
+<FOUCode>90176</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>11.01.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8759934</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 5</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Харченко Іван</FIO>
+<FOUCode>90177</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>24.09.2014</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8615104</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Павленко Микола</FIO>
+<FOUCode>90178</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>06.06.2015</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Черкаська</Region>
+<Chip>8456234</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Гнатюк Роман</FIO>
+<FOUCode>90179</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.09.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Сумська</Region>
+<Chip>8951845</Chip>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Бойко Олег</FIO>
+<FOUCode>90180</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>02.06.2014</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Сумська</Region>
+<Chip>8541001</Chip>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Харченко Владислав</FIO>
+<FOUCode>90181</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.06.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Захарченко Ю.Н.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Мельник Олександр</FIO>
+<FOUCode>90182</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>26.12.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Кириленко Н.К.</Trener>
+<Group>Ч12</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<Chip>8656178</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Гуменюк Олег</FIO>
+<FOUCode>90183</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>25.03.2014</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч12</Group>
+<Region>Черкаська</Region>
+<Chip>8253081</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч12</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Дячук Тимофій</FIO>
+<FOUCode>90184</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.12.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8785366</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Ковальчук Остап</FIO>
+<FOUCode>90185</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>07.02.2013</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Group>Ч14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>9810441</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Збірна 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Наталія</Predst>
+<FIO>Литвиненко Денис</FIO>
+<FOUCode>90186</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>12.07.2013</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Руденко Д.Д.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Житомирська</Region>
+<Club>Клуб 18</Club>
+<TDSCH>1</TDSCH>
+<Prim>Коростишів 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Нестеренко Євген</FIO>
+<FOUCode>90187</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.04.2012</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Group>Ч14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Мельник Матвій</FIO>
+<FOUCode>90188</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.01.2012</Birthday>
+<Qualification>І</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Group>Ч14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8830421</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Петренко Олег</FIO>
+<FOUCode>90189</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.02.2012</Birthday>
+<Qualification>І</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ч14</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8559941</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 8</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Демченко Остап</FIO>
+<FOUCode>90190</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>09.07.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ч14</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8283761</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Василенко Роман</FIO>
+<FOUCode>90191</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.08.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8810789</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Пономаренко Олександр</FIO>
+<FOUCode>90192</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.01.2012</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8072386</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Мартинюк Петро</FIO>
+<FOUCode>90193</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>27.02.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Group>Ч14</Group>
+<Region>Сумська</Region>
+<Chip>8435930</Chip>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Бойко Богдан</FIO>
+<FOUCode>90194</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.01.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Гнатюк І.Р.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Черкаська</Region>
+<FST>Д</FST>
+<Chip>8112153</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Поліщук Ігор</FIO>
+<FOUCode>90195</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>24.05.2012</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч16</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Тарасенко Юрій</FIO>
+<FOUCode>90196</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.11.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ч14</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<FST>О</FST>
+<Chip>8606379</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 6</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Олійник Назар</FIO>
+<FOUCode>90197</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.10.2012</Birthday>
+<Qualification>І</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Group>Ч14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Кравченко Назар</FIO>
+<FOUCode>90198</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>18.07.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Захарченко Ю.Н.</Trener>
+<Group>Ч14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ірина</Predst>
+<FIO>Головко Олег</FIO>
+<FOUCode>90199</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.11.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ч14</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8163461</Chip>
+<DUSSH>ДЮСШ №19</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Збірна 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Гончар Ігор</FIO>
+<FOUCode>90200</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>23.12.2012</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Group>Ч14</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Кравченко Степан</FIO>
+<FOUCode>90201</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>07.12.2013</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Захарченко Ю.Н.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Матвій</Predst>
+<FIO>Степаненко Матвій</FIO>
+<FOUCode>90202</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.08.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Олійник Юлія</Trener>
+<Group>Ч14</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 27</Club>
+<Chip>8206422</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2 - 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Пономаренко Петро</FIO>
+<FOUCode>90203</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.03.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Черкаська</Region>
+<Chip>8247372</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Пономаренко Владислав</FIO>
+<FOUCode>90204</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>28.02.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч16</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Тарасенко Данило</FIO>
+<FOUCode>90205</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.08.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко В.Є.</Trener>
+<Group>Ч14</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<FST>О</FST>
+<Chip>8425327</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 6</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Сидоренко Олександр</FIO>
+<FOUCode>90206</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.03.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8474516</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Павленко Максим</FIO>
+<FOUCode>90207</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>18.11.2013</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8648718</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Марченко Владислав</FIO>
+<FOUCode>90208</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.06.2012</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener>Марченко Г.П.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Черкаська</Region>
+<Chip>8467187</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Прокопенко Артем</FIO>
+<FOUCode>90209</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>25.03.2012</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Дячук Л.А.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8692998</Chip>
+<DUSSH>ДЮСШ №20</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Білик Микола</FIO>
+<FOUCode>90210</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>06.07.2013</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Сумська</Region>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Олійник Ігор</FIO>
+<FOUCode>90211</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.07.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Group>Ч14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8719026</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Мороз Тарас</FIO>
+<FOUCode>90212</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>28.09.2012</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Group>Ч14</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Литвиненко Олександр</FIO>
+<FOUCode>90213</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.12.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2 - 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Тарасенко Тимофій</FIO>
+<FOUCode>90214</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>25.03.2013</Birthday>
+<Qualification>ІІІ-ю</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Чернівецька</Region>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2 -2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Семенюк Денис</FIO>
+<FOUCode>90215</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>14.08.2012</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>2304698</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Литвиненко Данило</FIO>
+<FOUCode>90216</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.09.2012</Birthday>
+<Qualification>б/р ю</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Степаненко Олександр</FIO>
+<FOUCode>90217</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>05.12.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8170157</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Мартинюк Кирило</FIO>
+<FOUCode>90218</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>03.02.2013</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч14</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8613522</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Лисенко Євген</FIO>
+<FOUCode>90219</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.04.2012</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ч14</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8372087</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Онищенко Владислав</FIO>
+<FOUCode>90220</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.09.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Кравченко Ігор</FIO>
+<FOUCode>90221</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.09.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8236165</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Яковенко Ірина</Predst>
+<FIO>Зінченко Богдан</FIO>
+<FOUCode>90222</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.11.2010</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Демченко А.Ю.</Trener>
+<Group>Ч16</Group>
+<Region>Харківська</Region>
+<DUSSH>ДЮСШ №17</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч18</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Кравченко Богдан</FIO>
+<FOUCode>90223</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.07.2011</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Group>Ч16</Group>
+<Region>Сумська</Region>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Степаненко Назар</FIO>
+<FOUCode>90224</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.04.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ч16</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8995218</Chip>
+<DUSSH>ДЮСШ №24</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 7</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Харченко Ярослав</FIO>
+<FOUCode>90225</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.10.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Сидоренко П.І.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 33</Club>
+<FST>О</FST>
+<Chip>1184052</Chip>
+<DUSSH>ДЮСШ №29</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Семенюк Василь</FIO>
+<FOUCode>90226</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>11.04.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8899719</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Гнатюк Назар</FIO>
+<FOUCode>90227</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.03.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ч16</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8157687</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Білик Євген</FIO>
+<FOUCode>90228</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.02.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8318292</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Лисенко Віктор</FIO>
+<FOUCode>90229</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.02.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ч16</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<Chip>8565815</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Білик Захар</FIO>
+<FOUCode>90230</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.12.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8611263</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Марченко Богдан</FIO>
+<FOUCode>90231</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.12.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Марченко Г.П.</Trener>
+<Group>Ч16</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<FST>С</FST>
+<Chip>8157134</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Наталія</Predst>
+<FIO>Сидоренко Артем</FIO>
+<FOUCode>90232</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.02.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Руденко Д.Д.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Житомирська</Region>
+<Club>Клуб 18</Club>
+<Chip>8190943</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Коростишів 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>0</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Головко Петро</FIO>
+<FOUCode>90233</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.02.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Кузьменко П.Г.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8760776</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Петренко Владислав</Predst>
+<FIO>Сидоренко Юрій</FIO>
+<FOUCode>90234</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.11.2010</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Гончар В.А.</Trener>
+<Trener>Кушнір Р.О.</Trener>
+<Group>Ч16</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 2</Club>
+<FST>О</FST>
+<DUSSH>ДЮСШ №2</DUSSH>
+<TDSCH>2</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Гончар Павло</FIO>
+<FOUCode>90235</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.04.2010</Birthday>
+<Qualification>І</Qualification>
+<Group>Ч16</Group>
+<Region>Чернівецька</Region>
+<Chip>9607854</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Білик Остап</FIO>
+<FOUCode>90236</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>26.04.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8228285</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Зінченко Дмитро</FIO>
+<FOUCode>90237</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.08.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Trener>Остапчук В.Л.</Trener>
+<Group>Ч16</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<FST>О</FST>
+<Chip>8952844</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Вдовиченко Олександр</FIO>
+<FOUCode>90238</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>16.11.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8901413</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4 OK</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Демченко Юрій</FIO>
+<FOUCode>90239</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.07.2011</Birthday>
+<Qualification>І</Qualification>
+<Trener>Сидоренко П.І.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 33</Club>
+<FST>О</FST>
+<Chip>1394161</Chip>
+<DUSSH>ДЮСШ №29</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Ковальчук Олег</FIO>
+<FOUCode>90240</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.07.2011</Birthday>
+<Qualification>І</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<Chip>8121437</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Олеся</Predst>
+<FIO>Яковенко Сергій</FIO>
+<FOUCode>90241</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.06.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Павленко А.І.</Trener>
+<Group>Ч16</Group>
+<Region>Одеська</Region>
+<Club>Клуб 16</Club>
+<FST>Д</FST>
+<Chip>8458332</Chip>
+<DUSSH>ДЮСШ №15</DUSSH>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Степаненко Євген</FIO>
+<FOUCode>90242</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.01.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>м.Київ9</Region>
+<Club>Клуб 3</Club>
+<Chip>8757617</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ДЮСШ №3 -1</Prim>
+<RelayLeg>9</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Гончар Тарас</FIO>
+<FOUCode>90243</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.05.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Trener>Мельник Є.Г.</Trener>
+<Group>Ч16</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8973033</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 7</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Яковенко Данило</FIO>
+<FOUCode>90244</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.07.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8999588</Chip>
+<DUSSH>ДЮСШ №24</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 7</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Дячук Ігор</FIO>
+<FOUCode>90245</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>04.01.2010</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Білик Оксана</Trener>
+<Group>Ч16</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<Chip>1604445</Chip>
+<DUSSH>ДЮСШ №8</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Коваль Віктор</FIO>
+<FOUCode>90246</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.11.2011</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Захарченко Денис</FIO>
+<FOUCode>90247</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.10.2010</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ч16</Group>
+<Region>Чернівецька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Збірна 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Литвиненко Андрій</FIO>
+<FOUCode>90248</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>09.06.2011</Birthday>
+<Qualification>І</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<FST>У</FST>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Павленко Василь</FIO>
+<FOUCode>90249</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.07.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8921303</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4 OK</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Шевчук Андрій</FIO>
+<FOUCode>90250</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.02.2011</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Group>Ч16</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<Chip>8412591</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Черкаська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Василь</Predst>
+<FIO>Шевчук Юрій</FIO>
+<FOUCode>90251</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>12.07.2010</Birthday>
+<Qualification>б/р ю</Qualification>
+<Trener>Ярмолюк Т.Т.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 26</Club>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Шевчук Ярослав</FIO>
+<FOUCode>90252</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>12.07.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 3</Club>
+<Chip>8069198</Chip>
+<DUSSH>ДЮСШ №30</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Демченко Степан</FIO>
+<FOUCode>90253</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.02.2011</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Захарченко Ю.Н.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Кириленко Олег</FIO>
+<FOUCode>90254</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>14.09.2011</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Остапчук Г.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<Chip>8005963</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Руденко Василь</FIO>
+<FOUCode>90255</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>11.12.2011</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Сумська</Region>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кузьменко Ірина</Predst>
+<FIO>Кушнір Артем</FIO>
+<FOUCode>90256</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.11.2011</Birthday>
+<Qualification>ІІ-ю</Qualification>
+<Trener>Нестеренко В.Р.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Сумська</Region>
+<DUSSH>ДЮСШ №23</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч14</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Нестеренко Данило</FIO>
+<FOUCode>90257</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.07.2011</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Дячук Л.А.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8324733</Chip>
+<DUSSH>ДЮСШ №20</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Клуб 4 OK</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Демченко Данило</FIO>
+<FOUCode>90258</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.03.2011</Birthday>
+<Qualification>І</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч16</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8151904</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Лисенко Данило</FIO>
+<FOUCode>90259</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>09.12.2010</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Гнатюк О.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч16</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч16</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч16</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Олеся</Predst>
+<FIO>Марченко Ярослав</FIO>
+<FOUCode>90260</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.01.2010</Birthday>
+<Qualification>І</Qualification>
+<Trener>Павленко А.І.</Trener>
+<Group>Ч16</Group>
+<Region>Одеська</Region>
+<Club>Клуб 16</Club>
+<FST>Д</FST>
+<Chip>8612193</Chip>
+<DUSSH>ДЮСШ №15</DUSSH>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Кирило</Predst>
+<FIO>Романюк Сергій</FIO>
+<FOUCode>90261</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.07.2009</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Марченко К.Ю.</Trener>
+<Group>Ч18</Group>
+<Region>Хмельницька</Region>
+<TDSCH>0</TDSCH>
+<Prim>Хмельницька "ДЮСШ №32"</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Василь</Predst>
+<FIO>Степаненко Павло</FIO>
+<FOUCode>90262</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>26.10.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Гончар В.А.</Trener>
+<Trener>Кушнір Р.О.</Trener>
+<Trener>Нестеренко Є.Г.</Trener>
+<Group>Ч18</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 2</Club>
+<FST>О</FST>
+<Chip>8552593</Chip>
+<DUSSH>ДЮСШ №2</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Чернівці 1-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Яковенко Тимофій</FIO>
+<FOUCode>90263</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.11.2008</Birthday>
+<Qualification>І</Qualification>
+<Trener>Білик Оксана</Trener>
+<Group>Ч18</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 9</Club>
+<Chip>1096530</Chip>
+<DUSSH>ДЮСШ №31</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Полтавська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Прокопенко Василь</Predst>
+<FIO>Лисенко Кирило</FIO>
+<FOUCode>90264</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>27.04.2009</Birthday>
+<Qualification>І</Qualification>
+<Trener>Коваль Я.Т.</Trener>
+<Trener>Савченко О.А.</Trener>
+<Group>Ч18</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 7</Club>
+<Chip>1936918</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Полтавська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Левченко Олександр</FIO>
+<FOUCode>90265</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.10.2009</Birthday>
+<Qualification>І</Qualification>
+<Trener>Василенко І.Ю.</Trener>
+<Trener>Мороз Ю.Р.</Trener>
+<Group>Ч18</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8011272</Chip>
+<DUSSH>ДЮСШ №16</DUSSH>
+<TDSCH>0</TDSCH>
+<Prim>Ужгород 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Дячук Денис</FIO>
+<FOUCode>90266</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.01.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Дячук Л.А.</Trener>
+<Group>Ч18</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8679865</Chip>
+<DUSSH>ДЮСШ №20</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Яковенко Роман</FIO>
+<FOUCode>90267</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>05.07.2008</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Group>Ч18</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<Chip>8884944</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мельник Захар</Predst>
+<FIO>Бойко Василь</FIO>
+<FOUCode>90268</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.05.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ч18</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8740392</Chip>
+<DUSSH>ДЮСШ №19</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ВІННИЦЯ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Кирило</Predst>
+<FIO>Вдовиченко Остап</FIO>
+<FOUCode>90269</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.12.2011</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Вдовиченко Я.Д.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч18</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №32</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька "ДЮСШ №32"</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Романюк Євген</FIO>
+<FOUCode>90270</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.05.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Group>Ч18</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 6</Club>
+<Chip>8012819</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Мартинюк Андрій</FIO>
+<FOUCode>90271</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>18.08.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Остапчук Р.Я.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч18</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<Chip>8386483</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Бондаренко Артем</FIO>
+<FOUCode>90272</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>25.10.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ч18</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8797651</Chip>
+<DUSSH>ДЮСШ №24</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 8</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Шевчук Кирило</FIO>
+<FOUCode>90273</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.05.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ч18</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<FST>У</FST>
+<Chip>8961776</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Гнатюк Тарас</FIO>
+<FOUCode>90274</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.01.2009</Birthday>
+<Qualification>б/р ю</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч18</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Вдовиченко Тарас</FIO>
+<FOUCode>90275</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.03.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Коваль Р.Є.</Trener>
+<Trener>Ярмолюк Т.С.</Trener>
+<Group>Ч18</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<Chip>8832434</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Кирило</Predst>
+<FIO>Василенко Данило</FIO>
+<FOUCode>90276</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.09.2011</Birthday>
+<Qualification>І-ю</Qualification>
+<Trener>Шевчук А.П.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч18</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №32</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька "ДЮСШ №32"</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Клименко Сергій</FIO>
+<FOUCode>90277</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.03.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Trener>Остапчук В.Л.</Trener>
+<Group>Ч18</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<FST>О</FST>
+<Chip>8288629</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Яковенко Василь</FIO>
+<FOUCode>90278</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.02.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Trener>Остапчук В.Л.</Trener>
+<Group>Ч18</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<FST>О</FST>
+<Chip>8379172</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Поліщук Петро</FIO>
+<FOUCode>90279</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.12.2008</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Trener>Мельник Є.Г.</Trener>
+<Group>Ч18</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8697161</Chip>
+<DUSSH>ДЮСШ №9</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 8</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мельник Захар</Predst>
+<FIO>Прокопенко Назар</FIO>
+<FOUCode>90280</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.02.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч18</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8500944</Chip>
+<DUSSH>ДЮСШ №19</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ВІННИЦЯ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Харченко Петро</FIO>
+<FOUCode>90281</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.03.2010</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Демченко Г.К.</Trener>
+<Group>Ч18</Group>
+<Region>Хмельницька</Region>
+<DUSSH>ДЮСШ №13</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Хмельницька 3</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Гнатюк Олег</FIO>
+<FOUCode>90282</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.11.2009</Birthday>
+<Qualification>І</Qualification>
+<Trener>Гончар Т.Р.</Trener>
+<Trener>Ткаченко Н.К.</Trener>
+<Trener></Trener>
+<Group>Ч18</Group>
+<Region>м.Київ8</Region>
+<Club>Клуб 3</Club>
+<Chip>8275651</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>8</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Дячук Тарас</FIO>
+<FOUCode>90283</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.07.2007</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Trener>Олійник Т.О.</Trener>
+<Group>Ч20</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 6</Club>
+<Chip>8459176</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Сидоренко Василь</FIO>
+<FOUCode>90284</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.10.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч20</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8312571</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Ковальчук Тарас</FIO>
+<FOUCode>90285</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>16.09.2007</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч20</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8133229</Chip>
+<DUSSH>ДЮСШ №7</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Дячук Віктор</FIO>
+<FOUCode>90286</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.08.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Литвиненко С.Д.</Trener>
+<Group>Ч20</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 4</Club>
+<Chip>8777273</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Олеся</Predst>
+<FIO>Остапчук Роман</FIO>
+<FOUCode>90287</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.08.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Павленко А.І.</Trener>
+<Group>Ч20</Group>
+<Region>Одеська</Region>
+<Club>Клуб 16</Club>
+<FST>Д</FST>
+<Chip>8679588</Chip>
+<DUSSH>ДЮСШ №15</DUSSH>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Василь</Predst>
+<FIO>Тарасенко Павло</FIO>
+<FOUCode>90288</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>08.01.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Пономаренко Г.Є.</Trener>
+<Trener>Ярмолюк Т.Т.</Trener>
+<Group>Ч20</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 26</Club>
+<Chip>8210790</Chip>
+<DUSSH>ДЮСШ №33</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Головко Павло</FIO>
+<FOUCode>90289</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.06.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ч20</Group>
+<Region>м.Київ2</Region>
+<Club>Клуб 23</Club>
+<Chip>8056005</Chip>
+<DUSSH>ДЮСШ №27</DUSSH>
+<TDSCH>0</TDSCH>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мельник Захар</Predst>
+<FIO>Бойко Артем</FIO>
+<FOUCode>90290</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.12.2009</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ч20</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8785891</Chip>
+<DUSSH>ДЮСШ №19</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>ВІННИЦЯ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч18</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Тарасенко Петро</FIO>
+<FOUCode>90291</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>25.04.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Кушнір П.М.</Trener>
+<Trener>Остапчук В.Л.</Trener>
+<Group>Ч20</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<FST>О</FST>
+<Chip>8656145</Chip>
+<DUSSH>ДЮСШ №12</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Сумська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Харченко Тимофій</FIO>
+<FOUCode>90292</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.10.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Trener>Олійник Т.О.</Trener>
+<Group>Ч20</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 6</Club>
+<Chip>8908700</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч20</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Головко Віктор</FIO>
+<FOUCode>90293</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.07.2007</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ярмолюк Ю.Н.</Trener>
+<Trener>Олійник Т.О.</Trener>
+<Group>Ч20</Group>
+<Region>м.Київ2</Region>
+<Club>Клуб 6</Club>
+<Chip>8656576</Chip>
+<DUSSH>ДЮСШ №4</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ-2.1</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Матвій</Predst>
+<FIO>Литвиненко Василь</FIO>
+<FOUCode>90294</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>24.08.1993</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Group>Ч21А</Group>
+<Region>Черкаська</Region>
+<Club>Клуб 15</Club>
+<FST>О</FST>
+<Chip>8101735</Chip>
+<DUSSH>ДЮСШ №14</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Команда А</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Микола</Predst>
+<FIO>Онищенко Тарас</FIO>
+<FOUCode>90295</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>24.10.1999</Birthday>
+<Qualification>б/р</Qualification>
+<Group>Ч21А</Group>
+<Region>Львівська</Region>
+<Club>Клуб 25</Club>
+<Chip>7183902</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Гончар Богдан</FIO>
+<FOUCode>90296</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.09.2001</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener>Головко С.Г.</Trener>
+<Group>Ч21Е</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<Chip>7255891</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівецька</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Вдовиченко Оксана</Predst>
+<FIO>Яковенко Андрій</FIO>
+<FOUCode>90297</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.12.2001</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener>Шевчук М.Р.</Trener>
+<Group>Ч21Е</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8631355</Chip>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Закарпаття 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Степаненко Ігор</FIO>
+<FIO_LAT>Stepanenko</FIO_LAT>
+<FIO_LAT2>Ihor</FIO_LAT2>
+<IOFCode>900005</IOFCode>
+<FOUCode>90298</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.07.1991</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ч21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 6</Club>
+<Chip>8951210</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Марія</Predst>
+<FIO>Гончар Олександр</FIO>
+<FOUCode>90299</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.05.2002</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мороз Ю.Р.</Trener>
+<Trener>Шевчук М.Р.</Trener>
+<Group>Ч21Е</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 12</Club>
+<FST>С</FST>
+<Chip>8547090</Chip>
+<VUZ>ВНЗ 3</VUZ>
+<DUSSH>ДЮСШ №11</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Ужгород 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Роман</Predst>
+<FIO>Демченко Віктор</FIO>
+<FOUCode>90300</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.01.2000</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Мартинюк Є.С.</Trener>
+<Group>Ч21Е</Group>
+<Region>м.Київ2</Region>
+<Club>Клуб 4</Club>
+<Chip>8753880</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-2.1</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Катерина</Predst>
+<FIO>Зінченко Олег</FIO>
+<FIO_LAT>ZINCHENKO</FIO_LAT>
+<FIO_LAT2>OLEH</FIO_LAT2>
+<IOFCode>900006</IOFCode>
+<FOUCode>90301</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.05.2000</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Гончар А.Г.</Trener>
+<Group>Ч21Е</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 34</Club>
+<FST>І</FST>
+<Chip>8930873</Chip>
+<DUSSH>ДЮСШ №34</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 34</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Вдовиченко Оксана</Predst>
+<FIO>Олійник Євген</FIO>
+<FOUCode>90302</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.12.1994</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Прокопенко І.Д.</Trener>
+<Trener>Руденко Ю.А.</Trener>
+<Group>Ч21Е</Group>
+<Region>Закарпатська</Region>
+<Club>Клуб 35</Club>
+<FST>С</FST>
+<Chip>8205094</Chip>
+<VUZ>ВНЗ 4</VUZ>
+<TDSCH>0</TDSCH>
+<Prim>Закарпаття 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Кириленко Вікторія</Predst>
+<FIO>Ярмолюк Юрій</FIO>
+<FIO_LAT>Yarmoliuk</FIO_LAT>
+<FIO_LAT2>Yurii</FIO_LAT2>
+<IOFCode>900007</IOFCode>
+<FOUCode>90303</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.10.1986</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Бойко Т.Д.</Trener>
+<Trener>Олійник Т.О.</Trener>
+<Group>Ч21Е</Group>
+<Region>м.Київ1</Region>
+<Club>Клуб 6</Club>
+<Chip>8997389</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-1</Prim>
+<RelayLeg>1</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Савченко Олександр</Predst>
+<FIO>Пономаренко Олег</FIO>
+<FOUCode>90304</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.02.1999</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ткаченко Р.А.</Trener>
+<Trener>Клименко С.Л.</Trener>
+<Group>Ч21Е</Group>
+<Region>Харківська</Region>
+<Club>Клуб 16</Club>
+<FST>У</FST>
+<DUSSH>ДЮСШ №18</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч21</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Катерина</Predst>
+<FIO>Білик Павло</FIO>
+<FOUCode>90305</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>26.04.1993</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мельник Д.Р.</Trener>
+<Trener>Бондаренко Д.Є.</Trener>
+<Trener>Ярмолюк Т.Є.</Trener>
+<Group>Ч21Е</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 34</Club>
+<Chip>8220044</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 34</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Назар</Predst>
+<FIO>Кириленко Іван</FIO>
+<FOUCode>90306</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.06.1986</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Нестеренко Я.Г.</Trener>
+<Group>Ч21Е</Group>
+<Region>Харківська</Region>
+<Club>Клуб 17</Club>
+<TDSCH>1</TDSCH>
+<Prim>Харків Ч21</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Максим</Predst>
+<FIO>Савченко Роман</FIO>
+<FOUCode>90307</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.03.2005</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ч21Е</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 14</Club>
+<FST>У</FST>
+<Chip>8992830</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівецька</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Захарченко Любов</Predst>
+<FIO>Лисенко Ярослав</FIO>
+<FIO_LAT>Lysenko</FIO_LAT>
+<FIO_LAT2>Yaroslav</FIO_LAT2>
+<IOFCode>900008</IOFCode>
+<FOUCode>90308</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.03.1990</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ч21Е</Group>
+<Region>Львівська</Region>
+<Club>Клуб 25</Club>
+<Chip>8204645</Chip>
+<DUSSH>ДЮСШ №35</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Львів-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Вдовиченко Оксана</Predst>
+<FIO>Кравченко Данило</FIO>
+<FOUCode>90309</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.09.1996</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Прокопенко І.Д.</Trener>
+<Trener>Яковенко М.П.</Trener>
+<Group>Ч21Е</Group>
+<Region>Закарпатська</Region>
+<FST>С</FST>
+<Chip>8096780</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Закарпаття 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Панченко Максим</FIO>
+<FIO_LAT>Panchenko</FIO_LAT>
+<FIO_LAT2>Maksym</FIO_LAT2>
+<IOFCode>900009</IOFCode>
+<FOUCode>90310</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.08.1998</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мельник Є.Г.</Trener>
+<Trener>Прокопенко Т.Г.</Trener>
+<Trener>Кириленко Т.Г.</Trener>
+<Group>Ч21Е</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8144998</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>2,3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Тарасенко Софія</Predst>
+<FIO>Коваль Іван</FIO>
+<FOUCode>90311</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>26.10.2009</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Кириленко Роман</Trener>
+<Group>Ч21Е</Group>
+<Region>Львівська</Region>
+<Chip>8892725</Chip>
+<DUSSH>ДЮСШ №35</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Львів-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Панченко Катерина</Predst>
+<FIO>Кушнір Віктор</FIO>
+<FIO_LAT>Kushnir</FIO_LAT>
+<FIO_LAT2>Viktor</FIO_LAT2>
+<IOFCode>900010</IOFCode>
+<FOUCode>90312</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.11.1998</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Гончар А.Г.</Trener>
+<Group>Ч21Е</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 34</Club>
+<FST>І</FST>
+<Chip>8343301</Chip>
+<DUSSH>ДЮСШ №34</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Клуб 34</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гончар Ірина</Predst>
+<FIO>Кузьменко Кирило</FIO>
+<FOUCode>90313</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.08.1968</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ч21Е</Group>
+<Region>Львівська</Region>
+<Club>Клуб 25</Club>
+<Chip>8476541</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Львів-1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Романюк Павло</FIO>
+<FOUCode>90314</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.08.2010</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ч21Е</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8288938</Chip>
+<DUSSH>ДЮСШ №24</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Петренко Юрій</FIO>
+<FIO_LAT>Petrenko</FIO_LAT>
+<FIO_LAT2>Yurii</FIO_LAT2>
+<IOFCode>900011</IOFCode>
+<FOUCode>90315</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>14.09.1992</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мельник Є.Г.</Trener>
+<Trener>Прокопенко Т.Г.</Trener>
+<Trener>Гончар А.П.</Trener>
+<Group>Ч21Е</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8366463</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>2,3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мельник Тетяна</Predst>
+<FIO>Романюк Матвій</FIO>
+<FOUCode>90316</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.09.1991</Birthday>
+<Qualification>І</Qualification>
+<Trener>Романюк Я.О.</Trener>
+<Group>Ч35</Group>
+<Region>Волинська</Region>
+<Club>Клуб 30</Club>
+<Chip>8647117</Chip>
+<VUZ>ВНЗ 4</VUZ>
+<DUSSH>ДЮСШ №36</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Волинська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч105</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Бойко Ярослав</Predst>
+<FIO>Яковенко Юрій</FIO>
+<FOUCode>90317</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>08.02.1987</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ч35</Group>
+<Region>Чернівецька2</Region>
+<Club>Клуб 36</Club>
+<Chip>8592260</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>3E</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Ковальчук Данило</FIO>
+<FOUCode>90318</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.01.1988</Birthday>
+<Qualification>І</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч35</Group>
+<Region>Чернівецька2</Region>
+<FST>У</FST>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Тимченко Захар</Predst>
+<FIO>Василенко Олександр</FIO>
+<FOUCode>90319</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.04.1988</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ч35</Group>
+<Region>Полтавська</Region>
+<Club>Клуб 16</Club>
+<Chip>1801717</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Команда А</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Тарас</Predst>
+<FIO>Савченко Максим</FIO>
+<FOUCode>90320</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>27.02.1983</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Павленко П.В.</Trener>
+<Group>Ч35</Group>
+<Region>Луганська</Region>
+<Club>Клуб 4</Club>
+<FST>О</FST>
+<Chip>8619077</Chip>
+<DUSSH>ДЮСШ №28</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Луганська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Онищенко Ігор</Predst>
+<FIO>Левченко Тарас</FIO>
+<FOUCode>90321</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.08.1983</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ч35</Group>
+<Region>Луганська</Region>
+<Club>Клуб 4</Club>
+<Chip>8090927</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Луганська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Білик Надія</Predst>
+<FIO>Ярмолюк Матвій</FIO>
+<FOUCode>90322</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>19.12.1976</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ковальчук Ю.Н.</Trener>
+<Group>Ч35</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 24</Club>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Марія</Predst>
+<FIO>Клименко Петро</FIO>
+<FOUCode>90323</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.07.1983</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Романюк В.В.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч40</Group>
+<Region>Хмельницька</Region>
+<TDSCH>1</TDSCH>
+<Prim>Хмельницька 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Василь</Predst>
+<FIO>Сидоренко Сергій</FIO>
+<FOUCode>90324</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>26.02.1982</Birthday>
+<Qualification>І</Qualification>
+<Group>Ч40</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 2</Club>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Клименко Микола</Predst>
+<FIO>Ковальчук Дмитро</FIO>
+<FOUCode>90325</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>01.07.1978</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Захарченко Юрій</Trener>
+<Group>Ч40</Group>
+<Region>Хмельницька</Region>
+<TDSCH>0</TDSCH>
+<Prim>Хмельницька 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Харченко Злата</Predst>
+<FIO>Дячук Микола</FIO>
+<FOUCode>90326</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.04.1974</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Ткаченко Н.К.</Trener>
+<Group>Ч40</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 3</Club>
+<Chip>8595134</Chip>
+<DUSSH>ДЮСШ №3</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Петренко Владислав</Predst>
+<FIO>Гнатюк Кирило</FIO>
+<FIO_LAT>Hnatiuk</FIO_LAT>
+<FIO_LAT2>Kyrylo</FIO_LAT2>
+<IOFCode>900012</IOFCode>
+<FOUCode>90327</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>09.07.1982</Birthday>
+<Qualification>І</Qualification>
+<Trener>Гончар В.А.</Trener>
+<Trener>Кушнір Р.О.</Trener>
+<Group>Ч40</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 2</Club>
+<Chip>8647839</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Шевчук Євгенія</Predst>
+<FIO>Демченко Кирило</FIO>
+<FOUCode>90328</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>04.12.1984</Birthday>
+<Qualification>І</Qualification>
+<Group>Ч40</Group>
+<Region>Донецька</Region>
+<Chip>8950110</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Лисенко Владислав</FIO>
+<FOUCode>90329</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.05.1986</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ч40</Group>
+<Region>Чернівецька2</Region>
+<TDSCH>1</TDSCH>
+<Prim>Чернівецька</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Степаненко Наталія</Predst>
+<FIO>Зінченко Матвій</FIO>
+<FOUCode>90330</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>18.08.1980</Birthday>
+<Trener>Гнатюк М.А.</Trener>
+<Trener>Мороз К.Р.</Trener>
+<Group>Ч40</Group>
+<Region>Волинська</Region>
+<Club>Клуб 30</Club>
+<Chip>8806782</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Волинська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч105</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Петренко Олександр</FIO>
+<FOUCode>90331</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.07.1975</Birthday>
+<Qualification>КМСУ</Qualification>
+<Group>Ч45</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<Chip>8275469</Chip>
+<TDSCH>0</TDSCH>
+<Prim>ІВАНО ФРАНКІВСЬК</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Шевчук Євгенія</Predst>
+<FIO>Ковальчук Артем</FIO>
+<FOUCode>90332</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>10.08.1979</Birthday>
+<Qualification>МСУ</Qualification>
+<Group>Ч45</Group>
+<Region>Донецька</Region>
+<Club>Клуб 37</Club>
+<Chip>8905819</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Донецька 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гуменюк Уляна</Predst>
+<FIO>Кириленко Захар</FIO>
+<FOUCode>90333</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>23.08.1974</Birthday>
+<Qualification>І</Qualification>
+<Trener>Клименко С.Л.</Trener>
+<Group>Ч45</Group>
+<Region>Харківська</Region>
+<Club>Клуб 16</Club>
+<Chip>8267624</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Василенко Тарас</Predst>
+<FIO>Савченко Ярослав</FIO>
+<FOUCode>90334</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.04.1972</Birthday>
+<Qualification>ІІІ</Qualification>
+<Trener>Шевчук Г.Г.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч45</Group>
+<Region>Черкаська</Region>
+<Chip>8924749</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Команда А</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Нестеренко Оксана</Predst>
+<FIO>Захарченко Владислав</FIO>
+<FOUCode>90335</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.09.1979</Birthday>
+<Qualification>І</Qualification>
+<Group>Ч45</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 4</Club>
+<FST>С</FST>
+<Chip>8101558</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ-2.1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч21</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Харченко Олександр</FIO>
+<FOUCode>90336</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.01.1981</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Trener></Trener>
+<Trener></Trener>
+<Group>Ч45</Group>
+<Region>Чернівецька2</Region>
+<Club>Клуб 38</Club>
+<FST>У</FST>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 2</Prim>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Вдовиченко Данило</Predst>
+<FIO>Марченко Павло</FIO>
+<FOUCode>90337</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>04.01.1978</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Руденко Олег</Trener>
+<Group>Ч45</Group>
+<Region>Дніпропетровська</Region>
+<Club>Клуб 24</Club>
+<FST>С</FST>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ірина</Predst>
+<FIO>Пономаренко Матвій</FIO>
+<FOUCode>90338</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>17.02.1975</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч45</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<FST>К</FST>
+<Chip>8924816</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Вінниця-ветерани</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Ковальчук Богдан</FIO>
+<FOUCode>90339</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>03.04.1977</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Мельник Д.Р.</Trener>
+<Group>Ч45</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<FST>О</FST>
+<Chip>8859709</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Івано-Франківська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Ярина</Predst>
+<FIO>Руденко Павло</FIO>
+<FOUCode>90340</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.04.1970</Birthday>
+<Trener>Прокопенко Т.Г.</Trener>
+<Group>Ч55</Group>
+<Region>Київська</Region>
+<Club>Клуб 10</Club>
+<Chip>8981275</Chip>
+<TDSCH>0</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Бондаренко Назар</Predst>
+<FIO>Гнатюк Олександр</FIO>
+<FOUCode>90341</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.02.1968</Birthday>
+<Qualification>б/р</Qualification>
+<Group>Ч55</Group>
+<Region>м.Київ</Region>
+<Chip>8813066</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Тимофій</Predst>
+<FIO>Захарченко Сергій</FIO>
+<FOUCode>90342</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.10.1967</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч55</Group>
+<Region>Луганська</Region>
+<Club>Клуб 4</Club>
+<FST>У</FST>
+<DUSSH>ДЮСШ №28</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Луганська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Шевчук Євгенія</Predst>
+<FIO>Марченко Сергій</FIO>
+<FOUCode>90343</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>25.10.1969</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Кириленко Ю.С.</Trener>
+<Group>Ч55</Group>
+<Region>Донецька</Region>
+<Club>Клуб 4</Club>
+<Chip>8628946</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Донецька 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Олеся</Predst>
+<FIO>Петренко Ігор</FIO>
+<FOUCode>90344</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.10.1967</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко М.Л.</Trener>
+<Group>Ч55</Group>
+<Region>Сумська</Region>
+<Chip>7275150</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Сумська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Литвиненко Сергій</Predst>
+<FIO>Захарченко Дмитро</FIO>
+<FOUCode>90345</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>06.01.1967</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Коваль Я.А.</Trener>
+<Group>Ч55</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 3</Club>
+<Chip>8353579</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Шевчук Євгенія</Predst>
+<FIO>Ярмолюк Данило</FIO>
+<FOUCode>90346</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.11.1967</Birthday>
+<Qualification>ІІ</Qualification>
+<Trener>Семенюк Тарас</Trener>
+<Group>Ч55</Group>
+<Region>Донецька</Region>
+<Club>Клуб 39</Club>
+<Chip>1322307</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Донецька 2</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Нестеренко Марія</Predst>
+<FIO>Сидоренко Владислав</FIO>
+<FOUCode>90347</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>16.07.1964</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ч60</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<Chip>8293858</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Вінниця-ветерани</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ярмолюк Олеся</Predst>
+<FIO>Захарченко Кирило</FIO>
+<FOUCode>90348</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>13.12.1964</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч60</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<Chip>1671515</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Сумська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Зоряна</Predst>
+<FIO>Тарасенко Микола</FIO>
+<FOUCode>90349</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.03.1962</Birthday>
+<Qualification>б/р</Qualification>
+<Group>Ч60</Group>
+<Region>м.Київ</Region>
+<Club>Клуб 29</Club>
+<Chip>8244517</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Київ</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Захар</Predst>
+<FIO>Тимченко Роман</FIO>
+<FOUCode>90350</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>04.08.1965</Birthday>
+<Qualification>б/р</Qualification>
+<Trener>Мартинюк Л.Ю.</Trener>
+<Group>Ч60</Group>
+<Region>Вінницька</Region>
+<Club>Клуб 19</Club>
+<Chip>8135471</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Вінниця-ветерани</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Пономаренко Микола</Predst>
+<FIO>Кириленко Кирило</FIO>
+<FOUCode>90351</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.01.1962</Birthday>
+<Qualification>б/р</Qualification>
+<Group>Ч60</Group>
+<Region>Запорізька</Region>
+<Club>Клуб 40</Club>
+<Chip>1121423</Chip>
+<TDSCH>1</TDSCH>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Гончар Остап</FIO>
+<FOUCode>90352</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>28.07.1961</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч60</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 31</Club>
+<FST>О</FST>
+<Chip>1851391</Chip>
+<DUSSH>ДЮСШ №37</DUSSH>
+<TDSCH>2</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Головко Євген</Predst>
+<FIO>Демченко Артем</FIO>
+<FOUCode>90353</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>15.01.1964</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Бойко І.Є.</Trener>
+<Group>Ч60</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<Chip>8019979</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Сумська 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Нестеренко Максим</Predst>
+<FIO>Гуменюк Віктор</FIO>
+<FOUCode>90354</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>21.03.1963</Birthday>
+<Qualification>б/р</Qualification>
+<Group>Ч60</Group>
+<Region>Вінницька</Region>
+<Chip>8306465</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Коростишів 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч21А</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Мартинюк Матвій</Predst>
+<FIO>Семенюк Степан</FIO>
+<FOUCode>90355</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>07.03.1964</Birthday>
+<Qualification>І</Qualification>
+<Trener>Шевчук Андрій</Trener>
+<Group>Ч60</Group>
+<Region>Донецька</Region>
+<Chip>1270240</Chip>
+<TDSCH>0</TDSCH>
+<Prim>збірна 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Коваль Дарина</Predst>
+<FIO>Лисенко Назар</FIO>
+<FOUCode>90356</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.07.1961</Birthday>
+<Qualification>ІІ</Qualification>
+<Group>Ч65</Group>
+<Region>Івано-Франківська</Region>
+<Club>Клуб 8</Club>
+<FST>С</FST>
+<Chip>7332199</Chip>
+<TDSCH>1</TDSCH>
+<Prim>Івано-Франківська</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч135</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Мельник Павло</FIO>
+<FOUCode>90357</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>18.02.1957</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч65</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<Chip>8156281</Chip>
+<DUSSH>ДЮСШ №5</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Бондаренко Матвій</Predst>
+<FIO>Руденко Данило</FIO>
+<FOUCode>90358</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>20.08.1957</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Ковальчук Б.Н.</Trener>
+<Group>Ч65</Group>
+<Region>Сумська</Region>
+<Club>Клуб 13</Club>
+<Chip>8542240</Chip>
+<TDSCH>0</TDSCH>
+<Prim>збірна 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Поліщук Олеся</Predst>
+<FIO>Бойко Дмитро</FIO>
+<FOUCode>90359</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>02.03.1956</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч65</Group>
+<Region>Одеська</Region>
+<Club>Клуб 41</Club>
+<Chip>1954893</Chip>
+<TDSCH>1</TDSCH>
+<Prim>збірна 4</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч165</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Ковальчук Тимофій</Predst>
+<FIO>Мельник Ігор</FIO>
+<FOUCode>90360</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.08.1956</Birthday>
+<Qualification>І</Qualification>
+<Trener>Павленко М.Б.</Trener>
+<Group>Ч65</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 5</Club>
+<FST>У</FST>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>3</PsRel>
+<GrupRel>Ч200</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Демченко Ярина</Predst>
+<FIO>Клименко Максим</FIO>
+<FOUCode>90361</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>22.07.1949</Birthday>
+<Qualification>МСУ</Qualification>
+<Trener>Захарченко Юрій</Trener>
+<Group>Ч75</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 29</Club>
+<Chip>8157315</Chip>
+<TDSCH>0</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>1</PsRel>
+<GrupRel>Ч200</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Гнатюк Ігор</Predst>
+<FIO>Романюк Дмитро</FIO>
+<FOUCode>90362</FOUCode>
+<FSOU>1</FSOU>
+<Birthday>15.01.1950</Birthday>
+<Qualification>І</Qualification>
+<Trener>Степаненко Тетяна</Trener>
+<Group>Ч75</Group>
+<Region>Чернівецька</Region>
+<Club>Клуб 11</Club>
+<FST>О</FST>
+<Chip>8002431</Chip>
+<DUSSH>ДЮСШ №38</DUSSH>
+<TDSCH>1</TDSCH>
+<Prim>Чернівці 1</Prim>
+<RelayLeg>0</RelayLeg>
+<ProgEvent>1,2,3Е</ProgEvent>
+<Pol>1</Pol>
+<PsRel>2</PsRel>
+<GrupRel>Ч200</GrupRel>
+</Sportsman>
+<Sportsman>
+<Predst>Руденко Сергій</Predst>
+<FIO>Пономаренко Дмитро</FIO>
+<FOUCode>90363</FOUCode>
+<FSOU>0</FSOU>
+<Birthday>13.03.1941</Birthday>
+<Qualification>КМСУ</Qualification>
+<Trener>Клименко П.М.</Trener>
+<Trener>Прокопенко Д.Я.</Trener>
+<Trener>Тимченко К.П.</Trener>
+<Group>Ч75</Group>
+<Region>Чернівецька2</Region>
+<FST>І</FST>
+<Chip>1985858</Chip>
+<VUZ>ВНЗ 5</VUZ>
+<DUSSH>ДЮСШ №39</DUSSH>
+<TDSCH>1</TDSCH>
+<RelayLeg>2</RelayLeg>
+<ProgEvent>1,2</ProgEvent>
+<Pol>1</Pol>
+<PsRel>0</PsRel>
+</Sportsman>
+</UOFData>

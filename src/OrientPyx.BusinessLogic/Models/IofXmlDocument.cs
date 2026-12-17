@@ -52,7 +52,7 @@ public enum IofSplitStatus
 
 /// <summary><c>&lt;Person&gt;</c>: family + given name (both required by the schema), birth date, the FSOU code as
 /// <c>&lt;Id type="FSOU"&gt;</c>.</summary>
-public sealed record IofPerson(string Family, string Given, DateOnly? BirthDate, string? FsouId);
+public sealed record IofPerson(string Family, string Given, DateOnly? BirthDate, string? FsouId, Enums.Sex? Sex = null);
 
 /// <summary><c>&lt;Organisation&gt;</c> with its name and type.</summary>
 public sealed record IofOrganisation(string Name, IofOrganisationType Type);

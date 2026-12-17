@@ -17,7 +17,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
     private static readonly HashSet<string> GroupFields =
     [
         "name", "new_name", "course", "distance_km", "discipline", "time_limit_min", "max_late_min", "penalty_per_min",
-        "required_controls", "min_birth_year", "max_birth_year", "points_rule", "rank_level", "master_count", "course_setter",
+        "required_controls", "min_birth_year", "max_birth_year", "min_age_sum", "points_rule", "rank_level", "master_count", "course_setter",
         "course_setter_category", "entry_fee",
     ];
 
@@ -136,6 +136,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         When("required_controls", v => r => r with { RequiredControlCount = McpValues.Int(v, "required_controls") });
         When("min_birth_year", v => r => r with { MinBirthYear = McpValues.Int(v, "min_birth_year") });
         When("max_birth_year", v => r => r with { MaxBirthYear = McpValues.Int(v, "max_birth_year") });
+        When("min_age_sum", v => r => r with { MinAgeSum = McpValues.Int(v, "min_age_sum") });
         When("master_count", v => r => r with { MasterCount = McpValues.Int(v, "master_count") });
         When("course_setter", v => r => r with { CourseSetter = McpValues.Text(v)?.Trim() ?? string.Empty });
         When("course_setter_category", v => r => r with { CourseSetterCategory = McpValues.Text(v)?.Trim() ?? string.Empty });
@@ -173,7 +174,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
             ("discipline", before.DisciplineOverride?.Value, after.DisciplineOverride?.Value), ("time_limit_s", before.TimeLimitSeconds, after.TimeLimitSeconds),
             ("max_late_s", before.MaxLateSeconds, after.MaxLateSeconds), ("penalty_per_min", before.PenaltyPerMinute, after.PenaltyPerMinute),
             ("required_controls", before.RequiredControlCount, after.RequiredControlCount), ("min_birth_year", before.MinBirthYear, after.MinBirthYear),
-            ("max_birth_year", before.MaxBirthYear, after.MaxBirthYear), ("points_rule", before.PointsRuleId, after.PointsRuleId),
+            ("max_birth_year", before.MaxBirthYear, after.MaxBirthYear), ("min_age_sum", before.MinAgeSum, after.MinAgeSum), ("points_rule", before.PointsRuleId, after.PointsRuleId),
             ("rank_level", before.RankLevel, after.RankLevel), ("master_count", before.MasterCount, after.MasterCount),
             ("course_setter", before.CourseSetter, after.CourseSetter), ("course_setter_category", before.CourseSetterCategory, after.CourseSetterCategory),
         ];

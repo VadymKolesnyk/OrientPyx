@@ -1,11 +1,13 @@
+using OrientPyx.BusinessLogic.Models;
+
 namespace OrientPyx.BusinessLogic.Services;
 
 /// <summary>
 /// The conventional order of groups inside one start group (lane) of the draw, ported from the CourseParser
 /// draw modal: the elite (Ч21Е / Ж21Е) starts first, then the veterans 75 → 65 → 55, then the children
 /// 12 → 14 → 16, and every other group keeps its original position after them. Within one number the
-/// women's group (Ж) precedes the men's (Ч). Groups whose name does not follow the «Ч/Ж + number» pattern
-/// (OPEN, M21…) are left in their original order at the end.
+/// women's group (Ж/W) precedes the men's (Ч/М/M). Groups whose name does not follow the «letter + number» pattern
+/// (OPEN, МІКС12…) are left in their original order at the end.
 /// </summary>
 public static class StartGroupOrder
 {
@@ -22,31 +24,22 @@ public static class StartGroupOrder
             .Select(x => x.Item)
             .ToList();
 
-    /// <summary>Sort key of one group name: (tier, rank within the tier, sex); smaller starts earlier.</summary>
+    /// <summary>Sort key of one group name: (tier, rank within the tier, sex); smaller starts earlier. The name is read by
+    /// <see cref="GroupName"/> (so «W21E» / «M65» order like «Ж21Е» / «Ч65»).</summary>
     public static (int Tier, int Rank, int Sex) Key(string groupName)
     {
-        var label = groupName.Trim();
-        if (label.Length < 2)
-            return (3, 0, 0);
-
-        var sex = label[0] switch
+        var parsed = GroupName.Parse(groupName);
+        var sex = parsed.Sex switch
         {
-            'Ж' => 0,
-            'Ч' => 1,
+            GroupSex.Female => 0,
+            GroupSex.Male => 1,
             _ => 2,
         };
-        if (sex == 2)
+        if (sex == 2 || parsed.Number is not { } value)
             return (3, 0, 0);
 
-        var digits = 0;
-        while (1 + digits < label.Length && char.IsAsciiDigit(label[1 + digits]))
-            digits++;
-        if (digits == 0)
-            return (3, 0, 0);
-
-        var number = label.Substring(1, digits);
-        var suffix = label[(1 + digits)..];
-        if (number == "21" && (suffix == "Е" || suffix == "E"))
+        var number = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (number == "21" && parsed.Suffix == "E")
             return (0, 0, sex);
 
         var senior = Array.IndexOf(SeniorNumbers, number);

@@ -94,6 +94,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<EntryFeesViewModel>();
         services.AddSingleton<ProtocolsViewModel>();
         services.AddSingleton<SummaryProtocolsViewModel>();
+        services.AddSingleton<TeamStandingsViewModel>();
         services.AddSingleton<StartProtocolsViewModel>();
         services.AddSingleton<OnlineResultsViewModel>();
         services.AddSingleton<MonitorResultsViewModel>();

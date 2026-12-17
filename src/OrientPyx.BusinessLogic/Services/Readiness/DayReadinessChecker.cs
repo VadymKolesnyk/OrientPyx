@@ -9,9 +9,12 @@ using OrientPyx.Plugins.Sdk.Toolkit.Patterns;
 namespace OrientPyx.BusinessLogic.Services.Readiness;
 
 /// <summary>What the readiness check reads: the day, its snapshot, the competition's additional fields (their
-/// definitions are not in the snapshot) and whether chips are SportIdent cards (the local «Тип відмітки»).</summary>
+/// definitions are not in the snapshot), whether chips are SportIdent cards (the local «Тип відмітки») and the
+/// competition's team standings (the day's team results and team sizes are checked for those counting the day).</summary>
 public sealed record DayReadinessInput(
-    EventDay Day, EventDaySnapshot Snapshot, IReadOnlyList<CustomField> Fields, bool SportIdentCards);
+    EventDay Day, EventDaySnapshot Snapshot, IReadOnlyList<CustomField> Fields, bool SportIdentCards,
+    TeamStandingsSettings? Standings = null,
+    int? CompetitionYear = null);
 
 /// <summary>
 /// «Перевірка готовності дня»: every problem of the day's data in one list. Most checks are the ones the cells already
@@ -97,6 +100,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
             CheckStarts();
             CheckRelay();
             CheckNumberVariants();
+            CheckTeamStandings();
             return _issues;
         }
 
@@ -172,6 +176,24 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 GroupSettingsId = gs?.Id,
                 Field = field
             };
+        }
+
+        private void CheckComposition(RelayTeam team, List<ParticipantDay> members)
+        {
+            if (!_groups.TryGetValue(team.GroupId, out var group))
+                return;
+            var year = _input.CompetitionYear ?? _day.Date?.Year;
+            var runners = members
+                .Where(m => m.Leg is not null)
+                .Select(m => _participants[m.ParticipantId])
+                .Select(p => new RelayCompositionMember(p.Sex, p.BirthDate?.Year))
+                .ToList();
+            if (RelayComposition.Check(group.Name, year is null ? null : group.MinAgeSum, year ?? 0, runners) is not { } composition)
+                return;
+            if (composition is { AgeSumTooLow: true, AgeSum: { } sum, MinAgeSum: { } min })
+                Add(ForTeam(ReadinessKind.RelayAgeSumTooLow, team, "Readiness.Issue.RelayAgeSumTooLow", Num(sum), Num(min), GroupName(team.GroupId)));
+            if (composition.NoWoman)
+                Add(ForTeam(ReadinessKind.RelayWithoutWoman, team, "Readiness.Issue.RelayWithoutWoman", GroupName(team.GroupId)));
         }
 
         private ReadinessIssue ForTeam(ReadinessKind kind, RelayTeam team, string key, params string[] args)
@@ -322,6 +344,10 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                         Add(ForParticipant(ReadinessKind.BirthYearOutOfGroup, link, ReadinessField.BirthDate,
                             age.TooOld ? "Participants.AgeViolation.TooOld" : "Participants.AgeViolation.TooYoung",
                             GroupName(gs.GroupId), Num(age.BoundYear)));
+                    // A man in a women's group (the red «Стать» cell): the result stands, the judge decides.
+                    if (SexRules.Violates(p.Sex, Models.GroupName.Parse(group.Name).Sex))
+                        Add(ForParticipant(ReadinessKind.SexOutOfGroup, link, ReadinessField.CustomField,
+                            "Readiness.Issue.SexOutOfGroup", GroupName(gs.GroupId)) with { FieldKey = CustomField.SexKey });
 
                     // A field the group's discipline requires (a plugin's RequiredFields) — once the field exists, as the cell.
                     foreach (var key in StrategyOf(gs).RequiredFields.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -461,6 +487,10 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 if (filled < legCount)
                     Add(ForTeam(ReadinessKind.RelayTeamIncomplete, team, "Participants.Relay.Incomplete", Num(filled), Num(legCount)));
 
+                // A veterans' relay below its sum of ages; a mixed team with no woman (a man in a women's team is the
+                // runner's own SexOutOfGroup). The result stands — the judge decides.
+                CheckComposition(team, members);
+
                 // №20: no number — not online, no «100.2»; in a group «за номером етапу» №17 already says so per leg.
                 if (team.Number is null && !byBib.Contains(team.GroupId))
                     Add(ForTeam(ReadinessKind.RelayTeamWithoutNumber, team, "Readiness.Issue.RelayTeamWithoutNumber"));
@@ -474,6 +504,83 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                         LinkId = m.Id,
                         ParticipantId = m.ParticipantId
                     });
+            }
+        }
+
+        // ── The team standings counting this day (docs/team-standings-plan.md, stage 5)
+
+        private void CheckTeamStandings()
+        {
+            if (_input.Standings is not { } settings)
+                return;
+            var regions = _snapshot.Regions.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            var clubs = _snapshot.Clubs.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            var dusshes = _snapshot.Dusshes.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            TeamKey? KeyOf(Guid participantId, TeamStanding standing)
+            {
+                if (!_participants.TryGetValue(participantId, out var p))
+                    return null;
+                string Name(Dictionary<Guid, string> names, Guid? id) => id is { } x ? names.GetValueOrDefault(x) ?? string.Empty : string.Empty;
+                return new TeamStandingsPerson(p.Id, p.FullName, null, p.RegionId, Name(regions, p.RegionId), p.ClubId,
+                    Name(clubs, p.ClubId), p.DusshId, Name(dusshes, p.DusshId), p.ScoringTeamNumber, p.Sex).TeamOf(standing);
+            }
+            static string Labels(IEnumerable<TeamKey?> keys) =>
+                string.Join(", ", keys.Select(k => k?.Label ?? "—").Distinct().OrderBy(l => l, StringComparer.CurrentCulture));
+
+            foreach (var standing in settings.Standings.Where(s => s.Days.Any(d => d.Counted && d.DayId == _day.Id)))
+            {
+                var groups = standing.GroupIds.ToHashSet();
+                var name = standing.Name.Trim();
+
+                // A team result counts only when every member is of one scoring team; else it is a «збірна».
+                if (standing.TeamResultCount > 0)
+                {
+                    foreach (var team in _teams.Values.Where(t => t.EventDayId == _day.Id && groups.Contains(t.GroupId)))
+                    {
+                        if (!_settings.TryGetValue(team.GroupId, out var gs) || !IsRelay(StrategyOf(gs)))
+                            continue;
+                        var keys = _links.Where(l => l.RelayTeamId == team.Id).Select(l => KeyOf(l.ParticipantId, standing)).ToList();
+                        if (keys.Count > 0 && (keys.Any(k => k is null) || keys.Distinct().Count() > 1))
+                            Add(ForTeam(ReadinessKind.MixedScoringTeam, team, "Readiness.Issue.MixedScoringTeam",
+                                team.Name.Trim().Length > 0 ? team.Name.Trim() : RelayTeamNumbers.Label(team.Number, string.Empty),
+                                name, Labels(keys)));
+                    }
+                    foreach (var gs in _settings.Values.Where(s => groups.Contains(s.GroupId) && StrategyOf(s).Competitors == CompetitorModel.Team))
+                        foreach (var team in _links
+                                     .Where(l => l.GroupId == gs.GroupId && _participants[l.ParticipantId].Team.Trim().Length > 0)
+                                     .GroupBy(l => TextKey.Of(_participants[l.ParticipantId].Team)))
+                        {
+                            var keys = team.Select(l => KeyOf(l.ParticipantId, standing)).ToList();
+                            if (keys.Any(k => k is null) || keys.Distinct().Count() > 1)
+                            {
+                                var teamName = _participants[team.First().ParticipantId].Team.Trim();
+                                Add(ForParticipant(ReadinessKind.MixedScoringTeam, team.First(), ReadinessField.None,
+                                    "Readiness.Issue.MixedScoringTeam", teamName, name, Labels(keys)));
+                            }
+                        }
+                }
+
+                // «Макс. учасників у команді»: everyone of the team in the standing's groups on its counted days.
+                if (standing.MaxMembers is { } max)
+                {
+                    var days = standing.Days.Where(d => d.Counted).Select(d => d.DayId).ToHashSet();
+                    var sizes = _snapshot.Links
+                        .Where(l => days.Contains(l.EventDayId) && l.GroupId is { } g && groups.Contains(g))
+                        .Select(l => l.ParticipantId)
+                        .Distinct()
+                        .Select(id => KeyOf(id, standing))
+                        .OfType<TeamKey>()
+                        .GroupBy(k => k)
+                        .Where(g => g.Count() > max);
+                    foreach (var team in sizes)
+                        Add(new ReadinessIssue(ReadinessKind.ScoringTeamTooLarge, ReadinessTarget.TeamStandings,
+                            "Readiness.Issue.ScoringTeamTooLarge", [team.Key.Label, name, Num(team.Count()), Num(max)])
+                        {
+                            Subject = team.Key.Label,
+                            DayId = _day.Id,
+                            FieldKey = standing.Id.ToString()
+                        });
+                }
             }
         }
 

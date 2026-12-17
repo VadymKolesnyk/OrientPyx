@@ -75,8 +75,8 @@ public sealed record IofClassInfo(
 
 /// <summary>
 /// A runner's extras on a day: the FSOU code, the chip, the assigned start, the start the discipline resolved for the
-/// read-out (null without one — a relay leg uses its leg start instead), the splits (null without a read-out) and the
-/// named course they ran (scatter variant, relay leg course), if any.
+/// read-out (null without one — a relay leg uses its leg start instead), the splits (null without a read-out), the
+/// named course they ran (scatter variant, relay leg course), if any, and their «Стать» (IOF <c>Person@sex</c>).
 /// </summary>
 public sealed record IofRunnerData(
     string FsouCode,
@@ -84,7 +84,8 @@ public sealed record IofRunnerData(
     TimeSpan? AssignedStart,
     DateTimeOffset? ResolvedStart,
     SplitsView? Splits,
-    IofRunnerCourse? Course);
+    IofRunnerCourse? Course,
+    Enums.Sex? Sex = null);
 
 /// <summary>A runner's named course: its code and, when the course file named it, the name and family it gave.</summary>
 public sealed record IofRunnerCourse(string Code, string? SourceName, string? SourceFamily, int? ControlCount);

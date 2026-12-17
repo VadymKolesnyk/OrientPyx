@@ -522,6 +522,11 @@ public sealed class UndoTests : IAsyncLifetime
             ["field.klas"] = (A, r => r.Fields["klas"].Value, r => r.Fields["klas"].Text = "10-А"),
             ["field.stat"] = (A, r => r.Fields["stat"].Value, r => r.Fields["stat"].Selected = r.Fields["stat"].Options.First(o => o.Value == "Ж")),
             ["field.flag"] = (A, r => r.Fields["flag"].Value, r => r.Fields["flag"].Checked = true),
+            // The system fields «Стать» / «№ команди» (participant columns).
+            ["field.gender"] = (A, r => r.Fields["gender"].Value,
+                r => r.Fields["gender"].Selected = r.Fields["gender"].Options.First(o => o.Value.Length > 0 && o.Value != r.Fields["gender"].Value)),
+            ["field.team_number"] = (A, r => r.Fields["team_number"].Value, r => r.Fields["team_number"].Text = "7"),
+            ["field.fst"] = (A, r => r.Fields["fst"].Value, r => r.Fields["fst"].Text = "Д"),
         };
 
         var columns = await _app.OnUiAsync(() => page.DayBands.SelectMany(b => b.Columns).ToList());
@@ -589,6 +594,10 @@ public sealed class UndoTests : IAsyncLifetime
             ["field.klas"] = new(A, r => r.Fields["klas"].Value, r => r.Fields["klas"].Text = "10-А"),
             ["field.stat"] = new(A, r => r.Fields["stat"].Value, r => r.Fields["stat"].Selected = r.Fields["stat"].Options.First(o => o.Value == "Ж")),
             ["field.flag"] = new(A, r => r.Fields["flag"].Value, r => r.Fields["flag"].Checked = true),
+            ["field.gender"] = new(A, r => r.Fields["gender"].Value,
+                r => r.Fields["gender"].Selected = r.Fields["gender"].Options.First(o => o.Value.Length > 0 && o.Value != r.Fields["gender"].Value)),
+            ["field.team_number"] = new(A, r => r.Fields["team_number"].Value, r => r.Fields["team_number"].Text = "7"),
+            ["field.fst"] = new(A, r => r.Fields["fst"].Value, r => r.Fields["fst"].Text = "Д"),
             // Collapsed blocks: the merged cell writes every (member) day — one step.
             ["block:Groups"] = new(A, r => string.Join(",", r.Days.Select(d => d.SelectedGroup.Id)), r => r.CollapsedGroupValue = Women(r.Days[0])),
             ["block:Chips"] = new(A, r => r.CollapsedChipValue, r => r.CollapsedChipValue = "777"),

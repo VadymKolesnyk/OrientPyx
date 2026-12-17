@@ -39,6 +39,11 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
     // number (or left the day) is removed from the site under the stand-in; a day not here yet is read from the site.
     private readonly Dictionary<string, HashSet<int>> _unnumbered = new();
 
+    // The published team standings as last given (display_config lists them) and as last sent to team_standings — they
+    // change only with the data, so an unchanged set is not re-sent every tick.
+    private IReadOnlyList<OnlineTeamStanding> _standings = [];
+    private string? _sentStandings;
+
     public SupabaseResultPublisher() : this(CreateHttpClient(), ownsHttp: true)
     {
     }
@@ -70,9 +75,13 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
         TeamsUnsupported = false;
         ExtraUnsupported = false;
         ScoreUnsupported = false;
+        StandingsUnsupported = false;
+        _sentStandings = null;
     }
 
     public bool TeamsUnsupported { get; private set; }
+
+    public bool StandingsUnsupported { get; private set; }
 
     public bool ExtraUnsupported { get; private set; }
 
@@ -108,11 +117,14 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
                 _extras[known] = extra; // a renamed field / a language switch: the latest label
         }
 
+        if (snapshot.TeamStandings is { } given)
+            _standings = given.Standings;
+
         try
         {
             // 1) Competition + days metadata, once per slug — the events row again whenever its display_config
-            // changes (an extra column appeared).
-            var display = BuildDisplayConfig(publish, _extras, snapshot.Days);
+            // changes (an extra column appeared, a team standing was published or withdrawn).
+            var display = BuildDisplayConfig(publish, _extras, snapshot.Days, StandingsUnsupported ? [] : _standings);
             var displayJson = JsonSerializer.Serialize(display);
             var firstForSlug = !_metaSent.Contains(slug);
             if (firstForSlug || displayJson != _sentDisplay)
@@ -155,6 +167,29 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
                     TeamsUnsupported = true;
                 }
             }
+
+            // 5) Team standings — when they changed. A project without the team_standings table answers 4xx: remember
+            // it, stop offering them in display_config (next tick) and keep publishing the rest.
+            if (snapshot.TeamStandings is { } standings && !StandingsUnsupported)
+            {
+                var signature = JsonSerializer.Serialize(standings);
+                if (signature != _sentStandings)
+                {
+                    try
+                    {
+                        await PushStandingsAsync(api, slug, standings, cancellationToken);
+                        _sentStandings = signature;
+                    }
+                    catch (PublishException ex) when (ex.Kind == PublishFailureKind.BadRequest)
+                    {
+                        // Nothing to publish: a project without the table has nothing to clear either.
+                        if (standings.Standings.Count > 0)
+                            StandingsUnsupported = true;
+                        else
+                            _sentStandings = signature;
+                    }
+                }
+            }
         }
         catch (OperationCanceledException)
         {
@@ -166,6 +201,7 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
             _metaSent.Remove(dayKey);
             _sentDisplay = null;
             _unnumbered.Remove(dayKey);
+            _sentStandings = null;
             throw;
         }
     }
@@ -223,7 +259,8 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
     // label — the site has no name of its own for it — and its values come in results.extra / legs[].extra. The «Сума»
     // tie-break rides along: "priorityDay" (a day number) or "noPriorityDay": true; neither = the site's own rule.
     private static Dictionary<string, object?> BuildDisplayConfig(
-        OnlinePublishSettings p, IReadOnlyList<OnlineExtraColumn> extras, IReadOnlyList<OnlineDay> days)
+        OnlinePublishSettings p, IReadOnlyList<OnlineExtraColumn> extras, IReadOnlyList<OnlineDay> days,
+        IReadOnlyList<OnlineTeamStanding> standings)
     {
         var display = p.EffectiveDisplay;
         var config = new Dictionary<string, object?>
@@ -253,6 +290,17 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
             config["noPriorityDay"] = true;
         else if (p.PriorityDayNumber(days) is { } priorityDay)
             config["priorityDay"] = priorityDay;
+        // The published team standings (their rows are in team_standings): the site shows its «Командний залік» tab
+        // only when this list is there.
+        if (standings.Count > 0)
+            config["teamStandings"] = standings
+                .Select(s => new Dictionary<string, object?>
+                {
+                    ["id"] = s.Id.ToString("D"),
+                    ["name"] = s.Name,
+                    ["days"] = s.DayNumbers,
+                })
+                .ToList();
         return config;
     }
 
@@ -399,6 +447,50 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
         _ => null,
     };
 
+    // The standings' rows are upserted, then the rows of a standing no longer published and of a team gone from a
+    // standing are deleted — upsert first, so the site never reads an empty table in between.
+    private async Task PushStandingsAsync(
+        OnlineApiSettings api, string slug, OnlineTeamStandings standings, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow.ToString("o");
+        var rows = standings.Standings
+            .SelectMany(s => s.Teams.Select((t, i) => new Dictionary<string, object?>
+            {
+                ["event"] = slug,
+                ["standing_id"] = s.Id.ToString("D"),
+                ["standing"] = s.Name,
+                ["team_key"] = t.Key,
+                ["team"] = t.Team,
+                ["rk"] = t.Place,
+                ["oc"] = t.OutOfCompetition, // a team over the standing's size: no place, «п/к» on the site
+                ["total"] = t.Total,
+                ["days"] = t.Days,
+                ["ord"] = i,
+                ["updated_at"] = now,
+            }))
+            .ToList();
+        await PushAsync(api, "team_standings", "event,standing_id,team_key", rows, cancellationToken);
+
+        var filter = $"event=eq.{Uri.EscapeDataString(slug)}";
+        var ids = standings.Standings.Select(s => s.Id.ToString("D")).ToList();
+        await DeleteAsync(api, "team_standings",
+            ids.Count == 0 ? filter : $"{filter}&standing_id=not.in.({string.Join(",", ids)})", cancellationToken);
+        foreach (var standing in standings.Standings)
+        {
+            var own = $"{filter}&standing_id=eq.{standing.Id:D}";
+            var keys = standing.Teams.Select(t => t.Key).ToList();
+            await DeleteAsync(api, "team_standings",
+                keys.Count == 0 ? own : $"{own}&team_key=not.in.({string.Join(",", keys)})", cancellationToken);
+        }
+    }
+
+    private async Task DeleteAsync(OnlineApiSettings api, string table, string filter, CancellationToken cancellationToken)
+    {
+        using var req = Request(HttpMethod.Delete, $"{api.SupabaseUrl.TrimEnd('/')}/rest/v1/{table}?{filter}", api);
+        req.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
+        await SendAsync(req, table, cancellationToken);
+    }
+
     // A runner without a number is online under a stand-in negative bib (OnlineResultRow.UnnumberedKey). Once they
     // get a number — or leave the day — the upsert writes them elsewhere and the stand-in row would stay on the site
     // (twice the runner), so the stand-ins that are no longer in the snapshot are deleted. The first tick of a day
@@ -486,6 +578,20 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
 
         _metaSent.Clear();
         _unnumbered.Clear();
+        _sentStandings = null;
+
+        // The team standings live in an optional table too.
+        if (!StandingsUnsupported)
+        {
+            try
+            {
+                await DeleteAsync(api, "team_standings", $"event=eq.{Uri.EscapeDataString(slug)}", cancellationToken);
+            }
+            catch (PublishException ex) when (ex.Kind == PublishFailureKind.BadRequest)
+            {
+                StandingsUnsupported = true;
+            }
+        }
 
         // Relay teams (§11.1) live in an optional table — a project without it answers 4xx, which is fine here.
         if (!TeamsUnsupported)

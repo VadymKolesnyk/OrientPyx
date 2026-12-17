@@ -15,7 +15,7 @@ namespace OrientPyx.BusinessLogic.Services.Results;
 ///   <item>evaluate — start (<see cref="IDisciplineStrategy.ResolveStart"/>), finish status, actual time, score;</item>
 ///   <item>adjust — <see cref="IDisciplineStrategy.AdjustTime"/> on every OK result (Р-6);</item>
 ///   <item>rank — <see cref="IDisciplineStrategy.Rank"/> per group (Р-8);</item>
-///   <item>points («Очки», Р-9) and sports ranks («розряд», Р-7).</item>
+///   <item>points («Очки», Р-9) and sports ranks («розряд», Р-7, Додаток 90).</item>
 /// </list>
 /// Results are keyed by participant-day link id. A chip read more than once on the day resolves to its
 /// <b>latest</b> read-out (highest <c>Order</c>).
@@ -296,9 +296,11 @@ internal sealed partial class DayResultsCalculator
         AwardPoints(links, settingsByGroup, dayDefault, snapshot.Info, pointsApp, results, GroupNameOf, SettingsOf, views.For);
         AwardRelayPoints(relayInput, pointsApp, teams, results);
 
-        // Ranks pass: award «виконаний розряд» (Додаток 89) per group from its rank level, the course rank
-        // (sum of the members' current-rank points) and the result-vs-leader percentage.
-        AwardRanks(links, settingsByGroup, participants, dayDefault, app, results, rankCalcs);
+        // Ranks pass: award «виконаний розряд» (Додаток 90) per group from its rank level, the course rank
+        // (sum of the placed runners' current-rank points) and each result against the leader's; a relay gives only
+        // «МСУ» to its first teams.
+        AwardRanks(links, settingsByGroup, participantById, dayDefault, dayDate, app, results, rankCalcs);
+        AwardRelayMasters(settingsByGroup, app, teams, results, participantById);
 
         if (teamResults is not null)
             foreach (var (id, team) in teams)
@@ -400,7 +402,6 @@ internal sealed partial class DayResultsCalculator
         Func<Guid, ParticipantView> participantOf)
     {
         var ruleById = app.PointsRules.ToDictionary(r => r.Id);
-        var defaultRuleId = info?.DefaultPointsRuleId;
 
         // The members of each group, paired with their computed result, so points can be ranked per group.
         var membersByGroup = new Dictionary<Guid, List<(Guid LinkId, ParticipantDayResult Result)>>();
@@ -420,18 +421,15 @@ internal sealed partial class DayResultsCalculator
             // Effective rule: the group's override, else the competition default. A group override of
             // Guid.Empty is an explicit "no points" choice — score nothing, never fall back to the default.
             // Unknown ids likewise award nothing.
-            var hasSettings = settingsByGroup.TryGetValue(groupId, out var gs);
-            var ruleId = hasSettings && gs!.PointsRuleId is { } o
-                ? o
-                : defaultRuleId;
+            settingsByGroup.TryGetValue(groupId, out var gs);
             var pointsStrategy = _strategies.For(gs?.DisciplineOverride ?? dayDefault);
             // A relay scores the team's place instead (AwardRelayPoints, Р-37).
             if (pointsStrategy.IsUnknown || pointsStrategy.Competitors == CompetitorModel.TeamWithLegs)
                 continue;
             // A discipline that awards «Очки» itself (API 6) ignores the group's rule and scores without one.
             var ownPoints = pointsStrategy.AwardsOwnPoints;
-            PointsRule? rule = null;
-            if (!ownPoints && (ruleId is not { } id || id == Guid.Empty || !ruleById.TryGetValue(id, out rule)))
+            var rule = GroupPointsRule.RuleOf(gs, info, ruleById);
+            if (!ownPoints && rule is null)
                 continue;
 
             // Group context the formula references: the leader (place 1) time/score and the three group
@@ -500,19 +498,20 @@ internal sealed partial class DayResultsCalculator
     }
 
     /// <summary>
-    /// Awards «виконаний розряд» (Додаток 89, simplified) for every member, per group. A group whose level
-    /// is <see cref="GroupRankLevel.None"/> — or whose discipline does not award ranks (Р-7) — awards nothing;
-    /// a group failing the validity conditions (fewer members than the configured minimum, or fewer distinct
-    /// regions on the day) likewise awards nothing for anyone. Otherwise the course rank is the sum of the
-    /// current-rank point values of the first N participants BY PLACE; the top <c>MasterCount</c> placed runners
-    /// get «МСУ» (adult groups only); the rest are awarded from the editable qualification table by their
-    /// (actual) result as a percentage of the group leader's.
+    /// Awards «виконаний розряд» (Додаток 90) for every member, per group. A group whose level is
+    /// <see cref="GroupRankLevel.None"/> — or whose discipline does not award ranks (Р-7), or a relay (its «МСУ» is
+    /// <c>AwardRelayMasters</c>) — awards nothing. Only the group's placed runners (OK, not «поза конкурсом») count:
+    /// fewer of them than the minimum ⇒ no ranks; the course rank is the sum of the current-rank points of the first N
+    /// of them by place (a blank rank counts as «б/р», in a junior group «б/р ю»). The top <c>MasterCount</c> places get
+    /// «МСУ» (adult groups, only with enough regions among the placed runners); the rest are awarded from the editable
+    /// qualification table by their (actual) result against the norm the leader's result gives.
     /// </summary>
     private void AwardRanks(
         IReadOnlyList<ParticipantDay> links,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup,
-        IReadOnlyList<Participant> participants,
+        IReadOnlyDictionary<Guid, Participant> participantById,
         DisciplineId dayDefault,
+        DateOnly dayDate,
         DayResultsAppData app,
         Dictionary<Guid, ParticipantDayResult> results,
         Dictionary<Guid, GroupRankCalculation>? rankCalcs)
@@ -521,7 +520,7 @@ internal sealed partial class DayResultsCalculator
             return;
 
         var rows = app.RankQualification;
-        var (minParticipants, minRegions, countForRank) = app.RankConditions;
+        var conditions = app.RankConditions;
 
         // Matched by TextKey so a participant's rank still finds the seeded rank when the two use look-alike
         // letters (the Roman numerals I/II/III are Latin in the seed but often arrive as Cyrillic «І» from a
@@ -529,24 +528,20 @@ internal sealed partial class DayResultsCalculator
         var pointsByRankName = new Dictionary<string, double>(TextKey.Comparer);
         foreach (var r in app.Ranks)
             pointsByRankName[r.Name] = r.Points;
+        // Summed as decimals: ten «б/р» of 0,3 make exactly 3 (a double sum is 2.999…, which floors to the row «2»).
+        decimal PointsOf(string rankName) =>
+            pointsByRankName.TryGetValue(rankName, out var points) ? (decimal)points : 0m;
+        var blankAdult = PointsOf(RankQualificationEvaluator.NoRank);
+        var blankJunior = PointsOf(RankQualificationEvaluator.NoRankJunior);
 
-        var rankByParticipant = participants.ToDictionary(p => p.Id, p => p.Rank ?? string.Empty);
-        var regionByParticipant = participants.ToDictionary(p => p.Id, p => p.RegionId);
-
-        // Distinct regions are counted across the WHOLE day (every participant running it), not per group —
-        // the «не менше восьми областей» condition is competition-wide. When it fails, NO group awards a rank.
-        var dayRegions = links
-            .Select(l => regionByParticipant.TryGetValue(l.ParticipantId, out var rid) ? rid : null)
-            .Where(rid => rid is not null)
-            .Distinct()
-            .Count();
-        if (dayRegions < minRegions)
-            return;
+        Participant? PersonOf(ParticipantDay link) =>
+            participantById.TryGetValue(link.ParticipantId, out var person) ? person : null;
 
         var membersByGroup = new Dictionary<Guid, List<(ParticipantDay Link, ParticipantDayResult Result)>>();
         foreach (var link in links)
         {
-            if (link.GroupId is not { } gid || !results.TryGetValue(link.Id, out var result))
+            // A relay runner is ranked with their team (AwardRelayMasters), never in their own group's list.
+            if (link.GroupId is not { } gid || !results.TryGetValue(link.Id, out var result) || result.Team is not null)
                 continue;
             if (!membersByGroup.TryGetValue(gid, out var list))
                 membersByGroup[gid] = list = [];
@@ -563,76 +558,86 @@ internal sealed partial class DayResultsCalculator
                 continue;
             var level = gs.RankLevel;
 
-            // Per-group validity (Додаток 89, п.7 — «не менше трьох»): too few participants ⇒ no ranks.
-            if (members.Count < minParticipants)
+            // Only a placed result counts — «не більше 12 і не менше трьох … спортсменів, які показали кращі
+            // результати» (Додаток 90, умови п. 7): a non-starter, a DNF or a runner «поза конкурсом» neither adds to
+            // the course rank nor makes up the three.
+            var placed = members
+                .Where(m => m.Result.Place is not null && m.Result.Status == FinishStatus.Ok && !m.Result.OutOfCompetition)
+                .OrderBy(m => m.Result.Place)
+                .ToList();
+            if (placed.Count < conditions.MinParticipants)
                 continue;
 
-            // Course rank: the first N participants BY PLACE (unplaced sort last), summing their CURRENT-rank
-            // point values — the protocol's «перші N за місцем» rule.
-            var rank = (int)Math.Floor(members
-                .OrderBy(m => m.Result.Place ?? int.MaxValue)
-                .Take(countForRank)
-                .Select(m => rankByParticipant.TryGetValue(m.Link.ParticipantId, out var rn)
-                    && pointsByRankName.TryGetValue(rn, out var pts) ? pts : 0.0)
-                .Sum());
+            // Course rank: the CURRENT-rank points of the first N placed runners; a blank rank is «без розряду» of
+            // the group's level.
+            var blank = level == GroupRankLevel.Junior ? blankJunior : blankAdult;
+            var rank = (int)decimal.Floor(placed
+                .Take(conditions.CountForRank)
+                .Sum(m => PersonOf(m.Link)?.Rank is { } name && !string.IsNullOrWhiteSpace(name) ? PointsOf(name) : blank));
 
+            // Results as whole numbers — a time in whole seconds, as the protocol shows it — against the leader's.
             var pointsBased = strategy.UsesControlPointPoints;
+            int? ValueOf(ParticipantDayResult r) => pointsBased ? r.Score : WholeSeconds(r.ResultTime);
+            var leaderValue = ValueOf(placed[0].Result);
 
-            // Group leader (place 1) context the percentage is measured against.
-            var placed = members.Where(m => m.Result.Place is not null).ToList();
-            var leader = placed.FirstOrDefault(m => m.Result.Place == 1).Result;
-            var leaderTime = leader?.ResultTime?.TotalSeconds;
-            var leaderScore = leader?.Score;
+            // A «юнак» of an adult group may still earn «III-ю» (by birth year, in the day's year).
+            bool JuniorOf(ParticipantDay link) =>
+                level == GroupRankLevel.Adult &&
+                RankQualificationEvaluator.IsJunior(PersonOf(link)?.BirthDate?.Year, dayDate.Year);
 
+            // «МСУ» (adult groups): the top MasterCount places, only when the placed runners represent enough
+            // regions — «не менше восьми областей» (умови, п. 2). Too few never stops the other ranks.
             var masterCount = level == GroupRankLevel.Adult ? gs.MasterCount ?? 0 : 0;
+            if (masterCount > 0 && placed
+                    .Select(m => PersonOf(m.Link)?.RegionId)
+                    .Where(region => region is not null)
+                    .Distinct()
+                    .Count() < conditions.MinRegionsMaster)
+                masterCount = 0;
 
             // The derivation line for the protocol: the applicable bracket's attainable ranks (highest first),
-            // each with its % threshold and the cut-off it implies against the leader's result.
-            if (rankCalcs is not null &&
+            // each with its % threshold and the norm it gives against the leader's result.
+            if (rankCalcs is not null && leaderValue is > 0 &&
                 RankQualificationEvaluator.ApplicableRow(rows, rank, level) is { } bracket)
             {
-                var leaderRef = pointsBased ? leaderScore : leaderTime;
-                if (leaderRef is { } reference && reference > 0)
+                var attainable = RankQualificationEvaluator.AttainableRanks(
+                    bracket, level, pointsBased, junior: placed.Any(m => JuniorOf(m.Link)));
+                if (attainable.Count > 0)
                 {
-                    var attainable = RankQualificationEvaluator.AttainableRanks(bracket, level, pointsBased);
-                    if (attainable.Count > 0)
-                    {
-                        var entries = attainable
-                            .Select(a => new RankCalculationEntry(
-                                a.Name, a.Percent,
-                                CutoffTimeSeconds: pointsBased ? null : reference * a.Percent / 100.0,
-                                CutoffScore: pointsBased ? (int)Math.Round(reference * a.Percent / 100.0) : null))
-                            .ToList();
-                        rankCalcs[groupId] = new GroupRankCalculation(
-                            CourseClass: attainable[0].Name, Rank: rank, Entries: entries);
-                    }
+                    var entries = attainable
+                        .Select(a =>
+                        {
+                            var norm = RankQualificationEvaluator.Norm(leaderValue.Value, a.Percent, pointsBased);
+                            return new RankCalculationEntry(a.Name, a.Percent,
+                                CutoffTimeSeconds: pointsBased ? null : norm,
+                                CutoffScore: pointsBased ? norm : null);
+                        })
+                        .ToList();
+                    rankCalcs[groupId] = new GroupRankCalculation(
+                        CourseClass: attainable[0].Name, Rank: rank, Entries: entries);
                 }
             }
 
-            foreach (var (link, result) in members)
+            foreach (var (link, result) in placed)
             {
-                // Only a clean, in-competition finish can earn a rank.
-                if (result.Status != FinishStatus.Ok || result.OutOfCompetition)
-                    continue;
-
                 // Master sporta: the top-N placed runners (adult groups only).
-                if (masterCount > 0 && result.Place is { } place && place <= masterCount)
+                if (masterCount > 0 && result.Place <= masterCount)
                 {
                     results[link.Id] = results[link.Id] with { AwardedRank = RankQualificationEvaluator.Master };
                     continue;
                 }
 
-                // The rest: the qualification table, keyed off the result as a % of the leader's.
-                double? percent = pointsBased
-                    ? (leaderScore is { } ls && ls > 0 && result.Score is { } sc ? (double)sc / ls * 100.0 : null)
-                    : (leaderTime is { } lt && lt > 0 && result.ResultTime is { } rt ? rt.TotalSeconds / lt * 100.0 : null);
-                if (percent is not { } pct)
+                // The rest: the qualification table, the result against the norm of each attainable rank.
+                if (leaderValue is not { } lead || ValueOf(result) is not { } value)
                     continue;
-
-                var awarded = RankQualificationEvaluator.Award(rows, rank, level, pointsBased, pct);
+                var awarded = RankQualificationEvaluator.Award(rows, rank, level, pointsBased, value, lead, JuniorOf(link));
                 if (awarded is not null)
                     results[link.Id] = results[link.Id] with { AwardedRank = awarded };
             }
         }
     }
+
+    // A result time as the protocol shows it: whole seconds, the fraction dropped (ShownTime).
+    private static int? WholeSeconds(TimeSpan? time) =>
+        time is { } t ? (int)Math.Floor(t.TotalSeconds) : null;
 }

@@ -492,13 +492,11 @@ internal sealed partial class DayResultsCalculator
         if (app.PointsRules.Count == 0 || teams.Count == 0)
             return;
         var ruleById = app.PointsRules.ToDictionary(r => r.Id);
-        var defaultRuleId = input.Snapshot.Info?.DefaultPointsRuleId;
 
         foreach (var byGroup in teams.Values.GroupBy(t => t.GroupId).ToList())
         {
             var gs = input.SettingsByGroup.TryGetValue(byGroup.Key, out var s) ? s : null;
-            var ruleId = gs?.PointsRuleId ?? defaultRuleId;
-            if (ruleId is not { } id || id == Guid.Empty || !ruleById.TryGetValue(id, out var rule))
+            if (GroupPointsRule.RuleOf(gs, input.Snapshot.Info, ruleById) is not { } rule)
                 continue;
 
             var group = byGroup.ToList();
@@ -523,5 +521,44 @@ internal sealed partial class DayResultsCalculator
             }
         }
         CopyTeamsToMembers(teams, results);
+    }
+
+    /// <summary>
+    /// «МСУ» in a relay (Додаток 90: 1, 2 у чемпіонаті України, 1 у фіналі Кубка України — «в естафеті»): a relay
+    /// group with «Дорослі розряди» and «МС (к-сть)» = N gives every leg runner of its first N placed teams «МСУ», when
+    /// the runners of the placed teams represent at least <see cref="RankConditions.MinRegionsMasterRelay"/> regions
+    /// («не менше шести областей … в естафеті», умови п. 2). No other rank in a relay (Р-38).
+    /// </summary>
+    private static void AwardRelayMasters(
+        IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup, DayResultsAppData app,
+        Dictionary<Guid, TeamDayResult> teams, Dictionary<Guid, ParticipantDayResult> results,
+        IReadOnlyDictionary<Guid, Participant> participantById)
+    {
+        if (!app.HasRankData || teams.Count == 0)
+            return;
+
+        foreach (var group in teams.Values.GroupBy(t => t.GroupId))
+        {
+            if (!settingsByGroup.TryGetValue(group.Key, out var gs) || gs.RankLevel != GroupRankLevel.Adult
+                || gs.MasterCount is not { } masterCount || masterCount <= 0)
+                continue;
+
+            var placed = group
+                .Where(t => t.Place is not null && t.Status == FinishStatus.Ok && !t.OutOfCompetition)
+                .ToList();
+            var regions = placed
+                .SelectMany(t => t.Legs)
+                .Select(l => l.ParticipantId is { } pid && participantById.TryGetValue(pid, out var p) ? p.RegionId : null)
+                .Where(region => region is not null)
+                .Distinct()
+                .Count();
+            if (regions < app.RankConditions.MinRegionsMasterRelay)
+                continue;
+
+            foreach (var team in placed.Where(t => t.Place <= masterCount))
+                foreach (var leg in team.Legs)
+                    if (leg.LinkId is { } linkId && results.TryGetValue(linkId, out var result))
+                        results[linkId] = result with { AwardedRank = RankQualificationEvaluator.Master };
+        }
     }
 }

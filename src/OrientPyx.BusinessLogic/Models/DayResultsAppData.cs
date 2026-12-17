@@ -16,7 +16,7 @@ public sealed record DayResultsAppData
 
     public IReadOnlyList<RankQualificationRow> RankQualification { get; init; } = [];
 
-    public (int MinParticipants, int MinRegions, int CountForRank) RankConditions { get; init; } = (3, 8, 12);
+    public RankConditions RankConditions { get; init; } = RankConditions.Default;
 
     public IReadOnlyList<SportRank> Ranks { get; init; } = [];
 }

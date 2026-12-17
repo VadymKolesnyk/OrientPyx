@@ -29,6 +29,9 @@ public sealed partial class CompetitionEditorService
         var name = (label ?? string.Empty).Trim();
         if (name.Length == 0)
             return null;
+        // «Стать» / «№ команди» are system fields (participant columns): a user field may not take their names.
+        if (CustomField.ReservedLabels.Any(r => TextKey.Same(r, name)))
+            return null;
 
         var folder = FolderPath;
         var existing = await _eventStore.GetCustomFieldDefsAsync(folder, cancellationToken);
@@ -50,7 +53,8 @@ public sealed partial class CompetitionEditorService
             return;
 
         var label = field.Label.Trim();
-        if (label.Length == 0)
+        if (label.Length == 0 || field.IsSystem || CustomField.IsSystemKey(field.Key)
+            || CustomField.ReservedLabels.Any(r => TextKey.Same(r, label)))
             return;
         await _eventStore.UpdateCustomFieldDefAsync(FolderPath, (field with { Label = label }).ToDef(), cancellationToken);
     }
@@ -60,7 +64,10 @@ public sealed partial class CompetitionEditorService
         if (CurrentEvent is null)
             return false;
 
-        // A plugin's field stays while the plugin's discipline is in use (Р-15).
+        // A system field («Стать», «№ команди») never goes; a plugin's field stays while the plugin's discipline is in
+        // use (Р-15).
+        if (CustomField.IsSystemKey(key))
+            return false;
         var defs = await _eventStore.GetCustomFieldDefsAsync(FolderPath, cancellationToken);
         var def = defs.FirstOrDefault(f => f.Key == key);
         if (def is null)
@@ -77,6 +84,8 @@ public sealed partial class CompetitionEditorService
     {
         if (CurrentEvent is null)
             return false;
+        if (CustomField.IsSystemKey(key))
+            return true;
         var defs = await _eventStore.GetCustomFieldDefsAsync(FolderPath, cancellationToken);
         return defs.FirstOrDefault(f => f.Key == key) is { } def
             && CustomField.From(def).PluginId is { } pluginId
@@ -95,6 +104,13 @@ public sealed partial class CompetitionEditorService
         var normalized = def is null ? (value ?? string.Empty).Trim() : CustomField.From(def).Normalize(value);
         await _eventStore.SetParticipantFieldValueAsync(folder, participantId, key, normalized, cancellationToken);
         return normalized;
+    }
+
+    public async Task<int> FillParticipantSexFromGroupsAsync(CancellationToken cancellationToken = default)
+    {
+        if (CurrentEvent is null)
+            return 0;
+        return await _eventStore.FillParticipantSexFromGroupsAsync(FolderPath, cancellationToken);
     }
 
     public async Task<StatementPrintedMark> MarkStatementPrintedAsync(

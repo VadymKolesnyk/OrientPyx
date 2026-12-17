@@ -21,7 +21,12 @@ public sealed class GroupOption
         MaxBirthYear = maxBirthYear;
         ControlCount = controlCount;
         IsRelay = isRelay;
+        Sex = id is null ? null : BusinessLogic.Models.GroupName.Parse(name).Sex;
     }
+
+    /// <summary>Who runs in the group by its name («Ж14» → women, «МІКС12» → mixed); null for the sentinel or a name
+    /// that says nothing. Drives the red «Стать» cell of a man in a women's group and the sex a blank one gets.</summary>
+    public BusinessLogic.Models.GroupSex? Sex { get; }
 
     /// <summary>The group runs a relay on the day — a team runner's whole team may be moved into it.</summary>
     public bool IsRelay { get; }

@@ -108,6 +108,7 @@ public static class BusinessLogicServiceCollectionExtensions
         // Multi-day summary («Підсумковий залік») builder: aggregates each participant across the counted
         // days and ranks the group per the chosen mode. The two-tier .docx writer is in DataAccess.
         services.AddSingleton<ISummaryProtocolBuilder, SummaryProtocolBuilder>();
+        services.AddSingleton<ITeamStandingsBuilder, TeamStandingsBuilder>();
 
         // Winners («Друк переможців») printout builder: collects the top prize places per group (ties kept whole)
         // from the same computed results, for both a single day and the multi-day summary (reusing the summary

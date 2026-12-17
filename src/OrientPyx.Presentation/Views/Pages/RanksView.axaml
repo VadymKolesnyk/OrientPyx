@@ -70,6 +70,10 @@
                     <TextBlock Text="{Binding Localization[Ranks.Cond.MinRegions]}" VerticalAlignment="Center" />
                     <TextBox Text="{Binding MinRegionsText, Mode=TwoWay}" Width="70" />
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,16,8">
+                    <TextBlock Text="{Binding Localization[Ranks.Cond.MinRegionsRelay]}" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding MinRegionsRelayText, Mode=TwoWay}" Width="70" />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,0,8">
                     <TextBlock Text="{Binding Localization[Ranks.Cond.CountForRank]}" VerticalAlignment="Center" />
                     <TextBox Text="{Binding CountForRankText, Mode=TwoWay}" Width="70" />

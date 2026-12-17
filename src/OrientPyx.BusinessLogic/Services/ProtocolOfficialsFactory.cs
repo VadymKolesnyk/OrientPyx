@@ -22,7 +22,7 @@ public static class ProtocolOfficialsFactory
         Add(officials, chiefJudgeLabel, data.ChiefJudge, data.ChiefJudgeCategory);
         Add(officials, chiefSecretaryLabel, data.ChiefSecretary, data.ChiefSecretaryCategory);
 
-        // Jury is free multi-line text — one signature line per non-blank line, all sharing the jury caption.
+        // Jury is free multi-line text — one official line per non-blank line, all sharing the jury caption.
         // A category typed inline by the user stays as-is in the name (we don't parse it out).
         foreach (var line in SplitLines(data.Jury))
             officials.Add(new ProtocolOfficial(juryLabel, line, string.Empty));

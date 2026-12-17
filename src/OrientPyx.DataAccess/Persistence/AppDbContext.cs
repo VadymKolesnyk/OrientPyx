@@ -23,7 +23,7 @@ public class AppDbContext : DbContext
     /// <summary>Application-level points rules (очки), shared across every competition.</summary>
     public DbSet<PointsRule> PointsRules => Set<PointsRule>();
 
-    /// <summary>Application-level rank qualification table (Додаток 89), shared across every competition.</summary>
+    /// <summary>Application-level rank qualification table (Додаток 90), shared across every competition.</summary>
     public DbSet<RankQualificationRow> RankQualification => Set<RankQualificationRow>();
 
     /// <summary>Session tokens of the stations paired with this host (network mode).</summary>

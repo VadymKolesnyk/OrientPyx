@@ -97,7 +97,7 @@ public sealed record ParticipantDayResult(
     public decimal? Points { get; init; }
 
     /// <summary>
-    /// The awarded sports rank («виконаний розряд», Додаток 89) earned by this result, or null when none.
+    /// The awarded sports rank («виконаний розряд», Додаток 90) earned by this result, or null when none.
     /// Computed per group from the group's rank level and the course-rank-vs-result-percentage lookup in the
     /// editable qualification table (or «МСУ» for the top-N when the group sets a master count). Blank for a
     /// non-OK / out-of-competition runner, a group that awards no ranks, or a group failing the validity

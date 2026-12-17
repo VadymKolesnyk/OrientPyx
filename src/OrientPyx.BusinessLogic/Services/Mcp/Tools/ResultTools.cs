@@ -5,15 +5,16 @@ using OrientPyx.BusinessLogic.Models;
 
 namespace OrientPyx.BusinessLogic.Services.Mcp.Tools;
 
-/// <summary><c>get_results</c> and <c>get_report</c> — ready documents of the program as data.</summary>
+/// <summary><c>get_results</c>, <c>get_report</c> and <c>team_standings</c> — ready documents of the program as data.</summary>
 public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
 {
-    public IReadOnlyCollection<string> Tools { get; } = ["get_results", "get_report"];
+    public IReadOnlyCollection<string> Tools { get; } = ["get_results", "get_report", "team_standings"];
 
     public Task<object?> InvokeAsync(string tool, McpArgs args, McpCall call, CancellationToken cancellationToken) => tool switch
     {
         "get_results" => ResultsAsync(args, cancellationToken),
         "get_report" => ReportAsync(args, cancellationToken),
+        "team_standings" => TeamStandingsAsync(args, cancellationToken),
         _ => throw new McpToolException($"Unknown tool '{tool}'."),
     };
 
@@ -245,6 +246,108 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
         var settings = await ctx.SummarySettingsAsync(competition, cancellationToken);
         var ranked = ctx.Get<ISummaryProtocolBuilder>().RankGroups(data, settings);
         return new { settings, groups = ranked };
+    }
+
+    // The page's computation: the stored standings over every day's protocol results.
+    private async Task<object?> TeamStandingsAsync(McpArgs args, CancellationToken cancellationToken)
+    {
+        var competition = ctx.ReadCompetition(args);
+        var wanted = args.Str("standing")?.Trim();
+        var details = args.Flag("details");
+        using var pin = McpContext.Pin(competition, null);
+        var editor = ctx.Editor;
+        var settings = await editor.GetTeamStandingsSettingsAsync(cancellationToken);
+        var standings = settings.Standings
+            .Where(s => string.IsNullOrEmpty(wanted) || s.Id.ToString() == wanted || TextKey.Same(s.Name.Trim(), wanted))
+            .ToList();
+        if (!string.IsNullOrEmpty(wanted) && standings.Count == 0)
+            throw new McpToolException(settings.Standings.Count == 0
+                ? "The competition has no team standing (they are made on «Протоколи → Загальнокомандний залік»)."
+                : $"No standing '{wanted}'; standings: {string.Join(", ", settings.Standings.Select(s => s.Name))}.");
+        if (standings.Count == 0)
+            return new { standings = Array.Empty<object>(), note = "No team standing yet: they are made on «Протоколи → Загальнокомандний залік»." };
+
+        var days = await editor.GetDaysAsync(cancellationToken);
+        var data = await editor.GetTeamStandingsDataAsync(days.Select(d => d.Id).ToList(), cancellationToken);
+        var builder = ctx.Get<ITeamStandingsBuilder>();
+        var groupNames = data.Groups.ToDictionary(g => g.Id, g => g.Name);
+        return new
+        {
+            standings = standings.Select(s =>
+            {
+                var result = builder.Build(s, data);
+                var dayNumbers = result.Days.Select(d => d.Number).ToList();
+                return new
+                {
+                    id = s.Id,
+                    name = s.Name,
+                    team_by = s.TeamBy.ToString().ToLowerInvariant(),
+                    use_team_number = s.UseTeamNumber,
+                    groups = s.GroupIds.Select(id => groupNames.GetValueOrDefault(id)).OfType<string>().ToList(),
+                    days = dayNumbers,
+                    individual_count = s.IndividualCount,
+                    team_result_count = s.TeamResultCount,
+                    tie_break = s.TieBreak.ToString(),
+                    tie_break_day = s.TieBreak == TeamTieBreak.PlacesSequenceOnDay
+                        ? days.FirstOrDefault(d => d.Id == s.EffectiveTieBreakDayId)?.Number
+                        : null,
+                    max_members = s.MaxMembers,
+                    publish_online = s.PublishOnline,
+                    teams = result.Teams.Select(t => new
+                    {
+                        place = t.Place,
+                        team = t.Name,
+                        out_of_competition = t.OutOfCompetition ? true : (bool?)null,
+                        total = t.Total,
+                        day_points = t.DayTotals,
+                        member_count = t.Members.Count,
+                        team_results = t.TeamResults.Select(r => new
+                        {
+                            day = result.Days.FirstOrDefault(d => d.DayId == r.DayId)?.Number,
+                            group = r.Group,
+                            name = r.Name,
+                            place = r.Place,
+                            points = r.Points,
+                            counted = r.Counted,
+                        }).ToList(),
+                        members = details
+                            ? t.Members.Select(m => new
+                            {
+                                participant_id = m.ParticipantId,
+                                full_name = m.FullName,
+                                birth_year = m.BirthYear,
+                                counted_points = m.CountedPoints,
+                                days = m.Days.Select((c, i) => c is null ? null : new
+                                {
+                                    day = dayNumbers[i],
+                                    group = c.Group,
+                                    place = c.Place,
+                                    status = McpJson.StatusText(c.Status),
+                                    points = c.Points,
+                                    counted = c.Counted,
+                                    team_share = c.TeamShare ? true : (bool?)null,
+                                }).Where(c => c is not null).ToList(),
+                            }).ToList()
+                            : null,
+                    }).ToList(),
+                    mixed_teams = result.MixedTeams.Select(m => new
+                    {
+                        day = result.Days.FirstOrDefault(d => d.DayId == m.DayId)?.Number,
+                        group = m.Group,
+                        name = m.Name,
+                        place = m.Place,
+                        teams = m.Teams,
+                    }).ToList(),
+                    warnings = result.Warnings.Select(w => new
+                    {
+                        kind = w.Kind.ToString(),
+                        subject = w.Subject,
+                        day = w.DayNumber == 0 ? (int?)null : w.DayNumber,
+                        count = w.Count == 0 ? (int?)null : w.Count,
+                    }).ToList(),
+                };
+            }).ToList(),
+        };
     }
 
     private async Task<object?> EntryFeesAsync(CancellationToken cancellationToken)

@@ -6,7 +6,7 @@ using OrientPyx.Localization;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// A selectable group rank level (Додаток 89) with its localized label, used as a ComboBox item for a
+/// A selectable group rank level (Додаток 90) with its localized label, used as a ComboBox item for a
 /// group's per-day rank level. The label re-resolves when the language changes.
 /// </summary>
 public sealed partial class RankLevelOption : ObservableObject

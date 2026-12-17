@@ -72,6 +72,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly EntryFeesViewModel _entryFees;
     private readonly ProtocolsViewModel _protocols;
     private readonly SummaryProtocolsViewModel _summaryProtocols;
+    private readonly TeamStandingsViewModel _teamStandings;
     private readonly StartProtocolsViewModel _startProtocols;
     private readonly OnlineResultsViewModel _onlineResults;
     private readonly MonitorResultsViewModel _monitorResults;
@@ -115,6 +116,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         EntryFeesViewModel entryFees,
         ProtocolsViewModel protocols,
         SummaryProtocolsViewModel summaryProtocols,
+        TeamStandingsViewModel teamStandings,
         StartProtocolsViewModel startProtocols,
         OnlineResultsViewModel onlineResults,
         MonitorResultsViewModel monitorResults,
@@ -179,6 +181,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _entryFees = entryFees;
         _protocols = protocols;
         _summaryProtocols = summaryProtocols;
+        _teamStandings = teamStandings;
         _startProtocols = startProtocols;
         _onlineResults = onlineResults;
         _monitorResults = monitorResults;
@@ -291,7 +294,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                  {
                      _dashboard, _competitionInfo, _competitionDays, _controlPoints, _groups, _chips,
                      _finishRead, _participants, _relayTeams, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
-                     _protocols, _summaryProtocols, _startProtocols, _onlineResults, _monitorResults,
+                     _protocols, _summaryProtocols, _teamStandings, _startProtocols, _onlineResults, _monitorResults,
                      _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _actionLog, _numberVariants, _plugins, _pluginSettings, Settings, _network,
                  })
         {
@@ -506,6 +509,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private async Task OpenTeamStandingsAsync()
+    {
+        await _teamStandings.LoadAsync();
+        _shell.SelectedPage = _teamStandings;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
     private Task OpenStartProtocolAsync() => OpenStartProtocolKindAsync(BusinessLogic.Models.StartProtocolKind.Regular);
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
@@ -615,6 +625,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 break;
             case BusinessLogic.Models.ReadinessTarget.NumberVariants:
                 await OpenNumberVariantsAsync();
+                break;
+            case BusinessLogic.Models.ReadinessTarget.TeamStandings:
+                await OpenTeamStandingsAsync();
                 break;
         }
     }
@@ -1180,6 +1193,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenEntryFeesCommand.NotifyCanExecuteChanged();
         OpenProtocolsCommand.NotifyCanExecuteChanged();
         OpenSummaryProtocolCommand.NotifyCanExecuteChanged();
+        OpenTeamStandingsCommand.NotifyCanExecuteChanged();
         OpenStartProtocolCommand.NotifyCanExecuteChanged();
         OpenStartProtocolJudgesCommand.NotifyCanExecuteChanged();
         OpenOnlineResultsCommand.NotifyCanExecuteChanged();
