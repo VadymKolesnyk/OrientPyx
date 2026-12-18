@@ -20,13 +20,21 @@ host's `RpcDispatcher` enters it with the station's **token** as owner.
   reads under `UndoScope.Suppress()` (a read that seeds — the FSOU discount — never joins a step) and `Touch`es the step
   for writes (empty ≠ unknown). Limits: 200 steps per (competition, owner), 200 000 changes, 20 000 per step.
   `ReleaseAsync` forgets a competition's steps.
-- **Action log** («Довідка → Журнал дій», `ActionLogViewModel`): the same recorder captures EVERY committed
-  `SaveChanges` (step or not) and appends it to `<competition>/action-log.jsonl` (`Persistence/ActionLog/ActionLogFile`,
-  one `ActionLogEntry` per line, values as invariant text cut at 300 chars, ≤500 rows per write) with the origin
+- **Action log** («Довідка → Журнал дій», `ActionLogViewModel`; every template: `docs/action-log-templates.md`): the same
+  recorder captures EVERY committed `SaveChanges` (step or not) and appends it to `<competition>/action-log.jsonl`
+  (`Persistence/ActionLog/ActionLogFile`, one `ActionLogEntry` per line, values as invariant text cut at 300 chars — a
+  JSON value (a settings row) kept whole up to 64 000 — ≤500 rows per write) with the origin
   (`DataChangeOrigin.Current ?? SelfOrigin`); a modified row also keeps its identifying columns (`Context`: `*Id`, names,
-  numbers). Bulk DML → one «Bulk» line; migrations are kept out (`SetMigrating`). Read through
-  `IEventFiles.ReadActionLogAsync` (a station asks the host); `CompetitionEditorService.GetActionLogAsync` resolves ids to
-  names. Never journal the log itself into event.db.
+  numbers, plus `UndoRecorder.IdentifyingColumns` — a start protocol's / draw page's `Kind`, a plugin row's
+  `DisciplineId`, a chip price's `Note`). Bulk DML → one «Bulk» line with its SQL verb; migrations are kept out
+  (`SetMigrating`). Read through `IEventFiles.ReadActionLogAsync` (a station asks the host);
+  `CompetitionEditorService.GetActionLogAsync` resolves ids to names (points rules included), names the row
+  (`Subject`), hides service columns (`HiddenFields` / `HiddenEntityFields`, «Порядок» → «Позиція в списку: змінено»)
+  and turns a JSON value into the values that changed inside it (`ActionLogJsonDiff`: a path of properties / items by
+  name, day or code, lists as sets; a settings row whose changes sit under one named item gets it as `Subject`). The page
+  names everything: `ActionLog.Field.*` / `ActionLog.Json.*` labels, and code values (enums, disciplines, result column
+  keys) through the editing page's own texts (`ActionLogViewModel.CodeText`); statuses stay codes. A new enum column or
+  settings property → a `CodeText` line / an `ActionLog.Json.<Prop>` key. Never journal the log itself into event.db.
 - **Revert**: `IEventStore.RevertUndoStepAsync` (`UndoReverter`): net effect per row → checked against the DB (third
   value / gone = conflict; value already back = skipped, `AlreadyReverted` when everything is) → the state AFTER the
   revert checked for `UndoUniqueRules` (bib, chip per day, names — `TextKey`), `UndoReferenceRules` (every Guid

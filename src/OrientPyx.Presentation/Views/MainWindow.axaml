@@ -466,6 +466,8 @@
             <MenuItem Header="{Binding Localization[Menu.Help]}">
                 <MenuItem Header="{Binding Localization[Menu.Help.Docs]}"
                           Click="OnDocumentationClick" />
+                <MenuItem Header="{Binding Localization[Menu.Help.FsouRules]}"
+                          Click="OnFsouRulesClick" />
                 <MenuItem Header="{Binding Localization[Menu.Help.ActionLog]}"
                           IsVisible="{Binding IsEventSelected}"
                           Command="{Binding OpenActionLogCommand}" />

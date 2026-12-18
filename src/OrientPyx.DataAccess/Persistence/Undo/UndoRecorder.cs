@@ -170,7 +170,7 @@ internal static class UndoRecorder
                     return null;
                 foreach (var property in entry.Properties)
                 {
-                    if (!property.IsModified && IsIdentifying(property.Metadata.Name, property.Metadata.ClrType))
+                    if (!property.IsModified && IsIdentifying(type, property.Metadata.Name, property.Metadata.ClrType))
                         change.Context![property.Metadata.Name] = property.CurrentValue;
                 }
                 return change;
@@ -184,8 +184,19 @@ internal static class UndoRecorder
         "FullName", "Name", "Number", "Code", "ChipNumber", "Leg", "TeamNumber", "Key", "Label",
     };
 
-    private static bool IsIdentifying(string name, Type clrType) =>
+    // …and the ones a single table is known by: the start protocol's / draw page's kind, the plugin's discipline, the
+    // rental note a chip price applies to.
+    private static readonly HashSet<(Type Entity, string Property)> IdentifyingColumns =
+    [
+        (typeof(StartProtocolSettingsRow), nameof(StartProtocolSettingsRow.Kind)),
+        (typeof(DrawSettingsRow), nameof(DrawSettingsRow.Kind)),
+        (typeof(PluginSettingsRow), nameof(PluginSettingsRow.DisciplineId)),
+        (typeof(ChipPriceOverride), nameof(ChipPriceOverride.Note)),
+    ];
+
+    private static bool IsIdentifying(Type entity, string name, Type clrType) =>
         IdentifyingNames.Contains(name)
+        || IdentifyingColumns.Contains((entity, name))
         || (name.EndsWith("Id", StringComparison.Ordinal) && (Nullable.GetUnderlyingType(clrType) ?? clrType) == typeof(Guid));
 
     private static void OnSaved(DbContext? db)

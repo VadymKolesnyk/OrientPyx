@@ -250,4 +250,14 @@ public partial class MainWindow : Window, IArchiveFilePicker
         if (Launcher is { } launcher)
             _ = launcher.LaunchUriAsync(DocsLinks.Home);
     }
+
+    // «Довідка → Правила змагань»: the FSOU «Змагання → Документи» page — its «Правила» section holds the current
+    // edition (the files themselves move to a new cloud link with every edition, the page stays).
+    private static readonly Uri FsouRulesUri = new("https://orienteering.org.ua/zmagannya/dokumenty/");
+
+    private void OnFsouRulesClick(object? sender, RoutedEventArgs e)
+    {
+        if (Launcher is { } launcher)
+            _ = launcher.LaunchUriAsync(FsouRulesUri);
+    }
 }

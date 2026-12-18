@@ -308,6 +308,9 @@
         <!-- Translucent selection wash for SheetTable rows/ranges: over white it reads as AccentSurface,
              over a tinted cell (checked-in green, chip amber, problem red…) the tint still shows through. -->
         <SolidColorBrush x:Key="SheetSelectionWash" Color="#33A78BFA" />
+        <!-- The multi-cell range's wash: stronger than the row wash (≈#D6C6FC over white vs ≈#EDE8FE), so cells
+             picked inside the selected row stand out from the rest of that row. Still translucent for tinted cells. -->
+        <SolidColorBrush x:Key="SheetRangeWash" Color="#598B5CF6" />
 
         <SolidColorBrush x:Key="SurfacePage" Color="#F8FAFC" />
         <SolidColorBrush x:Key="SurfaceCard" Color="#FFFFFF" />

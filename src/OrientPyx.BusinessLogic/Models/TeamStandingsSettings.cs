@@ -110,7 +110,8 @@ public sealed class TeamStanding
     public string DateText { get; set; } = string.Empty;
 
     /// <summary>The day the tie-break of <see cref="TeamTieBreak.PlacesSequenceOnDay"/> looks at: the chosen one when it
-    /// is counted, else the first counted day.</summary>
+    /// is counted, else the first counted day. Derived, so not stored.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public Guid? EffectiveTieBreakDayId =>
         TieBreakDayId is { } chosen && Days.Any(d => d.Counted && d.DayId == chosen)
             ? chosen

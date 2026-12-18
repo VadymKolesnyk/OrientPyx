@@ -270,11 +270,13 @@
     <Style Selector="controls|SheetTable controls|SheetCell:selected /template/ Border#PART_SelectionOverlay">
         <Setter Property="Background" Value="{DynamicResource SheetSelectionWash}" />
     </Style>
-    <!-- Cells inside an Excel-style multi-cell selection: the same translucent wash painted on the
-         overlay (above any custom cell tint), so range selection reads under tinted columns too. The
-         anchor cell keeps the :focus outline below (a separate overlay above the wash, so they stack). -->
+    <!-- Cells inside an Excel-style multi-cell selection: a STRONGER translucent wash than the row's, painted
+         on the same overlay (above any custom cell tint), so range selection reads under tinted columns too —
+         and a range inside the selected row stands out from the rest of the row (same brush = invisible).
+         Declared after :selected, so a cell that is both shows the range wash. The anchor cell keeps the
+         :focus outline below (a separate overlay above the wash, so they stack). -->
     <Style Selector="controls|SheetTable controls|SheetCell:range /template/ Border#PART_SelectionOverlay">
-        <Setter Property="Background" Value="{DynamicResource SheetSelectionWash}" />
+        <Setter Property="Background" Value="{DynamicResource SheetRangeWash}" />
     </Style>
     <!-- Fluent paints its own selected-row fill (a strong accent) under the cells. The opaque cell wash used
          to hide it; with the translucent wash it would show through every untinted cell, so drop it — the

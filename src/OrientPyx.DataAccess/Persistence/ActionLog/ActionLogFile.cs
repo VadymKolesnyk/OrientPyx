@@ -19,8 +19,11 @@ internal static class ActionLogFile
     /// <summary>Rows kept per write; a larger write (an import) keeps its first ones and its <c>Total</c>.</summary>
     internal const int MaxChangesPerEntry = 500;
 
-    /// <summary>Longest value kept (punch lists, settings JSON are cut).</summary>
+    /// <summary>Longest value kept (punch lists are cut).</summary>
     internal const int MaxValueLength = 300;
+
+    /// <summary>Longest JSON value (a settings row) kept whole: the log shows what changed inside it, so it must parse.</summary>
+    internal const int MaxJsonLength = 64_000;
 
     private static readonly object Gate = new();
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
@@ -102,8 +105,9 @@ internal static class ActionLogFile
             IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString(),
         };
-        if (text is { Length: > MaxValueLength })
-            text = text[..MaxValueLength] + "…";
+        var limit = text is ['{' or '[', ..] ? MaxJsonLength : MaxValueLength;
+        if (text is not null && text.Length > limit)
+            text = text[..limit] + "…";
         return text;
     }
 }
