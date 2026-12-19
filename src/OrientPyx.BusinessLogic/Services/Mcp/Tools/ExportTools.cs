@@ -155,19 +155,11 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
             }
             case "iof_results" or "iof_start_list":
             {
+                // One day, every group, the options the page saved — the page's own recipe.
                 var listKind = kind == "iof_results" ? IofListKind.ResultList : IofListKind.StartList;
-                var saved = await editor.GetIofExportSettingsAsync(ct) ?? new IofExportSettings();
-                var data = await editor.GetIofExportDataAsync([day.Id], listKind, ct);
-                if (data.Summary is not null && data.SummarySettings is null)
-                    data = data with { SummarySettings = await ctx.SummarySettingsAsync(competition, ct) };
-                var dayLabel = ctx.Ui.Text("Header.Day");
-                var options = new IofExportOptions(
-                    null, saved.Organisation, saved.IncludeBirthDates,
-                    days.Count > 1 ? $"{defaults.Name} — {dayLabel} {day.Number}" : defaults.Name,
-                    Creator: $"OrientPyx {McpContext.AppVersion}", CreateTime: DateTimeOffset.Now, DayLabel: dayLabel);
-                var builder = ctx.Get<IIofExportBuilder>();
-                var writer = ctx.Get<IIofXmlWriter>();
-                return listKind == IofListKind.ResultList ? writer.Write(builder.BuildResultList(data, options)) : writer.Write(builder.BuildStartList(data, options));
+                return await ctx.Get<IIofExportService>().BuildAsync(
+                    new IofExportRequest(listKind, [day.Id], ctx.Ui.Text("Header.Day")) { LegLabel = ctx.Ui.Text("IofExport.LegLabel") },
+                    ct);
             }
             case "statement":
             {

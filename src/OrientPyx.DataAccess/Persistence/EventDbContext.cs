@@ -40,6 +40,7 @@ public class EventDbContext : DbContext
     public DbSet<ChipScanSettingsRow> ChipScanSettings => Set<ChipScanSettingsRow>();
     public DbSet<IofExportSettingsRow> IofExportSettings => Set<IofExportSettingsRow>();
     public DbSet<OnlinePublishSettingsRow> OnlinePublishSettings => Set<OnlinePublishSettingsRow>();
+    public DbSet<MopSettingsRow> MopSettings => Set<MopSettingsRow>();
     public DbSet<MonitorSettingsRow> MonitorSettings => Set<MonitorSettingsRow>();
     public DbSet<DrawSettingsRow> DrawSettings => Set<DrawSettingsRow>();
     public DbSet<PluginSettingsRow> PluginSettings => Set<PluginSettingsRow>();

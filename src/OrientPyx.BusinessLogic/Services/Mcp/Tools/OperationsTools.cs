@@ -94,6 +94,8 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
         }
         if (data.RaceUnresolved)
             throw new McpToolException($"The file has several races ({string.Join(", ", data.RaceNumbers)}) and none is day {day.Number}. Ask the user which.");
+        // The classes the file assigns the courses to become the groups (as «Розділення груп» offers them).
+        data = data.ByFileClasses();
         var replace = args.Flag("replace_existing", true);
         var preview = new
         {
@@ -343,7 +345,8 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
 
     private static readonly Dictionary<string, ImportTarget> TargetNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["full_name"] = ImportTarget.FullName, ["name"] = ImportTarget.FullName, ["bib"] = ImportTarget.Number,
+        ["full_name"] = ImportTarget.FullName, ["name"] = ImportTarget.FullName, ["first_name"] = ImportTarget.FirstName,
+        ["bib"] = ImportTarget.Number,
         ["number"] = ImportTarget.Number, ["birth_date"] = ImportTarget.BirthDate, ["birth_year"] = ImportTarget.BirthDate,
         ["group"] = ImportTarget.Group, ["team"] = ImportTarget.Team, ["region"] = ImportTarget.Region, ["club"] = ImportTarget.Club,
         ["dussh"] = ImportTarget.Dussh, ["chip"] = ImportTarget.Chip, ["rank"] = ImportTarget.Rank,

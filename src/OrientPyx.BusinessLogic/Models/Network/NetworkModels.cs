@@ -10,7 +10,11 @@ public static class NetworkProtocol
     // Get/SaveTeamStandingsJsonAsync), Group.MinAgeSum.
     // 14: IResultsAppData.GetRankConditionsAsync returns RankConditions (the relay «МСУ» regions added).
     // 15: «ФСТ» on the participant (UofParticipant.SportsSociety in the import).
-    public const int Version = 15;
+    // 16: a start per day in the import (UofParticipant.StartTimes, IOF StartList Start@raceNumber).
+    // 17: the competition on a MOP server (IEventStore.Get/SaveMopJsonAsync).
+    // 18: a chip, a payment and a late fee per day in the import (UofParticipant.Chips / Payments / PaysRaisedFee /
+    // RaisedFeeDays, IOF StartList / ResultList / EntryList).
+    public const int Version = 18;
 
     /// <summary>UDP port of the host discovery broadcast (the same on every machine).</summary>
     public const int DiscoveryPort = 47831;

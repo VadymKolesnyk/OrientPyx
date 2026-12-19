@@ -6,7 +6,7 @@ site_url: https://vadymkolesnyk.github.io/OrientPyx/
 repo_url: https://github.com/VadymKolesnyk/OrientPyx
 repo_name: VadymKolesnyk/OrientPyx
 edit_uri: ""
-copyright: © 2026 Відокремлений осередок ФСОУ в Одеській області · технічна підтримка — Вадим Колесник · відкритий код під ліцензією MIT
+copyright: © 2026 Відокремлений підрозділ ФСОУ в Одеській області · технічна підтримка — Вадим Колесник · відкритий код під ліцензією MIT
 
 docs_dir: content
 site_dir: site
@@ -110,6 +110,9 @@ nav:
       - race-day/results.md
       - race-day/monitor-online.md
       - race-day/online-site.md
+      - race-day/mop.md
+      - race-day/scoreboard-api.md
+      - race-day/auto-export.md
       - race-day/network.md
   - Гайди за типом змагань:
       - guides/index.md

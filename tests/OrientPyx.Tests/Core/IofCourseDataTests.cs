@@ -9,7 +9,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// IOF 3.0 CourseData import fixes (docs/iof-xml-export-plan.md §12.4–12.5): the race of a multi-race file (C1), a
+/// IOF 3.0 CourseData import fixes: the race of a multi-race file (C1), a
 /// length written as a double (C2), crossing points (C3), a control with alternatives and a run in random order
 /// becoming a «mixed» pattern (C4 / C5) — and the import making such a group «Змішаний».
 /// </summary>

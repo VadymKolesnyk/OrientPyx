@@ -70,13 +70,16 @@ the open command) → `IStartProtocolBuilder`/`StartProtocolBuilder` (BusinessLo
 already-computed results to a Supabase project that a separate, already-deployed React spectator frontend reads
 (repo `VadymKolesnyk/o-results`: `web/` + `online-db/schema.sql`; self-hosting how-to for users —
 `website/content/race-day/online-site.md`).
-OrientPyx only does the publisher side: a background process (`OnlineResultsViewModel`, surfaced in the top-bar
-activity block via `OnlineResultsActivity`) builds a snapshot each tick with `ICompetitionEditorService.
+OrientPyx only does the publisher side: a background process (`OnlineResultsViewModel` over an `OutputRunner` — loop,
+pause, the top-bar `OutputActivity`, failure logging, stop on another competition; `.claude/rules/live-outputs.md`)
+builds a snapshot each tick with `ICompetitionEditorService.
 GetOnlineResultsSnapshotAsync(dayId)` — which reuses `GetResultProtocolDataAsync`, so it's the same computed data
 the protocols show — and upserts it via `IResultPublisher`/`SupabaseResultPublisher` (DataAccess, PostgREST). The
 **connection keys** (Supabase URL, secret service-role key, public frontend URL, interval) are app-level: columns on
-`AppSettingsRow`, edited on the Settings page (`IAppSettingsService.Get/SaveOnlineApiSettingsAsync`,
-`OnlineApiSettings`). The **per-competition publish options** (slug, title, subtitle, standings/points flags) live
+`AppSettingsRow`, edited in the «Підключення» block at the top of the page's «Сайт OrientPyx» tab — folded to one line
+once complete, locked while publishing (`IAppSettingsService.Get/SaveOnlineApiSettingsAsync`, `OnlineApiSettings`; the
+Settings page no longer has them). The page is a `TabControl` of three tabs — «Сайт OrientPyx», «MOP (MeOS Protocol)» (`MopViewModel`),
+«API для табло» (`MeosApiViewModel`); those two are in `live-outputs.md`. The **per-competition publish options** (slug, title, subtitle, standings/points flags) live
 per competition in `event.db` (`OnlinePublishSettingsRow`, JSON) via
 `ICompetitionEditorService.Get/SaveOnlinePublishSettingsAsync` (`OnlinePublishSettings`), seeded from the
 competition metadata. The service-role key never leaves the local app DB. Start numbers are optional: a runner
@@ -94,9 +97,11 @@ only when the set changed, deletes gone standings / teams after the upsert and l
 `display_config.teamStandings`; a project without the table → `IResultPublisher.StandingsUnsupported` (logged once, the
 list left out of `display_config`). The site shows them as «Командний залік» (`#/<slug>/team[/<standing>]`); the page's «Посилання для глядачів» adds `#/<slug>/team` while any is published.)
 
-(**IOF XML export** — «Результати → Експорт IOF XML» / «Старт → Стартовий протокол (IOF XML)», one singleton
-`IofExportViewModel` (`Kind` set by the open command; plan and decisions: `docs/iof-xml-export-plan.md`). Data:
-`ICompetitionEditorService.GetIofExportDataAsync(dayIds, kind)` (`CompetitionEditorService.IofExport.cs`) — one
+(**IOF XML export** — «Результати → Результати й спліти (IOF XML)» / «Старт → Стартовий протокол (IOF XML)», one singleton
+`IofExportViewModel` in two modes (`Kind` set by the open command; title / text / nav / help keys follow it — the
+start mode's header «?» is a block help `Help.IofStartList`). Data:
+`ICompetitionEditorService.GetIofExportDataAsync(dayIds, kind)` (`CompetitionEditorService.IofExport.cs`; the whole recipe — saved options, data, summary default, builder,
+writer — is `IIofExportService`, which the page and the assistant call: `live-outputs.md`) — one
 snapshot per day, the protocol rows from `ReadResultProtocolDataAsync` / `ReadStartProtocolData` (shared with the Word
 protocols), the splits from `BuildDaySplitViews` (shared with the HTML splits), the groups' strategy answers as
 `IofClassInfo`, the runners' extras as `IofRunnerData`; several days of results also carry the summary data + settings
@@ -106,7 +111,24 @@ patrol per rogaine team (Leg 1, team result in `OverallResult`), a team per rela
 the last leg), several days = `Event/Race` + `@raceNumber` (= the day number) and the running «по сумі днів» total in
 individual groups (`ISummaryProtocolBuilder.RankGroups` per day N over the counted days ≤ N). A day still open ⇒
 `status="Snapshot"` and unread runners `Inactive`; closed ⇒ `Complete` / `DidNotStart`. A runner's course name is the
-course file's (`GroupCourseVariant.SourceCourseName/Family`, kept by the course import), else «група_код». `IofXmlWriter`
+course file's (`GroupCourseVariant.SourceCourseName/Family`, kept by the course import), else «група_код». A relay
+member carries `TimeBehind`/`Position type="Leg"` (OK legs of teams in competition, ties share) and `type="Course"` when
+the legs run named courses (`IofRaceResult.LegRanks`), and its `OverallResult` is the team after that leg
+(`StandingsAfterLegs`: status through the leg — the first failed leg, a missing earlier runner = DNS, NotCompeting for a
+team «поза конкурсом» —, running total, place / gap among the teams in competition OK through it; the last run leg =
+the team's own result) — MeOS writes the same, and LiveResults shows a relay runner only by it; `RelayLegsAsPersons` (results only, saved in the settings)
+writes a class «група — етап N» per leg instead of the teams (RouteGadget). Every `Organisation` has a stable numeric `Id` (`Services/Iof/IofOrganisationIds`: FNV-1a of type + `TextKey` of the
+name, 8 digits — MeOS imports a runner's club only with an id; never change the formula) and `ShortName` = the name (the
+only club field LiveResults reads). The day's courses go out as `CourseData`
+from «Групи → Експорт дистанцій (IOF XML)» (`IIofExportService.BuildCourseDataAsync` → `GetIofCourseExportDataAsync` →
+`IofExportBuilder.CourseData.cs`, the mirror of what `IofXmlParser` reads back; variants get one `ClassCourseAssignment`
+per course with its name — RouteGadget's course import stops on a family alone). `IofXmlWriter`
 (DataAccess/Documents) writes it in `IOF.xsd` order, UTF-8 without BOM, "\n". The page options persist per competition
 (`IofExportSettingsRow`, `Get/SaveIofExportJsonAsync`). Tests validate every output against the committed official
-schema `tests/OrientPyx.Tests/Iof/IOF.xsd` (`Checks.IsIofXml`) and compare `Golden/iof-*.xml`.)
+schema `tests/OrientPyx.Tests/Iof/IOF.xsd` (`Checks.IsIofXml`) and compare `Golden/iof-*.xml`. **Consumers**:
+`Core/IofConsumerTests` emulates how RouteGadget 2, LiveResults Client and MeOS's import read the files (rules taken
+from their source) and writes the files to `tests/TestResults/<run>/consumers`; the real parsers run over them with
+`scripts/consumers/rg2-check.mjs` (an rg2 checkout) and `scripts/consumers/lr-check` (LiveResults' parser compiled
+from a checkout) — usage and the known limits (one day per file for RouteGadget / LiveResults / MeOS, the relay-leg
+classes mapped by hand in RouteGadget) in `tests/README.md`. «Фініш → Автоекспорт» keeps the same
+ResultList / StartList fresh in a folder of this computer: `live-outputs.md`.)

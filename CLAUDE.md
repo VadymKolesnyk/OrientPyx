@@ -149,8 +149,8 @@ Release workflows, Velopack channels, SignPath and the macOS bundle: `.claude/ru
 ## Network mode («Спільна робота»: host + stations)
 
 Several computers work on one competition over the LAN: one is the **host** (its `events/<id>/event.db`, the only
-process that opens it), the others are **stations** that edit the same data live. Plan and design notes:
-`docs/network-mode-plan.md`, `docs/network-mode-implementation.md`; the wire contract: `docs/network-protocol.md`.
+process that opens it), the others are **stations** that edit the same data live. The wire contract:
+`docs/network-protocol.md`.
 
 - **The network boundary is a set of interfaces**, nothing above them knows the role: `IEventStore`,
   `IEventFolderScanner`, `IEventCatalogService`, `IEventFiles` (the competition folder's files + this machine's local
@@ -184,7 +184,7 @@ process that opens it), the others are **stations** that edit the same data live
 
 ## Undo / redo (Ctrl+Z / Ctrl+Y)
 
-Data-level undo journal (plan + rules: `docs/undo-redo-plan.md`; journal, revert and UI internals:
+Data-level undo journal (journal, revert and UI internals:
 `.claude/rules/undo.md`). When you change the schema or a store write:
 
 - **Schema changes**: a new Guid relation column → `UndoReferenceRules.All` (or `NotReferences`), a test keeps the list
@@ -241,6 +241,13 @@ dotnet ef migrations add <Name> --context EventDbContext \
 Each context has an `IDesignTimeDbContextFactory` so the EF tools can run without the app.
 Do not reintroduce `EnsureCreated` — it is incompatible with migrations.
 
+## Plans and notes (`plans/`, not in git)
+
+Plans, analyses, test results and reports go to `plans/` in the repo root: it is git-ignored and stays on this machine.
+`docs/` holds only complete documents that describe a feature, a contract or a procedure (the network protocol, the
+online-results data contract, code signing). Nothing in git (code, tests, the website, UI strings, this file,
+`.claude/rules/`) points to a file in `plans/`.
+
 ## What NOT to do
 
 Do not add: Clean Architecture / CQRS / MediatR, Docker, or authentication.
@@ -277,5 +284,7 @@ These load automatically when you work with matching files; read the one that fi
   step, `·mcp` origin), the SQL sandbox, the stdio bridge, the window's side
 - `team-standings.md` — «Загальнокомандний залік» (settings, builder, documents, online), `GroupName`, the system fields
   «Стать» / «№ команди», veteran relay composition
+- `live-outputs.md` — MeOS-parity live outputs: `IIofExportService`, `OutputRunner` / `OutputActivity`, `MopIds`,
+  `HttpOutput`, `LocalPortBinder`, the auto-export «Фініш → Автоекспорт» (`AutoExport*`; MOP and the API as they land)
 
 A new subsystem gets its own `paths`-scoped file there plus one line in this list — not a new section in this file.

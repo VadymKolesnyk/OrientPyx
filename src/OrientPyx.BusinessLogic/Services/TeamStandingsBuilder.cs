@@ -6,7 +6,7 @@ using OrientPyx.BusinessLogic.Models;
 namespace OrientPyx.BusinessLogic.Services;
 
 /// <summary>
-/// The overall team standings (загальнокомандний залік, docs/team-standings-plan.md §3.3) — pure, no I/O. Per counted day:
+/// The overall team standings (загальнокомандний залік) — pure, no I/O. Per counted day:
 /// a team's best <see cref="TeamStanding.IndividualCount"/> individual results (OK, in competition, with «Очки») plus its
 /// best <see cref="TeamStanding.TeamResultCount"/> team results (relays and team rogaines whose members are all of the
 /// team) — a team result's points shown split equally between its runners; the total is the sum of the days. Ties are

@@ -507,7 +507,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
             }
         }
 
-        // ── The team standings counting this day (docs/team-standings-plan.md, stage 5)
+        // ── The team standings counting this day
 
         private void CheckTeamStandings()
         {

@@ -9,7 +9,8 @@ namespace OrientPyx.BusinessLogic.Services;
 /// semicolon-separated files (European exports use <c>;</c>). The delimiter is sniffed from the first
 /// (header) line — whichever of <c>;</c> or <c>,</c> occurs more often outside quotes wins, defaulting
 /// to comma. The header is taken from the first non-empty record; the remaining records become rows,
-/// each padded to the header width so cells line up by column index.
+/// each padded to the table's width so cells line up by column index. The width is the header's, or more when a
+/// row carries a value further right (the first record may be data — a file without a header row).
 /// </summary>
 public sealed class CsvParser : ICsvParser
 {
@@ -27,7 +28,8 @@ public sealed class CsvParser : ICsvParser
         if (header.All(string.IsNullOrWhiteSpace))
             throw new CsvFormatException("The file's header row is empty.");
 
-        var width = header.Count;
+        var width = Math.Max(header.Count, records.Max(LastValueEnd));
+        header = Normalise(header, width);
         var rows = new List<IReadOnlyList<string>>(records.Count - 1);
         for (var i = 1; i < records.Count; i++)
         {
@@ -41,7 +43,16 @@ public sealed class CsvParser : ICsvParser
         return new CsvParticipantData { Header = header, Rows = rows };
     }
 
-    // Pads/truncates a record to the header width so every row is indexable by column.
+    // One past a record's last non-blank cell (trailing empty cells do not widen the table).
+    private static int LastValueEnd(IReadOnlyList<string> record)
+    {
+        for (var i = record.Count - 1; i >= 0; i--)
+            if (!string.IsNullOrWhiteSpace(record[i]))
+                return i + 1;
+        return 0;
+    }
+
+    // Pads/truncates a record to the table width so every row is indexable by column.
     private static IReadOnlyList<string> Normalise(IReadOnlyList<string> record, int width)
     {
         if (record.Count == width)

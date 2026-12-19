@@ -47,7 +47,9 @@
         <BirthDate>1990-01-15</BirthDate>
       </Person>
       <Organisation type="Club">
+        <Id>47225723</Id>
         <Name>Азимут</Name>
+        <ShortName>Азимут</ShortName>
       </Organisation>
       <Result raceNumber="1">
         <BibNumber>1</BibNumber>
@@ -115,7 +117,9 @@
         <BirthDate>1991-01-15</BirthDate>
       </Person>
       <Organisation type="NationalRegion">
+        <Id>96984736</Id>
         <Name>Київська</Name>
+        <ShortName>Київська</ShortName>
       </Organisation>
       <Result raceNumber="1">
         <BibNumber>2</BibNumber>
@@ -802,9 +806,13 @@
           <StartTime>2026-06-06T11:00:00+03:00</StartTime>
           <FinishTime>2026-06-06T11:20:00+03:00</FinishTime>
           <Time>1200</Time>
+          <TimeBehind type="Leg">0</TimeBehind>
+          <Position type="Leg">1</Position>
           <Status>OK</Status>
           <OverallResult>
             <Time>1200</Time>
+            <TimeBehind>0</TimeBehind>
+            <Position>1</Position>
             <Status>OK</Status>
           </OverallResult>
           <SplitTime>
@@ -836,6 +844,8 @@
           <StartTime>2026-06-06T11:20:00+03:00</StartTime>
           <FinishTime>2026-06-06T11:45:00+03:00</FinishTime>
           <Time>1500</Time>
+          <TimeBehind type="Leg">0</TimeBehind>
+          <Position type="Leg">1</Position>
           <Status>OK</Status>
           <OverallResult>
             <Time>2700</Time>
@@ -876,10 +886,14 @@
           <StartTime>2026-06-06T11:00:00+03:00</StartTime>
           <FinishTime>2026-06-06T11:22:00+03:00</FinishTime>
           <Time>1320</Time>
+          <TimeBehind type="Leg">120</TimeBehind>
+          <Position type="Leg">2</Position>
           <Status>OK</Status>
           <OverallResult>
             <Time>1320</Time>
-            <Status>MissingPunch</Status>
+            <TimeBehind>120</TimeBehind>
+            <Position>2</Position>
+            <Status>OK</Status>
           </OverallResult>
           <SplitTime>
             <ControlCode>31</ControlCode>

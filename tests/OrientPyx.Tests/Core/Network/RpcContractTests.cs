@@ -232,6 +232,7 @@ public sealed class RpcContractTests
             if (type == typeof(Guid)) return Guid.Parse("11111111-2222-3333-4444-555555555555");
             if (type == typeof(DateTimeOffset)) return new DateTimeOffset(2026, 5, 6, 7, 8, 9, TimeSpan.FromHours(3));
             if (type == typeof(DateTime)) return new DateTime(2026, 5, 6, 7, 8, 9);
+            if (type == typeof(DateOnly)) return new DateOnly(2026, 5, 6);
             if (type == typeof(TimeSpan)) return TimeSpan.FromMinutes(61.5);
             if (type == typeof(DisciplineId)) return new DisciplineId("Mixed");
             if (type == typeof(byte[])) return new byte[] { 1, 2, 3 };

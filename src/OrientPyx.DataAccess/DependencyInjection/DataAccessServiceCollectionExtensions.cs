@@ -131,6 +131,8 @@ public static class DataAccessServiceCollectionExtensions
         // Renders a day's splits to a UTF-8 HTML document (the builder is in BusinessLogic).
         services.AddSingleton<ISplitHtmlWriter, HtmlSplitWriter>();
         services.AddSingleton<IIofXmlWriter, IofXmlWriter>();
+        // «Фініш → Автоекспорт»: this computer's folder and the program after a write (never routed).
+        services.AddSingleton<IAutoExportWriter, AutoExportWriter>();
 
         // Renders an on-screen results monitor page (self-contained, auto-refresh + auto-scroll HTML).
         services.AddSingleton<IMonitorHtmlWriter, HtmlMonitorWriter>();
@@ -138,6 +140,10 @@ public static class DataAccessServiceCollectionExtensions
         // Publishes live results to Supabase (PostgREST). Transient: each running publish session needs its
         // own instance because the publisher remembers which metadata it has already uploaded.
         services.AddTransient<IResultPublisher, Online.SupabaseResultPublisher>();
+        // MOP 2.0 POSTs (liveresultat / OResults); one per MopPublisher.
+        services.AddTransient<IMopUploader, Online.MopUploader>();
+        // «API для табло»: the MeOS-style HTTP API of this computer (per machine, never routed).
+        services.AddSingleton<IMeosApiServer, MeosApi.MeosApiHttpServer>();
 
         // Network mode («Спільна робота»): host, station, discovery, diagnostics.
         services.AddOrientPyxNetwork();

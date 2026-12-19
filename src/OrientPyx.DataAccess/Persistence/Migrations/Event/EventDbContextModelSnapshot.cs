@@ -637,6 +637,21 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.ToTable("MonitorSettings");
                 });
 
+            modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.MopSettingsRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MopSettings");
+                });
+
             modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.OnlinePublishSettingsRow", b =>
                 {
                     b.Property<int>("Id")

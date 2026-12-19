@@ -21,7 +21,7 @@ public enum TeamStandingTemplate
 /// <summary>
 /// Fills a standing as a regulations' template says: the numbers, the tie-break, the team size, the team field and the
 /// groups (read from the group names, <see cref="GroupName"/>). The points rules of the groups are not touched — they
-/// are set on «Групи» (docs/team-standings-plan.md, «Рішення»).
+/// are set on «Групи».
 /// </summary>
 public static class TeamStandingTemplates
 {

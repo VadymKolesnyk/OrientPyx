@@ -38,7 +38,7 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
 
     private CancellationTokenSource? _runCts;
     private Task? _runTask;
-    private MonitorResultsActivity? _activity;
+    private OutputActivity? _activity;
 
     public MonitorResultsViewModel(
         ILocalizationService localization,
@@ -648,8 +648,9 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
     private void ShowActivity()
     {
         IsPaused = false;
-        _activity = new MonitorResultsActivity(
+        _activity = new OutputActivity(
             Localization,
+            "Activity.Monitor.Title",
             pause: PauseGenerating,
             resume: ResumeGenerating,
             stop: StopGenerating,

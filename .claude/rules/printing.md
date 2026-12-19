@@ -9,8 +9,6 @@ paths:
 
 # Printing (split slips, winners, statement)
 
-Plan and decisions: `docs/macos-support-plan.md` (stage A).
-
 - **One layout, two back-ends.** `ReceiptRenderer` (split slip), `WinnersRenderer` (призери) and `StatementRenderer`
   (відомість A4) draw on `IPrintCanvas` (`PrintCanvas.cs`, units = 1/100", font sizes pt, GDI semantics: a line from
   its top, `MeasureWidth` with GDI+'s side padding, `*Typographic` without). `IPageRenderer.Render(canvas, PageArea)`

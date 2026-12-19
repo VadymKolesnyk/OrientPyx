@@ -141,7 +141,10 @@ public sealed partial class DocShotTests
         await _s.ShotAsync("splits-export", "«Результати → Спліти (HTML)».");
 
         await _s.PageAsync<IofExportViewModel>(vm => vm.OpenIofExportCommand);
-        await _s.ShotAsync("iof-export", "«Результати → Експорт IOF XML».");
+        await _s.ShotAsync("iof-export", "«Результати → Результати й спліти (IOF XML)».");
+
+        await _s.PageAsync<IofExportViewModel>(vm => vm.OpenIofStartListCommand);
+        await _s.ShotAsync("iof-start-list", "«Старт → Стартовий протокол (IOF XML)».");
 
         var monitor = await _s.PageAsync<MonitorResultsViewModel>(vm => vm.OpenMonitorResultsCommand);
         await _s.ShotAsync("monitor", "«Результати → Результати на монітор».");
@@ -159,8 +162,28 @@ public sealed partial class DocShotTests
         await _s.SettleLongAsync();
         await _s.ShotAsync("monitor-file", "Файл монітора: заголовок, групи, оновлення й прокрутка.");
 
-        await _s.PageAsync<OnlineResultsViewModel>(vm => vm.OpenOnlineResultsCommand);
-        await _s.ShotAsync("online-results", "«Результати → Онлайн-результати».");
+        var online = await _s.PageAsync<OnlineResultsViewModel>(vm => vm.OpenOnlineResultsCommand);
+        await _s.ShotAsync("online-results", "«Результати → Онлайн-результати»: вкладка «Сайт OrientPyx».");
+
+        // A made-up competition id and password (masked) on the MOP tab; the API tab as it starts — off.
+        await _s.OnUiAsync(() =>
+        {
+            online.SelectedTabIndex = OnlineResultsViewModel.MopTab;
+            online.Mop.CompetitionId = "12345";
+            online.Mop.Password = "demo";
+        });
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("online-mop", "«Онлайн-результати → MOP»: сервер, що надсилати, ID і пароль змагань.");
+        await _s.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.ApiTab);
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("online-api", "«Онлайн-результати → API для табло».");
+        await _s.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.SiteTab);
+
+        // A made-up folder: never a real path on a shot.
+        var autoExport = await _s.PageAsync<AutoExportViewModel>(vm => vm.OpenAutoExportCommand);
+        await _s.OnUiAsync(() => autoExport.Folder = @"D:\LiveResults");
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("auto-export", "«Фініш → Автоекспорт»: папка, файли, інтервал і програма після запису.");
 
         await _s.PageAsync<PointsViewModel>(vm => vm.OpenPointsCommand);
         await _s.ShotAsync("points", "«Змагання → Глобальні довідники → Очки».");

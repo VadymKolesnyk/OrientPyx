@@ -15,7 +15,7 @@ using OrientPyx.Presentation.ViewModels.Dialogs;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// «Протоколи → Загальнокомандний залік» (docs/team-standings-plan.md, stage 4): the competition's team standings —
+/// «Протоколи → Загальнокомандний залік»: the competition's team standings —
 /// a list on the left (new, rename, delete, «Заповнити за регламентом»), the selected one's teams, groups, days and
 /// regulations' numbers, and on the right its document («Підсумковий протокол загальнокомандних результатів» or the
 /// «Командний (списочний) протокол») as the shared protocol preview, exported to Word. Every change is saved to the

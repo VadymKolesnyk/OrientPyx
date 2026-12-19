@@ -25,7 +25,8 @@ public sealed class GroupOption
     }
 
     /// <summary>Who runs in the group by its name («Ж14» → women, «МІКС12» → mixed); null for the sentinel or a name
-    /// that says nothing. Drives the red «Стать» cell of a man in a women's group and the sex a blank one gets.</summary>
+    /// that says nothing. Drives the red «Стать» cell of a man in a women's group (<see cref="SexViolationReason"/>)
+    /// and the sex a blank one gets.</summary>
     public BusinessLogic.Models.GroupSex? Sex { get; }
 
     /// <summary>The group runs a relay on the day — a team runner's whole team may be moved into it.</summary>
@@ -63,6 +64,16 @@ public sealed class GroupOption
 
     /// <summary>Display name; the localized "(none)" placeholder for the sentinel.</summary>
     public string Label => Id is null ? _localization.Get("Participants.Group.None") : _name;
+
+    /// <summary>
+    /// A localized explanation that a participant whose «Стать» is <paramref name="sex"/> may not run in this group —
+    /// a man in a women's group (Правила, розд. VII п. 1, пп. 3) — or an empty string when they may (a woman in a men's
+    /// group, a mixed group, an unknown sex). Used as the «Стать» cell's tooltip.
+    /// </summary>
+    public string SexViolationReason(string? sex) =>
+        BusinessLogic.Models.SexRules.Violates(BusinessLogic.Models.SexRules.Parse(sex), Sex)
+            ? string.Format(_localization.Get("Participants.SexViolation"), Label)
+            : string.Empty;
 
     /// <summary>
     /// A localized explanation of why a participant born in <paramref name="birthYear"/> falls outside this

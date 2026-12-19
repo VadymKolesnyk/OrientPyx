@@ -20,7 +20,24 @@ public sealed record UofParticipantData
     /// <see cref="UofParticipant.Fields"/> by the import itself; never sent over the network.</summary>
     [JsonIgnore]
     public IReadOnlyCollection<string> FileFieldKeys { get; init; } = [];
+
+    /// <summary>The file's root element — «UOFData», «EntryList», «StartList», «ResultList»; blank for CSV/Excel. The
+    /// import window says what a ResultList brings (the runners, never their results). Never sent over the network.</summary>
+    [JsonIgnore]
+    public string SourceKind { get; init; } = string.Empty;
+
+    /// <summary>IOF 3.0: the file's <c>&lt;Event&gt;</c> header (name, dates, races) — offered to fill the competition's blank
+    /// name, dates and day dates; null for UOF / CSV and for a file without one. Never sent over the network.</summary>
+    [JsonIgnore]
+    public IofEventInfo? Event { get; init; }
 }
+
+/// <summary>The <c>&lt;Event&gt;</c> header of an IOF 3.0 file: its name, start / end date and races (number, name, date).</summary>
+public sealed record IofEventInfo(
+    string Name, DateOnly? StartDate, DateOnly? EndDate, IReadOnlyList<IofRaceInfo> Races);
+
+/// <summary>One <c>&lt;Race&gt;</c> of an IOF event header: the race number (= the day number), its name and date.</summary>
+public sealed record IofRaceInfo(int Number, string Name, DateOnly? Date);
 
 /// <summary>
 /// One athlete from a UOF file. Region/Club/Dussh/Group are the raw names as written in the file
@@ -68,6 +85,32 @@ public sealed record UofParticipant
     /// <summary>Chip number; blank when none (the file's "0"/empty is normalised to blank).</summary>
     public string Chip { get; init; } = string.Empty;
 
+    /// <summary>The chip of each day the file gives one for (IOF StartList / ResultList: a <c>ControlCard</c> in the
+    /// <c>Start</c> / <c>Result</c> of that <c>@raceNumber</c>); a day missing here takes <see cref="Chip"/>.</summary>
+    public IReadOnlyDictionary<int, string> Chips { get; init; } = new Dictionary<int, string>();
+
+    /// <summary>The chip on day <paramref name="dayNumber"/>: its own, else <see cref="Chip"/>.</summary>
+    public string ChipOn(int dayNumber) => Chips.TryGetValue(dayNumber, out var chip) ? chip : Chip;
+
+    /// <summary>The amount paid for each day the file gives one for (IOF: the <c>AssignedFee/PaidAmount</c> of a
+    /// <c>Start</c> / <c>Result</c> with <c>@raceNumber</c>). <see cref="Payment"/> is then their total.</summary>
+    public IReadOnlyDictionary<int, string> Payments { get; init; } = new Dictionary<int, string>();
+
+    /// <summary>The payment of day <paramref name="dayNumber"/> (per-day payment mode): its own when the file pays per
+    /// day, else <see cref="Payment"/>; blank = none.</summary>
+    public string PaymentOn(int dayNumber) =>
+        Payments.Count == 0 ? Payment : Payments.TryGetValue(dayNumber, out var paid) ? paid : string.Empty;
+
+    /// <summary>«Підвищений внесок»: the file charges the entry a late fee (IOF <c>AssignedFee/Fee@type="Late"</c>). Only
+    /// ever sets the flag — false is "no information".</summary>
+    public bool PaysRaisedFee { get; init; }
+
+    /// <summary>The days whose own start charges a late fee (a <c>Start</c> / <c>Result</c> with <c>@raceNumber</c>).</summary>
+    public IReadOnlyList<int> RaisedFeeDays { get; init; } = [];
+
+    /// <summary>The late fee on day <paramref name="dayNumber"/>: the entry's, or the day's own.</summary>
+    public bool PaysRaisedFeeOn(int dayNumber) => PaysRaisedFee || RaisedFeeDays.Contains(dayNumber);
+
     /// <summary>Relay: the team number the runner runs for (Р-20); null when the file names no team number. Applied on
     /// the import's relay days only.</summary>
     public int? RelayTeamNumber { get; init; }
@@ -81,8 +124,17 @@ public sealed record UofParticipant
     public int? RelayLeg { get; init; }
 
     /// <summary>The start time of day (IOF StartList <c>Start/StartTime</c>: the clock in its own offset); written to
-    /// <c>ParticipantDay.StartTime</c> on every day the row is entered on. Null = none, and never clears a stored one.</summary>
+    /// <c>ParticipantDay.StartTime</c> on every day the row is entered on that has no time of its own in
+    /// <see cref="StartTimes"/>. Null = none, and never clears a stored one.</summary>
     public TimeSpan? StartTime { get; init; }
+
+    /// <summary>The start of each day the file gives one for (IOF StartList: a <c>Start</c> per <c>@raceNumber</c>); a day
+    /// missing here takes <see cref="StartTime"/>.</summary>
+    public IReadOnlyDictionary<int, TimeSpan> StartTimes { get; init; } = new Dictionary<int, TimeSpan>();
+
+    /// <summary>The start on day <paramref name="dayNumber"/>: its own, else <see cref="StartTime"/>.</summary>
+    public TimeSpan? StartTimeOn(int dayNumber) =>
+        StartTimes.TryGetValue(dayNumber, out var time) ? time : StartTime;
 
     /// <summary>1-based day numbers the athlete runs (from ProgEvent). Empty means no days listed.</summary>
     public IReadOnlyList<int> DayNumbers { get; init; } = [];

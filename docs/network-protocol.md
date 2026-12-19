@@ -1,7 +1,7 @@
 # Мережевий протокол OrientPyx (хост ↔ станція)
 
-Версія протоколу: `NetworkProtocol.Version = 15` (`BusinessLogic/Models/Network/NetworkModels.cs`). Інкрементується при
-будь-якій зміні сигнатур мережевих інтерфейсів або формату нижче (5 — новий режим дистанцій естафети `RelayCourseMode.PerLeg`: старіша станція не прочитала б його; 6 — `GroupCourseVariant.Leg`, етап дистанції в цьому режимі: старіша станція стерла б його при збереженні; 7 — скасування (Ctrl+Z): `IEventStore.RevertUndoStepAsync` і заголовок `X-OrientPyx-Undo-Step`; 10 — заголовок `X-OrientPyx-Origin-Tag` записів асистента, нижче); хост і станція з різними версіями відмовляють у `/pair`.
+Версія протоколу: `NetworkProtocol.Version = 17` (`BusinessLogic/Models/Network/NetworkModels.cs`). Інкрементується при
+будь-якій зміні сигнатур мережевих інтерфейсів або формату нижче (5 — новий режим дистанцій естафети `RelayCourseMode.PerLeg`: старіша станція не прочитала б його; 6 — `GroupCourseVariant.Leg`, етап дистанції в цьому режимі: старіша станція стерла б його при збереженні; 7 — скасування (Ctrl+Z): `IEventStore.RevertUndoStepAsync` і заголовок `X-OrientPyx-Undo-Step`; 10 — заголовок `X-OrientPyx-Origin-Tag` записів асистента, нижче; 17 — `IEventStore.Get/SaveMopJsonAsync`, ID і пароль змагань на сервері MOP); хост і станція з різними версіями відмовляють у `/pair`.
 
 Типи DTO: `DataAccess/Network/Protocol/Wire.cs` (спільні для хоста й станції). Серіалізація — завжди
 `RpcJson.Options` (`BusinessLogic/Serialization/RpcJson.cs`): camelCase, `IncludeFields` (кортежі), enum як рядки,
@@ -100,7 +100,7 @@ PIN — 4 цифри, генерується при старті хоста, п�
 
 ### Записи асистента (MCP)
 
-Запис, зроблений асистентом станції (її локальний MCP-сервер, `docs/mcp-server-plan.md`), несе
+Запис, зроблений асистентом станції (її локальний MCP-сервер), несе
 `X-OrientPyx-Origin-Tag: mcp` (`RpcChannel` ставить його, коли `DataChangeOrigin.Current` потоку закінчується на
 `·mcp`). Хост тоді штампує зміну походженням `«<станція>·mcp»` замість імені станції: сторінки самої станції
 пропускають лише події зі своїм власним походженням, тож після запису асистента вони перезавантажуються, а журнал

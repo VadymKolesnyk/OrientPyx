@@ -238,6 +238,22 @@ public partial class App : Application
         };
         _ = Task.Run(() => mcp.ApplySettingsAsync());
 
+        // «API для табло» (MeOS-style API): off by default; when switched on it serves from now on, except while this window
+        // is a network station. It stops with the window.
+        var meosApi = services.GetRequiredService<Services.MeosApiController>();
+        desktop.Exit += (_, _) =>
+        {
+            try
+            {
+                Task.Run(() => meosApi.StopAsync()).Wait(TimeSpan.FromSeconds(3));
+            }
+            catch (Exception)
+            {
+                // closing anyway
+            }
+        };
+        Task.Run(() => meosApi.StartAsync()).Forget();
+
         await services.GetRequiredService<StartupUpdateCheck>().RunAsync();
     }
 

@@ -25,7 +25,9 @@
         <BirthDate>1990-01-15</BirthDate>
       </Person>
       <Organisation type="Club">
+        <Id>47225723</Id>
         <Name>Азимут</Name>
+        <ShortName>Азимут</ShortName>
       </Organisation>
       <Start>
         <BibNumber>1</BibNumber>
@@ -42,7 +44,9 @@
         <BirthDate>1991-01-15</BirthDate>
       </Person>
       <Organisation type="NationalRegion">
+        <Id>96984736</Id>
         <Name>Київська</Name>
+        <ShortName>Київська</ShortName>
       </Organisation>
       <Start>
         <BibNumber>2</BibNumber>

@@ -7,7 +7,7 @@ using static OrientPyx.BusinessLogic.Services.Results.CourseCodes;
 
 namespace OrientPyx.BusinessLogic.Services;
 
-// «Експорт IOF XML» (docs/iof-xml-export-plan.md §2): the raw data of the IOF 3.0 ResultList / StartList of one day
+// «Експорт IOF XML»: the raw data of the IOF 3.0 ResultList / StartList of one day
 // or several. One snapshot per day, then only computation over it — the same protocol rows, places, relay teams and
 // splits the result protocol and the HTML splits show; the group strategies answer here so the builder needs none.
 public sealed partial class CompetitionEditorService
@@ -50,6 +50,58 @@ public sealed partial class CompetitionEditorService
         return new IofExportData(
             new IofEventData((info?.Name ?? string.Empty).Trim(), (info?.Organisation ?? string.Empty).Trim(), dayCount),
             days, summary, summarySettings);
+    }
+
+    public async Task<IofCourseExportData> GetIofCourseExportDataAsync(Guid dayId, CancellationToken cancellationToken = default)
+    {
+        if (CurrentEvent is null)
+            return IofCourseExportData.Empty;
+
+        var snapshot = await _eventStore.GetDaySnapshotAsync(FolderPath, dayId, cancellationToken);
+        if (snapshot.Days.FirstOrDefault(d => d.Id == dayId) is not { } day)
+            return IofCourseExportData.Empty;
+
+        var groups = snapshot.Groups.ToDictionary(g => g.Id);
+        // The group of a number: the row's own, else the group of the day's team holding it.
+        var teamsByNumber = snapshot.RelayTeams
+            .Where(t => t.Number is not null)
+            .GroupBy(t => t.Number!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var result = new List<IofCourseExportGroup>();
+        foreach (var gs in snapshot.GroupDaySettings.OrderBy(s => s.Order))
+        {
+            if (!groups.TryGetValue(gs.GroupId, out var group))
+                continue;
+            var strategy = _strategies.For(gs.DisciplineOverride ?? day.DefaultDiscipline);
+            var relay = strategy.Competitors == CompetitorModel.TeamWithLegs;
+            var usesVariants = strategy.UsesCourseVariants || (relay && gs.CourseAssignmentMode != RelayCourseMode.Group);
+            var variants = usesVariants
+                ? snapshot.CourseVariants.Where(v => v.GroupId == gs.GroupId).OrderBy(v => v.Order).ToList()
+                : [];
+            var numbers = usesVariants
+                ? snapshot.LegCourseAssignments
+                    .Where(a => (a.GroupId ?? (teamsByNumber.TryGetValue(a.TeamNumber, out var t) ? t.GroupId : null)) == gs.GroupId)
+                    .GroupBy(a => a.TeamNumber)
+                    .Select(n => new IofCourseExportNumber(
+                        n.Key,
+                        relay && teamsByNumber.TryGetValue(n.Key, out var team) ? team.Name : null,
+                        n.GroupBy(a => a.Leg).Select(l => new IofCourseExportLeg(l.Key, l.First().CourseKey)).ToList()))
+                    .ToList()
+                : [];
+            result.Add(new IofCourseExportGroup(
+                group.Name, gs.CourseOrder ?? string.Empty, gs.DistanceKm, relay, usesVariants,
+                relay && gs.CourseAssignmentMode == RelayCourseMode.PerLeg, variants, numbers));
+        }
+
+        var info = snapshot.Info;
+        return new IofCourseExportData(
+            (info?.Name ?? string.Empty).Trim(),
+            (info?.Organisation ?? string.Empty).Trim(),
+            IofRaceOf(day, info),
+            snapshot.Days.Count,
+            snapshot.ControlPoints,
+            result);
     }
 
     public async Task<IofExportSettings?> GetIofExportSettingsAsync(CancellationToken cancellationToken = default)

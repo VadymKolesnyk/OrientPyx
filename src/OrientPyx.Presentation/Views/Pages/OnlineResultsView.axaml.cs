@@ -51,6 +51,22 @@ public partial class OnlineResultsView : UserControl
         _ = clipboard.SetTextAsync(vm.LogText);
     }
 
+    // Copies the service-role key of «Підключення» to the clipboard.
+    private void OnCopyServiceKeyClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not OnlineResultsViewModel vm || string.IsNullOrEmpty(vm.ConnectionServiceRoleKey))
+            return;
+        _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(vm.ConnectionServiceRoleKey);
+    }
+
+    // Copies the whole MOP log.
+    private void OnCopyMopLogClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not OnlineResultsViewModel vm || string.IsNullOrEmpty(vm.Mop.LogText))
+            return;
+        _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(vm.Mop.LogText);
+    }
+
     // Copies a spectator link to the clipboard.
     private void OnCopyLinkClick(object? sender, RoutedEventArgs e)
     {

@@ -351,15 +351,10 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
 
     private ParticipantFieldsViewModel _fields = ParticipantFieldsViewModel.Empty;
 
-    /// <summary>Re-reads who runs in the participant's groups for the «Стать» cell: a women's group on any day they run
-    /// makes a man's «Стать» red.</summary>
+    /// <summary>Re-reads the participant's groups for the «Стать» cell: a women's group on any day they run tints a
+    /// man's «Стать» red, the tooltip naming each such group.</summary>
     public void RefreshGroupSex()
-    {
-        var sexes = Days.Where(c => c.IsMember).Select(c => c.SelectedGroup?.Sex).ToList();
-        _fields.SetGroupSex(sexes.Contains(BusinessLogic.Models.GroupSex.Female)
-            ? BusinessLogic.Models.GroupSex.Female
-            : sexes.FirstOrDefault(s => s is not null));
-    }
+        => _fields.SetGroups(Days.Where(c => c.IsMember).Select(c => c.SelectedGroup).OfType<GroupOption>().ToList());
 
     /// <summary>Per-discount checkboxes, one per discount column in build order (FSOU-member first).</summary>
     public ObservableCollection<DiscountFlagViewModel> DiscountFlags { get; }

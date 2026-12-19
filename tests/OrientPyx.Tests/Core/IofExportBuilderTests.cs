@@ -6,7 +6,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// The IOF 3.0 builder on hand-made data (docs/iof-xml-export-plan.md §7.1): the status table, the time line (midnight,
+/// The IOF 3.0 builder on hand-made data: the status table, the time line (midnight,
 /// a Sport Time stamp's synthetic date and winter offset), names, splits (prescribed and free order), the relay team
 /// shape and the runner's course — and every document stays valid against the official schema.
 /// </summary>
@@ -268,7 +268,7 @@ public sealed class IofExportBuilderTests
     // ---- 5. relay (§3.7)
 
     [Fact]
-    public void Relay_OverallOnEveryLegPositionOnlyOnTheLastEmptyLegSkippedNamelessTeamKept()
+    public void Relay_OverallIsTheTeamAfterEachLegEmptyLegSkippedNamelessTeamKept()
     {
         var info = new IofClassInfo(3.5m, 3, CompetitorModel.TeamWithLegs, false, false);
         var a1 = Guid.NewGuid();
@@ -305,7 +305,8 @@ public sealed class IofExportBuilderTests
         Assert.Equal(("Вітер", "101"), (a.Name, a.Bib));
         Assert.Equal([1, 2], a.Members.Select(m => m.Result.Leg ?? 0));
         Assert.All(a.Members, m => Assert.Equal(IofResultStatus.OK, m.Result.Overall!.Status));
-        Assert.Null(a.Members[0].Result.Overall!.Position);
+        Assert.Equal((1, 0, 1200), (a.Members[0].Result.Overall!.Position, a.Members[0].Result.Overall!.TimeBehindSeconds,
+            a.Members[0].Result.Overall!.TimeSeconds));                       // first after leg 1 (20:00 against 25:00)
         Assert.Equal(1, a.Members[1].Result.Overall!.Position);
         Assert.Equal(0, a.Members[1].Result.Overall!.TimeBehindSeconds);
         Assert.Equal(2700, a.Members[1].Result.Overall!.TimeSeconds);
@@ -316,6 +317,111 @@ public sealed class IofExportBuilderTests
         Assert.Single(b.Members);                            // the leg nobody runs is left out
         Assert.Equal(2, b.Members[0].Result.Overall!.Position);
         Valid(data);
+    }
+
+    // MeOS and LiveResults read a relay member's OverallResult as the team after that leg: LiveResults shows the runner
+    // with exactly that status and time.
+    [Fact]
+    public void Relay_OverallAfterEachLeg_StatusThroughTheLeg_PlaceAmongTheTeamsStillOk()
+    {
+        var info = new IofClassInfo(3.5m, 3, CompetitorModel.TeamWithLegs, false, false);
+        var rows = new List<ResultProtocolRow>();
+        var runners = new Dictionary<Guid, IofRunnerData>();
+        RelayProtocolTeam Team(int number, string name, FinishStatus status, int? place, bool outOfCompetition,
+            params (FinishStatus Status, int Minutes)[] legs)
+        {
+            var results = new List<RelayLegResult>();
+            var ids = new List<Guid>();
+            var start = At(11, 0);
+            var total = TimeSpan.Zero;
+            foreach (var (legStatus, minutes) in legs)
+            {
+                var id = Guid.NewGuid();
+                var time = TimeSpan.FromMinutes(minutes);
+                total += time;
+                results.Add(new(results.Count + 1, Guid.NewGuid(), id, start, start + time, legStatus, time, time, total, false));
+                ids.Add(id);
+                runners[id] = Runner(start);
+                start += time;
+            }
+            var team = new TeamDayResult(Guid.NewGuid(), number, name, Guid.Empty, status, status, null,
+                status == FinishStatus.Ok ? total : null, total, results)
+            {
+                Place = place,
+                OutOfCompetition = outOfCompetition
+            };
+            var protocolLegs = new List<RelayProtocolLeg>();
+            for (var i = 0; i < results.Count; i++)
+            {
+                var row = Row($"{name} {i + 1}", Result(results[i].Status, results[i].Start, results[i].Finish, place)
+                    with { Team = team, Leg = results[i] }, ids[i], number: $"{number}.{i + 1}");
+                rows.Add(row);
+                protocolLegs.Add(new RelayProtocolLeg(i + 1, row));
+            }
+            return new RelayProtocolTeam(number, name, "", "", team, protocolLegs);
+        }
+
+        // A and C tie after leg 1, C leads after leg 2, A wins. B mispunches leg 1 (the fastest) and runs on.
+        var teams = new[]
+        {
+            Team(1, "A", FinishStatus.Ok, 1, false, (FinishStatus.Ok, 20), (FinishStatus.Ok, 25), (FinishStatus.Ok, 30)),
+            Team(2, "B", FinishStatus.Mp, null, false, (FinishStatus.Mp, 18), (FinishStatus.Ok, 20), (FinishStatus.Ok, 20)),
+            Team(3, "C", FinishStatus.Ok, 2, false, (FinishStatus.Ok, 20), (FinishStatus.Ok, 21), (FinishStatus.Ok, 35)),
+            Team(4, "D", FinishStatus.Ok, null, true, (FinishStatus.Ok, 10), (FinishStatus.Ok, 10), (FinishStatus.Ok, 10)),
+        };
+        var data = OneGroup(Race(), info, rows, runners, teams);
+
+        var built = Builder.BuildResultList(data, Options).Classes.Single().Teams.ToDictionary(t => t.Name);
+        (IofResultStatus, int?, int?, int?) After(string team, int leg)
+        {
+            var o = built[team].Members.Single(m => m.Result.Leg == leg).Result.Overall!;
+            return (o.Status, o.TimeSeconds, o.Position, o.TimeBehindSeconds);
+        }
+
+        Assert.Equal((IofResultStatus.OK, 1200, 1, 0), After("A", 1));
+        Assert.Equal((IofResultStatus.OK, 1200, 1, 0), After("C", 1));          // a tie shares the place
+        Assert.Equal((IofResultStatus.MissingPunch, 1080, null, null), After("B", 1));
+        Assert.Equal((IofResultStatus.NotCompeting, 600, null, null), After("D", 1));
+
+        Assert.Equal((IofResultStatus.OK, 2460, 1, 0), After("C", 2));
+        Assert.Equal((IofResultStatus.OK, 2700, 2, 240), After("A", 2));
+        Assert.Equal((IofResultStatus.MissingPunch, 2280, null, null), After("B", 2)); // still out after an OK leg
+        Assert.Equal(IofResultStatus.OK, built["B"].Members[1].Result.Status);       // the leg itself stays OK
+
+        Assert.Equal((IofResultStatus.OK, 4500, 1, 0), After("A", 3));            // the last leg: the team's result
+        Assert.Equal((IofResultStatus.OK, 4560, 2, 60), After("C", 3));
+        Assert.Equal((IofResultStatus.MissingPunch, 3480, null, null), After("B", 3));
+        Assert.Equal((IofResultStatus.NotCompeting, 1800, null, null), After("D", 3));
+        Valid(data);
+    }
+
+    // MeOS imports a club only with an Organisation/Id, LiveResults shows only the ShortName: both on every organisation,
+    // the id the same for the same name however typed, another for a region of that name.
+    [Fact]
+    public void Organisation_HasAStableIdAndItsNameAsShortName()
+    {
+        IofOrganisation Org(string club, string region, IofOrganisationSource source)
+        {
+            var id = Guid.NewGuid();
+            var row = Row("Іваненко Петро", Result(FinishStatus.Ok, At(10, 0), At(10, 30), 1), id) with
+            {
+                ClubName = club,
+                RegionName = region
+            };
+            var data = OneGroup(Race(), SetCourse, [row], new Dictionary<Guid, IofRunnerData> { [id] = Runner(At(10, 0)) });
+            return Builder.BuildResultList(data, Options with { Organisation = source })
+                .Classes.Single().Persons.Single().Organisation!;
+        }
+
+        var club = Org("Азимут", "", IofOrganisationSource.Club);
+        Assert.Equal(("Азимут", "Азимут", IofOrganisationType.Club), (club.Name, club.ShortName, club.Type));
+        Assert.InRange(club.Id!.Value, 10_000_000, 99_999_999);                  // below 2^28: MeOS takes it as the club number
+        Assert.Equal(club.Id, Org("  азимут ", "", IofOrganisationSource.Club).Id);
+        Assert.Equal(club.Id, Org("Азимут", "Київська", IofOrganisationSource.Club).Id);
+        var region = Org("", "Азимут", IofOrganisationSource.Region);
+        Assert.Equal(IofOrganisationType.NationalRegion, region.Type);
+        Assert.NotEqual(club.Id, region.Id);
+        Assert.NotEqual(club.Id, Org("Азимут-2", "", IofOrganisationSource.Club).Id);
     }
 
     // ---- 6. the runner's course (§3.4)

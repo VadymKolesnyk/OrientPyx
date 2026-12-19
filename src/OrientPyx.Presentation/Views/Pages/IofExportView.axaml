@@ -15,10 +15,15 @@
             <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock Text="{Binding Title, FallbackValue=''}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
-                <TextBlock Text="{Binding Localization[Page.IofExport.Text]}" Classes="subtitle" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Text}" Classes="subtitle" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <Button Classes="help" Command="{Binding ShowHelpCommand}"
+                <!-- Each mode has its own «?»: results / start list. -->
+                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.IofExport"
+                        IsVisible="{Binding IsResults}"
+                        ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                <Button Classes="help" Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.IofStartList"
+                        IsVisible="{Binding IsStartList}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                 <controls:DaySelector VerticalAlignment="Center"
                                       ShowDays="{Binding ShowDaySelector}"
@@ -39,18 +44,6 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="16" MaxWidth="720">
-
-                <!-- What to export -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="{Binding Localization[IofExport.Kind.Title]}" Classes="h2"
-                                   FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
-                        <RadioButton GroupName="IofKind" IsChecked="{Binding IsResults, Mode=TwoWay}"
-                                     Content="{Binding Localization[IofExport.Kind.Results]}" />
-                        <RadioButton GroupName="IofKind" IsChecked="{Binding IsStartList, Mode=TwoWay}"
-                                     Content="{Binding Localization[IofExport.Kind.Start]}" />
-                    </StackPanel>
-                </Border>
 
                 <!-- Days (several days in one file) -->
                 <Border Classes="card" Padding="22" IsVisible="{Binding HasSeveralDays}">
@@ -123,11 +116,23 @@
                                      Content="{Binding Localization[IofExport.Organisation.Region]}" />
                         <CheckBox IsChecked="{Binding IncludeBirthDates, Mode=TwoWay}" Margin="0,6,0,0"
                                   Content="{Binding Localization[IofExport.BirthDates]}" />
+                        <!-- Results with a relay group: each leg as a person of «група — етап N» (RouteGadget). -->
+                        <StackPanel Spacing="4" IsVisible="{Binding ShowRelayLegsOption}">
+                            <CheckBox IsChecked="{Binding RelayLegsAsPersons, Mode=TwoWay}"
+                                      Content="{Binding Localization[IofExport.RelayLegs]}" />
+                            <TextBlock Text="{Binding Localization[IofExport.RelayLegs.Hint]}" Classes="subtitle"
+                                       TextWrapping="Wrap" Margin="28,0,0,0" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <Border Classes="card" Padding="22">
-                    <TextBlock Text="{Binding Localization[IofExport.Info]}" Classes="subtitle" TextWrapping="Wrap" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding Localization[IofExport.Info]}" Classes="subtitle" TextWrapping="Wrap"
+                                   IsVisible="{Binding IsResults}" />
+                        <TextBlock Text="{Binding Localization[IofExport.Info.Start]}" Classes="subtitle" TextWrapping="Wrap"
+                                   IsVisible="{Binding IsStartList}" />
+                    </StackPanel>
                 </Border>
 
             </StackPanel>

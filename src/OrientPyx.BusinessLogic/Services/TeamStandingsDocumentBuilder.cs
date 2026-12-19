@@ -4,7 +4,7 @@ using OrientPyx.BusinessLogic.Models;
 namespace OrientPyx.BusinessLogic.Services;
 
 /// <summary>
-/// Lays a computed team standing out as one of its two documents (docs/team-standings-plan.md, stage 4):
+/// Lays a computed team standing out as one of its two documents:
 /// <list type="bullet">
 /// <item>«Підсумковий протокол загальнокомандних результатів» (<see cref="BuildSummary"/>, a
 /// <see cref="ResultProtocolDocument"/>) — № | Команда | a column per day | Очки | Місце;</item>

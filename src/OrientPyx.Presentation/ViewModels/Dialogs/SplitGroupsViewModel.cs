@@ -10,10 +10,12 @@ namespace OrientPyx.Presentation.ViewModels.Dialogs;
 
 /// <summary>
 /// Preprocessing modal for the IOF XML import: shows each parsed course with its name already
-/// split into the constituent groups (e.g. "ЧЖ55" → "Ч55", "Ж55"), and lets the user edit names,
+/// split into the constituent groups (e.g. "ЧЖ55" → "Ч55", "Ж55") — or, when the file assigns the course to classes
+/// (<see cref="IofCourse.Classes"/>), with those classes («Long A» → «Ч21», «Ч35») — and lets the user edit names,
 /// add groups, or remove them before importing. A course with several variations also asks how to use them —
 /// «Розсіювання» or «Естафета», and for a relay whether a leg number runs its own variation («варіант за номером
-/// етапу») or the team shares its variations out over its legs («набір на команду»). Confirming rebuilds the
+/// етапу»), the team shares its variations out over its legs («набір на команду») or leg N runs the variations of leg N
+/// («своя на кожен етап», the default when the file allows the variations on legs). Confirming rebuilds the
 /// <see cref="IofCourseData"/> so each non-blank group becomes its own course (cloning the original course's
 /// controls/length/climb/variations, with the chosen use); the controls list and version/scale are carried through.
 ///
@@ -42,7 +44,7 @@ public sealed partial class SplitGroupsViewModel : ObservableObject
 
         Courses = new ObservableCollection<SplitCourseRow>(
             data.Courses.Select(course => new SplitCourseRow(
-                localization, course, splitter.Split(course.Name), dayIsRelay, relayGroups)));
+                localization, course, InitialGroups(splitter, course), dayIsRelay, relayGroups)));
 
         Localization.PropertyChanged += (_, _) =>
         {
@@ -62,6 +64,13 @@ public sealed partial class SplitGroupsViewModel : ObservableObject
     /// <summary>One row per parsed course, each with its (editable) split groups.</summary>
     public ObservableCollection<SplitCourseRow> Courses { get; }
 
+    // The groups a course starts with: the classes the file runs on it, else its name split; either way through the
+    // splitter, so a file's «M21» / «W21» reads «Ч21» / «Ж21» like a course name does.
+    private static IReadOnlyList<string> InitialGroups(ICourseNameSplitter splitter, IofCourse course) =>
+        course.Classes.Count > 0
+            ? course.Classes.SelectMany(splitter.Split).Distinct(TextKey.Comparer).ToList()
+            : splitter.Split(course.Name);
+
     /// <summary>Completes with the rewritten course data on confirm, or null on cancel/close.</summary>
     public Task<IofCourseData?> Completion => _completion.Task;
 
@@ -79,30 +88,11 @@ public sealed partial class SplitGroupsViewModel : ObservableObject
 
                 // Every group split from a course inherits its variations, the file's number assignments and the use
                 // chosen for them.
-                courses.Add(new IofCourse
-                {
-                    Name = name,
-                    Length = row.Source.Length,
-                    Climb = row.Source.Climb,
-                    ControlCodes = row.Source.ControlCodes,
-                    Variants = row.Source.Variants,
-                    AllVariants = row.Source.AllVariants,
-                    TeamCombinations = row.Source.TeamCombinations,
-                    VariationUse = row.VariationUse,
-                    Pattern = row.Source.Pattern,
-                });
+                courses.Add(row.Source.For(name, row.VariationUse));
             }
         }
 
-        _completion.TrySetResult(new IofCourseData
-        {
-            Version = _source.Version,
-            MapScale = _source.MapScale,
-            Controls = _source.Controls,
-            Courses = courses,
-            RaceNumbers = _source.RaceNumbers,
-            RaceNumber = _source.RaceNumber,
-        });
+        _completion.TrySetResult(_source.WithCourses(courses));
     }
 
     [RelayCommand]
@@ -124,17 +114,23 @@ public sealed partial class SplitCourseRow : ObservableObject
         Groups = new ObservableCollection<SplitGroupEntry>(groups.Select(g => new SplitGroupEntry(g)));
         AddGroupLabel = localization.Get("Split.AddGroup");
 
-        // The default use: a group already running a relay keeps its mode; an OCAD relay (team combinations over
-        // several legs) or a relay day makes a relay by leg number; anything else is a scatter.
+        // The default use: variations the file allows on legs make a relay «своя на кожен етап»; a group already running
+        // a relay keeps its mode; an OCAD relay (team combinations over several legs) or a relay day makes a relay by leg
+        // number; anything else is a scatter.
         if (HasVariations)
         {
             var existing = groups
                 .Select(g => relayGroups is not null && relayGroups.TryGetValue(g.Trim(), out var mode) ? mode : (RelayCourseMode?)null)
                 .FirstOrDefault(m => m is not null);
-            if (existing is { } mode)
+            if (source.HasLegs)
             {
                 _isRelay = true;
-                _isTeamSet = mode == RelayCourseMode.TeamSet;
+                _relayMode = RelayCourseMode.PerLeg;
+            }
+            else if (existing is { } mode)
+            {
+                _isRelay = true;
+                _relayMode = mode is RelayCourseMode.TeamSet or RelayCourseMode.PerLeg ? mode : RelayCourseMode.ByBib;
             }
             else
                 _isRelay = source.CombinationLegCount > 1 || dayIsRelay;
@@ -152,6 +148,14 @@ public sealed partial class SplitCourseRow : ObservableObject
     /// <summary>True when the file gives this course several variations — the row then asks how to use them.</summary>
     public bool HasVariations => Source.HasVariations;
 
+    /// <summary>The file names the classes that run the course — the groups were taken from them.</summary>
+    public bool HasFileClasses => Source.Classes.Count > 0;
+
+    /// <summary>«У файлі: класи Ч21, Ч35» (shown when <see cref="HasFileClasses"/>).</summary>
+    public string FileClassesLabel => HasFileClasses
+        ? string.Format(_localization.Get("Split.FileClasses"), string.Join(", ", Source.Classes))
+        : string.Empty;
+
     /// <summary>«Естафета» chosen (else «Розсіювання»).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsScatter), nameof(VariationUse), nameof(VariantsLabel))]
@@ -164,23 +168,42 @@ public sealed partial class SplitCourseRow : ObservableObject
         set => IsRelay = !value;
     }
 
-    /// <summary>Relay «набір на команду» chosen (else «варіант за номером етапу»).</summary>
+    /// <summary>The relay's leg courses: «варіант за номером етапу» (ByBib), «набір на команду» (TeamSet) or «своя на
+    /// кожен етап» (PerLeg).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsByBib), nameof(VariationUse))]
-    private bool _isTeamSet;
+    [NotifyPropertyChangedFor(nameof(IsByBib), nameof(IsTeamSet), nameof(IsPerLeg), nameof(VariationUse))]
+    private RelayCourseMode _relayMode = RelayCourseMode.ByBib;
 
-    /// <summary>Relay «варіант за номером етапу» chosen — the radio twin of <see cref="IsTeamSet"/>.</summary>
+    /// <summary>Relay «варіант за номером етапу» chosen.</summary>
     public bool IsByBib
     {
-        get => !IsTeamSet;
-        set => IsTeamSet = !value;
+        get => RelayMode == RelayCourseMode.ByBib;
+        set { if (value) RelayMode = RelayCourseMode.ByBib; }
+    }
+
+    /// <summary>Relay «набір на команду» chosen.</summary>
+    public bool IsTeamSet
+    {
+        get => RelayMode == RelayCourseMode.TeamSet;
+        set { if (value) RelayMode = RelayCourseMode.TeamSet; }
+    }
+
+    /// <summary>Relay «своя на кожен етап» chosen.</summary>
+    public bool IsPerLeg
+    {
+        get => RelayMode == RelayCourseMode.PerLeg;
+        set { if (value) RelayMode = RelayCourseMode.PerLeg; }
     }
 
     /// <summary>The use handed to the import.</summary>
     public CourseVariationUse VariationUse =>
         !HasVariations || !IsRelay ? CourseVariationUse.Scatter
-        : IsTeamSet ? CourseVariationUse.RelayTeamSet
-        : CourseVariationUse.RelayByBib;
+        : RelayMode switch
+        {
+            RelayCourseMode.TeamSet => CourseVariationUse.RelayTeamSet,
+            RelayCourseMode.PerLeg => CourseVariationUse.RelayPerLeg,
+            _ => CourseVariationUse.RelayByBib
+        };
 
     /// <summary>What the import will make of the variations (only shown when <see cref="HasVariations"/>).</summary>
     public string VariantsLabel
@@ -215,6 +238,7 @@ public sealed partial class SplitCourseRow : ObservableObject
         AddGroupLabel = _localization.Get("Split.AddGroup");
         OnPropertyChanged(nameof(VariantsLabel));
         OnPropertyChanged(nameof(CombinationsLabel));
+        OnPropertyChanged(nameof(FileClassesLabel));
     }
 
     [RelayCommand]

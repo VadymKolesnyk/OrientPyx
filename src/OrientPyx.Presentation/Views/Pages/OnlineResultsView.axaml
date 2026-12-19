@@ -34,288 +34,759 @@
             </StackPanel>
         </Grid>
 
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Spacing="16">
 
-                <!-- Connection-not-configured warning -->
-                <Border Classes="card" Padding="16" IsVisible="{Binding !IsConnectionConfigured}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:Icon Kind="TriangleAlert" Size="18"
-                                  Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Top" />
-                        <TextBlock Text="{Binding Localization[OnlineResults.NotConfigured]}"
-                                   TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
+        <!-- Three tabs: the o-results site (Supabase), MOP (liveresultat / OResults), the MeOS-style API. The day picker
+             above serves them all. -->
+        <TabControl Grid.Row="1" Padding="0" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <TabItem x:Name="SiteTab">
+                <TabItem.Header>
+                    <TextBlock Text="{Binding Localization[OnlineResults.Tab.Site]}" FontSize="15" />
+                </TabItem.Header>
+                <ScrollViewer>
+                    <StackPanel Spacing="16" Margin="0,12,0,0">
 
-                <!-- Per-competition publish options -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Spacing="14">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Options.Title]}" Classes="h2"
-                                       VerticalAlignment="Center" />
-                            <Button Classes="help"
-                                    Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.OnlineResults.Options"
-                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Slug]}" Classes="label" />
-                            <TextBox Text="{Binding Slug, Mode=TwoWay}" PlaceholderText="kyiv2025" />
-                            <TextBlock Text="{Binding Localization[OnlineResults.Slug.Hint]}" Classes="muted"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Title]}" Classes="label" />
-                            <TextBox Text="{Binding Title, Mode=TwoWay}" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Subtitle]}" Classes="label" />
-                            <TextBox Text="{Binding Subtitle, Mode=TwoWay}" />
-                        </StackPanel>
-
-                        <CheckBox Content="{Binding Localization[OnlineResults.Standings]}"
-                                  IsChecked="{Binding Standings, Mode=TwoWay}" />
-
-                        <!-- «Сума» tie-break: a priority day as in «Протокол по сумі днів» (sent in display_config). -->
-                        <StackPanel Spacing="4" Margin="28,0,0,0" IsVisible="{Binding ShowPriorityDay}">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Text="{Binding Localization[OnlineResults.PriorityDay]}" VerticalAlignment="Center" />
-                                <ComboBox MinWidth="220" ItemsSource="{Binding PriorityDayOptions}"
-                                          SelectedItem="{Binding PriorityDay, Mode=TwoWay}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="pages:DayOption">
-                                            <TextBlock Text="{Binding Label}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <TextBlock Text="{Binding Localization[OnlineResults.PriorityDay.Hint]}" Classes="muted"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <!-- The team standings: each one's «Публікувати онлайн», the same tick as on «Загальнокомандний залік». -->
-                        <StackPanel Spacing="4" IsVisible="{Binding HasTeamStandings}">
-                            <TextBlock Text="{Binding Localization[OnlineResults.TeamStandings]}" Classes="label" />
-                            <ItemsControl ItemsSource="{Binding TeamStandings}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="pages:OnlineTeamStandingOption">
-                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding Publish, Mode=TwoWay}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-
-                        <!-- «Очки» rule status: shown only when the «Очки» column is actually enabled below. A
-                             warning when nothing is configured (column will be empty), otherwise the effective
-                             formula + any exception groups. -->
-                        <StackPanel Spacing="6" IsVisible="{Binding PointsColumnVisible}">
-                            <!-- Not configured → warning -->
-                            <StackPanel Orientation="Horizontal" Spacing="8"
-                                        IsVisible="{Binding !HasPointsRule}">
-                                <controls:Icon Kind="TriangleAlert" Size="15"
-                                          Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Top" />
-                                <TextBlock Text="{Binding PointsWarning}" Classes="muted"
-                                           TextWrapping="Wrap" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <!-- Configured → formula + exceptions -->
-                            <StackPanel Spacing="2" IsVisible="{Binding HasPointsRule}">
-                                <TextBlock Text="{Binding PointsFormulaInfo}" Classes="muted"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding PointsExceptionsInfo}" Classes="muted"
-                                           TextWrapping="Wrap"
-                                           IsVisible="{Binding PointsExceptionsInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- Displayed columns (sent to the frontend as display_config). A live preview mirrors
-                             the spectator table; drag a column header to reorder. Below it each column has a
-                             large-screen and a small-screen (phone) check-box. -->
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Columns]}" Classes="label" />
-                            <TextBlock Text="{Binding Localization[OnlineResults.Columns.Hint]}" Classes="muted"
-                                       TextWrapping="Wrap" />
-
-                            <!-- Spectator-table mock-up (built in code-behind; header drag-reorder). -->
-                            <Border Background="#FBFCFE" BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1" CornerRadius="6" Padding="18" ClipToBounds="True"
-                                    BoxShadow="0 2 10 0 #18000000">
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="{Binding Preview.Title}" Foreground="#16202F"
-                                               FontWeight="Bold" FontSize="20" TextAlignment="Center"
-                                               IsVisible="{Binding Preview.Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <TextBlock Text="{Binding Preview.Subtitle}" Foreground="#5A6B86"
-                                               FontSize="12" TextAlignment="Center" Margin="0,0,0,8"
-                                               IsVisible="{Binding Preview.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <TextBlock Text="{Binding Localization[OnlineResults.Preview.Empty]}"
-                                               Foreground="#888" FontStyle="Italic" FontSize="12"
-                                               TextWrapping="Wrap" IsVisible="{Binding Preview.IsEmpty}" />
-                                    <Grid x:Name="PreviewTableHost" Margin="0,4,0,0"
-                                          IsVisible="{Binding !Preview.IsEmpty}" />
-                                </StackPanel>
-                            </Border>
-                            <TextBlock Text="{Binding Localization[OnlineResults.Columns.PhoneHint]}" Classes="muted"
-                                       FontSize="11" TextWrapping="Wrap" />
-
-                            <!-- Per-column visibility: Вел. (large / venue screen) + Мал. (phone). -->
-                            <Border Classes="card" Padding="8" MaxHeight="300" ClipToBounds="True">
-                                <ScrollViewer>
-                                    <StackPanel Spacing="1">
-                                        <!-- Header row -->
-                                        <Grid ColumnDefinitions="*,70,70" Margin="0,0,0,4">
-                                            <TextBlock Grid.Column="1" Text="{Binding Localization[OnlineResults.Columns.Large]}"
-                                                       Classes="muted" FontSize="11" HorizontalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Localization[OnlineResults.Columns.Small]}"
-                                                       Classes="muted" FontSize="11" HorizontalAlignment="Center" />
-                                        </Grid>
-                                        <ItemsControl ItemsSource="{Binding Columns.Columns}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="shared:OnlineColumnItem">
-                                                    <Grid ColumnDefinitions="*,70,70" Margin="0,1"
-                                                          IsVisible="{Binding IsApplicable}">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                                                   VerticalAlignment="Center" />
-                                                        <CheckBox Grid.Column="1" IsChecked="{Binding Lg, Mode=TwoWay}"
-                                                                  HorizontalAlignment="Center" />
-                                                        <CheckBox Grid.Column="2" IsChecked="{Binding Sm, Mode=TwoWay}"
-                                                                  HorizontalAlignment="Center" />
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                        <!-- «Підключення»: this computer's Supabase keys (app.db, shared by every competition; moved here from
+                             «Налаштування»). Folded to one line once complete, open with the reason while something is missing; locked while
+                             publishing (a run keeps the connection it started with). -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Connection.Title]}" Classes="h2"
+                                                   VerticalAlignment="Center" />
+                                        <Button Classes="help"
+                                                Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.OnlineResults.Connection"
+                                                ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                                     </StackPanel>
-                                </ScrollViewer>
-                            </Border>
+                                    <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                            IsVisible="{Binding IsConnectionConfigured}"
+                                            Command="{Binding ToggleConnectionExpandedCommand}">
+                                        <Panel>
+                                            <TextBlock Text="{Binding Localization[OnlineResults.Connection.Edit]}"
+                                                       IsVisible="{Binding !IsConnectionExpanded}" />
+                                            <TextBlock Text="{Binding Localization[OnlineResults.Connection.Fold]}"
+                                                       IsVisible="{Binding IsConnectionExpanded}" />
+                                        </Panel>
+                                    </Button>
+                                </Grid>
 
-                            <!-- Separate «Статус/DSQ» column, per screen. -->
-                            <StackPanel Spacing="4" Margin="0,4,0,0">
-                                <TextBlock Text="{Binding Localization[OnlineResults.SeparateDsq]}" Classes="label" />
-                                <CheckBox Content="{Binding Localization[OnlineResults.SeparateDsq.Large]}"
-                                          IsChecked="{Binding Columns.SeparateDsqLarge, Mode=TwoWay}" />
-                                <CheckBox Content="{Binding Localization[OnlineResults.SeparateDsq.Small]}"
-                                          IsChecked="{Binding Columns.SeparateDsqSmall, Mode=TwoWay}" />
-                            </StackPanel>
-                        </StackPanel>
+                                <!-- Folded: the project and the interval -->
+                                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !IsConnectionExpanded}">
+                                    <controls:Icon Grid.Column="0" Kind="Check" Size="15" Margin="0,0,6,0"
+                                                   Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding ConnectionSummary}" Classes="muted"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </Grid>
 
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <controls:Icon Kind="Check" Size="15"
-                                           Foreground="{DynamicResource TextSecondary}" />
-                            <TextBlock Text="{Binding Localization[OnlineResults.AutoSaved]}"
-                                       Classes="muted" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+                                <StackPanel Spacing="14" IsVisible="{Binding IsConnectionExpanded}" IsEnabled="{Binding IsStopped}">
+                                    <!-- Incomplete: why the block is open -->
+                                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !IsConnectionConfigured}">
+                                        <controls:Icon Grid.Column="0" Kind="TriangleAlert" Size="18" Margin="0,0,8,0"
+                                                       Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Localization[OnlineResults.NotConfigured]}"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Connection.Hint]}" Classes="muted"
+                                               TextWrapping="Wrap" />
 
-                <!-- Start / stop publishing -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Spacing="14">
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Publish.Title]}" Classes="h2"
-                                       VerticalAlignment="Center" />
-                            <Button Classes="help"
-                                    Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.OnlineResults.Publish"
-                                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
-                        </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Connection.SupabaseUrl]}" Classes="label" />
+                                        <TextBox Text="{Binding ConnectionSupabaseUrl, Mode=TwoWay}"
+                                                 PlaceholderText="https://xxxxx.supabase.co" />
+                                    </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <Button Content="{Binding Localization[OnlineResults.Start]}"
-                                    Classes="accent"
-                                    IsVisible="{Binding IsStopped}"
-                                    IsEnabled="{Binding IsConnectionConfigured}"
-                                    Command="{Binding StartPublishingCommand}" />
-                            <Button Content="{Binding Localization[OnlineResults.Stop]}"
-                                    Classes="danger"
-                                    IsVisible="{Binding IsPublishing}"
-                                    Command="{Binding StopPublishingCommand}" />
-                            <Button Content="{Binding Localization[OnlineResults.Reload]}"
-                                    IsEnabled="{Binding IsConnectionConfigured}"
-                                    ToolTip.Tip="{Binding Localization[OnlineResults.Reload.Tooltip]}"
-                                    Command="{Binding ReloadAllDaysCommand}" />
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                                        IsVisible="{Binding IsPublishing}">
-                                <Ellipse Width="10" Height="10" Fill="{DynamicResource SuccessBrush}"
-                                         VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Localization[OnlineResults.Running]}"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- Spectator links -->
-                        <StackPanel Spacing="6" IsVisible="{Binding Links.Count}">
-                            <TextBlock Text="{Binding Localization[OnlineResults.Links]}" Classes="label" />
-                            <ItemsControl ItemsSource="{Binding Links}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid ColumnDefinitions="*,Auto" Margin="0,1">
-                                            <!-- Whole-row clickable link: opens the URL in the browser.
-                                                 A big hit target so you needn't click exactly on the text. -->
-                                            <Button Grid.Column="0" Classes="ghost"
-                                                    HorizontalAlignment="Stretch"
-                                                    HorizontalContentAlignment="Left"
-                                                    Cursor="Hand"
-                                                    Click="OnLinkClick"
-                                                    Tag="{Binding}"
-                                                    ToolTip.Tip="{Binding}">
-                                                <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}"
-                                                           Foreground="{DynamicResource AccentBrush}"
-                                                           TextDecorations="Underline" />
-                                            </Button>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Connection.ServiceKey]}" Classes="label" />
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <TextBox Grid.Column="0" Text="{Binding ConnectionServiceRoleKey, Mode=TwoWay}"
+                                                     PasswordChar="{Binding ServiceKeyPasswordChar}" />
+                                            <!-- Eye toggle: show / hide the secret key -->
                                             <Button Grid.Column="1" Classes="ghost" Padding="8,4"
-                                                    Click="OnCopyLinkClick" Tag="{Binding}"
-                                                    ToolTip.Tip="{Binding $parent[ItemsControl].((pages:OnlineResultsViewModel)DataContext).Localization[OnlineResults.Copy]}">
+                                                    Command="{Binding ToggleRevealServiceRoleKeyCommand}"
+                                                    ToolTip.Tip="{Binding Localization[OnlineResults.Connection.ServiceKeyReveal]}">
+                                                <Panel>
+                                                    <controls:Icon Kind="Eye" Size="17" IsVisible="{Binding !RevealServiceRoleKey}" />
+                                                    <controls:Icon Kind="EyeOff" Size="17" IsVisible="{Binding RevealServiceRoleKey}" />
+                                                </Panel>
+                                            </Button>
+                                            <!-- Copy the key to the clipboard -->
+                                            <Button Grid.Column="2" Classes="ghost" Padding="8,4"
+                                                    Click="OnCopyServiceKeyClick"
+                                                    ToolTip.Tip="{Binding Localization[OnlineResults.Connection.ServiceKeyCopy]}">
                                                 <controls:Icon Kind="Copy" Size="15" />
                                             </Button>
                                         </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Connection.ServiceKeyHint]}" Classes="muted"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
 
-                <!-- Publish log -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="{Binding Localization[OnlineResults.Log]}"
-                                       Classes="h2" VerticalAlignment="Center" />
-                            <!-- Copying the whole log shouldn't require selecting it by hand at all. -->
-                            <Button Grid.Column="1" Classes="ghost" Padding="8,4"
-                                    Click="OnCopyLogClick"
-                                    ToolTip.Tip="{Binding Localization[OnlineResults.Log.CopyAll]}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <controls:Icon Kind="Copy" Size="15" />
-                                    <TextBlock Text="{Binding Localization[OnlineResults.Log.CopyAll]}"
-                                               FontSize="12" VerticalAlignment="Center" />
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Connection.PublicUrl]}" Classes="label" />
+                                        <TextBox Text="{Binding ConnectionPublicBaseUrl, Mode=TwoWay}"
+                                                 PlaceholderText="https://login.github.io/o-results" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Connection.Interval]}" Classes="label" />
+                                        <!-- A custom +/- stepper, not NumericUpDown (its Windows automation peer crashes on spin). -->
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <Button Content="−" Command="{Binding DecrementConnectionIntervalCommand}"
+                                                    Classes="ghost stepper" />
+                                            <TextBlock Text="{Binding ConnectionIntervalSeconds}" MinWidth="44"
+                                                       VerticalAlignment="Center" TextAlignment="Center" FontWeight="Medium" />
+                                            <Button Content="+" Command="{Binding IncrementConnectionIntervalCommand}"
+                                                    Classes="ghost stepper" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <Button Content="{Binding Localization[OnlineResults.Connection.Save]}"
+                                                Classes="accent"
+                                                Command="{Binding SaveConnectionCommand}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                    IsVisible="{Binding ConnectionSaved}">
+                                            <controls:Icon Kind="Check" Size="17"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                            <TextBlock Text="{Binding Localization[OnlineResults.Connection.Saved]}"
+                                                       Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
                                 </StackPanel>
-                            </Button>
-                        </Grid>
-                        <!-- No Padding on the card: any padding here belongs to the Border, not the TextBox,
-                             so a press in that strip misses the text and starts no selection — which is why
-                             selecting from the LEFT edge of a line used to fail while the right side worked.
-                             The inset is the TextBox's own Padding (see the TextBox.log style) instead, so the
-                             full width of the card is a live text-hit surface. -->
-                        <Border Classes="card" MinHeight="160" MaxHeight="260"
-                                ClipToBounds="True">
-                            <!-- A read-only TextBox, not a SelectableTextBlock: the latter is sized to its
-                                 glyphs, so a press starting left of a line or below the last one misses the
-                                 text entirely and no selection begins. A TextBox's whole client area is a
-                                 text-hit surface, and it brings Ctrl+A / Ctrl+C and its own scrolling. -->
-                            <TextBox x:Name="LogTextBox" Classes="log"
-                                     Text="{Binding LogText, Mode=OneWay}"
-                                     IsReadOnly="True"
-                                     AcceptsReturn="True"
-                                     TextWrapping="Wrap"
-                                     VerticalContentAlignment="Top"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                            </StackPanel>
                         </Border>
-                    </StackPanel>
-                </Border>
 
-            </StackPanel>
-        </ScrollViewer>
+                        <!-- Per-competition publish options -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="14">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Options.Title]}" Classes="h2"
+                                               VerticalAlignment="Center" />
+                                    <Button Classes="help"
+                                            Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.OnlineResults.Options"
+                                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Slug]}" Classes="label" />
+                                    <TextBox Text="{Binding Slug, Mode=TwoWay}" PlaceholderText="kyiv2025" />
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Slug.Hint]}" Classes="muted"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Title]}" Classes="label" />
+                                    <TextBox Text="{Binding Title, Mode=TwoWay}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Subtitle]}" Classes="label" />
+                                    <TextBox Text="{Binding Subtitle, Mode=TwoWay}" />
+                                </StackPanel>
+
+                                <CheckBox Content="{Binding Localization[OnlineResults.Standings]}"
+                                          IsChecked="{Binding Standings, Mode=TwoWay}" />
+
+                                <!-- «Сума» tie-break: a priority day as in «Протокол по сумі днів» (sent in display_config). -->
+                                <StackPanel Spacing="4" Margin="28,0,0,0" IsVisible="{Binding ShowPriorityDay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.PriorityDay]}" VerticalAlignment="Center" />
+                                        <ComboBox MinWidth="220" ItemsSource="{Binding PriorityDayOptions}"
+                                                  SelectedItem="{Binding PriorityDay, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="pages:DayOption">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Localization[OnlineResults.PriorityDay.Hint]}" Classes="muted"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <!-- The team standings: each one's «Публікувати онлайн», the same tick as on «Загальнокомандний залік». -->
+                                <StackPanel Spacing="4" IsVisible="{Binding HasTeamStandings}">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.TeamStandings]}" Classes="label" />
+                                    <ItemsControl ItemsSource="{Binding TeamStandings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:OnlineTeamStandingOption">
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding Publish, Mode=TwoWay}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- «Очки» rule status: shown only when the «Очки» column is actually enabled below. A
+                                     warning when nothing is configured (column will be empty), otherwise the effective
+                                     formula + any exception groups. -->
+                                <StackPanel Spacing="6" IsVisible="{Binding PointsColumnVisible}">
+                                    <!-- Not configured → warning -->
+                                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                                IsVisible="{Binding !HasPointsRule}">
+                                        <controls:Icon Kind="TriangleAlert" Size="15"
+                                                  Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Top" />
+                                        <TextBlock Text="{Binding PointsWarning}" Classes="muted"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <!-- Configured → formula + exceptions -->
+                                    <StackPanel Spacing="2" IsVisible="{Binding HasPointsRule}">
+                                        <TextBlock Text="{Binding PointsFormulaInfo}" Classes="muted"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding PointsExceptionsInfo}" Classes="muted"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding PointsExceptionsInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Displayed columns (sent to the frontend as display_config). A live preview mirrors
+                                     the spectator table; drag a column header to reorder. Below it each column has a
+                                     large-screen and a small-screen (phone) check-box. -->
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Columns]}" Classes="label" />
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Columns.Hint]}" Classes="muted"
+                                               TextWrapping="Wrap" />
+
+                                    <!-- Spectator-table mock-up (built in code-behind; header drag-reorder). -->
+                                    <Border Background="#FBFCFE" BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1" CornerRadius="6" Padding="18" ClipToBounds="True"
+                                            BoxShadow="0 2 10 0 #18000000">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Preview.Title}" Foreground="#16202F"
+                                                       FontWeight="Bold" FontSize="20" TextAlignment="Center"
+                                                       IsVisible="{Binding Preview.Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Text="{Binding Preview.Subtitle}" Foreground="#5A6B86"
+                                                       FontSize="12" TextAlignment="Center" Margin="0,0,0,8"
+                                                       IsVisible="{Binding Preview.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Text="{Binding Localization[OnlineResults.Preview.Empty]}"
+                                                       Foreground="#888" FontStyle="Italic" FontSize="12"
+                                                       TextWrapping="Wrap" IsVisible="{Binding Preview.IsEmpty}" />
+                                            <Grid x:Name="PreviewTableHost" Margin="0,4,0,0"
+                                                  IsVisible="{Binding !Preview.IsEmpty}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Columns.PhoneHint]}" Classes="muted"
+                                               FontSize="11" TextWrapping="Wrap" />
+
+                                    <!-- Per-column visibility: Вел. (large / venue screen) + Мал. (phone). -->
+                                    <Border Classes="card" Padding="8" MaxHeight="300" ClipToBounds="True">
+                                        <ScrollViewer>
+                                            <StackPanel Spacing="1">
+                                                <!-- Header row -->
+                                                <Grid ColumnDefinitions="*,70,70" Margin="0,0,0,4">
+                                                    <TextBlock Grid.Column="1" Text="{Binding Localization[OnlineResults.Columns.Large]}"
+                                                               Classes="muted" FontSize="11" HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Localization[OnlineResults.Columns.Small]}"
+                                                               Classes="muted" FontSize="11" HorizontalAlignment="Center" />
+                                                </Grid>
+                                                <ItemsControl ItemsSource="{Binding Columns.Columns}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="shared:OnlineColumnItem">
+                                                            <Grid ColumnDefinitions="*,70,70" Margin="0,1"
+                                                                  IsVisible="{Binding IsApplicable}">
+                                                                <TextBlock Grid.Column="0" Text="{Binding Label}"
+                                                                           VerticalAlignment="Center" />
+                                                                <CheckBox Grid.Column="1" IsChecked="{Binding Lg, Mode=TwoWay}"
+                                                                          HorizontalAlignment="Center" />
+                                                                <CheckBox Grid.Column="2" IsChecked="{Binding Sm, Mode=TwoWay}"
+                                                                          HorizontalAlignment="Center" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
+
+                                    <!-- Separate «Статус/DSQ» column, per screen. -->
+                                    <StackPanel Spacing="4" Margin="0,4,0,0">
+                                        <TextBlock Text="{Binding Localization[OnlineResults.SeparateDsq]}" Classes="label" />
+                                        <CheckBox Content="{Binding Localization[OnlineResults.SeparateDsq.Large]}"
+                                                  IsChecked="{Binding Columns.SeparateDsqLarge, Mode=TwoWay}" />
+                                        <CheckBox Content="{Binding Localization[OnlineResults.SeparateDsq.Small]}"
+                                                  IsChecked="{Binding Columns.SeparateDsqSmall, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <controls:Icon Kind="Check" Size="15"
+                                                   Foreground="{DynamicResource TextSecondary}" />
+                                    <TextBlock Text="{Binding Localization[OnlineResults.AutoSaved]}"
+                                               Classes="muted" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Start / stop publishing -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="14">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Publish.Title]}" Classes="h2"
+                                               VerticalAlignment="Center" />
+                                    <Button Classes="help"
+                                            Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.OnlineResults.Publish"
+                                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Button Content="{Binding Localization[OnlineResults.Start]}"
+                                            Classes="accent"
+                                            IsVisible="{Binding IsStopped}"
+                                            IsEnabled="{Binding IsConnectionConfigured}"
+                                            Command="{Binding StartPublishingCommand}" />
+                                    <Button Content="{Binding Localization[OnlineResults.Stop]}"
+                                            Classes="danger"
+                                            IsVisible="{Binding IsPublishing}"
+                                            Command="{Binding StopPublishingCommand}" />
+                                    <Button Content="{Binding Localization[OnlineResults.Reload]}"
+                                            IsEnabled="{Binding IsConnectionConfigured}"
+                                            ToolTip.Tip="{Binding Localization[OnlineResults.Reload.Tooltip]}"
+                                            Command="{Binding ReloadAllDaysCommand}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                IsVisible="{Binding IsPublishing}">
+                                        <Ellipse Width="10" Height="10" Fill="{DynamicResource SuccessBrush}"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Running]}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Spectator links -->
+                                <StackPanel Spacing="6" IsVisible="{Binding Links.Count}">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Links]}" Classes="label" />
+                                    <ItemsControl ItemsSource="{Binding Links}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                                    <!-- Whole-row clickable link: opens the URL in the browser.
+                                                         A big hit target so you needn't click exactly on the text. -->
+                                                    <Button Grid.Column="0" Classes="ghost"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            Cursor="Hand"
+                                                            Click="OnLinkClick"
+                                                            Tag="{Binding}"
+                                                            ToolTip.Tip="{Binding}">
+                                                        <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}"
+                                                                   Foreground="{DynamicResource AccentBrush}"
+                                                                   TextDecorations="Underline" />
+                                                    </Button>
+                                                    <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                                            Click="OnCopyLinkClick" Tag="{Binding}"
+                                                            ToolTip.Tip="{Binding $parent[ItemsControl].((pages:OnlineResultsViewModel)DataContext).Localization[OnlineResults.Copy]}">
+                                                        <controls:Icon Kind="Copy" Size="15" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Publish log -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Localization[OnlineResults.Log]}"
+                                               Classes="h2" VerticalAlignment="Center" />
+                                    <!-- Copying the whole log shouldn't require selecting it by hand at all. -->
+                                    <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                            Click="OnCopyLogClick"
+                                            ToolTip.Tip="{Binding Localization[OnlineResults.Log.CopyAll]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <controls:Icon Kind="Copy" Size="15" />
+                                            <TextBlock Text="{Binding Localization[OnlineResults.Log.CopyAll]}"
+                                                       FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <!-- No Padding on the card: any padding here belongs to the Border, not the TextBox,
+                                     so a press in that strip misses the text and starts no selection — which is why
+                                     selecting from the LEFT edge of a line used to fail while the right side worked.
+                                     The inset is the TextBox's own Padding (see the TextBox.log style) instead, so the
+                                     full width of the card is a live text-hit surface. -->
+                                <Border Classes="card" MinHeight="160" MaxHeight="260"
+                                        ClipToBounds="True">
+                                    <!-- A read-only TextBox, not a SelectableTextBlock: the latter is sized to its
+                                         glyphs, so a press starting left of a line or below the last one misses the
+                                         text entirely and no selection begins. A TextBox's whole client area is a
+                                         text-hit surface, and it brings Ctrl+A / Ctrl+C and its own scrolling. -->
+                                    <TextBox x:Name="LogTextBox" Classes="log"
+                                             Text="{Binding LogText, Mode=OneWay}"
+                                             IsReadOnly="True"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             VerticalContentAlignment="Top"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem x:Name="MopTab">
+                <TabItem.Header>
+                    <TextBlock Text="{Binding Localization[OnlineResults.Tab.Mop]}" FontSize="15" />
+                </TabItem.Header>
+                <ScrollViewer DataContext="{Binding Mop}" x:DataType="pages:MopViewModel">
+                    <StackPanel Spacing="16" Margin="0,12,0,0">
+
+                        <!-- This computer: the server, what goes in, how often (app.db). Locked while sending. -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="14">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Localization[Mop.Connection.Title]}" Classes="h2"
+                                               VerticalAlignment="Center" />
+                                    <Button Classes="help"
+                                            Command="{Binding $parent[UserControl].((pages:OnlineResultsViewModel)DataContext).ShowBlockHelpCommand}"
+                                            CommandParameter="Help.OnlineResults.Mop"
+                                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="14" IsEnabled="{Binding IsStopped}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.Server]}" Classes="label" />
+                                        <ComboBox MinWidth="280" ItemsSource="{Binding ServerOptions}"
+                                                  SelectedItem="{Binding SelectedServer, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="pages:MopServerOption">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Text="{Binding ServerHint}" Classes="muted" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.Url]}" Classes="label" />
+                                        <!-- The preset's address read-only; typed by hand for «Свій сервер». -->
+                                        <TextBox Text="{Binding Url, Mode=TwoWay}" IsReadOnly="{Binding !IsCustomServer}"
+                                                 FontFamily="{StaticResource MonoFont}" PlaceholderText="https://" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.Options]}" Classes="label" />
+                                        <CheckBox Content="{Binding Localization[Mop.SplitsAfterReadout]}"
+                                                  IsChecked="{Binding SplitsAfterReadout, Mode=TwoWay}" />
+                                        <CheckBox Content="{Binding Localization[Mop.PreviousDays]}"
+                                                  IsChecked="{Binding PreviousDays, Mode=TwoWay}" />
+                                        <CheckBox Content="{Binding Localization[Mop.Compress]}"
+                                                  IsChecked="{Binding Compress, Mode=TwoWay}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.Interval]}" Classes="label" />
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <!-- A custom +/- stepper, not NumericUpDown (its Windows automation peer crashes on spin). -->
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <Button Content="−" Command="{Binding DecrementIntervalCommand}" Classes="ghost stepper" />
+                                                <TextBlock Text="{Binding IntervalSeconds}" MinWidth="44"
+                                                           VerticalAlignment="Center" TextAlignment="Center" FontWeight="Medium" />
+                                                <Button Content="+" Command="{Binding IncrementIntervalCommand}" Classes="ghost stepper" />
+                                            </StackPanel>
+                                            <CheckBox VerticalAlignment="Center"
+                                                      Content="{Binding Localization[Mop.OnChange]}"
+                                                      IsChecked="{Binding OnChange, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding Localization[Mop.Machine.Hint]}" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- The competition on the server: its id, password and organisation (event.db). -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="14">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Localization[Mop.Competition.Title]}" Classes="h2"
+                                               VerticalAlignment="Center" />
+                                    <Button Classes="help"
+                                            Command="{Binding $parent[UserControl].((pages:OnlineResultsViewModel)DataContext).ShowBlockHelpCommand}"
+                                            CommandParameter="Help.OnlineResults.MopCompetition"
+                                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="14" IsEnabled="{Binding IsStopped}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.CompetitionId]}" Classes="label" />
+                                        <TextBox Text="{Binding CompetitionId, Mode=TwoWay}" MinWidth="200" MaxWidth="260"
+                                                 HorizontalAlignment="Left" PlaceholderText="12345" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.Password]}" Classes="label" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MaxWidth="420" HorizontalAlignment="Left">
+                                            <TextBox Grid.Column="0" MinWidth="260" Text="{Binding Password, Mode=TwoWay}"
+                                                     PasswordChar="{Binding PasswordChar}" />
+                                            <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                                    Command="{Binding ToggleRevealPasswordCommand}"
+                                                    ToolTip.Tip="{Binding Localization[Mop.PasswordReveal]}">
+                                                <Panel>
+                                                    <controls:Icon Kind="Eye" Size="17" IsVisible="{Binding !RevealPassword}" />
+                                                    <controls:Icon Kind="EyeOff" Size="17" IsVisible="{Binding RevealPassword}" />
+                                                </Panel>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Localization[Mop.Organisation]}" Classes="label" />
+                                        <ComboBox MinWidth="280" ItemsSource="{Binding OrganisationOptions}"
+                                                  SelectedItem="{Binding SelectedOrganisation, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="pages:MopOrganisationOption">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding Localization[Mop.Competition.Hint]}" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Start / stop, «Надіслати все заново» and the state -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Button Content="{Binding Localization[Mop.Start]}" Classes="accent"
+                                            IsVisible="{Binding IsStopped}"
+                                            Command="{Binding StartCommand}" />
+                                    <Button Content="{Binding Localization[Mop.Stop]}" Classes="danger"
+                                            IsVisible="{Binding IsRunning}"
+                                            Command="{Binding StopCommand}" />
+                                    <Button Content="{Binding Localization[Mop.SendAll]}"
+                                            IsEnabled="{Binding IsRunning}"
+                                            ToolTip.Tip="{Binding Localization[Mop.SendAll.Tooltip]}"
+                                            Command="{Binding SendAllAgainCommand}" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Panel Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse Width="10" Height="10" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsHealthy}" />
+                                        <Ellipse Width="10" Height="10" Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsFailing}" />
+                                    </Panel>
+                                    <TextBlock Grid.Column="1" Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </Grid>
+                                <TextBlock Text="{Binding Localization[Mop.OneMachine]}" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Log -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Localization[Mop.Log]}"
+                                               Classes="h2" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                            Click="OnCopyMopLogClick"
+                                            ToolTip.Tip="{Binding Localization[Mop.Log.CopyAll]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <controls:Icon Kind="Copy" Size="15" />
+                                            <TextBlock Text="{Binding Localization[Mop.Log.CopyAll]}"
+                                                       FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <!-- A read-only TextBox (as on «Сайт OrientPyx»): the whole area selects and copies. -->
+                                <Border Classes="card" MinHeight="160" MaxHeight="260" ClipToBounds="True">
+                                    <TextBox Classes="log"
+                                             Text="{Binding LogText, Mode=OneWay}"
+                                             IsReadOnly="True"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             VerticalContentAlignment="Top"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem x:Name="ApiTab">
+                <TabItem.Header>
+                    <TextBlock Text="{Binding Localization[OnlineResults.Tab.Api]}" FontSize="15" />
+                </TabItem.Header>
+                <ScrollViewer DataContext="{Binding Api}" x:DataType="pages:MeosApiViewModel">
+                    <StackPanel Spacing="16" Margin="0,12,0,0">
+
+                        <!-- On / off, the port, who may connect and the password (this computer, app.db). -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="14">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Api.Title]}" Classes="h2"
+                                               VerticalAlignment="Center" />
+                                    <Button Classes="help"
+                                            Command="{Binding $parent[UserControl].((pages:OnlineResultsViewModel)DataContext).ShowBlockHelpCommand}"
+                                            CommandParameter="Help.OnlineResults.Api"
+                                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding Localization[OnlineResults.Api.Hint]}" Classes="muted" TextWrapping="Wrap" />
+
+                                <ToggleSwitch x:Name="ApiEnabledSwitch"
+                                              IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                              IsEnabled="{Binding !IsApplying}"
+                                              OnContent="{Binding Localization[OnlineResults.Api.Enabled]}"
+                                              OffContent="{Binding Localization[OnlineResults.Api.Enabled]}" />
+
+                                <!-- On a network station the API never runs: the host serves the competition. -->
+                                <Border IsVisible="{Binding IsStation}" CornerRadius="8" Padding="12,8"
+                                        Background="{DynamicResource AccentSurface}">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Api.StationNote]}" TextWrapping="Wrap" />
+                                </Border>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Api.Port]}" Classes="label" />
+                                    <TextBox Text="{Binding PortText, Mode=TwoWay}" Width="120" HorizontalAlignment="Left"
+                                             FontFamily="{StaticResource MonoFont}" MaxLength="5" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Api.Access]}" Classes="label" />
+                                    <RadioButton GroupName="MeosApiAccess" IsChecked="{Binding LanAccess, Mode=TwoWay}"
+                                                 Content="{Binding Localization[OnlineResults.Api.Access.Lan]}" />
+                                    <RadioButton GroupName="MeosApiAccess" IsChecked="{Binding LocalOnly, Mode=TwoWay}"
+                                                 Content="{Binding Localization[OnlineResults.Api.Access.Local]}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Api.Password]}" Classes="label" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" MaxWidth="420" HorizontalAlignment="Left">
+                                        <TextBox Grid.Column="0" MinWidth="260" Text="{Binding Password, Mode=TwoWay}"
+                                                 PasswordChar="{Binding PasswordChar}"
+                                                 PlaceholderText="{Binding Localization[OnlineResults.Api.Password.Placeholder]}" />
+                                        <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                                Command="{Binding ToggleRevealPasswordCommand}"
+                                                ToolTip.Tip="{Binding Localization[OnlineResults.Api.PasswordReveal]}">
+                                            <Panel>
+                                                <controls:Icon Kind="Eye" Size="17" IsVisible="{Binding !RevealPassword}" />
+                                                <controls:Icon Kind="EyeOff" Size="17" IsVisible="{Binding RevealPassword}" />
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowNoPasswordWarning}">
+                                        <controls:Icon Kind="TriangleAlert" Size="15" Foreground="#D97706" VerticalAlignment="Top" />
+                                        <TextBlock Text="{Binding Localization[OnlineResults.Api.NoPasswordWarning]}"
+                                                   Classes="muted" TextWrapping="Wrap" MaxWidth="560" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Button Content="{Binding Localization[OnlineResults.Api.Apply]}" Classes="accent"
+                                            IsEnabled="{Binding CanApply}"
+                                            Command="{Binding ApplyCommand}" />
+                                    <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DangerBrush}"
+                                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- The state, the addresses to give a scoreboard and the requests. -->
+                        <Border Classes="card" Padding="22">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="{Binding Localization[OnlineResults.Api.State]}" Classes="h2" />
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Panel Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse Width="10" Height="10" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsRunning}" />
+                                        <Ellipse Width="10" Height="10" Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsFailed}" />
+                                    </Panel>
+                                    <TextBlock Grid.Column="1" Text="{Binding StateText}" VerticalAlignment="Center"
+                                               TextWrapping="Wrap" FontWeight="Medium" />
+                                </Grid>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding HasLinks}">
+                                    <TextBlock Text="{Binding Localization[OnlineResults.Api.Links]}" Classes="label" />
+                                    <ItemsControl ItemsSource="{Binding Links}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:MeosApiLink">
+                                                <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="10" Margin="0,2">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" Classes="muted"
+                                                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                    <!-- Opens the address in the browser, as the spectator links do. -->
+                                                    <Button Grid.Column="1" Classes="ghost"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            Cursor="Hand"
+                                                            Click="OnLinkClick"
+                                                            Tag="{Binding Url}"
+                                                            ToolTip.Tip="{Binding Url}">
+                                                        <TextBlock Text="{Binding Url}" FontFamily="{StaticResource MonoFont}"
+                                                                   Foreground="{DynamicResource AccentBrush}"
+                                                                   TextDecorations="Underline" TextWrapping="Wrap" />
+                                                    </Button>
+                                                    <Button Grid.Column="2" Classes="ghost" Padding="8,4" Tag="{Binding Url}"
+                                                            Click="OnCopyLinkClick"
+                                                            ToolTip.Tip="{Binding $parent[ItemsControl].((pages:MeosApiViewModel)DataContext).Localization[OnlineResults.Copy]}">
+                                                        <controls:Icon Kind="Copy" Size="15" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding RequestsText}" Classes="muted" TextWrapping="Wrap" />
+                                <Border Classes="card" MinHeight="80" MaxHeight="200" ClipToBounds="True">
+                                    <TextBox Classes="log"
+                                             Text="{Binding RequestsLog, Mode=OneWay}"
+                                             IsReadOnly="True"
+                                             AcceptsReturn="True"
+                                             TextWrapping="NoWrap"
+                                             FontFamily="{StaticResource MonoFont}"
+                                             VerticalContentAlignment="Top"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Other computers connect through the firewall: the «Спільна робота» check and fix. -->
+                        <Border Classes="card" Padding="22" IsVisible="{Binding ShowFirewall}">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Localization[OnlineResults.Api.Firewall]}"
+                                               Classes="h2" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="{Binding Localization[OnlineResults.Api.Firewall.Check]}"
+                                            IsEnabled="{Binding !IsCheckingFirewall}"
+                                            Command="{Binding CheckFirewallCommand}" />
+                                </Grid>
+                                <TextBlock Text="{Binding Localization[OnlineResults.Api.Firewall.Hint]}" Classes="muted" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Localization[Network.Host.Checking]}" Classes="muted"
+                                           IsVisible="{Binding IsCheckingFirewall}" />
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsVisible="{Binding HasFirewallCheck}">
+                                    <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,2,0,0">
+                                        <controls:Icon Kind="Check" Size="17" IsVisible="{Binding FirewallCheck.IsOk, FallbackValue=False}"
+                                                       Foreground="{DynamicResource SuccessBrush}" />
+                                        <controls:Icon Kind="TriangleAlert" Size="17" IsVisible="{Binding FirewallCheck.IsWarning, FallbackValue=False}"
+                                                       Foreground="#D97706" />
+                                        <controls:Icon Kind="CircleAlert" Size="17" IsVisible="{Binding FirewallCheck.IsFailed, FallbackValue=False}"
+                                                       Foreground="{DynamicResource DangerBrush}" />
+                                        <controls:Icon Kind="Info" Size="17" IsVisible="{Binding FirewallCheck.IsInfo, FallbackValue=False}"
+                                                       Foreground="{DynamicResource TextSecondary}" />
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Text="{Binding FirewallCheck.Title, FallbackValue=''}" FontWeight="Medium" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding FirewallCheck.Detail, FallbackValue=''}" Classes="muted" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="ghost small" VerticalAlignment="Top"
+                                            IsVisible="{Binding FirewallCheck.HasFix, FallbackValue=False}"
+                                            IsEnabled="{Binding FirewallCheck.CanFix, FallbackValue=False}"
+                                            Content="{Binding FirewallCheck.FixLabel, FallbackValue=''}"
+                                            Command="{Binding FixFirewallCommand}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </Grid>
 
 </UserControl>

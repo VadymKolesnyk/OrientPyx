@@ -15,7 +15,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// Veterans' relays (docs/team-standings-plan.md, 6.1): «Ж135» is a minimum sum of ages, not an age window; the team's
+/// Veterans' relays: «Ж135» is a minimum sum of ages, not an age window; the team's
 /// composition by sum of ages and by sex on «Команди» and in the day readiness check; the migration of existing groups.
 /// </summary>
 [Collection(AppCollection.Name)]

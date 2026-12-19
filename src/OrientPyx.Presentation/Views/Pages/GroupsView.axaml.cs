@@ -305,6 +305,43 @@ public partial class GroupsView : UserControl
     // File picking is a view concern (it needs the window's StorageProvider), so it lives here rather
     // than in the view model. We read the chosen file's text and hand it to the VM, which owns
     // parsing, the options modal, and the import itself. Mirrors ControlPointsView.OnImportClick.
+    // «Експорт дистанцій (IOF XML)»: the VM builds the day's CourseData, this runs the save dialog (it needs the window's
+    // StorageProvider) and writes it; a toast offers to show the file in its folder.
+    private async void OnExportCoursesClick(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null || TopLevel.GetTopLevel(this) is not { } topLevel)
+            return;
+
+        var result = await _vm.ExportCourseDataAsync();
+        if (result is null)
+            return;
+
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = _vm.Localization.Get("Groups.ExportCourses"),
+            SuggestedFileName = result.SuggestedFileName,
+            DefaultExtension = "xml",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("IOF XML")
+                {
+                    Patterns = ["*.xml"],
+                    MimeTypes = ["application/xml"]
+                }
+            ]
+        });
+        if (file is null)
+            return;
+
+        var saved = await _vm.FileSaver.SaveAsync(file, result.Bytes);
+        if (saved is null)
+            return;
+        _vm.Toasts.Show(
+            _vm.Localization.Get("IofExport.Saved.Title"),
+            string.Format(_vm.Localization.Get("IofExport.Saved.Message"), Path.GetFileName(saved)),
+            onClick: () => FileReveal.TryReveal(saved));
+    }
+
     private async void OnImportClick(object? sender, RoutedEventArgs e)
     {
         if (_vm is null || !await _vm.EnsureDayEditableForActionAsync())

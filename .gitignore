@@ -36,6 +36,10 @@ website/content/demo/
 .venv-docs/
 __pycache__/
 
+# Local working notes of Claude sessions (plans, analyses, test reports): unreviewed, never published.
+# docs/ keeps only reviewed documents.
+/plans/
+
 # Logs and temp
 *.log
 *.tmp

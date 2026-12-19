@@ -61,7 +61,7 @@ public sealed class XlsxParser : ISpreadsheetParser
                 dataRows.Add(cells);
             }
 
-            return new CsvParticipantData { Header = header, Rows = dataRows };
+            return new CsvParticipantData { Header = header, Rows = dataRows, SheetFirstColumn = firstColumn };
         }
     }
 

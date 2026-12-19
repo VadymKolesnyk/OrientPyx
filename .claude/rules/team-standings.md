@@ -10,13 +10,11 @@ paths:
   - "tests/**/*TeamStanding*"
   - "tests/**/SexAndTeamNumber*"
   - "tests/**/RelayComposition*"
-  - "docs/team-standings-plan.md"
 ---
 
 ## Overall team standings («Загальнокомандний залік»), «Стать», «№ команди», relay composition
 
-Plan, decisions and the deviations made while implementing it: `docs/team-standings-plan.md` (implemented 2026-12-17);
-user page `website/content/after/team-standings.md`.
+User page: `website/content/after/team-standings.md`.
 
 - **Group names** — `Models/GroupName.Parse` is the one reader of a group name: `(Sex, Age | AgeSum, Suffix)`; a single
   letter Ж/W/Ч/M (folded through `TextKey`) must be followed by a digit, МІКС/MIX may be followed by a space; a number

@@ -9,7 +9,7 @@ using static OrientPyx.Tests.Core.Undo.UndoKit;
 namespace OrientPyx.Tests.Core.Undo;
 
 /// <summary>
-/// The main undo test (§11 of docs/undo-redo-plan.md): a few dozen editor operations, each its own undo step, undone
+/// The main undo test: a few dozen editor operations, each its own undo step, undone
 /// in reverse order — the whole <c>event.db</c> is then exactly as before and the results equal the approved ones —
 /// and redone in order — the database is exactly as after the edits. Once on a copy of the synthetic competition
 /// (participants, chips, groups, statuses, fields, deletes and adds), once on a relay day (legs, «Замінити», team

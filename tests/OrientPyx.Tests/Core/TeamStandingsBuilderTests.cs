@@ -6,7 +6,7 @@ using OrientPyx.BusinessLogic.Services;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// The overall team standings' arithmetic (<see cref="TeamStandingsBuilder"/>, docs/team-standings-plan.md §3.3) on hand-made
+/// The overall team standings' arithmetic (<see cref="TeamStandingsBuilder"/>) on hand-made
 /// data: the best n individual results + the best N team results per day, the team made of the region and «№ команди»,
 /// «збірні» team results, the tie-breaks, a team without a counted point, the warnings.
 /// </summary>

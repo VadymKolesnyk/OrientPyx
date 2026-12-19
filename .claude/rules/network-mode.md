@@ -3,7 +3,7 @@ paths:
   - "**/Network/**"
   - "**/*Station*"
   - "**/SessionService*"
-  - "docs/network-*.md"
+  - "docs/network-protocol.md"
 ---
 
 # Network mode — host & station internals
@@ -12,7 +12,7 @@ paths:
 CLAUDE.md «Network mode».)
 
 - **Host** (`DataAccess/Network/Host`, Kestrel via `FrameworkReference Microsoft.AspNetCore.App`, minimal API, no
-  URL ACL): `/pair` (4-digit PIN → bearer token stored in `app.db` `StationTokens`), `/rpc/{iface}/{method}` (JSON
+  URL ACL; the port = the wanted one, else the next free of 20 — `LocalPortBinder`, shared with the MCP server): `/pair` (4-digit PIN → bearer token stored in `app.db` `StationTokens`), `/rpc/{iface}/{method}` (JSON
   array of args; `Idempotency-Key` on writes; `/jobs` for the import), `/changes`, `/version`, `/files/*`, `/log`,
   `/ping`; UDP discovery on 47831 (`DataAccess/Network/Discovery`), spoken `ConnectionCode` fallback. **Station**
   (`DataAccess/Network/Station`): `RpcChannel` (timeouts/retries), `RpcProxy` (`DispatchProxy`), `RemoteChangeListener`,

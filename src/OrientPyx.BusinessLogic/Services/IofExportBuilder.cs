@@ -6,14 +6,14 @@ using OrientPyx.BusinessLogic.Services.Iof;
 namespace OrientPyx.BusinessLogic.Services;
 
 /// <summary>
-/// Default <see cref="IIofExportBuilder"/> (plan: <c>docs/iof-xml-export-plan.md</c> §3). Writes the computed results
+/// Default <see cref="IIofExportBuilder"/>. Writes the computed results
 /// the protocols show — no judging of its own — in the IOF 3.0 shape the format of each group calls for: a person per
 /// runner (individual formats), a patrol per team with every member's own result (rogaine, <c>Leg</c> = 1), a team per
 /// relay team with a member per leg. Nothing is compared with a discipline id: only the group's
 /// <see cref="IofClassInfo"/> answers. A file of several days writes one <c>Race</c> per day and a <c>raceNumber</c> on
 /// every result / start; individual groups then carry the running «по сумі днів» total in <c>OverallResult</c>.
 /// </summary>
-public sealed class IofExportBuilder : IIofExportBuilder
+public sealed partial class IofExportBuilder : IIofExportBuilder
 {
     private const string ScoreType = "Score";
     private const string PenaltyType = "Penalty";
@@ -23,10 +23,12 @@ public sealed class IofExportBuilder : IIofExportBuilder
     private static readonly IofClassInfo UnknownClass = new(null, null, CompetitorModel.Individual, false, false);
 
     private readonly ISummaryProtocolBuilder _summary;
+    private readonly ICourseDistanceCalculator _distance;
 
-    public IofExportBuilder(ISummaryProtocolBuilder summary)
+    public IofExportBuilder(ISummaryProtocolBuilder summary, ICourseDistanceCalculator distance)
     {
         _summary = summary;
+        _distance = distance;
     }
 
     // ---------------------------------------------------------------------------------------------- ResultList
@@ -56,6 +58,9 @@ public sealed class IofExportBuilder : IIofExportBuilder
 
                 switch (info.Competitors)
                 {
+                    case CompetitorModel.TeamWithLegs when options.RelayLegsAsPersons:
+                        AddRelayLegs(classes, day, group, info, race, options);
+                        break;
                     case CompetitorModel.TeamWithLegs:
                         AddRelay(cls, day, group, info, race, options);
                         break;
@@ -186,12 +191,15 @@ public sealed class IofExportBuilder : IIofExportBuilder
     }
 
     // Relay: a team per relay team (standing order), a member per leg with a runner — the leg's own start, finish, time,
-    // status, course and splits, and in OverallResult the cumulative time and the team status (the team's place and
-    // gap on its last run leg); the group's runners on no team as persons.
+    // status, course and splits, its place / gap on the leg (and among its course when the legs run named courses), and
+    // in OverallResult the cumulative time and the team status (the team's place and gap on its last run leg); the
+    // group's runners on no team as persons.
     private static void AddRelay(
         ResultClass cls, IofDayExport day, ResultProtocolGroup group, IofClassInfo info, int? race, IofExportOptions options)
     {
         var teams = group.RelayTeams ?? [];
+        var ranks = LegRanks(teams, info.HasLegCourses);
+        var standings = StandingsAfterLegs(teams, day.Race.IsLocked);
         var best = teams
             .Where(t => t.Result is { Place: not null, Time: not null, OutOfCompetition: false })
             .Select(t => t.Result!.Time)
@@ -216,41 +224,28 @@ public sealed class IofExportBuilder : IIofExportBuilder
             {
                 var row = leg.Runner!;
                 var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
-                var r = row.Result;
-                var lr = r.Leg;
-                var status = IofStatusMap.Of(lr?.Status ?? r.Status, outOfCompetition: false, r.HasReadout, day.Race.IsLocked);
-                var (start, finish) = IofClock.Stamps(day.Race, lr?.Start, lr?.Finish ?? r.FinishTime);
-                var legTime = lr?.AdjustedTime ?? lr?.LegTime;
-                int? time = status == IofResultStatus.OK && legTime is { } lt ? IofClock.Seconds(lt)
-                    : lr?.Start is { } ls && (lr.Finish ?? r.FinishTime) is { } lf ? IofClock.Seconds(lf - ls)
-                    : null;
-
-                var isLast = leg.Leg == lastLeg;
+                // The team after this leg (MeOS writes the same): its running total, status and standing; on the team's
+                // last leg the team's own result. LiveResults shows a relay runner by this, not by their own leg.
+                var total = row.Result.Leg?.Cumulative is { } c ? IofClock.Seconds(c) : (int?)null;
                 var teamOk = teamStatus == IofResultStatus.OK;
-                var overall = new IofOverallResult(
-                    lr?.Cumulative is { } c ? IofClock.Seconds(c) : null,
-                    isLast && teamOk && tr is { Place: not null, Time: { } tt } && best is { } b ? IofClock.Seconds(tt) - IofClock.Seconds(b) : null,
-                    isLast && teamOk ? tr?.Place : null,
-                    teamStatus,
-                    []);
+                var standing = standings.GetValueOrDefault(row.ParticipantId);
+                var overall = leg.Leg == lastLeg || standing is null
+                    ? new IofOverallResult(
+                        total,
+                        teamOk && tr is { Place: not null, Time: { } tt } && best is { } b ? IofClock.Seconds(tt) - IofClock.Seconds(b) : null,
+                        teamOk ? tr?.Place : null,
+                        teamStatus,
+                        [])
+                    : new IofOverallResult(total, standing.TimeBehindSeconds, standing.Position, standing.Status, []);
 
                 members.Add(new IofTeamMemberResult(
                     Person(row.FullName, row.BirthDate, runner, options),
                     Organisation(row.ClubName, row.RegionName, options),
-                    new IofRaceResult
+                    LegResult(day, group, info, row, runner, race) with
                     {
-                        RaceNumber = race,
                         Leg = leg.Leg,
-                        Bib = Blank(row.Number),
-                        Start = start,
-                        Finish = finish,
-                        TimeSeconds = time,
-                        Status = status,
-                        Scores = Points(r),
-                        Overall = overall,
-                        Course = RunnerCourse(runner, group.Name),
-                        Splits = IofSplitList.From(runner?.Splits, info.UsesScore),
-                        Chip = Chip(runner)
+                        LegRanks = ranks.GetValueOrDefault(row.ParticipantId) ?? [],
+                        Overall = overall
                     }));
             }
 
@@ -261,7 +256,77 @@ public sealed class IofExportBuilder : IIofExportBuilder
                 members));
         }
 
-        // A relay runner on no team (or on no leg) is judged alone and never placed: an OK run is NotCompeting.
+        AddTeamless(cls, day, group, info, race, options);
+    }
+
+    // «Етапи естафети — окремими учасниками» (RouteGadget reads only PersonResult): every leg is a class of its own,
+    // «<група> — етап N», with each team's runner of that leg as a person — the leg's place and gap among the leg, its
+    // splits from the leg start and its course. A leg of a team «поза конкурсом» run OK is NotCompeting. The runners on no
+    // team stay in the group's class.
+    private static void AddRelayLegs(
+        ClassBag<ResultClass> classes, IofDayExport day, ResultProtocolGroup group, IofClassInfo info, int? race,
+        IofExportOptions options)
+    {
+        var teams = group.RelayTeams ?? [];
+        var ranks = LegRanks(teams, byCourse: false);
+        var legs = teams.SelectMany(t => t.Legs.Where(l => l.Runner is not null).Select(l => (Team: t, l.Leg, Row: l.Runner!)))
+            .ToList();
+        foreach (var byLeg in legs.GroupBy(l => l.Leg).OrderBy(g => g.Key))
+        {
+            var cls = classes.Get(
+                $"{group.Name.Trim()} — {options.LegLabel.Trim()} {byLeg.Key.ToString(CultureInfo.InvariantCulture)}".Trim());
+            if (ClassCourse(info, group.Name, race) is { } course)
+                cls.Courses.Add(course);
+
+            foreach (var (team, _, row) in byLeg
+                         .OrderBy(l => ranks.GetValueOrDefault(l.Row.ParticipantId)?.FirstOrDefault()?.Position ?? int.MaxValue)
+                         .ThenBy(l => l.Row.FullName, StringComparer.CurrentCultureIgnoreCase))
+            {
+                var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
+                var rank = ranks.GetValueOrDefault(row.ParticipantId)?.FirstOrDefault();
+                var result = LegResult(day, group, info, row, runner, race);
+                result = result.Status == IofResultStatus.OK && team.Result is { OutOfCompetition: true }
+                    ? result with { Status = IofResultStatus.NotCompeting }
+                    : result with { Position = rank?.Position, TimeBehindSeconds = rank?.TimeBehindSeconds };
+                cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
+                    Organisation(row.ClubName, row.RegionName, options), result);
+            }
+        }
+
+        AddTeamless(classes.Get(group.Name), day, group, info, race, options);
+    }
+
+    // One relay leg as run: the leg's start, finish, time, status, points, course, splits (from the leg start) and chip.
+    private static IofRaceResult LegResult(
+        IofDayExport day, ResultProtocolGroup group, IofClassInfo info, ResultProtocolRow row, IofRunnerData? runner, int? race)
+    {
+        var r = row.Result;
+        var lr = r.Leg;
+        var status = IofStatusMap.Of(lr?.Status ?? r.Status, outOfCompetition: false, r.HasReadout, day.Race.IsLocked);
+        var (start, finish) = IofClock.Stamps(day.Race, lr?.Start, lr?.Finish ?? r.FinishTime);
+        var legTime = lr?.AdjustedTime ?? lr?.LegTime;
+        int? time = status == IofResultStatus.OK && legTime is { } lt ? IofClock.Seconds(lt)
+            : lr?.Start is { } ls && (lr.Finish ?? r.FinishTime) is { } lf ? IofClock.Seconds(lf - ls)
+            : null;
+        return new IofRaceResult
+        {
+            RaceNumber = race,
+            Bib = Blank(row.Number),
+            Start = start,
+            Finish = finish,
+            TimeSeconds = time,
+            Status = status,
+            Scores = Points(r),
+            Course = RunnerCourse(runner, group.Name),
+            Splits = IofSplitList.From(runner?.Splits, info.UsesScore),
+            Chip = Chip(runner)
+        };
+    }
+
+    // A relay runner on no team (or on no leg) is judged alone and never placed: an OK run is NotCompeting.
+    private static void AddTeamless(
+        ResultClass cls, IofDayExport day, ResultProtocolGroup group, IofClassInfo info, int? race, IofExportOptions options)
+    {
         foreach (var row in group.Rows.Where(r => r.Result.Team is null)
                      .OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -272,6 +337,97 @@ public sealed class IofExportBuilder : IIofExportBuilder
             cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
                 Organisation(row.ClubName, row.RegionName, options), result);
         }
+    }
+
+    // Every relay runner's place and gap on their leg (IOF «Leg»: all the teams' runners of that leg number) and — with
+    // byCourse, when the legs run named courses — among the runners of the same course on any leg («Course»; a «своя на
+    // кожен етап» course is its leg's own). Only OK legs of teams in competition are ranked, by the counted leg time
+    // (AdjustedTime, else LegTime) in full precision; equal times share a place, the next place is skipped. The gap is
+    // the difference of the whole seconds, as everywhere in the file. Keyed by participant.
+    internal static Dictionary<Guid, IReadOnlyList<IofLegRank>> LegRanks(IReadOnlyList<RelayProtocolTeam> teams, bool byCourse)
+    {
+        var runs = new List<(Guid Runner, int Leg, TimeSpan Time, string? Course)>();
+        foreach (var team in teams)
+        {
+            if (team.Result is { OutOfCompetition: true })
+                continue;
+            foreach (var leg in team.Legs)
+            {
+                if (leg.Runner is not { } row || row.Result.Leg is not { Status: FinishStatus.Ok } lr
+                    || (lr.AdjustedTime ?? lr.LegTime) is not { } time)
+                    continue;
+                var course = lr.CourseCode?.Trim() is { Length: > 0 } code
+                    ? lr.CoursePerLeg ? $"{lr.Leg.ToString(CultureInfo.InvariantCulture)}|{TextKey.Of(code)}" : TextKey.Of(code)
+                    : null;
+                runs.Add((row.ParticipantId, leg.Leg, time, course));
+            }
+        }
+
+        var ranks = new Dictionary<Guid, List<IofLegRank>>();
+        void Rank(IEnumerable<(Guid Runner, int Leg, TimeSpan Time, string? Course)> set, IofLegRankType type)
+        {
+            var list = set.ToList();
+            if (list.Count == 0)
+                return;
+            var bestSeconds = IofClock.Seconds(list.Min(r => r.Time));
+            foreach (var run in list)
+            {
+                var place = 1 + list.Count(o => o.Time < run.Time);
+                if (!ranks.TryGetValue(run.Runner, out var own))
+                    ranks[run.Runner] = own = [];
+                own.Add(new IofLegRank(type, place, IofClock.Seconds(run.Time) - bestSeconds));
+            }
+        }
+
+        foreach (var byLeg in runs.GroupBy(r => r.Leg))
+            Rank(byLeg, IofLegRankType.Leg);
+        if (byCourse)
+            foreach (var byCourseCode in runs.Where(r => r.Course is not null).GroupBy(r => r.Course!))
+                Rank(byCourseCode, IofLegRankType.Course);
+        return ranks.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<IofLegRank>)kv.Value);
+    }
+
+    /// <summary>A relay team's standing after one of its legs: its status through that leg and, when OK, its place and
+    /// gap (whole seconds).</summary>
+    internal sealed record LegStanding(IofResultStatus Status, int? Position, int? TimeBehindSeconds);
+
+    // Every relay runner's team after their leg, keyed by participant: the status through that leg (the first leg not OK —
+    // a leg before it with no runner counts as not started — else OK, NotCompeting for a team «поза конкурсом») and, among
+    // the teams in competition OK through the same leg, the place by the running total in full precision (equal totals
+    // share a place) and the gap of the whole seconds.
+    internal static Dictionary<Guid, LegStanding> StandingsAfterLegs(IReadOnlyList<RelayProtocolTeam> teams, bool dayLocked)
+    {
+        var after = new List<(Guid Runner, int Leg, IofResultStatus Status, TimeSpan? Total)>();
+        foreach (var team in teams)
+        {
+            var status = IofResultStatus.OK;
+            var next = 1;
+            foreach (var leg in team.Legs.Where(l => l.Runner is not null).OrderBy(l => l.Leg))
+            {
+                var r = leg.Runner!.Result;
+                if (leg.Leg != next && status == IofResultStatus.OK)
+                    status = IofResultStatus.DidNotStart;
+                next = leg.Leg + 1;
+                if (status == IofResultStatus.OK)
+                    status = IofStatusMap.Of(r.Leg?.Status ?? r.Status, outOfCompetition: false, r.HasReadout, dayLocked);
+                var shown = status == IofResultStatus.OK && team.Result is { OutOfCompetition: true }
+                    ? IofResultStatus.NotCompeting
+                    : status;
+                after.Add((leg.Runner.ParticipantId, leg.Leg, shown, r.Leg?.Cumulative));
+            }
+        }
+
+        var standings = new Dictionary<Guid, LegStanding>();
+        foreach (var byLeg in after.GroupBy(a => a.Leg))
+        {
+            var ranked = byLeg.Where(a => a.Status == IofResultStatus.OK && a.Total is not null).ToList();
+            var bestSeconds = ranked.Count > 0 ? IofClock.Seconds(ranked.Min(a => a.Total!.Value)) : 0;
+            foreach (var a in byLeg)
+                standings[a.Runner] = a.Status == IofResultStatus.OK && a.Total is { } total
+                    ? new LegStanding(a.Status, 1 + ranked.Count(o => o.Total!.Value < total), IofClock.Seconds(total) - bestSeconds)
+                    : new LegStanding(a.Status, null, null);
+        }
+        return standings;
     }
 
     // One runner's own race result (individual, patrol member, relay runner off a team).
@@ -584,13 +740,17 @@ public sealed class IofExportBuilder : IIofExportBuilder
         var c = (club ?? string.Empty).Trim();
         var r = (region ?? string.Empty).Trim();
         if (options.Organisation == IofOrganisationSource.Region)
-            return r.Length > 0 ? new IofOrganisation(r, IofOrganisationType.NationalRegion)
-                : c.Length > 0 ? new IofOrganisation(c, IofOrganisationType.Club)
+            return r.Length > 0 ? Organisation(r, IofOrganisationType.NationalRegion)
+                : c.Length > 0 ? Organisation(c, IofOrganisationType.Club)
                 : null;
-        return c.Length > 0 ? new IofOrganisation(c, IofOrganisationType.Club)
-            : r.Length > 0 ? new IofOrganisation(r, IofOrganisationType.NationalRegion)
+        return c.Length > 0 ? Organisation(c, IofOrganisationType.Club)
+            : r.Length > 0 ? Organisation(r, IofOrganisationType.NationalRegion)
             : null;
     }
+
+    // With the id MeOS needs to import the club and the name again as ShortName, the field LiveResults shows.
+    private static IofOrganisation Organisation(string name, IofOrganisationType type) =>
+        new(name, type, IofOrganisationIds.Of(type, name), name);
 
     private static IofClassInfo ClassInfo(IofDayExport day, string groupName) =>
         day.Classes.TryGetValue(groupName, out var info) ? info

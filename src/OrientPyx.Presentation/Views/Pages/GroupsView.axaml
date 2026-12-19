@@ -45,6 +45,14 @@
                         <TextBlock Text="{Binding Localization[Import]}" />
                     </StackPanel>
                 </Button>
+                <Button Name="ExportCoursesButton" Classes="ghost" Click="OnExportCoursesClick"
+                        Margin="0,0,8,8"
+                        ToolTip.Tip="{Binding Localization[Groups.ExportCourses.Hint]}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <controls:Icon Kind="Upload" Size="15" />
+                        <TextBlock Text="{Binding Localization[Groups.ExportCourses]}" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{Binding RecalculateAgeWindowsCommand}" Classes="ghost"
                         Margin="0,0,8,8"
                         IsEnabled="{Binding !IsDayLocked}"

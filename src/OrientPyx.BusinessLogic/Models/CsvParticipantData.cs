@@ -14,6 +14,30 @@ public sealed class CsvParticipantData
 
     /// <summary>One row per record; each is aligned to <see cref="Header"/> (short rows are padded blank).</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; } = [];
+
+    /// <summary>The worksheet column (1-based, A = 1) the table's first column came from — an Excel file names its
+    /// columns by letter when it has no header row; null for a CSV file.</summary>
+    public int? SheetFirstColumn { get; init; }
+
+    /// <summary>
+    /// The same table read without a header row: <see cref="Header"/> becomes the first data row and
+    /// <paramref name="captions"/> (one per column) name the columns.
+    /// </summary>
+    public CsvParticipantData WithoutHeader(IReadOnlyList<string> captions)
+    {
+        var rows = new List<IReadOnlyList<string>>(Rows.Count + 1) { Header };
+        rows.AddRange(Rows);
+        return new CsvParticipantData { Header = captions, Rows = rows, SheetFirstColumn = SheetFirstColumn };
+    }
+
+    /// <summary>A spreadsheet column's letters: 1 → «A», 27 → «AA».</summary>
+    public static string ColumnLetters(int column)
+    {
+        var letters = string.Empty;
+        for (var n = Math.Max(column, 1); n > 0; n = (n - 1) / 26)
+            letters = (char)('A' + (n - 1) % 26) + letters;
+        return letters;
+    }
 }
 
 /// <summary>
@@ -25,6 +49,9 @@ public sealed class CsvParticipantData
 public sealed record ImportTarget(string Key)
 {
     public static readonly ImportTarget FullName = new(nameof(FullName));
+
+    /// <summary>The first name from a column of its own: joined after the surname of <see cref="FullName"/>.</summary>
+    public static readonly ImportTarget FirstName = new(nameof(FirstName));
     public static readonly ImportTarget Number = new(nameof(Number));
     public static readonly ImportTarget BirthDate = new(nameof(BirthDate));
     public static readonly ImportTarget Group = new(nameof(Group));
@@ -43,7 +70,7 @@ public sealed record ImportTarget(string Key)
     /// <summary>The built-in targets in the order the mapping modal lists them; FullName leads (it is required).</summary>
     public static IReadOnlyList<ImportTarget> Builtins { get; } =
     [
-        FullName, Number, BirthDate, Group, Team, Region, Club, Dussh, Chip, Rank, Representative, FsouCode,
+        FullName, FirstName, Number, BirthDate, Group, Team, Region, Club, Dussh, Chip, Rank, Representative, FsouCode,
         IsFsouMember, Payment, Coach
     ];
 

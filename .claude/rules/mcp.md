@@ -3,13 +3,11 @@ paths:
   - "src/**/Mcp/**"
   - "src/**/*Mcp*"
   - "tests/**/Mcp/**"
-  - "docs/mcp-*"
 ---
 
 # Assistant (local MCP server)
 
-Plan and decisions: `docs/mcp-server-plan.md`; implementation and deviations: `docs/mcp-server-implementation.md`;
-user page: `website/content/start/assistant.md`.
+User page: `website/content/start/assistant.md`.
 
 - **Layers.** The tools are plain classes in `BusinessLogic/Services/Mcp/Tools/` (`IMcpToolHandler`, one per tool group)
   over `McpContext` (the services, resolved lazily — the tool layer is a composition root). Their metadata (names,
@@ -42,7 +40,8 @@ user page: `website/content/start/assistant.md`.
   delete the merged one, re-add its day links on the kept one, fill blanks — tracked, one step), `FileTools`
   (`inspect_file`), `GroupRuleTools` (`assign_groups`, an undoable plan). `get_background_status` reads the window's
   activities through `IMcpUi.ActivitiesAsync`. `export kind=plugin_report` builds `BuildPluginReportAsync` and names the
-  file by the report's name key (`IOutputLabels.FileName("key:<NameKey>")`). `ResultTools.team_standings` reads a team
+  file by the report's name key (`IOutputLabels.FileName("key:<NameKey>")`); `kind=iof_results|iof_start_list` is
+  `IIofExportService` (the page's recipe: one day, every group, the saved options). `ResultTools.team_standings` reads a team
   standing (`standing` = name / id, optional `details` with members and «збірні») through the page's own builder; the
   system fields are `sex` / `team_number` in the participant tools (`update_group` also takes `min_age_sum`).
 - **Analytics tables** (`Analytics/AnalyticsSchema` + `AnalyticsDatasetBuilder`): built from

@@ -2,6 +2,7 @@ using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.ViewModels.Dialogs;
 
@@ -50,6 +51,10 @@ public sealed class XmlImportFlow : IXmlImportFlow
     public async Task<bool> RunAsync(string xml, string? fileName = null, byte[]? content = null)
     {
         if (_session.CurrentDay is null || string.IsNullOrWhiteSpace(xml))
+            return false;
+
+        // A participant file, a class list (from «КП») or an organisation list: name the page that imports it.
+        if (await WrongXmlFileHint.ShowAsync(xml, _localization, _dialogs, XmlImportPage.Courses))
             return false;
 
         // Parse up front (off the UI thread) so a malformed file is reported before the options modal. A file of several

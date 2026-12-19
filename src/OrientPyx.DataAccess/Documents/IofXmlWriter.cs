@@ -45,6 +45,126 @@ public sealed class IofXmlWriter : IIofXmlWriter
         });
     }
 
+    public byte[] Write(IofCourseDataDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        return Document(w =>
+        {
+            w.WriteStartElement("CourseData", Ns);
+            Header(w, document.Header);
+            Event(w, document.Event);
+            RaceCourseData(w, document.Race);
+            w.WriteEndElement();
+        });
+    }
+
+    // RaceCourseData: Map*, Control*, Course*, ClassCourseAssignment*, PersonCourseAssignment*, TeamCourseAssignment*.
+    private static void RaceCourseData(XmlWriter w, IofRaceCourseData race)
+    {
+        w.WriteStartElement("RaceCourseData", Ns);
+        if (race.RaceNumber is { } number)
+            w.WriteAttributeString("raceNumber", Int(number));
+        if (race.Map is { } map)
+        {
+            // Map: Id?, Image?, Scale, MapPositionTopLeft, MapPositionBottomRight.
+            w.WriteStartElement("Map", Ns);
+            Text(w, "Scale", Int(map.Scale));
+            MapPosition(w, "MapPositionTopLeft", map.TopLeft);
+            MapPosition(w, "MapPositionBottomRight", map.BottomRight);
+            w.WriteEndElement();
+        }
+        foreach (var control in race.Controls)
+        {
+            // Control: Id, PunchingUnitId*, Name*, Position?, MapPosition?; @type (default Control).
+            w.WriteStartElement("Control", Ns);
+            if (control.Kind != IofControlKind.Control)
+                w.WriteAttributeString("type", control.Kind.ToString());
+            Text(w, "Id", control.Code);
+            if (control.Latitude is { } lat && control.Longitude is { } lng)
+            {
+                w.WriteStartElement("Position", Ns);
+                w.WriteAttributeString("lng", XmlConvert.ToString(lng));
+                w.WriteAttributeString("lat", XmlConvert.ToString(lat));
+                w.WriteEndElement();
+            }
+            if (control.MapPosition is { } position)
+                MapPosition(w, "MapPosition", position);
+            w.WriteEndElement();
+        }
+        foreach (var course in race.Courses)
+        {
+            // Course: Id?, Name, CourseFamily?, Length?, Climb?, CourseControl{2,}.
+            w.WriteStartElement("Course", Ns);
+            Text(w, "Name", course.Name);
+            OptionalText(w, "CourseFamily", course.Family);
+            if (course.LengthMetres is { } length)
+                Text(w, "Length", Int(length));
+            foreach (var step in course.Controls)
+            {
+                // CourseControl: Control+, MapText?, MapTextPosition?, LegLength?, Score?; @type, @randomOrder.
+                w.WriteStartElement("CourseControl", Ns);
+                w.WriteAttributeString("type", step.Kind.ToString());
+                if (step.RandomOrder)
+                    w.WriteAttributeString("randomOrder", "true");
+                foreach (var code in step.Codes)
+                    Text(w, "Control", code);
+                if (step.LegLengthMetres is { } leg)
+                    Text(w, "LegLength", Int(leg));
+                w.WriteEndElement();
+            }
+            w.WriteEndElement();
+        }
+        foreach (var assignment in race.ClassAssignments)
+        {
+            // ClassCourseAssignment: ClassId?, ClassName, AllowedOnLeg*, CourseName?, CourseFamily?.
+            w.WriteStartElement("ClassCourseAssignment", Ns);
+            Text(w, "ClassName", assignment.ClassName);
+            foreach (var leg in assignment.Legs)
+                Text(w, "AllowedOnLeg", Int(leg));
+            OptionalText(w, "CourseName", assignment.CourseName);
+            OptionalText(w, "CourseFamily", assignment.CourseFamily);
+            w.WriteEndElement();
+        }
+        foreach (var person in race.PersonAssignments)
+        {
+            // PersonCourseAssignment: EntryId?, BibNumber?, PersonName?, ClassName?, CourseName?, CourseFamily?.
+            w.WriteStartElement("PersonCourseAssignment", Ns);
+            Text(w, "BibNumber", person.Bib);
+            OptionalText(w, "ClassName", person.ClassName);
+            Text(w, "CourseName", person.CourseName);
+            OptionalText(w, "CourseFamily", person.CourseFamily);
+            w.WriteEndElement();
+        }
+        foreach (var team in race.TeamAssignments)
+        {
+            // TeamCourseAssignment: BibNumber?, TeamName?, ClassName?, TeamMemberCourseAssignment*.
+            w.WriteStartElement("TeamCourseAssignment", Ns);
+            Text(w, "BibNumber", team.Bib);
+            OptionalText(w, "TeamName", team.TeamName);
+            OptionalText(w, "ClassName", team.ClassName);
+            foreach (var leg in team.Legs)
+            {
+                // TeamMemberCourseAssignment: EntryId?, BibNumber?, Leg?, LegOrder?, TeamMemberName?, CourseName?, CourseFamily?.
+                w.WriteStartElement("TeamMemberCourseAssignment", Ns);
+                Text(w, "Leg", Int(leg.Leg));
+                Text(w, "CourseName", leg.CourseName);
+                OptionalText(w, "CourseFamily", leg.CourseFamily);
+                w.WriteEndElement();
+            }
+            w.WriteEndElement();
+        }
+        w.WriteEndElement();
+    }
+
+    private static void MapPosition(XmlWriter w, string name, IofMapPoint point)
+    {
+        w.WriteStartElement(name, Ns);
+        w.WriteAttributeString("x", XmlConvert.ToString(point.X));
+        w.WriteAttributeString("y", XmlConvert.ToString(point.Y));
+        w.WriteAttributeString("unit", "mm");
+        w.WriteEndElement();
+    }
+
     private static byte[] Document(Action<XmlWriter> body)
     {
         var settings = new XmlWriterSettings
@@ -166,11 +286,21 @@ public sealed class IofXmlWriter : IIofXmlWriter
             Text(w, "FinishTime", DateTime(finish));
         if (r.TimeSeconds is { } time)
             Text(w, "Time", Int(time));
-        // A team member's TimeBehind / Position need a @type (Leg / Course) — the export writes neither.
-        if (!member && r.TimeBehindSeconds is { } behind)
-            Text(w, "TimeBehind", Int(behind));
-        if (!member && r.Position is { } position)
-            Text(w, "Position", Int(position));
+        // A team member's TimeBehind / Position carry a @type (Leg / Course): every TimeBehind first, then every Position.
+        if (member)
+        {
+            foreach (var rank in r.LegRanks)
+                TypedInt(w, "TimeBehind", rank.Type, rank.TimeBehindSeconds);
+            foreach (var rank in r.LegRanks)
+                TypedInt(w, "Position", rank.Type, rank.Position);
+        }
+        else
+        {
+            if (r.TimeBehindSeconds is { } behind)
+                Text(w, "TimeBehind", Int(behind));
+            if (r.Position is { } position)
+                Text(w, "Position", Int(position));
+        }
         Text(w, "Status", r.Status.ToString());
         Scores(w, r.Scores);
         if (r.Overall is { } overall)
@@ -313,9 +443,14 @@ public sealed class IofXmlWriter : IIofXmlWriter
     {
         if (organisation is null)
             return;
+        // Organisation: Id?, Name?, ShortName?, …
         w.WriteStartElement("Organisation", Ns);
         w.WriteAttributeString("type", organisation.Type.ToString());
+        if (organisation.Id is { } id)
+            Text(w, "Id", id.ToString(CultureInfo.InvariantCulture));
         Text(w, "Name", organisation.Name);
+        if (organisation.ShortName is { Length: > 0 } shortName)
+            Text(w, "ShortName", shortName);
         w.WriteEndElement();
     }
 
@@ -339,6 +474,15 @@ public sealed class IofXmlWriter : IIofXmlWriter
     }
 
     private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    // <TimeBehind type="Leg">130</TimeBehind> / <Position type="Course">2</Position> of a team member.
+    private static void TypedInt(XmlWriter w, string name, IofLegRankType type, int value)
+    {
+        w.WriteStartElement(name, Ns);
+        w.WriteAttributeString("type", type.ToString());
+        w.WriteString(Int(value));
+        w.WriteEndElement();
+    }
 
     private static string Date(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

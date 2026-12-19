@@ -239,6 +239,72 @@ public sealed class AppSettingsService : IAppSettingsService
     public Task SaveStationReadoutAsync(StationReadoutSettings settings, CancellationToken cancellationToken = default)
         => _appStore.SaveStationReadoutAsync(settings.FromStation, settings.PortName.Trim(), cancellationToken);
 
+    public async Task<AutoExportSettings> GetAutoExportSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var json = await _appStore.GetAutoExportJsonAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(json))
+            return new AutoExportSettings();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<AutoExportSettings>(json) ?? new AutoExportSettings()).Normalized();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Corrupt JSON — the defaults rather than a broken page.
+            return new AutoExportSettings();
+        }
+    }
+
+    public Task SaveAutoExportSettingsAsync(AutoExportSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return _appStore.SaveAutoExportJsonAsync(System.Text.Json.JsonSerializer.Serialize(settings.Normalized()), cancellationToken);
+    }
+
+    public async Task<MeosApiSettings> GetMeosApiSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var json = await _appStore.GetMeosApiJsonAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(json))
+            return new MeosApiSettings();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<MeosApiSettings>(json) ?? new MeosApiSettings()).Normalized();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Corrupt JSON — the defaults (off) rather than a broken page.
+            return new MeosApiSettings();
+        }
+    }
+
+    public Task SaveMeosApiSettingsAsync(MeosApiSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return _appStore.SaveMeosApiJsonAsync(System.Text.Json.JsonSerializer.Serialize(settings.Normalized()), cancellationToken);
+    }
+
+    public async Task<Models.Mop.MopConnectionSettings> GetMopConnectionSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var json = await _appStore.GetMopJsonAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(json))
+            return new Models.Mop.MopConnectionSettings();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<Models.Mop.MopConnectionSettings>(json) ?? new Models.Mop.MopConnectionSettings()).Normalized();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Corrupt JSON — the defaults rather than a broken tab.
+            return new Models.Mop.MopConnectionSettings();
+        }
+    }
+
+    public Task SaveMopConnectionSettingsAsync(Models.Mop.MopConnectionSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return _appStore.SaveMopJsonAsync(System.Text.Json.JsonSerializer.Serialize(settings.Normalized()), cancellationToken);
+    }
+
     public async Task<string> GetLanguageAsync(CancellationToken cancellationToken = default)
         => await _appStore.GetLanguageAsync(cancellationToken) ?? string.Empty;
 

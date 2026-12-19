@@ -136,6 +136,17 @@ public sealed partial class RegionsViewModel : PageViewModelBase
         Regions.Add(CreateRow(region));
     }
 
+
+    /// <summary>«Імпорт з IOF XML»: the new clubs and regions of an IOF OrganisationList (preview first, one undo step).</summary>
+    public async Task ImportOrganisationsAsync(string xml)
+    {
+        if (_session.CurrentEvent is null)
+            return;
+        if (await IofListImport.OrganisationsAsync(xml, Localization, _editor, _dialogs, _busy,
+                write => RunUndoAsync(CaptureUndoAction(Localization.Get("IofLists.Organisations.Title")), write)))
+            await LoadAsync();
+    }
+
     // The grid's delete button binds to this command. A plain click confirms first; Ctrl+Click and
     // the Delete key route through the no-confirm / selected variants below.
     [RelayCommand]

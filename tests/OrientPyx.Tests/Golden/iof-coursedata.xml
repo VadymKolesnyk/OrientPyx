@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CourseData iofVersion="3.0" createTime="2026-06-06T20:00:00+03:00" creator="OrientPyx test" xmlns="http://www.orienteering.org/datastandard/3.0">
+  <Event>
+    <Name>Кубок дистанцій</Name>
+    <StartTime>
+      <Date>2026-06-06</Date>
+    </StartTime>
+  </Event>
+  <RaceCourseData>
+    <Map>
+      <Scale>10000</Scale>
+      <MapPositionTopLeft x="20" y="200" unit="mm" />
+      <MapPositionBottomRight x="110" y="140" unit="mm" />
+    </Map>
+    <Control type="Start">
+      <Id>S1</Id>
+      <Position lng="30.52" lat="50.45" />
+      <MapPosition x="20" y="200" unit="mm" />
+    </Control>
+    <Control>
+      <Id>31</Id>
+      <Position lng="30.523" lat="50.452" />
+      <MapPosition x="35" y="190" unit="mm" />
+    </Control>
+    <Control>
+      <Id>32</Id>
+      <Position lng="30.526" lat="50.454" />
+      <MapPosition x="50" y="180" unit="mm" />
+    </Control>
+    <Control>
+      <Id>33</Id>
+      <Position lng="30.529" lat="50.456" />
+      <MapPosition x="65" y="170" unit="mm" />
+    </Control>
+    <Control>
+      <Id>34</Id>
+      <Position lng="30.532" lat="50.458" />
+      <MapPosition x="80" y="160" unit="mm" />
+    </Control>
+    <Control>
+      <Id>35</Id>
+      <Position lng="30.535" lat="50.46" />
+      <MapPosition x="95" y="150" unit="mm" />
+    </Control>
+    <Control type="Finish">
+      <Id>F1</Id>
+      <Position lng="30.538" lat="50.462" />
+      <MapPosition x="110" y="140" unit="mm" />
+    </Control>
+    <Course>
+      <Name>Ч21</Name>
+      <Length>3400</Length>
+      <CourseControl type="Start">
+        <Control>S1</Control>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>31</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>32</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>33</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Finish">
+        <Control>F1</Control>
+        <LegLength>541</LegLength>
+      </CourseControl>
+    </Course>
+    <Course>
+      <Name>Ж21_A</Name>
+      <CourseFamily>Ж21</CourseFamily>
+      <Length>1081</Length>
+      <CourseControl type="Start">
+        <Control>S1</Control>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>31</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>32</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>33</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Finish">
+        <Control>F1</Control>
+        <LegLength>541</LegLength>
+      </CourseControl>
+    </Course>
+    <Course>
+      <Name>Ж21_B</Name>
+      <CourseFamily>Ж21</CourseFamily>
+      <Length>1802</Length>
+      <CourseControl type="Start">
+        <Control>S1</Control>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>33</Control>
+        <LegLength>541</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>32</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>31</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Finish">
+        <Control>F1</Control>
+        <LegLength>901</LegLength>
+      </CourseControl>
+    </Course>
+    <Course>
+      <Name>Мікс</Name>
+      <Length>3000</Length>
+      <CourseControl type="Start">
+        <Control>S1</Control>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>31</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>32</Control>
+        <Control>33</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control" randomOrder="true">
+        <Control>34</Control>
+        <LegLength>361</LegLength>
+      </CourseControl>
+      <CourseControl type="Control" randomOrder="true">
+        <Control>35</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Finish">
+        <Control>F1</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+    </Course>
+    <Course>
+      <Name>Е_A</Name>
+      <CourseFamily>Е</CourseFamily>
+      <Length>1081</Length>
+      <CourseControl type="Start">
+        <Control>S1</Control>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>31</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>32</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>33</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Finish">
+        <Control>F1</Control>
+        <LegLength>541</LegLength>
+      </CourseControl>
+    </Course>
+    <Course>
+      <Name>Е_B</Name>
+      <CourseFamily>Е</CourseFamily>
+      <Length>1081</Length>
+      <CourseControl type="Start">
+        <Control>S1</Control>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>34</Control>
+        <LegLength>721</LegLength>
+      </CourseControl>
+      <CourseControl type="Control">
+        <Control>35</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+      <CourseControl type="Finish">
+        <Control>F1</Control>
+        <LegLength>180</LegLength>
+      </CourseControl>
+    </Course>
+    <ClassCourseAssignment>
+      <ClassName>Ч21</ClassName>
+      <CourseName>Ч21</CourseName>
+    </ClassCourseAssignment>
+    <ClassCourseAssignment>
+      <ClassName>Ж21</ClassName>
+      <CourseName>Ж21_A</CourseName>
+      <CourseFamily>Ж21</CourseFamily>
+    </ClassCourseAssignment>
+    <ClassCourseAssignment>
+      <ClassName>Ж21</ClassName>
+      <CourseName>Ж21_B</CourseName>
+      <CourseFamily>Ж21</CourseFamily>
+    </ClassCourseAssignment>
+    <ClassCourseAssignment>
+      <ClassName>Мікс</ClassName>
+      <CourseName>Мікс</CourseName>
+    </ClassCourseAssignment>
+    <ClassCourseAssignment>
+      <ClassName>Е</ClassName>
+      <CourseName>Е_A</CourseName>
+      <CourseFamily>Е</CourseFamily>
+    </ClassCourseAssignment>
+    <ClassCourseAssignment>
+      <ClassName>Е</ClassName>
+      <CourseName>Е_B</CourseName>
+      <CourseFamily>Е</CourseFamily>
+    </ClassCourseAssignment>
+    <TeamCourseAssignment>
+      <BibNumber>7</BibNumber>
+      <TeamName>Сокіл</TeamName>
+      <ClassName>Е</ClassName>
+      <TeamMemberCourseAssignment>
+        <Leg>1</Leg>
+        <CourseName>Е_A</CourseName>
+        <CourseFamily>Е</CourseFamily>
+      </TeamMemberCourseAssignment>
+      <TeamMemberCourseAssignment>
+        <Leg>2</Leg>
+        <CourseName>Е_B</CourseName>
+        <CourseFamily>Е</CourseFamily>
+      </TeamMemberCourseAssignment>
+    </TeamCourseAssignment>
+  </RaceCourseData>
+</CourseData>

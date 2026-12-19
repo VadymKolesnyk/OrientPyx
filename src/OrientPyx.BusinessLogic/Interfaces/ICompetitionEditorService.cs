@@ -171,6 +171,31 @@ public interface ICompetitionEditorService
     Task<GroupDayRow> AddGroupToDayAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// IOF 3.0 <c>ClassList</c> → the current day's groups («Групи → Імпорт з XML»): a class matched by name (TextKey) to a
+    /// group, a missing group created, a group not on the day added to it; an EMPTY birth-year window filled from the
+    /// class's <c>minAge</c> / <c>maxAge</c> (a new group with none in the file — from its name), an empty «Етапів» of a
+    /// relay group from the class's legs. With <paramref name="apply"/> false nothing is written: the counts for the preview.
+    /// </summary>
+    Task<IofClassListImport> ImportClassListAsync(
+        IReadOnlyList<IofClassEntry> classes, bool apply, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// IOF 3.0 <c>OrganisationList</c> → regions (<c>NationalRegion</c>) and clubs (any other type): only names not there
+    /// yet (TextKey) are added. With <paramref name="apply"/> false nothing is written: the counts for the preview.
+    /// </summary>
+    Task<IofOrganisationImport> ImportOrganisationsAsync(
+        IReadOnlyList<IofOrganisationEntry> organisations, bool apply, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The <c>&lt;Event&gt;</c> header of an IOF participant file → what the competition has EMPTY: its name, its start / end
+    /// date (the file's, else its races' first / last date), and the date of each day without one (the race of that
+    /// number; a file without races dates day 1 by the event). Nothing set is ever overwritten; a closed day is skipped.
+    /// With <paramref name="apply"/> false nothing is written: what would be filled — a day the import has yet to create
+    /// is counted too.
+    /// </summary>
+    Task<IofEventFill> FillFromIofEventAsync(IofEventInfo source, bool apply, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Attaches every competition group that is not yet on the current day (with blank settings),
     /// then returns the day's full, ordered group set.
     /// </summary>
@@ -578,6 +603,30 @@ public interface ICompetitionEditorService
     /// for several days of results also the summary data and settings. Empty when no competition is open.
     /// </summary>
     Task<IofExportData> GetIofExportDataAsync(IReadOnlyList<Guid> dayIds, IofListKind kind, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The raw data of the day's IOF 3.0 <c>CourseData</c> («Групи → Експорт дистанцій (IOF XML)»): its control points,
+    /// and per group of the day its course or named courses with the numbers assigned to them. Empty when no competition
+    /// is open or the day is unknown.
+    /// </summary>
+    Task<IofCourseExportData> GetIofCourseExportDataAsync(Guid dayId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The raw data of the day's MOP 2.0 document (live results to liveresultat / OResults): the day's groups with their
+    /// leg controls, every runner in a group with their result, start, splits and club / region, the relay teams, and
+    /// the id sets MOP ids are assigned over. With <paramref name="previousDays"/> an individual runner also carries the
+    /// total of the earlier days the summary counts. Empty when no competition is open or the day is unknown.
+    /// </summary>
+    Task<Models.Mop.MopExportData> GetMopExportDataAsync(
+        Guid dayId, bool previousDays = false, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The competition on a MOP server (id, password, organisation source) — the open competition's own; new settings
+    /// (organisation null = as the IOF export) when none are stored or no competition is open.
+    /// </summary>
+    Task<Models.Mop.MopCompetitionSettings> GetMopCompetitionSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task SaveMopCompetitionSettingsAsync(Models.Mop.MopCompetitionSettings settings, CancellationToken cancellationToken = default);
 
     /// <summary>The «Експорт IOF XML» page's saved options; null when none are stored yet.</summary>
     Task<IofExportSettings?> GetIofExportSettingsAsync(CancellationToken cancellationToken = default);

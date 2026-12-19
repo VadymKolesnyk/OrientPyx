@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+
+<MOPComplete xmlns="http://www.melin.nu/mop">
+<competition date="2026-06-06" organizer="ОК &quot;Азимут&quot;" homepage="" zerotime="10:00:00">Кубок «Тест» &amp; Co</competition>
+<ctrl id="31" offline="true">31-1</ctrl>
+<ctrl id="32" offline="true">32</ctrl>
+<ctrl id="33" offline="true">33</ctrl>
+<ctrl id="34" offline="true">34</ctrl>
+<ctrl id="20491" offline="true">A5</ctrl>
+<ctrl id="100031" offline="true">31-2</ctrl>
+<cls id="1734940127" ord="2" radio="33,34,20491">Ж21</cls>
+<cls id="1751717746" ord="1" radio="31,32,100031,33" len="3200">М21</cls>
+<org id="141117906">м.Київ</org>
+<org id="2003382031">Азимут &amp; Co</org>
+<org id="2020159650">КДЮСШ-3</org>
+<cmp id="1063688272" card="504">
+<base org="2020159650" cls="1751717746" stat="15" st="363600" rt="14400">Гнатюк Марія</base>
+<input it="0" tstat="15"/>
+</cmp>
+<cmp id="1080465891" card="601">
+<base org="2020159650" cls="1734940127" stat="1" prel="true" st="366000" rt="24000" bib="201">Лисенко Ганна</base>
+<radio>33,6000;20491,18000</radio>
+<input it="0" tstat="1"/>
+</cmp>
+<cmp id="1114021129" card="602">
+<base org="0" cls="1734940127" stat="20" st="367200" rt="0" bib="202">Мельник Ольга</base>
+<input it="0" tstat="20"/>
+</cmp>
+<cmp id="1147576367" card="501">
+<base org="2020159650" cls="1751717746" stat="1" st="360000" rt="15304" bib="101">Шевченко Олена</base>
+<radio>31,3000;32,6005;100031,9000;33,12000</radio>
+<input it="0" tstat="1"/>
+</cmp>
+<cmp id="1164353986" card="502">
+<base org="2003382031" cls="1751717746" stat="3" st="361200" rt="18600" bib="102">Коваль Петро</base>
+<radio>31,3600;100031,12000</radio>
+<input it="0" tstat="3"/>
+</cmp>
+<cmp id="1181131605" card="0">
+<base org="141117906" cls="1751717746" stat="0" st="362400" rt="0" bib="103">Бондар Іван</base>
+<input it="0" tstat="0"/>
+</cmp>
+</MOPComplete>

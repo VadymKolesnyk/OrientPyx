@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
@@ -13,21 +14,21 @@ using NameKey = OrientPyx.Plugins.Sdk.Toolkit.TextKey;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// «Експорт IOF XML»: writes the IOF Data Standard 3.0 <c>ResultList</c> (results with splits) or <c>StartList</c> of
-/// one day — or of several days in one file (Event/Race + <c>raceNumber</c>) — for WinSplits Online, Livelox,
-/// RouteGadget and ranking systems. Reached from «Результати» (results) and «Старт» (start list); one singleton, the
-/// kind set by the open command. Picking a day switches the session's day (like «Спліти (HTML)»). The options are kept
-/// per competition (<see cref="IofExportSettings"/>); the group choice is not (it depends on the days).
+/// The IOF XML 3.0 export page in two modes, one singleton with the mode (<see cref="Kind"/>) set by the open command:
+/// «Результати → Результати й спліти (IOF XML)» writes the <c>ResultList</c> (results with splits; relay legs optionally as
+/// persons for RouteGadget), «Старт → Стартовий протокол (IOF XML)» the <c>StartList</c> — of one day, or of several days
+/// in one file (Event/Race + <c>raceNumber</c>) — for WinSplits Online, Livelox, RouteGadget and ranking systems. Each
+/// mode has its own title, text and help. Picking a day switches the session's day (like «Спліти (HTML)»). The options are
+/// kept per competition (<see cref="IofExportSettings"/>, shared by both modes); the group choice is not.
 /// </summary>
 public sealed partial class IofExportViewModel : PageViewModelBase
 {
     private readonly ICompetitionEditorService _editor;
     private readonly ISessionService _session;
-    private readonly IIofExportBuilder _builder;
-    private readonly IIofXmlWriter _writer;
+    private readonly IIofExportService _iof;
     private readonly IBusyService _busy;
     private readonly IDayLockService _dayLock;
-    private readonly IAppSettingsService _appSettings;
+    private readonly IDisciplineStrategyProvider _strategies;
 
     // Guards the property handlers while a load rebuilds the lists.
     private bool _loading;
@@ -39,24 +40,22 @@ public sealed partial class IofExportViewModel : PageViewModelBase
         ILocalizationService localization,
         ICompetitionEditorService editor,
         ISessionService session,
-        IIofExportBuilder builder,
-        IIofXmlWriter writer,
+        IIofExportService iof,
         IBusyService busy,
         IDayLockService dayLock,
         IExportFileSaver fileSaver,
         IToastService toasts,
-        IAppSettingsService appSettings,
         IDataChangeBus bus,
-        IWorkspaceMode mode)
+        IWorkspaceMode mode,
+        IDisciplineStrategyProvider strategies)
         : base(localization)
     {
+        _strategies = strategies;
         _editor = editor;
         _session = session;
-        _builder = builder;
-        _writer = writer;
+        _iof = iof;
         _busy = busy;
         _dayLock = dayLock;
-        _appSettings = appSettings;
         FileSaver = fileSaver;
         Toasts = toasts;
 
@@ -72,32 +71,27 @@ public sealed partial class IofExportViewModel : PageViewModelBase
     /// <summary>The «збережено» toast. Used by the view.</summary>
     public IToastService Toasts { get; }
 
-    public override string NavKey => "Nav.IofExport";
-    public override string TitleKey => "Page.IofExport.Title";
-    public override string TextKey => "Page.IofExport.Text";
-    public override string HelpKeyPrefix => "Help.IofExport";
+    // Each mode is a page of its own to the user: its own title, text and «?» (the start mode's «?» is a block help in the
+    // view with the same prefix, so the help-key tests see it).
+    public override string NavKey => IsStartList ? "Nav.IofStartList" : "Nav.IofExport";
+    public override string TitleKey => IsStartList ? "Page.IofStartList.Title" : "Page.IofExport.Title";
+    public override string TextKey => IsStartList ? "Page.IofStartList.Text" : "Page.IofExport.Text";
+    public override string HelpKeyPrefix => IsStartList ? "Help.IofStartList" : "Help.IofExport";
 
     // Lucide "file-code".
     public override string IconData =>
         "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M10 13l-2 2 2 2 M14 17l2-2-2-2";
 
-    // ── What to export
+    // ── The mode (set by the open command)
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsResults), nameof(IsStartList))]
+    [NotifyPropertyChangedFor(nameof(IsResults), nameof(IsStartList), nameof(Title), nameof(Text), nameof(NavLabel),
+        nameof(ShowRelayLegsOption))]
     private IofListKind _kind = IofListKind.ResultList;
 
-    public bool IsResults
-    {
-        get => Kind == IofListKind.ResultList;
-        set { if (value) Kind = IofListKind.ResultList; }
-    }
+    public bool IsResults => Kind == IofListKind.ResultList;
 
-    public bool IsStartList
-    {
-        get => Kind == IofListKind.StartList;
-        set { if (value) Kind = IofListKind.StartList; }
-    }
+    public bool IsStartList => Kind == IofListKind.StartList;
 
     // ── Days
 
@@ -144,6 +138,18 @@ public sealed partial class IofExportViewModel : PageViewModelBase
     [ObservableProperty]
     private bool _includeBirthDates = true;
 
+    /// <summary>Results: every relay leg as a person of a class «група — етап N» (RouteGadget reads only persons).</summary>
+    [ObservableProperty]
+    private bool _relayLegsAsPersons;
+
+    /// <summary>A relay group is among the exported days' groups.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowRelayLegsOption))]
+    private bool _hasRelayGroups;
+
+    /// <summary>«Етапи естафети — окремими учасниками» only in results with a relay group.</summary>
+    public bool ShowRelayLegsOption => IsResults && HasRelayGroups;
+
     /// <summary>A group and a day (one, or at least one ticked) are chosen.</summary>
     public bool CanGenerate =>
         Groups.Any(g => g.IsSelected)
@@ -174,6 +180,7 @@ public sealed partial class IofExportViewModel : PageViewModelBase
             settings ??= new IofExportSettings();
             OrganisationRegion = settings.Organisation == IofOrganisationSource.Region;
             IncludeBirthDates = settings.IncludeBirthDates;
+            RelayLegsAsPersons = settings.RelayLegsAsPersons;
             MultiDay = settings.MultiDay && days.Count > 1;
 
             foreach (var toggle in DayToggles)
@@ -206,16 +213,18 @@ public sealed partial class IofExportViewModel : PageViewModelBase
         var dayIds = ExportedDays().Select(d => d.Id).ToList();
         var rows = await _busy.RunAsync(async () =>
         {
-            var all = new List<string>();
+            var all = new List<GroupDayRow>();
             foreach (var dayId in dayIds)
-                all.AddRange((await _editor.GetGroupsForDayAsync(dayId)).Select(r => r.Name.Trim()));
+                all.AddRange(await _editor.GetGroupsForDayAsync(dayId));
             return all;
         });
+        HasRelayGroups = rows.Any(r =>
+            _strategies.For(r.DisciplineOverride ?? r.DayDefaultDiscipline).Competitors == CompetitorModel.TeamWithLegs);
 
         foreach (var group in Groups)
             group.PropertyChanged -= OnGroupToggleChanged;
         Groups.Clear();
-        foreach (var name in rows.Where(n => n.Length > 0).Distinct(NameKey.Comparer))
+        foreach (var name in rows.Select(r => r.Name.Trim()).Where(n => n.Length > 0).Distinct(NameKey.Comparer))
         {
             var toggle = new GroupToggle(name) { IsSelected = !_unticked.Contains(name) };
             toggle.PropertyChanged += OnGroupToggleChanged;
@@ -283,6 +292,12 @@ public sealed partial class IofExportViewModel : PageViewModelBase
             SaveSettings();
     }
 
+    partial void OnRelayLegsAsPersonsChanged(bool value)
+    {
+        if (!_loading)
+            SaveSettings();
+    }
+
     [RelayCommand]
     private void SelectAllGroups()
     {
@@ -302,6 +317,7 @@ public sealed partial class IofExportViewModel : PageViewModelBase
         Organisation = OrganisationRegion ? IofOrganisationSource.Region : IofOrganisationSource.Club,
         IncludeBirthDates = IncludeBirthDates,
         MultiDay = MultiDay,
+        RelayLegsAsPersons = RelayLegsAsPersons,
         // Every day ticked is stored as «all», so a day added later is in the file too.
         DayIds = DayToggles.All(d => d.IsSelected) ? [] : DayToggles.Where(d => d.IsSelected).Select(d => d.Day.Id).ToList()
     };
@@ -338,30 +354,19 @@ public sealed partial class IofExportViewModel : PageViewModelBase
 
         var competition = _session.CurrentEvent.Name;
         var several = days.Count > 1;
-        var eventName = !several && DayOptions.Count > 1
-            ? $"{competition} — {Localization.Get("Header.Day")} {days[0].Number}"
-            : competition;
-        var options = new IofExportOptions(
-            Groups.Where(g => g.IsSelected).Select(g => g.Name).ToHashSet(NameKey.Comparer),
-            OrganisationRegion ? IofOrganisationSource.Region : IofOrganisationSource.Club,
-            IncludeBirthDates,
-            eventName,
-            Creator: $"OrientPyx {typeof(IofExportViewModel).Assembly.GetName().Version?.ToString(3) ?? string.Empty}".Trim(),
-            CreateTime: DateTimeOffset.Now,
-            DayLabel: Localization.Get("Header.Day"));
         var kind = Kind;
-        var dayIds = days.Select(d => d.Id).ToList();
-
-        var bytes = await _busy.RunAsync(async () =>
+        // The options on screen (their auto-save may not have landed yet); the event name, the creator and the summary
+        // settings are the service's, as for the assistant's export.
+        var request = new IofExportRequest(kind, days.Select(d => d.Id).ToList(), Localization.Get("Header.Day"))
         {
-            var data = await _editor.GetIofExportDataAsync(dayIds, kind);
-            // The summary page's settings: the competition's own, else the app default (as that page seeds them).
-            if (data.Summary is not null && data.SummarySettings is null)
-                data = data with { SummarySettings = await _appSettings.GetSummaryProtocolSettingsAsync() };
-            return kind == IofListKind.ResultList
-                ? _writer.Write(_builder.BuildResultList(data, options))
-                : _writer.Write(_builder.BuildStartList(data, options));
-        });
+            Groups = Groups.Where(g => g.IsSelected).Select(g => g.Name).ToHashSet(NameKey.Comparer),
+            Organisation = OrganisationRegion ? IofOrganisationSource.Region : IofOrganisationSource.Club,
+            IncludeBirthDates = IncludeBirthDates,
+            RelayLegsAsPersons = kind == IofListKind.ResultList && RelayLegsAsPersons,
+            LegLabel = Localization.Get("IofExport.LegLabel"),
+        };
+
+        var bytes = await _busy.RunAsync(() => _iof.BuildAsync(request));
 
         var nameKey = kind == IofListKind.ResultList ? "IofExport.NamePart.Results" : "IofExport.NamePart.Start";
         var fileName = several

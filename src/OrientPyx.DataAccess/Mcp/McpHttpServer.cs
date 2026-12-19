@@ -1,12 +1,9 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -16,6 +13,7 @@ using ModelContextProtocol.Server;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models.Mcp;
 using OrientPyx.BusinessLogic.Services.Mcp;
+using OrientPyx.DataAccess.Network;
 
 namespace OrientPyx.DataAccess.Mcp;
 
@@ -196,7 +194,7 @@ public sealed class McpHttpServer : IMcpServer, IAsyncDisposable
         }
 
         _app = app;
-        Port = port == 0 ? BoundPort(app) : port;
+        Port = port == 0 ? LocalPortBinder.BoundPort(app) : port;
         State = McpServerState.Running;
         ServedBy = null;
         Error = null;
@@ -391,33 +389,9 @@ public sealed class McpHttpServer : IMcpServer, IAsyncDisposable
         && uri.Scheme is "http" or "https"
         && (uri.Host is "127.0.0.1" or "localhost" or "[::1]" or "::1");
 
-    private static int BoundPort(WebApplication app)
-    {
-        var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses;
-        foreach (var address in addresses ?? [])
-            if (Uri.TryCreate(address, UriKind.Absolute, out var uri))
-                return uri.Port;
-        throw new InvalidOperationException("Kestrel reported no bound address.");
-    }
-
     /// <summary>47833, else the next free port (chosen once and remembered — plan §3.1).</summary>
-    private static int PickPort()
-    {
-        for (var port = DefaultPort; port < DefaultPort + PortProbeRange; port++)
-        {
-            try
-            {
-                var probe = new TcpListener(IPAddress.Loopback, port);
-                probe.Start();
-                probe.Stop();
-                return port;
-            }
-            catch (SocketException)
-            {
-            }
-        }
-        return DefaultPort;
-    }
+    private static int PickPort() =>
+        LocalPortBinder.FirstFree(IPAddress.Loopback, DefaultPort, PortProbeRange) ?? DefaultPort;
 
     /// <summary>32 random bytes, base64url.</summary>
     public static string NewToken() =>

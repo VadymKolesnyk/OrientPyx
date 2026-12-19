@@ -9,7 +9,7 @@ paths:
 
 (The «Schema changes» rules stay in CLAUDE.md «Undo / redo».)
 
-Data-level undo (plan + rules У-1…У-19: `docs/undo-redo-plan.md`; user page `website/content/start/undo.md`). A step is
+Data-level undo (user page `website/content/start/undo.md`). A step is
 a `Guid` flowing with the async call (`BusinessLogic/Services/Undo/UndoScope` — AsyncLocal step + owner, leased: a task
 that outlives its `Enter` no longer writes into the step); the station sends it as `X-OrientPyx-Undo-Step` and the
 host's `RpcDispatcher` enters it with the station's **token** as owner.
@@ -20,7 +20,7 @@ host's `RpcDispatcher` enters it with the station's **token** as owner.
   reads under `UndoScope.Suppress()` (a read that seeds — the FSOU discount — never joins a step) and `Touch`es the step
   for writes (empty ≠ unknown). Limits: 200 steps per (competition, owner), 200 000 changes, 20 000 per step.
   `ReleaseAsync` forgets a competition's steps.
-- **Action log** («Довідка → Журнал дій», `ActionLogViewModel`; every template: `docs/action-log-templates.md`): the same
+- **Action log** («Довідка → Журнал дій», `ActionLogViewModel`): the same
   recorder captures EVERY committed `SaveChanges` (step or not) and appends it to `<competition>/action-log.jsonl`
   (`Persistence/ActionLog/ActionLogFile`, one `ActionLogEntry` per line, values as invariant text cut at 300 chars — a
   JSON value (a settings row) kept whole up to 64 000 — ≤500 rows per write) with the origin

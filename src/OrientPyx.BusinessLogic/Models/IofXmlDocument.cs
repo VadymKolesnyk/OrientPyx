@@ -54,8 +54,11 @@ public enum IofSplitStatus
 /// <c>&lt;Id type="FSOU"&gt;</c>.</summary>
 public sealed record IofPerson(string Family, string Given, DateOnly? BirthDate, string? FsouId, Enums.Sex? Sex = null);
 
-/// <summary><c>&lt;Organisation&gt;</c> with its name and type.</summary>
-public sealed record IofOrganisation(string Name, IofOrganisationType Type);
+/// <summary>
+/// <c>&lt;Organisation&gt;</c>: its type, a stable numeric <c>Id</c> (MeOS imports a runner's club only with one), the name and
+/// the same name as <c>ShortName</c> (the only club field LiveResults reads).
+/// </summary>
+public sealed record IofOrganisation(string Name, IofOrganisationType Type, int? Id = null, string? ShortName = null);
 
 /// <summary>A course (<c>SimpleCourse</c> / <c>SimpleRaceCourse</c>): race number (class course of a multi-day file
 /// only), name, family, length in metres, number of controls. Every part is optional.</summary>
@@ -67,6 +70,18 @@ public sealed record IofSplit(string Code, int? TimeSeconds, IofSplitStatus Stat
 
 /// <summary><c>&lt;Score type="…"&gt;</c>.</summary>
 public sealed record IofScore(string Type, decimal Value);
+
+/// <summary>What a team member's <c>Position</c> / <c>TimeBehind</c> rank among (their required <c>@type</c>): everyone on
+/// the same leg, or everyone who ran the same course.</summary>
+public enum IofLegRankType
+{
+    Leg,
+    Course
+}
+
+/// <summary>A relay runner's place and gap (whole seconds) on their leg (<see cref="IofLegRankType.Leg"/>) or among the runners
+/// of their course (<see cref="IofLegRankType.Course"/>).</summary>
+public sealed record IofLegRank(IofLegRankType Type, int Position, int TimeBehindSeconds);
 
 /// <summary><c>&lt;OverallResult&gt;</c>: a team's result (relay, rogaine) or the multi-day total.</summary>
 public sealed record IofOverallResult(
@@ -87,6 +102,11 @@ public sealed record IofRaceResult
     public int? TimeSeconds { get; init; }
     public int? TimeBehindSeconds { get; init; }
     public int? Position { get; init; }
+
+    /// <summary>A relay runner's leg place / gap (and the course one when the legs run named courses) — a team member's
+    /// <c>Position</c> / <c>TimeBehind</c> need a <c>@type</c>, so <see cref="Position"/> is for a person only.</summary>
+    public IReadOnlyList<IofLegRank> LegRanks { get; init; } = [];
+
     public IofResultStatus Status { get; init; }
     public IReadOnlyList<IofScore> Scores { get; init; } = [];
     public IofOverallResult? Overall { get; init; }

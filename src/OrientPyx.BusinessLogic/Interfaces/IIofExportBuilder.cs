@@ -11,4 +11,7 @@ public interface IIofExportBuilder
     IofResultList BuildResultList(IofExportData data, IofExportOptions options);
 
     IofStartList BuildStartList(IofExportData data, IofExportOptions options);
+
+    /// <summary>The day's control points, courses and course assignments as an IOF 3.0 <c>CourseData</c> tree.</summary>
+    IofCourseDataDocument BuildCourseData(IofCourseExportData data, string creator, DateTimeOffset createTime);
 }

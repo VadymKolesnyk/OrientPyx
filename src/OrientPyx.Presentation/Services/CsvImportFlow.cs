@@ -10,9 +10,10 @@ using OrientPyx.Presentation.ViewModels.Dialogs;
 namespace OrientPyx.Presentation.Services;
 
 /// <summary>
-/// Default <see cref="ICsvImportFlow"/>. Reads the file's header off the UI thread, shows the
-/// column-mapping modal (field → source column, with auto-guess + a clear-first toggle), turns the
-/// mapped rows into the same <see cref="UofParticipantData"/> the XML import produces, then runs the
+/// Default <see cref="ICsvImportFlow"/>. Reads the file off the UI thread, shows the column-mapping modal (field →
+/// source column with a preview of the first rows, a header-row switch, guesses by header and by values, a
+/// clear-first toggle), turns the mapped rows into the same <see cref="UofParticipantData"/> the XML import produces,
+/// then runs the
 /// shared import under the busy overlay. A tabular file has no per-day info, so every imported athlete
 /// is put on all existing days. Mirrors <see cref="ParticipantImportFlow"/>, adding the mapping step.
 /// Handles both CSV text and .xlsx workbooks — only the parse step differs.
@@ -91,14 +92,16 @@ public sealed class CsvImportFlow : ICsvImportFlow
         // competition lacks included) and the mapping last confirmed for a file with the same headers (the
         // competition's own, else the app default).
         var headerHash = ImportMapping.HeaderSetHash(file.Header);
-        var (fields, templateJson, relay) = await _busy.RunAsync(async () =>
+        var (fields, templateJson, relay, context) = await _busy.RunAsync(async () =>
             (await _editor.GetImportFieldsAsync(), await _editor.GetImportMappingAsync(headerHash),
-             await _editor.CurrentDayHasRelayAsync()));
+             await _editor.CurrentDayHasRelayAsync(), await GuessContextAsync()));
         var template = templateJson is null ? null : ImportMapping.Parse(templateJson);
         var mapping = await _dialogs.ShowCsvMappingAsync(
-            new CsvMappingViewModel(_localization, file.Header, file.Rows.Count, scope, fields, template, relay));
+            new CsvMappingViewModel(_localization, file, scope, fields, template, relay, context, ShowHelpAsync));
         if (mapping is null)
             return false; // cancelled
+        // Without a header row the first row is a participant too (the window says how to read the file).
+        file = mapping.File ?? file;
 
         // «+ Нове додаткове поле…»: create each new field (named after its column) and map it under its key.
         var map = new Dictionary<ImportTarget, int>(mapping.Map);
@@ -109,11 +112,14 @@ public sealed class CsvImportFlow : ICsvImportFlow
                 map[ImportTarget.Field(created.Key)] = newField.ColumnIndex;
         }
 
-        // Remember this mapping for the next file with the same headers.
-        var remembered = map
-            .Where(kv => kv.Value >= 0 && kv.Value < file.Header.Count)
-            .ToDictionary(kv => kv.Key.Key, kv => file.Header[kv.Value]);
-        await _busy.RunAsync(() => _editor.SaveImportMappingAsync(headerHash, ImportMapping.Serialize(remembered)));
+        // Remember this mapping for the next file with the same headers (a file without them has nothing to key it by).
+        if (mapping.HasHeader)
+        {
+            var remembered = map
+                .Where(kv => kv.Value >= 0 && kv.Value < file.Header.Count)
+                .ToDictionary(kv => kv.Key.Key, kv => file.Header[kv.Value]);
+            await _busy.RunAsync(() => _editor.SaveImportMappingAsync(headerHash, ImportMapping.Serialize(remembered)));
+        }
 
         // A name is required to create a participant; without that column there is nothing to import.
         if (!map.ContainsKey(ImportTarget.FullName))
@@ -158,6 +164,15 @@ public sealed class CsvImportFlow : ICsvImportFlow
         IReadOnlyList<EventDay> days,
         bool relay = false) =>
         CsvParticipantMapper.BuildData(file, map, days, relay);
+
+    // The competition's names a column's values are matched against (groups, clubs, regions).
+    private async Task<ImportGuessContext> GuessContextAsync() => new(
+        (await _editor.GetGroupsAsync()).Select(g => g.Name).ToList(),
+        (await _editor.GetClubsAsync()).Select(c => c.Name).ToList(),
+        (await _editor.GetRegionsAsync()).Select(r => r.Name).ToList());
+
+    // The window's «?»: its help shown over it (the mapping window comes back when the help closes).
+    private Task ShowHelpAsync(string prefix) => _dialogs.ShowScreenHelpAsync(new ScreenHelpViewModel(_localization, prefix));
 
     // Reuses the import-options modal as a plain "title + message + OK" error box (no toggles).
     private Task ShowErrorAsync(string messageKey) =>

@@ -115,6 +115,27 @@ public interface IAppStore
 
     Task SaveMcpSettingsAsync(McpSettings settings, CancellationToken cancellationToken = default);
 
+    // ── «Фініш → Автоекспорт» (this computer's folder, files, interval and command)
+
+    /// <summary>The auto-export settings JSON of this computer; null/blank when never saved.</summary>
+    Task<string?> GetAutoExportJsonAsync(CancellationToken cancellationToken = default);
+
+    Task SaveAutoExportJsonAsync(string json, CancellationToken cancellationToken = default);
+
+    // ── «API для табло» (this computer's MeOS-style API: on/off, port, LAN, password)
+
+    /// <summary>The API settings JSON of this computer; null/blank when never saved.</summary>
+    Task<string?> GetMeosApiJsonAsync(CancellationToken cancellationToken = default);
+
+    Task SaveMeosApiJsonAsync(string json, CancellationToken cancellationToken = default);
+
+    // ── «Онлайн-результати → MOP» (this computer's server, options and interval)
+
+    /// <summary>The MOP connection settings JSON of this computer; null/blank when never saved.</summary>
+    Task<string?> GetMopJsonAsync(CancellationToken cancellationToken = default);
+
+    Task SaveMopJsonAsync(string json, CancellationToken cancellationToken = default);
+
     /// <summary>The tokens of the stations paired with this host.</summary>
     Task<IReadOnlyList<StationToken>> GetStationTokensAsync(CancellationToken cancellationToken = default);
 

@@ -459,6 +459,11 @@ public interface IEventStore
 
     Task SaveOnlinePublishJsonAsync(string eventFolderPath, string json, CancellationToken cancellationToken = default);
 
+    /// <summary>The competition on a MOP server (<see cref="Models.Mop.MopCompetitionSettings"/> JSON); null when none yet.</summary>
+    Task<string?> GetMopJsonAsync(string eventFolderPath, CancellationToken cancellationToken = default);
+
+    Task SaveMopJsonAsync(string eventFolderPath, string json, CancellationToken cancellationToken = default);
+
     /// <summary>Every saved discipline-settings row of the competition (day rows and competition rows, Р-11).</summary>
     Task<IReadOnlyList<PluginSettingsRow>> GetDisciplineSettingsAsync(string eventFolderPath, CancellationToken cancellationToken = default);
 

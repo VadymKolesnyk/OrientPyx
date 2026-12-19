@@ -417,6 +417,8 @@
                       IsVisible="{Binding IsEventSelected}">
                 <MenuItem Header="{Binding Localization[Menu.Finish.Read]}"
                           Command="{Binding OpenFinishReadCommand}" />
+                <MenuItem Header="{Binding Localization[Menu.Finish.AutoExport]}"
+                          Command="{Binding OpenAutoExportCommand}" />
             </MenuItem>
 
             <!-- Protocols: result protocols + (later) other printed outputs, while a competition is open -->

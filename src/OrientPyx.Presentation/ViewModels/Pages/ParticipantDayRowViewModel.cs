@@ -520,7 +520,7 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         set
         {
             _fields = value;
-            _fields.SetGroupSex(SelectedGroup?.Sex);
+            _fields.SetGroups(SelectedGroup is { } group ? [group] : []);
         }
     }
 
@@ -853,7 +853,7 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         OnPropertyChanged(nameof(ChipTooSmall));
         OnPropertyChanged(nameof(ChipCapacityTooltip));
         // And who may run in it (a man in a women's group reads red on «Стать»).
-        _fields.SetGroupSex(value.Sex);
+        _fields.SetGroups([value]);
 
         if (!_initialized)
             return;

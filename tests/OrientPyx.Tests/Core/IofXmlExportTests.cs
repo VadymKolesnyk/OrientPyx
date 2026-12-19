@@ -11,7 +11,7 @@ using Xunit.Abstractions;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// «Експорт IOF XML» end to end, through the real editor (docs/iof-xml-export-plan.md §7.2): a day with a set course
+/// «Експорт IOF XML» end to end, through the real editor: a day with a set course
 /// (two equal times, MP, DNF, a DSQ override, «П/К», no read-out, an FSOU code), scatter, a rogaine patrol and a relay
 /// with a mass start; the ResultList / StartList equal their approved files, validate against the official IOF.xsd and
 /// agree with the result protocol; a multi-day file carries races and the running total; the options and the page's
@@ -38,7 +38,7 @@ public sealed class IofXmlExportTests
         new(groups, organisation, birthDates, "Кубок тесту", "OrientPyx test", CreateTime);
 
     // One competition with every format the export distinguishes; day 2 (when asked) repeats the set course.
-    private static async Task<CompetitionBuilder> BuildAsync(int dayCount = 1)
+    internal static async Task<CompetitionBuilder> BuildAsync(int dayCount = 1)
     {
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("iof"), dayCount, name: "Кубок тесту");
         var store = Sp.GetRequiredService<IEventStore>();
@@ -269,7 +269,8 @@ public sealed class IofXmlExportTests
         Assert.DoesNotContain(patrol.Descendants(Ns + "SplitTime"), s => (string?)s.Attribute("status") == "Missing");
         Assert.NotNull(PersonResult(doc, "Олійник", "Ліна")); // teamless — a person
 
-        // Relay: a team per relay team, a member per leg, the team's place only on the last leg.
+        // Relay: a team per relay team, a member per leg, each member's OverallResult = the team after that leg (the
+        // team's own result on the last one).
         var team = doc.Descendants(Ns + "TeamResult").Single(t => (string?)t.Element(Ns + "Name") == "Вітер");
         Assert.Equal("101", (string?)team.Element(Ns + "BibNumber"));
         var legs = team.Elements(Ns + "TeamMemberResult").Select(m => m.Element(Ns + "Result")!).ToList();
@@ -277,7 +278,8 @@ public sealed class IofXmlExportTests
         Assert.Equal(["101.1", "101.2"], legs.Select(l => (string)l.Element(Ns + "BibNumber")!));
         Assert.Equal("2026-06-06T11:00:00+03:00", (string?)legs[0].Element(Ns + "StartTime")); // the mass start
         Assert.Equal("2026-06-06T11:20:00+03:00", (string?)legs[1].Element(Ns + "StartTime")); // the hand-over
-        Assert.Null(legs[0].Element(Ns + "OverallResult")!.Element(Ns + "Position"));
+        Assert.Equal("1", (string?)legs[0].Element(Ns + "OverallResult")!.Element(Ns + "Position"));
+        Assert.Equal("1200", (string?)legs[0].Element(Ns + "OverallResult")!.Element(Ns + "Time"));
         Assert.Equal("1", (string?)legs[1].Element(Ns + "OverallResult")!.Element(Ns + "Position"));
         Assert.Equal("2700", (string?)legs[1].Element(Ns + "OverallResult")!.Element(Ns + "Time"));
     }
@@ -445,6 +447,48 @@ public sealed class IofXmlExportTests
         Assert.True(loaded.MultiDay);
         Assert.Equal([c.Day(2).Id], loaded.DayIds);
     }
+
+    // ---- the one recipe of the page, the assistant and the live outputs (IIofExportService)
+
+    [Fact]
+    public async Task Service_WritesTheBuildersFileWithTheSavedOptionsAndTheDayInTheName()
+    {
+        var c = await BuildAsync(dayCount: 2);
+        var service = Sp.GetRequiredService<IIofExportService>();
+        await Editor.SaveIofExportSettingsAsync(new IofExportSettings { Organisation = IofOrganisationSource.Region, IncludeBirthDates = false });
+
+        var bytes = await service.BuildAsync(new IofExportRequest(IofListKind.ResultList, [c.Day(1).Id], "День"));
+        Checks.IsIofXml(bytes);
+        var doc = Parse(bytes);
+        Assert.Equal("Кубок тесту — День 1", (string?)doc.Root!.Element(Ns + "Event")!.Element(Ns + "Name"));
+        var creator = (string)doc.Root.Attribute("creator")!;
+        Assert.StartsWith("OrientPyx", creator);
+        // The saved options: the region, no birth dates.
+        Assert.Equal("Київська", (string?)PersonResult(doc, "Іваненко", "Петро").Element(Ns + "Organisation")!.Element(Ns + "Name"));
+        Assert.Empty(doc.Descendants(Ns + "BirthDate"));
+
+        // Byte for byte the builder's file with those options; only the creation time differs.
+        var data = await Editor.GetIofExportDataAsync([c.Day(1).Id], IofListKind.ResultList);
+        var expected = Writer.Write(Builder.BuildResultList(data,
+            new IofExportOptions(null, IofOrganisationSource.Region, false, "Кубок тесту — День 1", creator, CreateTime, "День")));
+        Assert.Equal(WithoutCreateTime(expected), WithoutCreateTime(bytes));
+
+        // The request's own options win over the saved ones; several days carry the competition's name alone.
+        var starts = Parse(await service.BuildAsync(new IofExportRequest(IofListKind.StartList, [c.Day(1).Id, c.Day(2).Id], "День")
+        {
+            Groups = new HashSet<string> { "ч21" },
+            Organisation = IofOrganisationSource.Club,
+            IncludeBirthDates = true,
+        }));
+        Assert.Equal("Кубок тесту", (string?)starts.Root!.Element(Ns + "Event")!.Element(Ns + "Name"));
+        Assert.Equal(["Ч21"], starts.Descendants(Ns + "ClassStart").Select(cs => (string)cs.Element(Ns + "Class")!.Element(Ns + "Name")!));
+        var ivanenko = starts.Descendants(Ns + "PersonStart").First(p => (string?)p.Element(Ns + "Person")!.Element(Ns + "Name")!.Element(Ns + "Family") == "Іваненко");
+        Assert.Equal("Азимут", (string?)ivanenko.Element(Ns + "Organisation")!.Element(Ns + "Name"));
+        Assert.NotEmpty(starts.Descendants(Ns + "BirthDate"));
+    }
+
+    private static string WithoutCreateTime(byte[] bytes) =>
+        System.Text.RegularExpressions.Regex.Replace(Encoding.UTF8.GetString(bytes), "createTime=\"[^\"]*\"", "createTime=\"\"");
 
     // ---- the course name the course file gave (plan §3.4)
 

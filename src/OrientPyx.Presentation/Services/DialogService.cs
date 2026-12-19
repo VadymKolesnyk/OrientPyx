@@ -526,6 +526,8 @@ public sealed partial class DialogService : ObservableObject, IDialogService
     {
         ArgumentNullException.ThrowIfNull(dialog);
 
+        // A dialog's own «?» (the CSV mapping) opens it over that dialog, which comes back when the help closes.
+        var previous = Current;
         Current = dialog;
         try
         {
@@ -534,7 +536,7 @@ public sealed partial class DialogService : ObservableObject, IDialogService
         finally
         {
             if (ReferenceEquals(Current, dialog))
-                Current = null;
+                Current = previous;
         }
     }
 

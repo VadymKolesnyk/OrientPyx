@@ -15,6 +15,7 @@ public static class CsvParticipantMapper
     public static string[] Hints(ImportTarget target) => target.Key switch
     {
         nameof(ImportTarget.FullName) => ["прізвище", "ім'я", "піб", "fio", "name", "учасник"],
+        nameof(ImportTarget.FirstName) => FirstNameCaptions,
         nameof(ImportTarget.Number) => ["номер", "№", "нагрудний", "стартовийномер", "bib", "number", "startno", "start#"],
         nameof(ImportTarget.Team) => ["команд", "team", "екіпаж"],
         nameof(ImportTarget.BirthDate) => ["народж", "рікнар", "датанар", "birth", "born", "ддр", "дн"],
@@ -35,17 +36,55 @@ public static class CsvParticipantMapper
         _ => [],
     };
 
-    /// <summary>The first column whose caption contains one of the target's hints; -1 when nothing looks right.</summary>
+    // The captions of a column holding only the first name (compared whole, after Normalize): «Ім'я» next to «Прізвище».
+    private static readonly string[] FirstNameCaptions =
+        ["ім'я", "імʼя", "ім’я", "імя", "имя", "firstname", "givenname", "forename", "first", "given"];
+
+    /// <summary>True for a caption naming the first name alone («Ім'я», «First name») — not the full name.</summary>
+    public static bool IsFirstNameCaption(string? caption) =>
+        FirstNameCaptions.Contains(Normalize(caption ?? string.Empty), StringComparer.Ordinal);
+
+    /// <summary>
+    /// The first column whose caption contains one of the target's hints; -1 when nothing looks right. «Ім'я» alone is
+    /// the first-name column (<see cref="ImportTarget.FirstName"/>, matched whole), never the full name.
+    /// </summary>
     public static int Guess(ImportTarget target, IReadOnlyList<string> header)
     {
+        if (target == ImportTarget.FirstName)
+            return IndexOf(header, IsFirstNameCaption);
         var hints = Hints(target);
         for (var i = 0; i < header.Count; i++)
         {
             var caption = Normalize(header[i]);
-            if (caption.Length > 0 && hints.Any(h => caption.Contains(h, StringComparison.Ordinal)))
+            if (caption.Length == 0 || (target == ImportTarget.FullName && IsFirstNameCaption(header[i])))
+                continue;
+            if (hints.Any(h => caption.Contains(h, StringComparison.Ordinal)))
                 return i;
         }
         return -1;
+    }
+
+    /// <summary>
+    /// The mapping the captions give: every target by its hints (<see cref="Guess"/>), every additional field by name.
+    /// A lone «Ім'я» column with no surname column feeds the full name.
+    /// </summary>
+    public static Dictionary<ImportTarget, int> HeaderMap(
+        IReadOnlyList<string> header,
+        IEnumerable<ImportTarget> targets,
+        IReadOnlyList<ImportField> fields)
+    {
+        var map = new Dictionary<ImportTarget, int>();
+        foreach (var target in targets)
+        {
+            var i = target.FieldKey is { Length: > 0 } key && fields.FirstOrDefault(f => f.Key == key) is { } field
+                ? GuessField(field, header)
+                : Guess(target, header);
+            if (i >= 0)
+                map[target] = i;
+        }
+        if (!map.ContainsKey(ImportTarget.FullName) && map.Remove(ImportTarget.FirstName, out var only))
+            map[ImportTarget.FullName] = only;
+        return map;
     }
 
     /// <summary>An additional field's column: the one headed exactly like it (label, key, a plugin's import name); -1 none.</summary>
@@ -78,18 +117,14 @@ public static class CsvParticipantMapper
         IReadOnlyDictionary<string, string>? template,
         bool relay)
     {
+        var targets = ImportTarget.Builtins.Concat(relay ? ImportTarget.Relay : [])
+            .Concat(fields.Select(f => ImportTarget.Field(f.Key)));
+        if (template is not { Count: > 0 })
+            return HeaderMap(header, targets, fields);
         var map = new Dictionary<ImportTarget, int>();
-        var useTemplate = template is { Count: > 0 };
-        foreach (var target in ImportTarget.Builtins.Concat(relay ? ImportTarget.Relay : []))
+        foreach (var target in targets)
         {
-            var i = useTemplate ? FromTemplate(target, template!, header) : Guess(target, header);
-            if (i >= 0)
-                map[target] = i;
-        }
-        foreach (var field in fields)
-        {
-            var target = ImportTarget.Field(field.Key);
-            var i = useTemplate ? FromTemplate(target, template!, header) : GuessField(field, header);
+            var i = FromTemplate(target, template, header);
             if (i >= 0)
                 map[target] = i;
         }
@@ -113,6 +148,9 @@ public static class CsvParticipantMapper
         foreach (var row in file.Rows)
         {
             var name = Cell(row, map, ImportTarget.FullName);
+            // A separate first-name column goes after the surname («Коваль» + «Олег» → «Коваль Олег»).
+            if (Cell(row, map, ImportTarget.FirstName) is { Length: > 0 } firstName)
+                name = name.Length == 0 ? firstName : name + " " + firstName;
             // Skip rows with no name — they can't become a participant.
             if (name.Length == 0)
                 continue;
@@ -192,8 +230,7 @@ public static class CsvParticipantMapper
         if (trimmed.Length == 0)
             return null;
 
-        string[] formats = ["dd.MM.yyyy", "d.M.yyyy", "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy"];
-        if (DateTime.TryParseExact(trimmed, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        if (CsvValues.TryDate(trimmed, out var date))
             return new DateTimeOffset(date, TimeSpan.Zero);
 
         // A bare 4-digit year → 1 January of that year (registration files sometimes carry only the year).
@@ -202,6 +239,14 @@ public static class CsvParticipantMapper
             return new DateTimeOffset(new DateTime(year, 1, 1), TimeSpan.Zero);
 
         return null;
+    }
+
+    private static int IndexOf(IReadOnlyList<string> header, Func<string, bool> test)
+    {
+        for (var i = 0; i < header.Count; i++)
+            if (test(header[i]))
+                return i;
+        return -1;
     }
 
     private static string Normalize(string s) =>

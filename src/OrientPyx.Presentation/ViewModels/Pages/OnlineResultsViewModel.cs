@@ -13,17 +13,16 @@ using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels.Dialogs;
 using OrientPyx.Presentation.ViewModels.Shared;
-using OrientPyx.BusinessLogic.Services.Undo;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// «Онлайн-результати» — publishes the CURRENT competition day's computed results to the online
-/// (Supabase) service every N seconds as a background process, surfaced in the top-bar block like the
-/// chip / finish auto-read. App-level connection keys come from Settings; this page edits the
-/// per-competition publish options (slug / title / subtitle / standings / points) and starts/stops the
-/// publish loop. The data published is OrientPyx's own computed results (the same the protocols show) —
-/// the published day is the active session day.
+/// «Онлайн-результати», three tabs. «Сайт OrientPyx» (this class) publishes the CURRENT competition day's computed
+/// results to the online (Supabase) service every N seconds as a background process, surfaced in the top-bar block like
+/// the chip / finish auto-read: its «Підключення» block edits this computer's connection keys (app.db), the rest the
+/// per-competition publish options (slug / title / subtitle / standings / points) and starts/stops the publish loop. The
+/// data published is OrientPyx's own computed results (the same the protocols show) — the published day is the active
+/// session day. «MOP» is <see cref="Mop"/>, «API для табло» the MeOS-style API.
 /// </summary>
 public sealed partial class OnlineResultsViewModel : PageViewModelBase
 {
@@ -33,7 +32,6 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     private readonly ISessionService _session;
     private readonly IAppSettingsService _appSettings;
     private readonly IResultPublisher _publisher;
-    private readonly IBackgroundActivityService _activities;
     private readonly IBusyService _busy;
     private readonly IActivityLog _log;
     private readonly IDialogService _dialogs;
@@ -42,12 +40,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     // mid-wipe, or both touching the publisher's metadata memory at once).
     private readonly SemaphoreSlim _publishGate = new(1, 1);
 
-    // The running publish loop; null when stopped.
-    private CancellationTokenSource? _publishCts;
-    private Task? _publishTask;
-
-    // Top-bar activity handle while publishing; null when off.
-    private OnlineResultsActivity? _activity;
+    // The publish loop, its top-bar activity and its failure reporting (stops itself when another competition opens).
+    private readonly OutputRunner _runner;
 
     // The app-level connection settings, loaded on Load and refreshed when publishing starts.
     private OnlineApiSettings _api = OnlineApiSettings.Empty;
@@ -64,18 +58,50 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         IDialogService dialogs,
         IDataChangeBus bus,
         IWorkspaceMode mode,
-        IDisciplineStrategyProvider strategies)
+        IDisciplineStrategyProvider strategies,
+        MopViewModel mop,
+        MeosApiViewModel api)
         : base(localization)
     {
         _strategies = strategies;
+        // The MOP activity's ⚙ opens this page on its tab.
+        Mop = mop;
+        Api = api;
+        // The API activity's ⚙ opens this page on its tab.
+        Api.OpenRequested += (_, _) =>
+        {
+            SelectedTabIndex = ApiTab;
+            NavigateToSelfRequested?.Invoke(this, EventArgs.Empty);
+        };
+        Mop.OpenRequested += (_, _) =>
+        {
+            SelectedTabIndex = MopTab;
+            NavigateToSelfRequested?.Invoke(this, EventArgs.Empty);
+        };
+        localization.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ConnectionSummary));
         _editor = editor;
         _session = session;
         _appSettings = appSettings;
         _publisher = publisher;
-        _activities = activities;
         _busy = busy;
         _log = log;
         _dialogs = dialogs;
+        // Created before this page's own SessionChanged handler: another competition stops the publication first, then
+        // the page reloads.
+        _runner = new OutputRunner(new OutputRunnerOptions
+        {
+            TitleKey = "Activity.OnlineResults.Title",
+            LogName = "Online results: publishing",
+            ErrorKey = "OnlineResults.Log.Error",
+            ErrorRepeatKey = "OnlineResults.Log.Error.Repeat",
+            RecoveredKey = "OnlineResults.Log.Recovered",
+            Classify = FailureOf,
+            StatusText = ActivityStatus,
+            AppendLog = AppendLog,
+            OpenSettings = () => NavigateToSelfRequested?.Invoke(this, EventArgs.Empty),
+        }, localization, activities, log, session, bus);
+        _runner.Stopped += (_, _) => OnPublishingStopped();
+        _runner.StateChanged += (_, _) => OnPropertyChanged(nameof(IsPaused));
         // Live data: everything the results depend on — see ReloadAsync.
         ObserveData(bus, session, mode,
             DataArea.Participants, DataArea.ParticipantDays, DataArea.Readouts, DataArea.Groups, DataArea.GroupDaySettings,
@@ -91,8 +117,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         };
 
         // Singleton VM: reload on a session change. Publishing belongs to the competition and day it was started on
-        // (_runDay): another competition stops it; another day on the pages, closing the day, saving «Інформація» or
-        // a station's edit do not. SessionChanged may be raised on a pool thread, so marshal onto the UI thread.
+        // (_runDay): another competition stops it (the runner); another day on the pages, closing the day, saving
+        // «Інформація» or a station's edit do not. SessionChanged may be raised on a pool thread, so marshal onto the UI thread.
         // The team standings are added up over several days — recomputed on the next tick only after the publication's
         // competition changed (any area, any day: a read-out on another day moves a standing too), not on every tick.
         bus.Changed += (_, change) =>
@@ -103,8 +129,6 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() =>
         {
-            if (IsPublishing && !string.Equals(_runEvent, _session.CurrentEvent?.FolderPath, StringComparison.Ordinal))
-                StopPublishing();
             _previewSource = null; // the day's cached snapshot no longer applies
             _previewSourceDay = Guid.Empty;
             LoadAsync().Forget();
@@ -117,6 +141,139 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
     /// <summary>Raised when the user clicks "go to settings" on the top-bar activity — asks the shell to show this page.</summary>
     public event EventHandler? NavigateToSelfRequested;
+
+    // --- Tabs
+
+    public const int SiteTab = 0;
+    public const int MopTab = 1;
+    public const int ApiTab = 2;
+
+    /// <summary>The tab shown: «Сайт OrientPyx», «MOP (MeOS Protocol)» or «API для табло».</summary>
+    [ObservableProperty]
+    private int _selectedTabIndex;
+
+    /// <summary>The «MOP (MeOS Protocol)» tab (own server, OResults, liveresultat).</summary>
+    public MopViewModel Mop { get; }
+
+    /// <summary>The «API для табло» tab (this computer's MeOS-style API).</summary>
+    public MeosApiViewModel Api { get; }
+
+    // --- «Підключення»: this computer's Supabase connection (app.db, shared by every competition)
+
+    [ObservableProperty]
+    private string _connectionSupabaseUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _connectionServiceRoleKey = string.Empty;
+
+    // Whether the secret service-role key is shown in clear text (eye toggle). Masked by default.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ServiceKeyPasswordChar))]
+    private bool _revealServiceRoleKey;
+
+    /// <summary>'\0' shows the key in clear text; '•' masks it.</summary>
+    public char ServiceKeyPasswordChar => RevealServiceRoleKey ? '\0' : '•';
+
+    [ObservableProperty]
+    private string _connectionPublicBaseUrl = string.Empty;
+
+    [ObservableProperty]
+    private int _connectionIntervalSeconds = OnlineApiSettings.DefaultIntervalSeconds;
+
+    /// <summary>«Збережено.» after «Зберегти підключення», until the next edit.</summary>
+    [ObservableProperty]
+    private bool _connectionSaved;
+
+    /// <summary>The block is open while the connection is incomplete, and after «Змінити»; folded to one line otherwise.</summary>
+    [ObservableProperty]
+    private bool _isConnectionExpanded = true;
+
+    /// <summary>The folded block's line: the project and the interval.</summary>
+    public string ConnectionSummary =>
+        string.Format(Localization.Get("OnlineResults.Connection.Summary"), SupabaseUrl, _api.IntervalSeconds);
+
+    // The fields are filled from app.db once; afterwards the block holds what the user typed.
+    private bool _connectionLoaded;
+    private bool _fillingConnection;
+
+    [RelayCommand]
+    private void ToggleRevealServiceRoleKey() => RevealServiceRoleKey = !RevealServiceRoleKey;
+
+    [RelayCommand]
+    private void ToggleConnectionExpanded() => IsConnectionExpanded = !IsConnectionExpanded;
+
+    [RelayCommand]
+    private void IncrementConnectionInterval() => ConnectionIntervalSeconds++;
+
+    [RelayCommand]
+    private void DecrementConnectionInterval()
+    {
+        if (ConnectionIntervalSeconds > OnlineApiSettings.MinIntervalSeconds)
+            ConnectionIntervalSeconds--;
+    }
+
+    [RelayCommand]
+    private async Task SaveConnectionAsync()
+    {
+        var interval = Math.Max(OnlineApiSettings.MinIntervalSeconds, ConnectionIntervalSeconds);
+        var settings = new OnlineApiSettings(
+            (ConnectionSupabaseUrl ?? string.Empty).Trim(),
+            (ConnectionServiceRoleKey ?? string.Empty).Trim(),
+            (ConnectionPublicBaseUrl ?? string.Empty).Trim(),
+            interval);
+        await _busy.RunAsync(() => _appSettings.SaveOnlineApiSettingsAsync(settings));
+        _fillingConnection = true;
+        try
+        {
+            ConnectionIntervalSeconds = interval;
+        }
+        finally
+        {
+            _fillingConnection = false;
+        }
+        ApplyApi(settings);
+        ConnectionSaved = true;
+        if (settings.IsReadyToPublish)
+            IsConnectionExpanded = false;
+    }
+
+    partial void OnConnectionSupabaseUrlChanged(string value) => ConnectionEdited();
+    partial void OnConnectionServiceRoleKeyChanged(string value) => ConnectionEdited();
+    partial void OnConnectionPublicBaseUrlChanged(string value) => ConnectionEdited();
+    partial void OnConnectionIntervalSecondsChanged(int value) => ConnectionEdited();
+
+    private void ConnectionEdited()
+    {
+        if (!_fillingConnection)
+            ConnectionSaved = false;
+    }
+
+    // The stored connection: what the publication uses, the links, the folded line, the fields (first time only).
+    private void ApplyApi(OnlineApiSettings api)
+    {
+        _api = api;
+        SupabaseUrl = api.SupabaseUrl;
+        IsConnectionConfigured = api.IsReadyToPublish;
+        OnPropertyChanged(nameof(ConnectionSummary));
+        if (!_connectionLoaded)
+        {
+            _connectionLoaded = true;
+            _fillingConnection = true;
+            try
+            {
+                ConnectionSupabaseUrl = api.SupabaseUrl;
+                ConnectionServiceRoleKey = api.ServiceRoleKey;
+                ConnectionPublicBaseUrl = api.PublicBaseUrl;
+                ConnectionIntervalSeconds = api.IntervalSeconds;
+            }
+            finally
+            {
+                _fillingConnection = false;
+            }
+            IsConnectionExpanded = !api.IsReadyToPublish;
+        }
+        RebuildLinks();
+    }
 
     // --- Per-competition publish options (editable)
 
@@ -205,8 +362,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     [NotifyPropertyChangedFor(nameof(IsStopped))]
     private bool _isPublishing;
 
-    [ObservableProperty]
-    private bool _isPaused;
+    /// <summary>True while the publication is paused (from the top-bar activity).</summary>
+    public bool IsPaused => _runner.IsPaused;
 
     public bool IsStopped => !IsPublishing;
 
@@ -307,9 +464,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ShowDaySelector));
         OnPropertyChanged(nameof(ShowPriorityDay));
 
-        _api = api;
-        SupabaseUrl = api.SupabaseUrl;
-        IsConnectionConfigured = api.IsReadyToPublish;
+        ApplyApi(api);
 
         _loading = true; // filling the fields must not trigger auto-save
         try
@@ -334,6 +489,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         LoadTeamStandings(teamStandings);
         RebuildLinks();
         RequestPreviewRefresh(immediate: true);
+        await Mop.LoadAsync();
+        Api.Refresh();
     }
 
     // The standings' «Публікувати онлайн», read with the page (the standings page reads the setting afresh when shown).
@@ -594,10 +751,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         if (IsPublishing || _session.CurrentEvent is null)
             return;
 
-        // Re-read the connection settings (the user may have just filled them in on Settings).
-        _api = await _appSettings.GetOnlineApiSettingsAsync();
-        IsConnectionConfigured = _api.IsReadyToPublish;
-        SupabaseUrl = _api.SupabaseUrl;
+        // Re-read the connection settings (the stored ones, not unsaved edits in «Підключення»).
+        ApplyApi(await _appSettings.GetOnlineApiSettingsAsync());
         if (!_api.IsReadyToPublish)
         {
             AppendLog(Localization.Get("OnlineResults.Log.NotConfigured"));
@@ -611,13 +766,11 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         }
 
         IsPublishing = true;
-        IsPaused = false;
+        var runEvent = _session.CurrentEvent.FolderPath;
         _runDay = _session.CurrentDay;
-        _runEvent = _session.CurrentEvent?.FolderPath;
+        _runEvent = runEvent;
         _lastDuplicates = string.Empty;
         _lastUnnumbered = -1; // a fresh run notes the un-numbered participants again
-        _consecutiveFailures = 0;
-        _lastFailureKey = null;
         _firstTickLogged = false;
         _standingsDirty = true;
         _standingsCache = null;
@@ -628,10 +781,8 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         _autoSaveCts?.Cancel();
         await PersistAsync(enabled: true);
 
-        ShowActivity();
-
-        _publishCts = new CancellationTokenSource();
-        _publishTask = Task.Run(() => PublishLoopAsync(_publishCts.Token));
+        var interval = TimeSpan.FromSeconds(Math.Max(OnlineApiSettings.MinIntervalSeconds, _api.IntervalSeconds));
+        _runner.Start(runEvent, interval, PublishOnceAsync);
         _log.Action("Online results: publishing started");
     }
 
@@ -640,19 +791,22 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     {
         if (!IsPublishing)
             return;
+        _runner.Stop(); // → OnPublishingStopped
+    }
 
+    // The publication stopped — from this page, the top-bar activity or because another competition was opened.
+    private void OnPublishingStopped()
+    {
         _autoSaveCts?.Cancel(); // drop any pending auto-save; we write Enabled:false explicitly below
-        _publishCts?.Cancel();
-        _publishCts = null;
-        _publishTask = null;
         IsPublishing = false;
-        IsPaused = false;
-        HideActivity();
+        OnPropertyChanged(nameof(IsPaused));
         AppendLog(Localization.Get("OnlineResults.Log.Stopped"));
         _log.Action("Online results: publishing stopped");
 
-        // Record that publishing is no longer enabled for this competition.
-        _editor.SaveOnlinePublishSettingsAsync(BuildSettings(enabled: false)).Forget();
+        // Record that publishing is no longer enabled for this competition. Not when another competition was opened: the
+        // editor already works on that one, and the options on screen are still this one's.
+        if (string.Equals(_session.CurrentEvent?.FolderPath, _runEvent, StringComparison.Ordinal))
+            _editor.SaveOnlinePublishSettingsAsync(BuildSettings(enabled: false)).Forget();
     }
 
     // The options on screen as settings. Points is always enabled: whether the «Очки» column appears is decided purely
@@ -663,47 +817,12 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         PriorityDayId: PriorityDay?.Day?.Id,
         NoPriorityDay: PriorityDay is not null && ReferenceEquals(PriorityDay, _priorityNone));
 
-    // The publish loop — runs on a pool thread. Each tick builds a snapshot for the active day and pushes it.
-    // Building the snapshot is SQLite work (off the UI thread already); only log/UI writes hop back.
-    private async Task PublishLoopAsync(CancellationToken ct)
-    {
-        // A background process never joins the undo step of the action that started it.
-        using var noUndo = UndoScope.Suppress();
-        var interval = TimeSpan.FromSeconds(Math.Max(OnlineApiSettings.MinIntervalSeconds, _api.IntervalSeconds));
-
-        while (!ct.IsCancellationRequested)
-        {
-            if (!IsPaused)
-            {
-                try
-                {
-                    await PublishOnceAsync(ct);
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    ReportFailure(ex);
-                }
-            }
-
-            try
-            {
-                await Task.Delay(interval, ct);
-            }
-            catch (TaskCanceledException)
-            {
-                break;
-            }
-        }
-    }
-
     // The day and competition a running publication is for (set on start).
     private BusinessLogic.Entities.EventDay? _runDay;
     private string? _runEvent;
 
+    // One tick of the publication (the runner's loop, a pool thread): builds the snapshot of the run's day and pushes
+    // it. Building the snapshot is SQLite work (off the UI thread already); only log/UI writes hop back.
     private async Task PublishOnceAsync(CancellationToken ct)
     {
         var day = _runDay;
@@ -728,7 +847,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             _publishGate.Release();
         }
 
-        ReportSuccess();
+        _runner.ReportSuccess();
 
         var finished = snapshot.Rows.Count(r => r.Place is not null);
         if (!_firstTickLogged)
@@ -777,7 +896,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         }
         NoteStandings(snapshot.TeamStandings);
 
-        UpdateActivityStatus();
+        _runner.RefreshStatus();
     }
 
     // --- Team standings online
@@ -932,7 +1051,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         }
         catch (Exception ex)
         {
-            AppendLog(string.Format(Localization.Get("OnlineResults.Log.ReloadFailed"), DescribeFailure(ex)));
+            AppendLog(string.Format(Localization.Get("OnlineResults.Log.ReloadFailed"), _runner.Describe(ex)));
             _log.Error("Online results: full reload failed", ex);
         }
         finally
@@ -959,104 +1078,21 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     // publishing (re)starts so a fresh run notes it again.
     private int _lastUnnumbered = -1;
 
-    // --- Top-bar background activity
+    // --- Top-bar background activity and failures (the runner logs a problem once, then «attempt N», then the recovery)
 
-    private void ShowActivity()
+    // The activity's status line: the slug and the interval, or the failed ticks in a row while failing.
+    private string ActivityStatus(BackgroundActivityState state, int failures) => state switch
     {
-        IsPaused = false;
-        _activity = new OnlineResultsActivity(
-            Localization,
-            pause: PausePublishing,
-            resume: ResumePublishing,
-            stop: StopPublishing,
-            openSettings: () => NavigateToSelfRequested?.Invoke(this, EventArgs.Empty));
-        UpdateActivityStatus();
-        _activities.Register(_activity);
-    }
-
-    private void HideActivity()
-    {
-        IsPaused = false;
-        if (_activity is null)
-            return;
-        _activities.Unregister(_activity);
-        _activity = null;
-    }
-
-    private void PausePublishing()
-    {
-        if (!IsPublishing || IsPaused)
-            return;
-        IsPaused = true;
-        UpdateActivityStatus();
-    }
-
-    private void ResumePublishing()
-    {
-        if (!IsPublishing || !IsPaused)
-            return;
-        IsPaused = false;
-        UpdateActivityStatus();
-    }
-
-    // --- Failure reporting
-
-    // How many ticks in a row have failed. Drives both the log wording (the reason is spelled out once, then
-    // only a compact "attempt N" line, so a long outage doesn't flood the log) and the top-bar status.
-    private int _consecutiveFailures;
-
-    // The failure reason currently being reported, so a repeat of the SAME problem stays quiet.
-    private string? _lastFailureKey;
-
-    private void ReportFailure(Exception ex)
-    {
-        _consecutiveFailures++;
-
-        var (key, detail) = FailureOf(ex);
-
-        if (key != _lastFailureKey)
-        {
-            // First time we hit this particular problem — spell it out, with the technical detail after it. The
-            // activity log gets it too (once per problem): the page's own log is gone when the app closes, and a
-            // race-day question «did the site update?» is answered from events/logs.
-            _lastFailureKey = key;
-            _log.Info($"Online results: publishing failed ({key[(key.LastIndexOf('.') + 1)..]}): {detail}");
-            AppendLog(string.Format(
-                Localization.Get("OnlineResults.Log.Error"),
-                $"{Localization.Get(key)} ({detail})"));
-        }
-        else
-        {
-            AppendLog(string.Format(
-                Localization.Get("OnlineResults.Log.Error.Repeat"), _consecutiveFailures));
-        }
-
-        UpdateActivityStatus();
-    }
-
-    private void ReportSuccess()
-    {
-        if (_consecutiveFailures > 0)
-        {
-            var failed = _consecutiveFailures;
-            _consecutiveFailures = 0;
-            _lastFailureKey = null;
-            AppendLog(string.Format(Localization.Get("OnlineResults.Log.Recovered"), failed));
-            _log.Info($"Online results: publishing recovered after {failed} failed tick(s)");
-        }
-
-        UpdateActivityStatus();
-    }
+        BackgroundActivityState.Failing =>
+            string.Format(Localization.Get("Activity.OnlineResults.StatusFailing"), Slug, failures),
+        BackgroundActivityState.Paused =>
+            string.Format(Localization.Get("Activity.OnlineResults.StatusPaused"), Slug, _api.IntervalSeconds),
+        _ => string.Format(Localization.Get("Activity.OnlineResults.Status"), Slug, _api.IntervalSeconds),
+    };
 
     private static (string Key, string Detail) FailureOf(Exception ex) => ex is PublishException pe
         ? (FailureKeyOf(pe.Kind), pe.Detail)
         : ("OnlineResults.Log.Error.Unknown", Flatten(ex));
-
-    private string DescribeFailure(Exception ex)
-    {
-        var (key, detail) = FailureOf(ex);
-        return $"{Localization.Get(key)} ({detail})";
-    }
 
     private static string FailureKeyOf(PublishFailureKind kind) => kind switch
     {
@@ -1080,35 +1116,6 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
                 parts.Add(m);
         }
         return string.Join(" → ", parts);
-    }
-
-    // Called from the publish loop's pool thread as well as the UI thread; the activity's State/StatusText
-    // back top-bar visuals, so always apply them on the UI thread (AppendLog does the same).
-    private void UpdateActivityStatus()
-    {
-        if (!Dispatcher.UIThread.CheckAccess())
-        {
-            Dispatcher.UIThread.Post(UpdateActivityStatus);
-            return;
-        }
-
-        if (_activity is null)
-            return;
-
-        // A stalled publish must not look healthy in the top bar: while ticks are failing, both the status
-        // line AND the activity's state say so — Failing turns the top-bar glyph and badge red, so the
-        // problem is visible without opening the flyout. A paused activity keeps Paused (the user's choice).
-        if (_consecutiveFailures > 0 && !IsPaused)
-        {
-            _activity.State = BackgroundActivityState.Failing;
-            _activity.StatusText = string.Format(
-                Localization.Get("Activity.OnlineResults.StatusFailing"), Slug, _consecutiveFailures);
-            return;
-        }
-
-        _activity.State = IsPaused ? BackgroundActivityState.Paused : BackgroundActivityState.Running;
-        var key = IsPaused ? "Activity.OnlineResults.StatusPaused" : "Activity.OnlineResults.Status";
-        _activity.StatusText = string.Format(Localization.Get(key), Slug, _api.IntervalSeconds);
     }
 
     // --- Live spectator preview

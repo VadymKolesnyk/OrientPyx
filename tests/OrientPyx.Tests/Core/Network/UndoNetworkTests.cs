@@ -18,7 +18,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core.Network;
 
 /// <summary>
-/// Undo over the network (§8 of docs/undo-redo-plan.md): a station's write carries its undo step to the host, which
+/// Undo over the network: a station's write carries its undo step to the host, which
 /// journals it under the station's token; the station reverts and redoes it; a station of the same name (another
 /// device) cannot see it, nor can the host itself; a host that comes back with a new change-stream epoch raises
 /// <see cref="INetworkClient.HostRestarted"/> on the station.

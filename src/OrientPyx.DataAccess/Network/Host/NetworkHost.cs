@@ -1,8 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -211,27 +209,10 @@ public sealed class NetworkHost : INetworkHost
 
     private async Task<(WebApplication App, int Port)> BindAsync(IPAddress address, int wantedPort, CancellationToken cancellationToken)
     {
-        Exception? last = null;
-        var attempts = wantedPort == 0 ? 1 : PortProbeRange;
-        for (var i = 0; i < attempts; i++)
-        {
-            var port = wantedPort == 0 ? 0 : wantedPort + i;
-            var app = Build(address, port);
-            try
-            {
-                await app.StartAsync(cancellationToken);
-                var bound = port != 0 ? port : BoundPort(app);
-                if (i > 0)
-                    _log.Info($"Network host: port {wantedPort} is taken, listening on {bound}");
-                return (app, bound);
-            }
-            catch (IOException ex)
-            {
-                last = ex;
-                await app.DisposeAsync();
-            }
-        }
-        throw new InvalidOperationException($"No free port from {wantedPort} to {wantedPort + attempts - 1}.", last);
+        var (app, port) = await LocalPortBinder.StartAsync(p => Build(address, p), wantedPort, PortProbeRange, cancellationToken);
+        if (wantedPort != 0 && port != wantedPort)
+            _log.Info($"Network host: port {wantedPort} is taken, listening on {port}");
+        return (app, port);
     }
 
     private WebApplication Build(IPAddress address, int port)
@@ -258,15 +239,6 @@ public sealed class NetworkHost : INetworkHost
         app.UseResponseCompression();
         app.Run(_endpoints.HandleAsync);
         return app;
-    }
-
-    private static int BoundPort(WebApplication app)
-    {
-        var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses;
-        foreach (var address in addresses ?? [])
-            if (Uri.TryCreate(address, UriKind.Absolute, out var uri))
-                return uri.Port;
-        throw new InvalidOperationException("Kestrel reported no bound address.");
     }
 
     private DiscoveryResponse? Describe()

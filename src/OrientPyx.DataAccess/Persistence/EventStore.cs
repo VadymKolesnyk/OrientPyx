@@ -1881,6 +1881,34 @@ public sealed partial class EventStore : IEventStore
         });
     }
 
+    public async Task<string?> GetMopJsonAsync(string eventFolderPath, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+        var row = await db.MopSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+        return row?.Json;
+    }
+
+    public async Task SaveMopJsonAsync(string eventFolderPath, string json, CancellationToken cancellationToken = default)
+    {
+        // Single competition-level row (Id = 1), the same read-then-insert-or-update retry as the other settings rows.
+        await UpsertWithUniqueRetryAsync(eventFolderPath, async db =>
+        {
+            var row = await db.MopSettings.FirstOrDefaultAsync(cancellationToken);
+            if (row is null)
+            {
+                row = new MopSettingsRow { Id = 1, Json = json };
+                db.MopSettings.Add(row);
+            }
+            else
+            {
+                row.Json = json;
+            }
+            await db.SaveChangesAsync(cancellationToken);
+        });
+    }
+
     public async Task<IReadOnlyList<PluginSettingsRow>> GetDisciplineSettingsAsync(
         string eventFolderPath, CancellationToken cancellationToken = default)
     {
@@ -2354,6 +2382,8 @@ public sealed partial class EventStore : IEventStore
             // that is "no information", not "clear it", so a blank value never overwrites a stored one.
             var srcPayment = (src.Payment ?? string.Empty).Trim();
             var hasPayment = srcPayment.Length > 0;
+            // «Підвищений внесок» from the file (IOF late fee) goes with the payment and, like a yes/no flag, is only set.
+            var srcRaised = src.PaysRaisedFee || src.RaisedFeeDays.Count > 0;
 
             var isNewParticipant = participant is null;
             if (participant is null)
@@ -2377,7 +2407,8 @@ public sealed partial class EventStore : IEventStore
                     // bring them for new people either), and in per-day mode it belongs on the day link.
                     Payment = !paymentPerDay && hasPayment && ImportsPayment(scope, currentDayOnly, isNewParticipant: true)
                         ? srcPayment
-                        : string.Empty
+                        : string.Empty,
+                    PaysRaisedFee = !paymentPerDay && srcRaised && ImportsPayment(scope, currentDayOnly, isNewParticipant: true)
                 };
                 db.Participants.Add(participant);
                 added++;
@@ -2434,6 +2465,8 @@ public sealed partial class EventStore : IEventStore
                 // all-days re-import told not to update payments leaves the desk's value alone too.
                 if (!paymentPerDay && hasPayment && Update(ParticipantUpdateFields.Payment) && ImportsPayment(scope, currentDayOnly, isNewParticipant))
                     participant.Payment = srcPayment;
+                if (!paymentPerDay && srcRaised && Update(ParticipantUpdateFields.Payment) && ImportsPayment(scope, currentDayOnly, isNewParticipant))
+                    participant.PaysRaisedFee = true;
                 updated++;
             }
 
@@ -2503,10 +2536,14 @@ public sealed partial class EventStore : IEventStore
                     participant.Sex = SexRules.OfGroup(group.Name);
 
                 // In per-day mode the file's payment goes onto every day this import enters the athlete on
-                // (in current-day-only mode that is exactly the target day) — never onto their other days.
-                var dayPayment = paymentPerDay && hasPayment && ImportsPayment(scope, currentDayOnly, isNewParticipant)
-                    ? srcPayment
+                // (in current-day-only mode that is exactly the target day) — never onto their other days. A file that
+                // pays per day (IOF: a fee per Start@raceNumber) gives each day its own; the late fee likewise.
+                var importsDayPayment = paymentPerDay && ImportsPayment(scope, currentDayOnly, isNewParticipant);
+                var dayPayment = importsDayPayment && src.PaymentOn(dayNumber).Trim() is { Length: > 0 } paid
+                    ? paid
                     : null;
+                var dayRaised = importsDayPayment && src.PaysRaisedFeeOn(dayNumber);
+                var dayChip = ImportedChip(src.ChipOn(dayNumber));
 
                 var link = priorLinks.FirstOrDefault(x => x.EventDayId == day.Id);
                 if (link is null)
@@ -2517,9 +2554,10 @@ public sealed partial class EventStore : IEventStore
                         ParticipantId = participant.Id,
                         Order = ++linkOrderByDay[day.Id],
                         GroupId = group?.Id,
-                        Chip = ImportedChip(src.Chip) ?? string.Empty,
+                        Chip = dayChip ?? string.Empty,
                         Payment = dayPayment ?? string.Empty,
-                        StartTime = src.StartTime
+                        PaysRaisedFee = dayRaised,
+                        StartTime = src.StartTimeOn(dayNumber)
                     };
                     db.ParticipantDays.Add(newLink);
                     // Track it so a later pass over the same participant updates this link instead of
@@ -2534,13 +2572,16 @@ public sealed partial class EventStore : IEventStore
                         link.GroupId = group?.Id;
                     // A blank (or "0") chip in the file is "no information": the chip handed out at the desk
                     // must survive a re-import of the entries.
-                    if (ImportedChip(src.Chip) is { } chip)
+                    if (dayChip is { } chip)
                         link.Chip = chip;
                     if (dayPayment is not null)
                         link.Payment = dayPayment;
-                    // A start time from the file (IOF StartList); a null never clears a drawn one, and a day-only
-                    // import rewrites an existing link's start only when «Старт» is ticked.
-                    if (src.StartTime is { } startTime
+                    if (dayRaised)
+                        link.PaysRaisedFee = true;
+                    // A start time from the file (IOF StartList: the day's own Start, else the one for every day); a
+                    // null never clears a drawn one, and a day-only import rewrites an existing link's start only when
+                    // «Старт» is ticked.
+                    if (src.StartTimeOn(dayNumber) is { } startTime
                         && (!currentDayOnly || scope.UpdateFields.HasFlag(ParticipantUpdateFields.StartTime)))
                         link.StartTime = startTime;
                 }

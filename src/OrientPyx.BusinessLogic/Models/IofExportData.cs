@@ -93,7 +93,8 @@ public sealed record IofRunnerCourse(string Code, string? SourceName, string? So
 /// <summary>
 /// The export's options: the groups to write (null = all), the affiliation source, birth dates, the event name and the
 /// message header values (fixed in tests so the output is byte-stable). <see cref="DayLabel"/> names a race in a
-/// multi-day file («День» → «День 2»).
+/// multi-day file («День» → «День 2»). <see cref="RelayLegsAsPersons"/> writes every relay leg as a person of its own
+/// class «&lt;група&gt; — <see cref="LegLabel"/> N» (RouteGadget reads only persons) instead of the teams.
 /// </summary>
 public sealed record IofExportOptions(
     IReadOnlySet<string>? Groups,
@@ -102,7 +103,9 @@ public sealed record IofExportOptions(
     string EventName,
     string Creator,
     DateTimeOffset CreateTime,
-    string DayLabel = "День");
+    string DayLabel = "День",
+    bool RelayLegsAsPersons = false,
+    string LegLabel = "етап");
 
 /// <summary>
 /// The saved options of the «Експорт IOF XML» page, per competition (<see cref="Entities.IofExportSettingsRow"/>).
@@ -120,4 +123,7 @@ public sealed class IofExportSettings
 
     /// <summary>The days ticked for a multi-day file; empty = every day.</summary>
     public List<Guid> DayIds { get; set; } = [];
+
+    /// <summary>Results: every relay leg as a person of the class «&lt;група&gt; — етап N» (for RouteGadget), not the teams.</summary>
+    public bool RelayLegsAsPersons { get; set; }
 }

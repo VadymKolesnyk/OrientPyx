@@ -132,6 +132,16 @@ public sealed partial class ClubsViewModel : PageViewModelBase
         Clubs.Add(CreateRow(club));
     }
 
+    /// <summary>«Імпорт з IOF XML»: the new clubs and regions of an IOF OrganisationList (preview first, one undo step).</summary>
+    public async Task ImportOrganisationsAsync(string xml)
+    {
+        if (_session.CurrentEvent is null)
+            return;
+        if (await IofListImport.OrganisationsAsync(xml, Localization, _editor, _dialogs, _busy,
+                write => RunUndoAsync(CaptureUndoAction(Localization.Get("IofLists.Organisations.Title")), write)))
+            await LoadAsync();
+    }
+
     [RelayCommand]
     private Task DeleteClubAsync(ClubRowViewModel? row) => RemoveClubAsync(row, skipConfirm: false);
 

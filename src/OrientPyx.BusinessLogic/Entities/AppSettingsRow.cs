@@ -175,4 +175,19 @@ public class AppSettingsRow
 
     /// <summary>The bearer token of the HTTP clients; blank = not generated yet.</summary>
     public string McpToken { get; set; } = string.Empty;
+
+    // --- «Фініш → Автоекспорт» (IOF XML into a folder), per computer
+
+    /// <summary>The <c>AutoExportSettings</c> of this computer (folder, files, interval, command) as JSON; blank = never saved.</summary>
+    public string AutoExportJson { get; set; } = string.Empty;
+
+    // --- «API для табло» (the MeOS-style HTTP API), per computer
+
+    /// <summary>The <c>MeosApiSettings</c> of this computer (on/off, port, LAN, password) as JSON; blank = never saved.</summary>
+    public string MeosApiJson { get; set; } = string.Empty;
+
+    // --- «Онлайн-результати → MOP» (liveresultat / OResults), per computer
+
+    /// <summary>The <c>MopConnectionSettings</c> of this computer (server, options, interval) as JSON; blank = never saved.</summary>
+    public string MopJson { get; set; } = string.Empty;
 }

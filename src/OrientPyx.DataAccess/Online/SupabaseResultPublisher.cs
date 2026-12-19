@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using OrientPyx.BusinessLogic.Enums;
@@ -44,21 +43,9 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
     private IReadOnlyList<OnlineTeamStanding> _standings = [];
     private string? _sentStandings;
 
-    public SupabaseResultPublisher() : this(CreateHttpClient(), ownsHttp: true)
+    // A field-day network drops in and out: the shared client shape (connections recycled every 2 min).
+    public SupabaseResultPublisher() : this(HttpOutput.CreateClient(), ownsHttp: true)
     {
-    }
-
-    // A field-day network drops in and out. SocketsHttpHandler caches DNS results for the lifetime of a
-    // pooled connection, so after the Wi-Fi comes back a stale/failed resolution could otherwise be reused
-    // for a long time; recycling connections every two minutes bounds how long a bad DNS answer sticks.
-    private static HttpClient CreateHttpClient()
-    {
-        var handler = new SocketsHttpHandler
-        {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            ConnectTimeout = TimeSpan.FromSeconds(15),
-        };
-        return new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(30) };
     }
 
     public SupabaseResultPublisher(HttpClient http, bool ownsHttp = false)
@@ -627,84 +614,12 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
     // Sends the request; returns the answer's body (empty for `return=minimal`) or throws a PublishException.
     private async Task<string> SendAsync(HttpRequestMessage req, string table, CancellationToken cancellationToken)
     {
-        HttpResponseMessage resp;
-        try
-        {
-            resp = await _http.SendAsync(req, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw; // the user stopped publishing — not a network failure
-        }
-        catch (TaskCanceledException ex)
-        {
-            // HttpClient surfaces its own timeout as a cancellation that the token didn't ask for.
-            throw new PublishException(PublishFailureKind.Timeout, Describe(ex), ex);
-        }
-        catch (HttpRequestException ex)
-        {
-            cancellationToken.ThrowIfCancellationRequested(); // a stop mid-request isn't a network failure
-            throw new PublishException(Classify(ex), Describe(ex), ex);
-        }
-
-        using (resp)
-        {
-            var body = await resp.Content.ReadAsStringAsync(cancellationToken);
-            if (resp.IsSuccessStatusCode)
-                return body;
-
-            var code = (int)resp.StatusCode;
-            var kind = code switch
-            {
-                401 or 403 => PublishFailureKind.Unauthorized,
-                >= 500 => PublishFailureKind.ServerError,
-                >= 400 => PublishFailureKind.BadRequest,
-                _ => PublishFailureKind.Unknown,
-            };
-            throw new PublishException(kind, $"HTTP {code} [{table}]: {Trim(body)}");
-        }
+        using var resp = await HttpOutput.SendAsync(_http, req, cancellationToken);
+        var body = await resp.Content.ReadAsStringAsync(cancellationToken);
+        if (resp.IsSuccessStatusCode)
+            return body;
+        throw HttpOutput.StatusFailure((int)resp.StatusCode, table, body);
     }
-
-    // Maps a transport failure onto the coarse reason the UI explains in plain language. The useful signal is
-    // in the SocketException nested inside HttpRequestException — the outer Message is the useless
-    // "An error occurred while sending the request."
-    private static PublishFailureKind Classify(HttpRequestException ex)
-    {
-        for (Exception? e = ex; e is not null; e = e.InnerException)
-        {
-            if (e is SocketException socket)
-            {
-                return socket.SocketErrorCode switch
-                {
-                    SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain
-                        => PublishFailureKind.NoDns,
-                    SocketError.TimedOut => PublishFailureKind.Timeout,
-                    _ => PublishFailureKind.NoConnection,
-                };
-            }
-
-            if (e is System.Security.Authentication.AuthenticationException)
-                return PublishFailureKind.NoConnection;
-        }
-
-        return PublishFailureKind.NoConnection;
-    }
-
-    // Flattens the exception chain into one line — the inner messages are where the real cause lives.
-    private static string Describe(Exception ex)
-    {
-        var parts = new List<string>();
-        for (Exception? e = ex; e is not null; e = e.InnerException)
-        {
-            var m = e.Message.Trim();
-            if (m.Length > 0 && !parts.Contains(m))
-                parts.Add(m);
-        }
-        return string.Join(" → ", parts);
-    }
-
-    private static string Trim(string body) =>
-        body.Length <= 300 ? body.Trim() : body[..300].Trim() + "…";
 
     private static string? FormatTime(TimeSpan? t) =>
         t is { } v ? v.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture) : null;

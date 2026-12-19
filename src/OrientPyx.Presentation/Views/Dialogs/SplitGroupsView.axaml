@@ -64,6 +64,10 @@
                                                    Classes="muted" FontSize="12"
                                                    TextWrapping="Wrap"
                                                    IsVisible="{Binding HasVariations}" />
+                                        <TextBlock Text="{Binding FileClassesLabel}"
+                                                   Classes="muted" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding HasFileClasses}" />
                                     </StackPanel>
 
                                     <!-- Split groups: each a compact chip; add button trails inline. -->
@@ -130,6 +134,9 @@
                                                     <RadioButton Content="{Binding Localization[Split.RelayMode.TeamSet]}"
                                                                  ToolTip.Tip="{Binding Localization[Split.RelayMode.TeamSet.Hint]}"
                                                                  IsChecked="{Binding IsTeamSet, Mode=TwoWay}" />
+                                                    <RadioButton Content="{Binding Localization[Split.RelayMode.PerLeg]}"
+                                                                 ToolTip.Tip="{Binding Localization[Split.RelayMode.PerLeg.Hint]}"
+                                                                 IsChecked="{Binding IsPerLeg, Mode=TwoWay}" />
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding CombinationsLabel}"
                                                            Classes="muted" FontSize="12" TextWrapping="Wrap" />

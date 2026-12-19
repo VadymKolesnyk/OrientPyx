@@ -76,6 +76,14 @@ internal static class CustomFieldColumns
                 column.Width = field.Key is CustomField.SexKey or CustomField.SportsSocietyKey ? 80 : 100;
                 column.WidthCapped = true;
             }
+            if (field.IsSystem && field.Key == CustomField.SexKey)
+            {
+                // A man in a women's group tints the whole cell red (as an underpaid «Оплата» does), not the text,
+                // and says why on hover.
+                column.CellBackgroundPath = $"{cell}.{nameof(ParticipantFieldCellViewModel.ViolatesGroup)}";
+                column.CellBackgroundBrush = Behaviors.RowHighlight.FlagBrush;
+                column.CellBackgroundTooltipPath = $"{cell}.{nameof(ParticipantFieldCellViewModel.GroupViolationTooltip)}";
+            }
             return new SheetBand(SheetBand.BandKind.Identity, [column]) { Header = column.Header };
         }
     }

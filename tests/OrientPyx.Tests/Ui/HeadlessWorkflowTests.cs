@@ -551,7 +551,14 @@ public sealed class HeadlessWorkflowTests
         await WaitForVariantsAsync(v => v.Count == 4 && v.All(x => x.Leg is not null));
         Assert.Equal([("A", 3), ("B", 1), ("C", 2), ("D", 2)],
             (await GroupVariantsAsync()).OrderBy(v => v.Order).Select(v => (v.Code, v.Leg ?? 0)));
-        Assert.Equal(RelayCourseMode.PerLeg, (await c.GetGroupSettingsAsync("R", 1)).CourseAssignmentMode);
+        // The mode is saved after the strip's debounce, apart from the courses: wait for it (a loaded run lands it late).
+        var modeDeadline = DateTime.UtcNow.AddSeconds(30);
+        while ((await c.GetGroupSettingsAsync("R", 1)).CourseAssignmentMode != RelayCourseMode.PerLeg)
+        {
+            if (DateTime.UtcNow > modeDeadline)
+                Assert.Equal(RelayCourseMode.PerLeg, (await c.GetGroupSettingsAsync("R", 1)).CourseAssignmentMode);
+            await Task.Delay(100);
+        }
 
         // Fewer legs: the course on leg 3 turns red, and is fine again with the leg back.
         await _app.OnUiAsync(() => page.RelayLegCountText = "2");

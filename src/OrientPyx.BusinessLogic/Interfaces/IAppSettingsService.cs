@@ -74,6 +74,23 @@ public interface IAppSettingsService
 
     Task SaveStationReadoutAsync(StationReadoutSettings settings, CancellationToken cancellationToken = default);
 
+    /// <summary>«Фініш → Автоекспорт» of this computer, normalized (defaults when never saved or unreadable).</summary>
+    Task<AutoExportSettings> GetAutoExportSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task SaveAutoExportSettingsAsync(AutoExportSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>«API для табло» of this computer, normalized (defaults — off, port 2009, LAN, no password — when never
+    /// saved or unreadable).</summary>
+    Task<MeosApiSettings> GetMeosApiSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task SaveMeosApiSettingsAsync(MeosApiSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>«MOP» (liveresultat / OResults) of this computer: server, options, interval — normalized (defaults when
+    /// never saved or unreadable). The competition's id and password are the competition's (event.db).</summary>
+    Task<Models.Mop.MopConnectionSettings> GetMopConnectionSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task SaveMopConnectionSettingsAsync(Models.Mop.MopConnectionSettings settings, CancellationToken cancellationToken = default);
+
     /// <summary>Returns the stored UI language culture name, or blank when never set (caller applies the default).</summary>
     Task<string> GetLanguageAsync(CancellationToken cancellationToken = default);
 

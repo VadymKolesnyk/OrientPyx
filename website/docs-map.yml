@@ -49,6 +49,8 @@ pages:
     - src/OrientPyx.*GroupDay*
     - src/OrientPyx.*IofXmlParser*
     - src/OrientPyx.*IofCourse*
+    - src/OrientPyx.*CourseData*
+    - src/OrientPyx.*IofList*
     - src/OrientPyx.*XmlImportFlow*
     - src/OrientPyx.*CourseDistance*
     - src/OrientPyx.*SplitGroups*
@@ -67,8 +69,13 @@ pages:
     - src/OrientPyx.*Dussh*
     - src/OrientPyx.*Uof*
     - src/OrientPyx.*IofEntryList*
+    - src/OrientPyx.*WrongXmlFileHint*
+    - src/OrientPyx.*IofEntryList*
+    - src/OrientPyx.*IofList*
+    - src/OrientPyx.*IofPersonIds*
     - src/OrientPyx.*SexRules*
     - src/OrientPyx.*SystemField*
+    - src/OrientPyx.*Csv*
   prepare/entry-fees.md:
     - src/OrientPyx.*EntryFee*
   prepare/draw.md:
@@ -115,6 +122,15 @@ pages:
     - src/OrientPyx.*OnlinePublish*
     - src/OrientPyx.*Supabase*
     - docs/online-snapshot.md
+  race-day/auto-export.md:
+    - src/OrientPyx.*AutoExport*
+    - src/OrientPyx.*IofExportService*
+    - src/OrientPyx.Presentation/Services/OutputRunner*
+  race-day/mop.md:
+    - src/OrientPyx.*Mop*
+    - src/OrientPyx.BusinessLogic/Services/Mop/*
+  race-day/scoreboard-api.md:
+    - src/OrientPyx.*MeosApi*
   race-day/online-site.md:
     - src/OrientPyx.*Supabase*
     - src/OrientPyx.*OnlineApiSettings*
@@ -122,11 +138,10 @@ pages:
   start/assistant.md:
     - src/OrientPyx.*/Mcp/*
     - src/OrientPyx.*Mcp*
-    - docs/mcp-*
   race-day/network.md:
     - src/OrientPyx.DataAccess/Network/*
     - src/OrientPyx.*Network*
-    - docs/network-*
+    - docs/network-protocol.md
   guides/index.md:
     - src/OrientPyx.BusinessLogic/Disciplines/*Strategy*
     - src/OrientPyx.*DisciplineId*
@@ -155,7 +170,6 @@ pages:
     - src/OrientPyx.Plugins.Sdk/Toolkit/TeamCourseAssignment*
     - src/OrientPyx.*LegCourse*
     - src/OrientPyx.*RelayComposition*
-    - docs/relay-scenarios.md
   guides/multi-day.md:
     - src/OrientPyx.*SummaryProtocol*
     - src/OrientPyx.*DrawHistory*

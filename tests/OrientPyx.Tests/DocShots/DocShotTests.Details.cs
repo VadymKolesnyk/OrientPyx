@@ -153,7 +153,7 @@ public sealed partial class DocShotTests
         await _s.SettleLongAsync();
         await _s.OnUiAsync(() => _s.Vm.Settings.EventsPath = @"C:\Users\Суддя\AppData\Local\OrientPyx\data-root\events");
         await _s.SettleLongAsync();
-        await _s.ShotAsync("settings", "«Файл → Налаштування»: вигляд, шляхи, онлайн-ключі, тип відмітки, оновлення.");
+        await _s.ShotAsync("settings", "«Файл → Налаштування»: вигляд, шляхи, тип відмітки, оновлення.");
         var readout = await _s.FindTextAsync(L("Settings.Readout.Title"), c => c is TextBlock);
         await _s.OnUiAsync(() => readout.BringIntoView());
         await _s.SettleLongAsync();

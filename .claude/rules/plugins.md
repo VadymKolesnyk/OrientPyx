@@ -9,7 +9,7 @@ paths:
 ### Plugins
 
 Author-facing guide (contract, contexts, toolkit, versioning, examples): `website/content/plugins/` (published on the
-documentation site, «Власні плагіни»; `docs/plugin-api.md` only points there).
+documentation site, «Власні плагіни»).
 
 A plugin is a DLL with one `IOrientPyxPlugin`; it registers `Discipline` subclasses (each `BasedOn` a built-in —
 the format's structure comes from it, the plugin overrides rules: `EvaluateFinish`, `BuildSplits`, `ResolveStart`,

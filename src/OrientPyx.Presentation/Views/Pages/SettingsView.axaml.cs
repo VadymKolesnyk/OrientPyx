@@ -12,19 +12,6 @@ public partial class SettingsView : UserControl
         InitializeComponent();
     }
 
-    // Copies the service-role key to the clipboard.
-    private void OnCopyServiceKeyClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not SettingsViewModel vm || string.IsNullOrEmpty(vm.OnlineServiceRoleKey))
-            return;
-
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is null)
-            return;
-
-        _ = clipboard.SetTextAsync(vm.OnlineServiceRoleKey);
-    }
-
     // «Скопіювати налаштування для…»: the chosen client's config piece (URL + token) to the clipboard.
     private void OnCopyMcpConfigClick(object? sender, RoutedEventArgs e)
     {

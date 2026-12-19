@@ -9,7 +9,7 @@ using OrientPyx.Tests.Support;
 
 namespace OrientPyx.Tests.Core.Mcp;
 
-/// <summary>The fixes after the assistant's full test run (docs/mcp-test-report-2026-11-27.md) and the fourth mode.</summary>
+/// <summary>The fixes after the assistant's full test run (2026-11-27) and the fourth mode.</summary>
 [Collection(AppCollection.Name)]
 public sealed class McpFixesTests
 {

@@ -11,7 +11,7 @@ namespace OrientPyx.Tests.Core;
 /// <summary>
 /// The relay (естафета): leg starts from the previous finish, mass start, restarts and their ranking modes,
 /// team status and time, incomplete teams, course assignment modes, and how the teams reach the protocol and
-/// the online snapshot. Built on the worked examples of docs/relay-scenarios.md.
+/// the online snapshot.
 /// </summary>
 [Collection(AppCollection.Name)]
 public sealed class RelayTests

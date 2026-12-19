@@ -22,6 +22,16 @@ public partial class ClubsView : UserControl
         AddHandler(PointerPressedEvent, OnTunnelPointerPressed, RoutingStrategies.Tunnel);
     }
 
+    // «Імпорт з IOF XML»: pick an OrganisationList; the VM previews and adds the new clubs and regions.
+    private async void OnImportIofClick(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null)
+            return;
+        var xml = await XmlFilePicker.ReadAsync(this, _vm.Localization.Get("IofLists.Organisations.Title"));
+        if (xml is not null)
+            await _vm.ImportOrganisationsAsync(xml);
+    }
+
     private void OnDeleteRequested(object? sender, SheetDeleteEventArgs e)
     {
         if (_vm is null || e.Row is not ClubRowViewModel row)

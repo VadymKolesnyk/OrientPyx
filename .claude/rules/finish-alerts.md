@@ -31,4 +31,4 @@ toast carries tag `collect-chip` / group `finish` and replaces its predecessor, 
 `FlashWhenInactive`, all on by default), edited in `FinishAlertsViewModel` (the bell button on the auto-read panel;
 saved at once; «▶» = `Preview`, the eye = an example toast / `PreviewNotification`, which ignores the
 inactive-window rule / `PreviewAttention`, which minimizes the window and then flashes; the texts of both come from `FinishAlertTexts`). `DesktopAlerts.Muted` is set by the headless test host — tests never beep or pop a
-notification. Why not `Avalonia.Labs.Notifications`: its toast XML can't be made silent. Notes: `docs/system-notifications-plan.md`.
+notification. Why not `Avalonia.Labs.Notifications`: its toast XML can't be made silent.

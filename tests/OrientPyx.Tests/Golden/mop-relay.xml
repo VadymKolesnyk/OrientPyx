@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+
+<MOPComplete xmlns="http://www.melin.nu/mop">
+<competition date="2026-06-06" organizer="" homepage="" zerotime="11:00:00">Естафета</competition>
+<ctrl id="31" offline="true">31</ctrl>
+<ctrl id="32" offline="true">32</ctrl>
+<ctrl id="33" offline="true">33</ctrl>
+<ctrl id="34" offline="true">34</ctrl>
+<cls id="1718162508" ord="5" radio="31,32;33,34" len="2500">Е</cls>
+<org id="124340287">Одеська</org>
+<org id="2020159650">КДЮСШ-3</org>
+<tm id="879627332">
+<base org="2020159650" cls="1718162508" stat="1" st="396000" rt="30000" bib="1">Перша</base>
+<r>879134463;895912082</r>
+</tm>
+<tm id="929960189">
+<base org="124340287" cls="1718162508" stat="0" st="396000" rt="0" bib="2">Друга</base>
+<r>912689701;0</r>
+</tm>
+<cmp id="795246368" card="531">
+<base org="124340287" cls="1718162508" stat="15" st="399000" rt="12600">Бігун D</base>
+<input it="0" tstat="15"/>
+</cmp>
+<cmp id="879134463" card="511">
+<base org="2020159650" cls="1718162508" stat="1" st="396000" rt="12000" bib="1.1">Бігун A</base>
+<radio>31,4800;32,9000</radio>
+<input it="0" tstat="1"/>
+</cmp>
+<cmp id="895912082" card="512">
+<base org="2020159650" cls="1718162508" stat="1" st="408000" rt="18000" bib="1.2">Бігун B</base>
+<radio>33,7200;34,15000</radio>
+<input it="12000" tstat="1"/>
+</cmp>
+<cmp id="912689701" card="521">
+<base org="124340287" cls="1718162508" stat="3" st="396000" rt="13200" bib="2.1">Бігун C</base>
+<radio>31,5400</radio>
+<input it="0" tstat="3"/>
+</cmp>
+</MOPComplete>

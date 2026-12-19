@@ -62,6 +62,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly GroupsViewModel _groups;
     private readonly ChipsViewModel _chips;
     private readonly FinishReadViewModel _finishRead;
+    private readonly AutoExportViewModel _autoExport;
     private readonly ParticipantsViewModel _participants;
     private readonly RegionsViewModel _regions;
     private readonly RelayTeamsViewModel _relayTeams;
@@ -106,6 +107,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         GroupsViewModel groups,
         ChipsViewModel chips,
         FinishReadViewModel finishRead,
+        AutoExportViewModel autoExport,
         ParticipantsViewModel participants,
         RegionsViewModel regions,
         RelayTeamsViewModel relayTeams,
@@ -171,6 +173,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _groups = groups;
         _chips = chips;
         _finishRead = finishRead;
+        _autoExport = autoExport;
         _participants = participants;
         _regions = regions;
         _relayTeams = relayTeams;
@@ -244,6 +247,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _chips.NavigateToSelfRequested += async (_, _) => await OpenChipsAsync();
         // Same for the finish-read auto-read activity.
         _finishRead.NavigateToSelfRequested += async (_, _) => await OpenFinishReadAsync();
+        // The auto-export activity's «go to the page», and its «змінити» of the IOF content.
+        _autoExport.NavigateToSelfRequested += async (_, _) => await OpenAutoExportAsync();
+        _autoExport.OpenIofSettingsRequested += async (_, _) => await OpenIofExportAsync();
         // "Go to settings" on the online-results publish activity opens the Online-results page.
         _onlineResults.NavigateToSelfRequested += async (_, _) => await OpenOnlineResultsAsync();
         // Same for the results-monitor generation activity.
@@ -446,6 +452,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private async Task OpenAutoExportAsync()
+    {
+        await _autoExport.LoadAsync();
+        _shell.SelectedPage = _autoExport;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
     private async Task OpenRelayTeamsAsync()
     {
         await _relayTeams.LoadAsync();
@@ -558,7 +571,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
     private Task OpenIofStartListAsync() => OpenIofExportKindAsync(BusinessLogic.Models.IofListKind.StartList);
 
-    // «Результати → Експорт IOF XML» and «Старт → Стартовий протокол (IOF XML)» open the one page with its kind set.
+    // «Результати → Результати й спліти (IOF XML)» and «Старт → Стартовий протокол (IOF XML)» open the one page in its
+    // mode (title, text, help and options follow the kind).
     private async Task OpenIofExportKindAsync(BusinessLogic.Models.IofListKind kind)
     {
         _iofExport.Kind = kind;
@@ -1181,6 +1195,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenGroupsCommand.NotifyCanExecuteChanged();
         OpenChipsCommand.NotifyCanExecuteChanged();
         OpenFinishReadCommand.NotifyCanExecuteChanged();
+        OpenAutoExportCommand.NotifyCanExecuteChanged();
         OpenParticipantsCommand.NotifyCanExecuteChanged();
         OpenRegionsCommand.NotifyCanExecuteChanged();
         OpenRelayTeamsCommand.NotifyCanExecuteChanged();

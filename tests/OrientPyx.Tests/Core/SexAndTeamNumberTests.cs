@@ -16,7 +16,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// «Стать» and «№ команди» (docs/team-standings-plan.md, stages 1–2): what a group name says, how a value becomes a sex,
+/// «Стать» and «№ команди»: what a group name says, how a value becomes a sex,
 /// the system fields over the participant columns (every write path keeps them), the blank sex filled from the group,
 /// the migration of the former «gender» / «Стать» additional fields, and the UOF file of a team championship — the
 /// region's team number read apart from the region.

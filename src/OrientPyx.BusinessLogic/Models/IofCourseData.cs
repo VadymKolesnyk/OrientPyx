@@ -32,6 +32,38 @@ public sealed class IofCourseData
     /// <summary>The file holds several races but none was asked for that it has — the courses are the first race's,
     /// and the import should ask which race to use.</summary>
     public bool RaceUnresolved { get; init; }
+
+    /// <summary>
+    /// The courses as the file assigns them to classes (<see cref="IofCourse.Classes"/>): one course per class, named by
+    /// the class (a course the file gives several classes is copied to each); a course without classes stays as it is.
+    /// Variations with legs (<c>AllowedOnLeg</c>) default to «своя на кожен етап». What the import does without
+    /// «Розділення груп» (the assistant's course import).
+    /// </summary>
+    public IofCourseData ByFileClasses()
+    {
+        var courses = new List<IofCourse>();
+        foreach (var course in Courses)
+        {
+            var use = course.HasLegs ? CourseVariationUse.RelayPerLeg : course.VariationUse;
+            if (course.Classes.Count == 0)
+                courses.Add(course.For(course.Name, use));
+            else
+                courses.AddRange(course.Classes.Select(c => course.For(c, use)));
+        }
+        return WithCourses(courses);
+    }
+
+    /// <summary>The same file with other courses (controls, scale and race kept).</summary>
+    public IofCourseData WithCourses(IReadOnlyList<IofCourse> courses) => new()
+    {
+        Version = Version,
+        MapScale = MapScale,
+        Controls = Controls,
+        Courses = courses,
+        RaceNumbers = RaceNumbers,
+        RaceNumber = RaceNumber,
+        RaceUnresolved = RaceUnresolved
+    };
 }
 
 /// <summary>A single control point parsed from an IOF file.</summary>
@@ -59,6 +91,10 @@ public sealed class IofControl
 
     /// <summary>Paper map Y position in millimetres (<c>&lt;MapPosition&gt;</c>), when present; otherwise null.</summary>
     public double? MapY { get; init; }
+
+    /// <summary>IOF 3.0: the control's score in a score / rogaine course (<c>CourseControl/Score</c>, the first positive one
+    /// the file gives the code) — «Бали» of the control point; null when the file gives none.</summary>
+    public int? Score { get; init; }
 }
 
 /// <summary>A course (ordered sequence of control codes) parsed from an IOF file. «Розділення груп» rebuilds one per
@@ -105,6 +141,32 @@ public sealed class IofCourse
     public CourseVariationUse VariationUse { get; init; } = CourseVariationUse.Scatter;
 
     /// <summary>
+    /// The classes the file runs on this course (3.0 <c>&lt;ClassCourseAssignment&gt;</c> — the classes running the same
+    /// courses on the same legs share one course; 2.0.3 <c>Course/ClassShortName</c>), in file order. «Розділення груп»
+    /// offers them as the course's groups («Long A → Ч21, Ч35»); empty = the file says nothing (the name is split).
+    /// </summary>
+    public IReadOnlyList<string> Classes { get; init; } = [];
+
+    /// <summary>True when the file allows the variations on given legs (<c>AllowedOnLeg</c>, <see cref="IofCourseVariant.Leg"/>)
+    /// — a relay «своя на кожен етап».</summary>
+    public bool HasLegs => AllVariants.Any(v => v.Leg is not null);
+
+    /// <summary>A copy of this course for the group <paramref name="name"/> imported with <paramref name="use"/> — every
+    /// property carried over but the file's classes.</summary>
+    public IofCourse For(string name, CourseVariationUse use) => new()
+    {
+        Name = name,
+        Length = Length,
+        Climb = Climb,
+        ControlCodes = ControlCodes,
+        Variants = Variants,
+        AllVariants = AllVariants,
+        TeamCombinations = TeamCombinations,
+        VariationUse = use,
+        Pattern = Pattern
+    };
+
+    /// <summary>
     /// IOF 3.0: the course as a «mixed» pattern when the file gives it a choice — a <c>&lt;CourseControl&gt;</c> with
     /// several <c>&lt;Control&gt;</c> («punch one of them» → <c>[1: 31 32]</c>) or a run of controls marked
     /// <c>randomOrder="true"</c> («all, in any order» → <c>[3: 41 42 43]</c>). Null for a plain ordered course; then
@@ -131,6 +193,10 @@ public sealed record IofCourseVariant(string Code, IReadOnlyList<string> Control
 
     /// <summary>The family the file put the variation in (3.0 <c>CourseFamily</c>, 2.0.3 course name); null when none.</summary>
     public string? SourceFamily { get; init; }
+
+    /// <summary>The relay leg the file allows the variation on (3.0 <c>ClassCourseAssignment/AllowedOnLeg</c>); null = any.
+    /// A course allowed on several legs is one variation per leg.</summary>
+    public int? Leg { get; init; }
 }
 
 /// <summary>The variations of one number («StartNo» of a team, or a runner's bib): leg → variation code.</summary>
@@ -149,5 +215,8 @@ public enum CourseVariationUse
     RelayByBib,
 
     /// <summary>«Естафета», набір на команду: the team's variations are shared out over its legs in any order.</summary>
-    RelayTeamSet
+    RelayTeamSet,
+
+    /// <summary>«Естафета», своя на кожен етап: leg N of every team runs a variation of leg N (<see cref="IofCourseVariant.Leg"/>).</summary>
+    RelayPerLeg
 }

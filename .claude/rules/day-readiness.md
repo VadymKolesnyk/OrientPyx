@@ -10,8 +10,7 @@ paths:
 
 «Старт → Перевірка готовності дня» (first item of «Старт»; `DayReadinessViewModel` / `DayReadinessView`) lists every
 problem of the session day's data, errors first, each row with «Перейти» (+ F8) to the page it is fixed on; the
-dashboard's «Проблеми дня» tile counts it (`DashboardInfo.ReadinessErrors/Warnings`, red / amber / «Усе готово»). Plan
-and decisions: `docs/day-readiness-check-plan.md`.
+dashboard's «Проблеми дня» tile counts it (`DashboardInfo.ReadinessErrors/Warnings`, red / amber / «Усе готово»).
 
 - **Logic**: `BusinessLogic/Services/Readiness/DayReadinessChecker` (pure, public, built by `CompetitionEditorService`
   like `_calculator`) over one `EventDaySnapshot` + the custom-field defs + the local «Тип відмітки»

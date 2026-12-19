@@ -10,7 +10,7 @@ namespace OrientPyx.Presentation.Services;
 /// («немає зв'язку з хостом») while the station is reconnecting. Owned by <c>NetworkViewModel</c>, which registers
 /// it while the host runs or the station is connected and removes it otherwise. Cannot be paused; «Зупинити» stops
 /// the host / leaves the host, «Відкрити налаштування» opens the «Спільна робота» overlay. Mirrors
-/// <see cref="OnlineResultsActivity"/>.
+/// <see cref="OutputActivity"/>.
 /// </summary>
 public sealed partial class NetworkActivity : ObservableObject, IBackgroundActivity
 {

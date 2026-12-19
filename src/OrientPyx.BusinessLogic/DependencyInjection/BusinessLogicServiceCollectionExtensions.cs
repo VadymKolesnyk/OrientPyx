@@ -119,6 +119,14 @@ public static class BusinessLogicServiceCollectionExtensions
         // writer that renders the document is registered in DataAccess.
         services.AddSingleton<ISplitExportBuilder, SplitExportBuilder>();
         services.AddSingleton<IIofExportBuilder, IofExportBuilder>();
+        // The IOF XML file in one call (page, assistant, live outputs); over the routed editor, so not routed itself.
+        services.AddSingleton<IIofExportService, IofExportService>();
+        // MOP 2.0 (liveresultat / OResults): one publisher per run — it remembers what the server has.
+        services.AddTransient<Services.Mop.MopPublisher>();
+        // «Фініш → Автоекспорт»: the IOF files of a tick into this computer's folder (the writer is DataAccess).
+        services.AddSingleton<IAutoExportService, Services.AutoExport.AutoExportService>();
+        // «API для табло» (MeOS-style API): the answers, cached per data change; the HTTP server is DataAccess.
+        services.AddSingleton<Services.MeosApi.MeosApiResponder>();
 
         // Start draw (жеребкування): assigns a start time per competitor (random + "not consecutive").
         services.AddSingleton<IStartDrawService, StartDrawService>();

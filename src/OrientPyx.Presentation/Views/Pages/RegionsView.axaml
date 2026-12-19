@@ -20,6 +20,13 @@
                         VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                <Button Classes="ghost" Click="OnImportIofClick"
+                        ToolTip.Tip="{Binding Localization[IofLists.Organisations.Hint]}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <controls:Icon Kind="Download" Size="15" />
+                        <TextBlock Text="{Binding Localization[IofLists.Organisations.Button]}" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{Binding AddRegionCommand}" Classes="accent">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />

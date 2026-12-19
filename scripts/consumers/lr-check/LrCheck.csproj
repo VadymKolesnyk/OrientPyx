@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles LiveResults Client's own IOF XML parser from a checkout of https://github.com/petlof/liveresults
+       (-property:LiveResultsDir=...) with stubs for its MySQL client, and checks how it reads IOF XML files. Not part of
+       any solution; nothing of LiveResults is kept in this repository. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS0618;SYSLIB0011;CS0168;CS0219;CS0414;CS0649;CS0169</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;Stubs.cs;WatchCheck.cs" />
+    <Compile Include="$(LiveResultsDir)\LiveResults.Client\Parsers\IofXmlParser.cs" />
+    <Compile Include="$(LiveResultsDir)\LiveResults.Client\Parsers\IofXmlV3Parser.cs" />
+    <Compile Include="$(LiveResultsDir)\LiveResults.Client\Parsers\IOFXmlV2Parser.cs" />
+    <Compile Include="$(LiveResultsDir)\LiveResults.Model\Runner.cs" />
+    <Compile Include="$(LiveResultsDir)\LiveResults.Model\Result.cs" />
+    <Compile Include="$(LiveResultsDir)\LiveResults.Model\ResultStruct.cs" />
+  </ItemGroup>
+  <Target Name="RequireLiveResults" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(LiveResultsDir)\LiveResults.Client\Parsers\IofXmlV3Parser.cs')"
+           Text="Pass a checkout of https://github.com/petlof/liveresults: -property:LiveResultsDir=&lt;folder&gt;" />
+  </Target>
+</Project>

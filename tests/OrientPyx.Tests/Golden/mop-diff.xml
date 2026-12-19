@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+
+<MOPDiff xmlns="http://www.melin.nu/mop">
+<org id="2003382031" delete="true">
+</org>
+<cmp id="1114021129" delete="true">
+</cmp>
+<cmp id="1164353986" delete="true">
+</cmp>
+<cmp id="1181131605" card="0">
+<base org="141117906" cls="1751717746" stat="1" st="362400" rt="18000" bib="103">Бондар Іван</base>
+<radio>31,4200</radio>
+<input it="0" tstat="1"/>
+</cmp>
+</MOPDiff>

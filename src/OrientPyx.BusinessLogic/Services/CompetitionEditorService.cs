@@ -540,9 +540,19 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         if (replaceAll)
         {
+            // A control's «Бали» come from the file's score (rogaine / score course); a file without one keeps the
+            // points the code had — never overwritten with nothing.
+            var pointsBefore = (await _eventStore.GetControlPointsAsync(folder, dayId, cancellationToken))
+                .Where(cp => cp.Points is not null)
+                .GroupBy(cp => cp.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().Points, StringComparer.OrdinalIgnoreCase);
             var points = new List<ControlPoint>(parsed.Count);
             for (var i = 0; i < parsed.Count; i++)
-                points.Add(ToEntity(parsed[i], dayId, order: i + 1, data.MapScale));
+            {
+                var point = ToEntity(parsed[i], dayId, order: i + 1, data.MapScale);
+                point.Points ??= pointsBefore.GetValueOrDefault(point.Code);
+                points.Add(point);
+            }
 
             await _eventStore.ReplaceControlPointsAsync(folder, dayId, points, cancellationToken);
             return new ControlPointImportResult(Imported: points.Count, Added: points.Count, Replaced: true);
@@ -580,7 +590,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         MapX = control.MapX,
         MapY = control.MapY,
         MapScale = mapScale,
-        Type = control.Type
+        Type = control.Type,
+        Points = control.Score
     };
 
     public async Task<IReadOnlyList<GroupDayRow>> GetGroupDayRowsAsync(CancellationToken cancellationToken = default)
@@ -966,6 +977,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 {
                     CourseVariationUse.RelayByBib => RelayCourseMode.ByBib,
                     CourseVariationUse.RelayTeamSet => RelayCourseMode.TeamSet,
+                    CourseVariationUse.RelayPerLeg => RelayCourseMode.PerLeg,
                     _ => (RelayCourseMode?)null
                 }
                 : null;
@@ -982,7 +994,9 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     }))
                     .ToList()
                 : [];
-            var legCount = isRelayCourse && course.CombinationLegCount > 0 ? course.CombinationLegCount : (int?)null;
+            // The legs: the most any number's combination has, or the highest leg a variation is allowed on (AllowedOnLeg).
+            var fileLegs = Math.Max(course.CombinationLegCount, variants.Select(v => v.Leg ?? 0).DefaultIfEmpty(0).Max());
+            var legCount = isRelayCourse && fileLegs > 0 ? fileLegs : (int?)null;
             // A single course the file gives with a choice (IOF 3.0: one of several controls, a run in any order) is a
             // «mixed» pattern — judged against it, so a runner who took the other control is not MP.
             var pattern = !isRelayCourse && !isScatter && !course.HasVariations && !string.IsNullOrWhiteSpace(course.Pattern)
@@ -1110,7 +1124,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
     // Persists a course's named variants (scatter orders / relay courses) for a group on a day, replacing any existing
     // set: one row per variant, coded and ordered as parsed. Fewer than two clear the group's variants (so re-importing
-    // a formerly-scatter group as a normal course leaves no stale orders behind). A code that had a leg keeps it.
+    // a formerly-scatter group as a normal course leaves no stale orders behind). The leg the file allows a variant on
+    // (AllowedOnLeg) is its leg; else a code that had a leg keeps it.
     private Task SaveCourseVariantsAsync(
         string folder, Guid dayId, Guid groupId, IReadOnlyList<IofCourseVariant> variants,
         IReadOnlyDictionary<string, int>? legsByCode, CancellationToken cancellationToken)
@@ -1127,7 +1142,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     Code = v.Code,
                     CourseOrder = string.Join(' ', v.ControlCodes.Select(c => c.Trim()).Where(c => c.Length > 0)),
                     Order = order++,
-                    Leg = legsByCode is not null && legsByCode.TryGetValue(v.Code.Trim(), out var leg) ? leg : null,
+                    Leg = v.Leg ?? (legsByCode is not null && legsByCode.TryGetValue(v.Code.Trim(), out var leg) ? leg : null),
                     SourceCourseName = Blank(v.SourceName),
                     SourceCourseFamily = Blank(v.SourceFamily)
                 });
@@ -2540,7 +2555,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 team.ClubId is { } cid && clubName.TryGetValue(cid, out var cn) ? cn : string.Empty,
                 team.RegionId is { } rid && regionName.TryGetValue(rid, out var rn) ? rn : string.Empty,
                 teamResults.TryGetValue(team.Id, out var tr) ? tr : null,
-                legs));
+                legs)
+            { Id = team.Id });
         }
         return teams;
     }
@@ -5364,7 +5380,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     continue;
                 }
                 Change("Group", Name<Group>(link.GroupId, groups), src.GroupOn(dayNumber), dayNumber);
-                var chip = src.Chip.Trim();
+                var chip = src.ChipOn(dayNumber).Trim();
                 if (chip.Length > 0 && chip != "0")
                     Change("Chip", link.Chip, chip, dayNumber);
             }

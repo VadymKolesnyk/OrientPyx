@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services.Iof;
 using OrientPyx.Localization;
 
 namespace OrientPyx.Presentation.ViewModels.Dialogs;
@@ -65,6 +66,7 @@ public sealed partial class ImportOptionsViewModel : ObservableObject
             foreach (var option in Options)
                 option.Refresh(Localization);
             Scope?.Refresh(Localization);
+            IdTypes?.Refresh(Localization);
         };
 
         foreach (var option in Options)
@@ -82,6 +84,24 @@ public sealed partial class ImportOptionsViewModel : ObservableObject
 
     /// <summary>Whether to render the scope section (bound in XAML).</summary>
     public bool HasScope => Scope is not null;
+
+    /// <summary>
+    /// «Зіставляти учасників за: [FSOU ▾]» — shown when an IOF entry file gives its persons ids of several issuers;
+    /// null otherwise. Set by the caller before the modal opens.
+    /// </summary>
+    public IdTypeChoice? IdTypes
+    {
+        get => _idTypes;
+        init
+        {
+            _idTypes = value;
+            _idTypes?.Refresh(Localization);
+        }
+    }
+
+    private readonly IdTypeChoice? _idTypes;
+
+    public bool HasIdTypes => IdTypes is not null;
 
     public string TitleKey { get; }
 
@@ -101,7 +121,7 @@ public sealed partial class ImportOptionsViewModel : ObservableObject
     private void Confirm()
     {
         var values = Options.ToDictionary(o => o.Key, o => o.IsChecked);
-        _completion.TrySetResult(new ImportOptionsResult(values, Scope?.ToScope()));
+        _completion.TrySetResult(new ImportOptionsResult(values, Scope?.ToScope()) { IdType = IdTypes?.SelectedType?.Type });
     }
 
     [RelayCommand]
@@ -231,6 +251,40 @@ public sealed partial class UpdateFieldOption : ObservableObject
     public void Refresh(ILocalizationService localization) => Label = localization.Get(LabelKey);
 }
 
+/// <summary>
+/// The person-id issuer the import matches by (IOF EntryList / StartList with ids of several issuers): a dropdown of
+/// the issuers and a line with how many persons carry each («у файлі: FSOU — 120, IOF — 98»).
+/// </summary>
+public sealed partial class IdTypeChoice : ObservableObject
+{
+    public IdTypeChoice(IReadOnlyList<IofIdTypeCount> types, string? selected = null)
+    {
+        Types = types;
+        _selectedType = types.FirstOrDefault(t => string.Equals(t.Type, selected, StringComparison.OrdinalIgnoreCase))
+                        ?? types.FirstOrDefault();
+    }
+
+    public IReadOnlyList<IofIdTypeCount> Types { get; }
+
+    [ObservableProperty]
+    private IofIdTypeCount? _selectedType;
+
+    [ObservableProperty]
+    private string _prompt = string.Empty;
+
+    [ObservableProperty]
+    private string _counts = string.Empty;
+
+    public void Refresh(ILocalizationService localization)
+    {
+        Prompt = localization.Get("ParticipantsImport.IdType.Prompt");
+        Counts = string.Format(
+            System.Globalization.CultureInfo.CurrentCulture,
+            localization.Get("ParticipantsImport.IdType.Counts"),
+            string.Join(", ", Types.Select(t => $"{t.Type} — {t.Count}")));
+    }
+}
+
 /// <summary>One entry in the link-field dropdown.</summary>
 public sealed partial class LinkFieldOption : ObservableObject
 {
@@ -296,6 +350,9 @@ public sealed class ImportOptionsResult
 
     /// <summary>The chosen import scope, when the modal showed a scope chooser; otherwise null.</summary>
     public ParticipantImportScope? Scope { get; }
+
+    /// <summary>The person-id issuer chosen to match by, when the modal offered one; otherwise null.</summary>
+    public string? IdType { get; init; }
 
     /// <summary>Reads a toggle by key; returns <paramref name="fallback"/> when it is absent.</summary>
     public bool Get(string key, bool fallback = false) =>

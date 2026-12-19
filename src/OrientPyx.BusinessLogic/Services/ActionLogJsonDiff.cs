@@ -22,8 +22,10 @@ internal static partial class ActionLogJsonDiff
     // What a list item is called on screen.
     private static readonly string[] LabelProperties = ["Name", "Title", "Label"];
 
-    // Internal values with nothing to tell the user: ids, format versions, a day's number beside its id.
-    private static readonly HashSet<string> HiddenProperties = new(StringComparer.OrdinalIgnoreCase) { "Id", "v", "Version", "DayNumber" };
+    // Internal values with nothing to tell the user: ids, format versions, a day's number beside its id — and a password
+    // (the MOP server's), never shown.
+    private static readonly HashSet<string> HiddenProperties =
+        new(StringComparer.OrdinalIgnoreCase) { "Id", "v", "Version", "DayNumber", "Password" };
 
     /// <summary>
     /// The changes between two JSON values of the field, or null when neither is JSON (an ordinary text). A JSON value the

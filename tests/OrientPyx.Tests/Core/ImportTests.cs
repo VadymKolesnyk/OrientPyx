@@ -49,6 +49,8 @@ public sealed class ImportTests
         </CourseData>
         """;
 
+    // <BibNumber> in a <TeamEntry> is off-schema (IOF 3.0 has none there; some programs write it anyway): the reader
+    // still takes it as the team number, but a schema-valid EntryList brings its teams without numbers.
     private const string IofEntries = """
         <?xml version="1.0" encoding="UTF-8"?>
         <EntryList xmlns="http://www.orienteering.org/datastandard/3.0" iofVersion="3.0">

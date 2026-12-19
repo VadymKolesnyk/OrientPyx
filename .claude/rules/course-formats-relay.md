@@ -11,7 +11,6 @@ paths:
   - "**/Iof*"
   - "**/Uof*"
   - "**/*Matcher*"
-  - "docs/relay-scenarios.md"
 ---
 
 # Course formats (Mixed, Scatter, relay courses) and relay
@@ -40,7 +39,8 @@ relay's «1AAAAA» and «4AAAAA» run the same controls) besides the distinct `V
 assignments into `IofCourse.TeamCombinations` (2.0.3 `<TeamCombination>` by `CourseVariationId`, 3.0
 `TeamCourseAssignment` / `PersonCourseAssignment` by course name). «Розділення груп» (`SplitGroupsViewModel`) asks per
 course with variations «Розсіювання» / «Естафета» + «варіант за номером етапу» / «набір на команду»
-(`IofCourse.VariationUse`, default relay for a multi-leg OCAD relay, a relay day or an existing relay group);
+(`IofCourse.VariationUse`, default relay for a multi-leg OCAD relay, a relay day or an existing relay group) or
+«своя на кожен етап» (`RelayPerLeg`, the default when the file allows variations on legs — `IofCourse.HasLegs`);
 `ImportGroupsAsync` then makes a relay group (`LegCount` from the file, all variations, the assignments via
 `IEventStore.ReplaceGroupLegCourseAssignmentsAsync`) or a scatter one (all variations when numbered, else the distinct
 orders). «Змагання → Естафета → Варіанти за номерами» (beside «Команди»; `NumberVariantsViewModel`,
@@ -59,19 +59,36 @@ day number (`Parse(xml, raceNumber)`; none ⇒ `RaceUnresolved`, `XmlImportFlow`
 `ImportGroupsAsync` makes such a single course a «Змішаний» group (`GroupImportResult.MixedGroups`, reported); lengths
 are xsd:double, rounded. Every variant keeps the file's course name / family (`GroupCourseVariant.SourceCourseName` /
 `SourceCourseFamily`, carried by code across a hand edit) — the IOF export names the runner's course by it.
+**The way back** — «Групи → Експорт дистанцій (IOF XML)» (`IofExportBuilder.CourseData.cs`) writes the day as 3.0
+`CourseData` the parser reads into the same groups: a plain group = a course of its name; variants (scatter, a relay not in
+`Group` mode) = courses named by `SourceCourseName` else «група_код» in the family «група», `PersonCourseAssignment` /
+`TeamCourseAssignment` from `LegCourseAssignment`, «своя на кожен етап» as `ClassCourseAssignment` + `AllowedOnLeg`; a
+mixed pattern `[1: …]` = one `CourseControl` with several `Control`s, `[N: …]` of all = `randomOrder="true"`, anything else a
+run in random order (logged). Round trip: `Core/IofMeosParityTests`.
+**Classes of a course** (`IofXmlParser`, MeOS reads the same): 3.0 `ClassCourseAssignment` (`CourseName`, else every
+course of the `CourseFamily` — or of a family the `CourseName` names) → `IofCourse.Classes`; classes running the same
+courses on the same legs are one `IofCourse` (named by the shared family, else the only course, else the first class);
+`AllowedOnLeg` → `IofCourseVariant.Leg` (a course on several legs = one variant per leg). 2.0.3 `Course/ClassShortName`
+→ `Classes`. «Розділення груп» offers the classes as the groups («Групи з файлу: …»); without it (the assistant)
+`IofCourseData.ByFileClasses()` makes one course per class. `ImportGroupsAsync` stores `v.Leg` (else the code's
+former leg) and `LegCount` = max(combination legs, highest `Leg`). `CourseControl/Score` → `IofControl.Score` →
+`ControlPoint.Points`; a replace-all import keeps a code's former points when the file has none.
+ClassList `Leg` elements (else `maxNumberOfTeamMembers` > 1) → `IofClassEntry.LegCount` → an EMPTY `LegCount` of a
+group that is relay on the day (`ImportClassListAsync`).
 
 ## Relay (естафета)
 
-Built-in discipline `DisciplineId.Relay` (`RelayStrategy`, `CompetitorModel.TeamWithLegs`; rules Р-20…Р-44 in
-`docs/plugins-plan.md`, worked examples in `docs/relay-scenarios.md`). `RelayTeam` (day + group, number unique per
-day) holds the team; a runner is placed on a leg via `ParticipantDay.RelayTeamId` + `Leg`; the leg number «100.2»
+Built-in discipline `DisciplineId.Relay` (`RelayStrategy`, `CompetitorModel.TeamWithLegs`).
+`RelayTeam` (day + group, number unique per day) holds the team; a runner is placed on a leg via `ParticipantDay.RelayTeamId` + `Leg`; the leg number «100.2»
 is computed (`Toolkit.RelayBib`), never written to `Participant.Number`. Group settings: `LegCount`,
 `MassStartTime`, restarts (`RestartTimesJson`, `RestartRanking`), `CourseAssignmentMode`. The calculator's relay
 pass (`DayResultsCalculator.Relay.cs`) judges legs in sequence (leg N starts at leg N−1's finish or the restart),
 sums adjusted leg times, ranks teams and copies place/points to every member; `TeamDayResult` /
 `RelayLegResult` carry the team and leg results, `ParticipantDayResult.Team/Leg/LegBib` link a runner to them.
 Pages/outputs: «Команди» (teams + legs), day-grid team/leg columns, read-out log, result/start protocols
-(`ResultProtocolGroup.RelayTeams`, sub-rows), import (CSV `relay.*` targets, IOF `EntryList` `TeamEntry`), draw
+(`ResultProtocolGroup.RelayTeams`, sub-rows), import (CSV `relay.*` targets, IOF `EntryList` `TeamEntry` — the schema
+has no team number there, so such teams come without one unless the source writes an off-schema `BibNumber`;
+`StartList` / `ResultList` `TeamStart|TeamResult/BibNumber`), draw
 (a team is the unit, leg 1 gets the minute), monitor (`MonitorRowKind.Team/Leg`), HTML splits (leg start + leg
 course), summary («за очками» counts relay points; «за часом» skips relay days, Р-39), online (`relay_teams`).
 - **A team may have no number** (`RelayTeam.Number` is `int?`): a UOF import makes its teams without numbers, the user

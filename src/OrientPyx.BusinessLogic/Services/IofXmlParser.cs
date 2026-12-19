@@ -179,7 +179,14 @@ public sealed class IofXmlParser : IIofXmlParser
 
             var courseId = Trim(ChildValue(course, "CourseId"));
             var picks = courseId.Length > 0 && combinations.TryGetValue(courseId, out var list) ? list : [];
-            courses.Add(BuildCourse(name, raw, startFinishCodes, picks));
+            // The classes that run the course: its <ClassShortName>s (MeOS reads them the same way).
+            var classes = course.Elements()
+                .Where(e => LocalNameIs(e, "ClassShortName"))
+                .Select(e => Trim(e.Value))
+                .Where(c => c.Length > 0)
+                .Distinct(TextKey.Comparer)
+                .ToList();
+            courses.Add(BuildCourse(name, raw, startFinishCodes, picks, classes));
         }
 
         return courses;
@@ -257,6 +264,7 @@ public sealed class IofXmlParser : IIofXmlParser
         // first and fall back to the (usually absent) `type` attribute on the definition.
         var typesFromCourses = ReadControlTypesFromCoursesV3(data);
         var nonPunching = ReadNonPunchingCodesV3(data);
+        var scores = ReadScoresV3(data);
         var controls = new List<IofControl>();
 
         foreach (var element in data.Elements().Where(e => LocalNameIs(e, "Control")))
@@ -281,11 +289,27 @@ public sealed class IofXmlParser : IIofXmlParser
                 Latitude = lat,
                 Longitude = lon,
                 MapX = mapX,
-                MapY = mapY
+                MapY = mapY,
+                Score = scores.TryGetValue(code, out var score) ? score : null
             });
         }
 
         return controls;
+    }
+
+    // The score of each control in a score / rogaine course (<CourseControl><Score>): the first positive one per code.
+    private static Dictionary<string, int> ReadScoresV3(XElement data)
+    {
+        var scores = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var course in data.Elements().Where(e => LocalNameIs(e, "Course")))
+        foreach (var cc in course.Elements().Where(e => LocalNameIs(e, "CourseControl")))
+        {
+            if (ParseDouble(ChildValue(cc, "Score")) is not { } score || score <= 0 || score > int.MaxValue)
+                continue;
+            foreach (var code in ControlAlternatives(cc))
+                scores.TryAdd(code, (int)Math.Round(score, MidpointRounding.AwayFromZero));
+        }
+        return scores;
     }
 
     /// <summary>
@@ -428,84 +452,164 @@ public sealed class IofXmlParser : IIofXmlParser
 
     private static IReadOnlyList<IofCourse> ReadCoursesV3(XElement data, IReadOnlySet<string> startFinishCodes)
     {
-        var courses = new List<IofCourse>();
         var definedTypes = DefinedControlTypesV3(data);
 
-        // 3.0 gives each variant its own <Course>, linking them by a shared <CourseFamily>. Group the courses
-        // by family (in first-seen order) so a scatter family's variants stay together; a course with no family
-        // is its own single-course group. The family name (not the per-variant "…_A" name) is the group name,
-        // so it matches the participants' group, while each variant keeps its own suffix as its code.
-        var families = new List<(string Key, string DisplayName, List<XElement> Courses)>();
-        var byKey = new Dictionary<string, int>(StringComparer.Ordinal); // family key → index in `families`
-
+        // Every <Course> once, in file order.
+        var items = new List<CourseItem>();
         foreach (var course in data.Elements().Where(e => LocalNameIs(e, "Course")))
         {
-            var courseName = Trim(ChildValue(course, "Name"));
-            var family = Trim(ChildValue(course, "CourseFamily"));
-
-            if (family.Length == 0)
-            {
-                // Standalone course: its own group, keyed uniquely so it never merges with another.
-                families.Add(($"\0course:{families.Count}", courseName, [course]));
-                continue;
-            }
-
-            if (byKey.TryGetValue(family, out var idx))
-                families[idx].Courses.Add(course);
-            else
-            {
-                byKey[family] = families.Count;
-                families.Add((family, family, [course]));
-            }
+            var (codes, pattern) = ReadRunningOrderV3(course, definedTypes);
+            items.Add(new CourseItem(
+                Trim(ChildValue(course, "Name")), Trim(ChildValue(course, "CourseFamily")), codes,
+                ParseMetres(ChildValue(course, "Length")), ParseMetres(ChildValue(course, "Climb")), pattern));
         }
 
-        // The relay / per-runner assignments, each to the family its course belongs to: the <CourseFamily> it names,
-        // else the family holding a course of that name.
-        var familyOfCourse = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < families.Count; i++)
-            foreach (var course in families[i].Courses)
-                familyOfCourse.TryAdd(Trim(ChildValue(course, "Name")), i);
-        var picksByFamily = new Dictionary<int, List<VariationPick>>();
-        foreach (var (family, courseName, pick) in ReadCourseAssignmentsV3(data))
+        // What the import makes one course of: first the classes' (<ClassCourseAssignment> — the classes running the same
+        // courses on the same legs share one), then the courses no class names, grouped by <CourseFamily> so a scatter
+        // family's variants stay together (a course with no family is its own). The family name (not the per-variant
+        // "…_A" name) is such a unit's name, so it matches the participants' group, while each variant keeps its own
+        // suffix as its code. Units in the order of their first course in the file.
+        var units = ClassUnitsV3(data, items);
+        var assigned = units.SelectMany(u => u.Entries).Select(e => e.Item).ToHashSet();
+        var byFamily = new Dictionary<string, CourseUnit>(StringComparer.Ordinal);
+        for (var i = 0; i < items.Count; i++)
         {
-            var index = family.Length > 0 && byKey.TryGetValue(family, out var f) ? f
-                : familyOfCourse.TryGetValue(courseName, out var c) ? c
-                : -1;
-            if (index < 0)
+            if (assigned.Contains(i))
                 continue;
-            if (!picksByFamily.TryGetValue(index, out var list))
-                picksByFamily[index] = list = [];
-            list.Add(pick);
+            var family = items[i].Family;
+            if (family.Length > 0 && byFamily.TryGetValue(family, out var unit))
+            {
+                unit.Entries.Add(new UnitEntry(i, null));
+                continue;
+            }
+            unit = new CourseUnit(family.Length > 0 ? family : items[i].Name, [], [new UnitEntry(i, null)]);
+            if (family.Length > 0)
+                byFamily[family] = unit;
+            units.Add(unit);
         }
 
-        for (var i = 0; i < families.Count; i++)
+        // The relay / per-runner assignments, each to every unit holding the course it names (in the family it names).
+        var picks = ReadCourseAssignmentsV3(data).ToList();
+
+        var courses = new List<IofCourse>();
+        foreach (var unit in units.OrderBy(u => u.Entries.Min(e => e.Item)))
         {
-            var (_, displayName, familyCourses) = families[i];
-            var raw = new List<ParsedVariation>();
-            foreach (var course in familyCourses)
-            {
-                var (codes, pattern) = ReadRunningOrderV3(course, definedTypes);
-
-                // The variant code is the course-name suffix past the family name (e.g. "…_розсіювання_A" → "A");
-                // BuildCourse falls back to A/B/… by order when the suffix is blank or duplicated. The full course
-                // name is the key the assignments refer to it by — and, with its family, kept for the IOF export.
-                var courseName = Trim(ChildValue(course, "Name"));
-                var family = Trim(ChildValue(course, "CourseFamily"));
-                raw.Add(new ParsedVariation(
-                    VariantSuffix(courseName, displayName),
-                    courseName,
-                    codes,
-                    ParseMetres(ChildValue(course, "Length")),
-                    ParseMetres(ChildValue(course, "Climb")),
-                    Pattern: pattern,
-                    SourceName: courseName.Length > 0 ? courseName : null,
-                    SourceFamily: family.Length > 0 ? family : null));
-            }
-
-            courses.Add(BuildCourse(displayName, raw, startFinishCodes, picksByFamily.GetValueOrDefault(i) ?? []));
+            var unitItems = unit.Entries.Select(e => items[e.Item]).ToList();
+            // A variant's code is its course-name suffix past the family name ("…_розсіювання_A" → "A"), else past the
+            // unit's name; BuildCourse falls back to A/B/… by order when it is blank or taken. The full course name is the
+            // key the assignments refer to it by — and, with its family, kept for the IOF export.
+            var families = unitItems.Select(c => c.Family).Distinct(StringComparer.Ordinal).ToList();
+            var codeBase = families.Count == 1 && families[0].Length > 0 ? families[0] : unit.Name;
+            var raw = unit.Entries
+                .Select(e =>
+                {
+                    var item = items[e.Item];
+                    return new ParsedVariation(
+                        VariantSuffix(item.Name, codeBase), item.Name, item.Codes, item.Length, item.Climb,
+                        Pattern: item.Pattern,
+                        SourceName: item.Name.Length > 0 ? item.Name : null,
+                        SourceFamily: item.Family.Length > 0 ? item.Family : null,
+                        Leg: e.Leg);
+                })
+                .ToList();
+            var unitPicks = picks
+                .Where(p => unitItems.Any(c => string.Equals(c.Name, p.CourseName, StringComparison.OrdinalIgnoreCase)
+                                               && (p.Family.Length == 0 || string.Equals(c.Family, p.Family, StringComparison.Ordinal))))
+                .Select(p => p.Pick)
+                .ToList();
+            courses.Add(BuildCourse(unit.Name, raw, startFinishCodes, unitPicks, unit.Classes));
         }
 
         return courses;
+    }
+
+    // One 3.0 <Course> read from the file: its name, family, running order (with its «mixed» pattern) and length / climb.
+    private sealed record CourseItem(
+        string Name, string Family, IReadOnlyList<string> Codes, int? Length, int? Climb, string? Pattern);
+
+    // What the import makes one course of: its name, the classes the file runs on it, and its courses (by index into
+    // the file's courses) with the leg each is allowed on (null = any).
+    private sealed record CourseUnit(string Name, List<string> Classes, List<UnitEntry> Entries);
+
+    private readonly record struct UnitEntry(int Item, int? Leg);
+
+    /// <summary>
+    /// The 3.0 <c>&lt;ClassCourseAssignment&gt;</c>s as units: each class with the courses it runs — the <c>CourseName</c>
+    /// (in its <c>CourseFamily</c> when both are given), else every course of the <c>CourseFamily</c> — and the legs
+    /// (<c>AllowedOnLeg</c>, one entry per leg; none = any leg). Classes with the same courses on the same legs are one
+    /// unit, named by the family its courses share, else by its only course, else by its first class. A class naming no
+    /// course of the file is left out.
+    /// </summary>
+    private static List<CourseUnit> ClassUnitsV3(XElement data, IReadOnlyList<CourseItem> items)
+    {
+        var classOrder = new List<string>();
+        var entriesByClass = new Dictionary<string, List<UnitEntry>>(TextKey.Comparer);
+        foreach (var assignment in data.Elements().Where(e => LocalNameIs(e, "ClassCourseAssignment")))
+        {
+            var className = Trim(ChildValue(assignment, "ClassName"));
+            if (className.Length == 0)
+                continue;
+            var courseName = Trim(ChildValue(assignment, "CourseName"));
+            var family = Trim(ChildValue(assignment, "CourseFamily"));
+            // The course by its name (in the named family when several share it); else every course of the family —
+            // the CourseFamily given, or a CourseName that names a family rather than a course.
+            var byName = Enumerable.Range(0, items.Count)
+                .Where(i => courseName.Length > 0 && string.Equals(items[i].Name, courseName, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (byName.Count > 1)
+                byName = [byName.FirstOrDefault(i => string.Equals(items[i].Family, family, StringComparison.Ordinal), byName[0])];
+            var familyName = family.Length > 0 ? family : courseName;
+            var matched = byName.Count > 0
+                ? byName
+                : Enumerable.Range(0, items.Count)
+                    .Where(i => familyName.Length > 0 && string.Equals(items[i].Family, familyName, StringComparison.Ordinal))
+                    .ToList();
+            if (matched.Count == 0)
+                continue;
+
+            var legs = assignment.Elements()
+                .Where(e => LocalNameIs(e, "AllowedOnLeg"))
+                .Select(e => ParseInt(e.Value))
+                .Where(l => l is > 0)
+                .Distinct()
+                .ToList();
+            if (legs.Count == 0)
+                legs.Add(null);
+
+            if (!entriesByClass.TryGetValue(className, out var entries))
+            {
+                entriesByClass[className] = entries = [];
+                classOrder.Add(className);
+            }
+            foreach (var item in matched)
+                foreach (var leg in legs)
+                    if (!entries.Contains(new UnitEntry(item, leg)))
+                        entries.Add(new UnitEntry(item, leg));
+        }
+
+        var units = new List<CourseUnit>();
+        var bySignature = new Dictionary<string, CourseUnit>(StringComparer.Ordinal);
+        foreach (var className in classOrder)
+        {
+            var entries = entriesByClass[className];
+            var signature = string.Join(";", entries
+                .OrderBy(e => e.Item).ThenBy(e => e.Leg ?? 0)
+                .Select(e => $"{e.Item.ToString(CultureInfo.InvariantCulture)}@{(e.Leg ?? 0).ToString(CultureInfo.InvariantCulture)}"));
+            if (bySignature.TryGetValue(signature, out var unit))
+            {
+                unit.Classes.Add(className);
+                continue;
+            }
+            var families = entries.Select(e => items[e.Item].Family).Distinct(StringComparer.Ordinal).ToList();
+            var distinctItems = entries.Select(e => e.Item).Distinct().ToList();
+            var name = families.Count == 1 && families[0].Length > 0 ? families[0]
+                : distinctItems.Count == 1 ? items[distinctItems[0]].Name
+                : className;
+            unit = new CourseUnit(name, [className], [.. entries]);
+            bySignature[signature] = unit;
+            units.Add(unit);
+        }
+        return units;
     }
 
     /// <summary>
@@ -579,7 +683,7 @@ public sealed class IofXmlParser : IIofXmlParser
     // the file wrote them (kept on the stored variant for the IOF export).
     private readonly record struct ParsedVariation(
         string Name, string Key, IReadOnlyList<string> Codes, int? Length, int? Climb,
-        string? Pattern = null, string? SourceName = null, string? SourceFamily = null);
+        string? Pattern = null, string? SourceName = null, string? SourceFamily = null, int? Leg = null);
 
     // One assignment read from the file: number + leg → the variation with this key (or, failing that, this name).
     private readonly record struct VariationPick(int Number, int Leg, string Key, string Name);
@@ -599,7 +703,7 @@ public sealed class IofXmlParser : IIofXmlParser
     /// </summary>
     private static IofCourse BuildCourse(
         string name, IReadOnlyList<ParsedVariation> variations, IReadOnlySet<string> startFinishCodes,
-        IReadOnlyList<VariationPick> picks)
+        IReadOnlyList<VariationPick> picks, IReadOnlyList<string> classes)
     {
         // Normalise each running order first: drop any start/finish box that isn't the very first or last
         // code (some exports scatter S/F markers mid-course), then collapse consecutive duplicate codes.
@@ -609,7 +713,7 @@ public sealed class IofXmlParser : IIofXmlParser
             .Where(v => v.Codes.Count > 0)
             .ToList();
         if (variations.Count == 0)
-            return new IofCourse { Name = name, ControlCodes = [] };
+            return new IofCourse { Name = name, ControlCodes = [], Classes = classes };
 
         // The distinct RUNNING sequences (start/finish markers excluded), first seen kept: two variations that differ
         // only by whether they list the start/finish box are the same running order, not distinct petals.
@@ -626,7 +730,8 @@ public sealed class IofXmlParser : IIofXmlParser
         if (variations.Count == 1)
             return new IofCourse
             {
-                Name = name, Length = first.Length, Climb = first.Climb, ControlCodes = first.Codes, Pattern = first.Pattern
+                Name = name, Length = first.Length, Climb = first.Climb, ControlCodes = first.Codes, Pattern = first.Pattern,
+                Classes = classes
             };
 
         // Codes: the file name when non-blank and not already used, else the next letter A, B, C… (skipping any
@@ -651,7 +756,8 @@ public sealed class IofXmlParser : IIofXmlParser
             new(codes[i], variations[i].Codes, variations[i].Length, variations[i].Climb)
             {
                 SourceName = variations[i].SourceName,
-                SourceFamily = variations[i].SourceFamily
+                SourceFamily = variations[i].SourceFamily,
+                Leg = variations[i].Leg
             };
 
         return new IofCourse
@@ -662,7 +768,8 @@ public sealed class IofXmlParser : IIofXmlParser
             ControlCodes = first.Codes,
             Variants = distinct.Count > 1 ? distinct.Select(Variant).ToList() : [],
             AllVariants = Enumerable.Range(0, variations.Count).Select(Variant).ToList(),
-            TeamCombinations = Combinations(picks, variations, codes)
+            TeamCombinations = Combinations(picks, variations, codes),
+            Classes = classes
         };
     }
 

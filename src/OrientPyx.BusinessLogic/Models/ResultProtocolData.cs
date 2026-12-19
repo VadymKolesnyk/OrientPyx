@@ -97,7 +97,11 @@ public sealed record RelayProtocolTeam(
     string ClubName,
     string RegionName,
     TeamDayResult? Result,
-    IReadOnlyList<RelayProtocolLeg> Legs);
+    IReadOnlyList<RelayProtocolLeg> Legs)
+{
+    /// <summary>The team (<c>RelayTeam.Id</c>) — what MOP keys a team by.</summary>
+    public Guid Id { get; init; }
+}
 
 /// <summary>One leg of a relay team in a protocol: the runner's row (with their leg result in
 /// <see cref="ParticipantDayResult.Leg"/>), or null when nobody runs the leg.</summary>

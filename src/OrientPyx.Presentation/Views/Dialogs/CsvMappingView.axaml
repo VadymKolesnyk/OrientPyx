@@ -4,14 +4,39 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
-             mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="520"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="720"
              x:Class="OrientPyx.Presentation.Views.Dialogs.CsvMappingView"
              x:DataType="dialogs:CsvMappingViewModel">
+
+    <UserControl.Styles>
+        <!-- The preview grid: fixed-height cells so the columns (each its own stack) line up row by row. -->
+        <Style Selector="Border.previewCell">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+        </Style>
+        <Style Selector="Border.previewHead">
+            <Setter Property="Height" Value="84" />
+            <Setter Property="Padding" Value="6,6" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+        </Style>
+        <Style Selector="Border.previewHead.mapped">
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+        </Style>
+        <Style Selector="TextBlock.guessed">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontStyle" Value="Italic" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
 
     <!-- Centered card; the backdrop is supplied by the host overlay. -->
     <Border Background="{DynamicResource SurfaceCard}"
             CornerRadius="12"
-            MinWidth="440" MaxWidth="540" MaxHeight="600"
+            MinWidth="760" MaxWidth="1280" MaxHeight="860"
             BoxShadow="0 10 40 0 #40000000"
             HorizontalAlignment="Center" VerticalAlignment="Center"
             ClipToBounds="True">
@@ -20,7 +45,11 @@
             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
                     BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
                     Padding="22,16">
-                <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                    <Button Classes="help" Command="{Binding ShowHelpCommand}" CommandParameter="Help.Participants.CsvImport"
+                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                </StackPanel>
             </Border>
 
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"
@@ -36,106 +65,200 @@
                 </StackPanel>
             </Border>
 
-            <!-- Body: message, the field→column mapping rows, then the clear-first toggle. -->
+            <!-- Body: message; field → column rows on the left, the file's preview on the right. -->
             <DockPanel Margin="22,18" LastChildFill="True">
 
                 <TextBlock DockPanel.Dock="Top" Text="{Binding Message}"
                            TextWrapping="Wrap" Classes="muted" Margin="0,0,0,12" />
 
-                <CheckBox DockPanel.Dock="Bottom" Margin="0,12,0,0"
-                          Content="{Binding ClearFirstLabel}"
-                          IsChecked="{Binding ClearFirst, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="390,*">
 
-                <!-- Day scope (participant imports only): all days vs current day + link field. -->
-                <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0"
-                            IsVisible="{Binding HasScope}">
-                    <RadioButton GroupName="CsvImportScope"
-                                 Content="{Binding Scope.AllDaysLabel}"
-                                 IsChecked="{Binding !Scope.CurrentDayOnly, Mode=TwoWay}" />
-                    <RadioButton GroupName="CsvImportScope"
-                                 Content="{Binding Scope.CurrentDayLabel}"
-                                 IsChecked="{Binding Scope.CurrentDayOnly, Mode=TwoWay}" />
-                    <StackPanel Margin="26,0,0,0" Spacing="8"
-                                IsEnabled="{Binding Scope.CurrentDayOnly}"
-                                IsVisible="{Binding Scope.CurrentDayOnly}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="{Binding Scope.LinkPrompt}" Classes="muted" />
-                            <ComboBox ItemsSource="{Binding Scope.LinkFields}"
-                                      SelectedItem="{Binding Scope.SelectedLinkField, Mode=TwoWay}"
-                                      HorizontalAlignment="Stretch">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="dialogs:LinkFieldOption">
-                                        <TextBlock Text="{Binding Label}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
+                    <DockPanel Grid.Column="0" LastChildFill="True">
+                        <CheckBox DockPanel.Dock="Bottom" Margin="0,12,0,0"
+                                  Content="{Binding ClearFirstLabel}"
+                                  IsChecked="{Binding ClearFirst, Mode=TwoWay}" />
 
-                        <!-- Which global participant columns to overwrite on already-existing athletes. -->
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="{Binding Scope.UpdatePrompt}" Classes="muted" TextWrapping="Wrap" />
-                            <ItemsControl ItemsSource="{Binding Scope.UpdateFields}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="dialogs:UpdateFieldOption">
-                                        <CheckBox Content="{Binding Label}"
-                                                  IsChecked="{Binding IsChecked, Mode=TwoWay}"
-                                                  Margin="0,0,14,0" MinWidth="120" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                    <ItemsControl ItemsSource="{Binding Fields}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="dialogs:CsvFieldMapping">
-                                <Grid ColumnDefinitions="160,*" Margin="0,3">
-                                    <TextBlock Grid.Column="0" Text="{Binding Label}"
-                                               Classes="label"
-                                               VerticalAlignment="Center"
-                                               TextWrapping="Wrap" Margin="0,0,12,0" />
-                                    <ComboBox Grid.Column="1"
-                                              ItemsSource="{Binding Columns}"
-                                              SelectedItem="{Binding SelectedColumn, Mode=TwoWay}"
+                        <!-- Day scope (participant imports only): all days vs current day + link field. -->
+                        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0"
+                                    IsVisible="{Binding HasScope}">
+                            <RadioButton GroupName="CsvImportScope"
+                                         Content="{Binding Scope.AllDaysLabel}"
+                                         IsChecked="{Binding !Scope.CurrentDayOnly, Mode=TwoWay}" />
+                            <RadioButton GroupName="CsvImportScope"
+                                         Content="{Binding Scope.CurrentDayLabel}"
+                                         IsChecked="{Binding Scope.CurrentDayOnly, Mode=TwoWay}" />
+                            <StackPanel Margin="26,0,0,0" Spacing="8"
+                                        IsEnabled="{Binding Scope.CurrentDayOnly}"
+                                        IsVisible="{Binding Scope.CurrentDayOnly}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Scope.LinkPrompt}" Classes="muted" />
+                                    <ComboBox ItemsSource="{Binding Scope.LinkFields}"
+                                              SelectedItem="{Binding Scope.SelectedLinkField, Mode=TwoWay}"
                                               HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
-                                            <DataTemplate x:DataType="dialogs:CsvColumnOption">
+                                            <DataTemplate x:DataType="dialogs:LinkFieldOption">
                                                 <TextBlock Text="{Binding Label}" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
+                                </StackPanel>
+
+                                <!-- Which global participant columns to overwrite on already-existing athletes. -->
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Scope.UpdatePrompt}" Classes="muted" TextWrapping="Wrap" />
+                                    <ItemsControl ItemsSource="{Binding Scope.UpdateFields}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:UpdateFieldOption">
+                                                <CheckBox Content="{Binding Label}"
+                                                          IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                          Margin="0,0,14,0" MinWidth="120" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="0,0,12,0">
+                                <ItemsControl ItemsSource="{Binding Fields}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="dialogs:CsvFieldMapping">
+                                            <Grid ColumnDefinitions="130,*,58" Margin="0,3">
+                                                <TextBlock Grid.Column="0" Text="{Binding Label}"
+                                                           Classes="label"
+                                                           VerticalAlignment="Center"
+                                                           TextWrapping="Wrap" Margin="0,0,12,0" />
+                                                <ComboBox Grid.Column="1"
+                                                          ItemsSource="{Binding Columns}"
+                                                          SelectedItem="{Binding SelectedColumn, Mode=TwoWay}"
+                                                          HorizontalAlignment="Stretch">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="dialogs:CsvColumnOption">
+                                                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <!-- «вгадано»: the column was picked by its values — worth a look. -->
+                                                <TextBlock Grid.Column="2" Classes="guessed" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                           Text="{Binding Localization[CsvImport.Guessed]}"
+                                                           ToolTip.Tip="{Binding Localization[CsvImport.Guessed.Tip]}"
+                                                           IsVisible="{Binding IsGuessed}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <!-- «+ Нове додаткове поле…»: picking a file column adds a row for a new additional field
+                                     named after that column, already mapped to it. -->
+                                <Grid ColumnDefinitions="130,*,58" Margin="0,8,0,3">
+                                    <TextBlock Grid.Column="0" Text="{Binding NewFieldLabel}"
+                                               Classes="label" VerticalAlignment="Center"
+                                               TextWrapping="Wrap" Margin="0,0,12,0" />
+                                    <ComboBox Grid.Column="1"
+                                              ItemsSource="{Binding NewFieldColumns}"
+                                              SelectedItem="{Binding NewFieldColumn, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:CsvColumnOption">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <!-- «+ Нове додаткове поле…»: picking a file column adds a row for a new additional field
-                         named after that column, already mapped to it. -->
-                    <Grid ColumnDefinitions="160,*" Margin="0,8,0,3">
-                        <TextBlock Grid.Column="0" Text="{Binding NewFieldLabel}"
-                                   Classes="label" VerticalAlignment="Center"
-                                   TextWrapping="Wrap" Margin="0,0,12,0" />
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding NewFieldColumns}"
-                                  SelectedItem="{Binding NewFieldColumn, Mode=TwoWay}"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="dialogs:CsvColumnOption">
-                                    <TextBlock Text="{Binding Label}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </Grid>
-                    </StackPanel>
-                </ScrollViewer>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+
+                    <!-- The file's first rows, a target dropdown above each column. A light column-major grid: a
+                         read-only preview of at most 20 rows needs no SheetTable (no editing, no virtualisation, no
+                         saved layout); everything here lives and dies with the dialog. -->
+                    <DockPanel Grid.Column="1" Margin="20,0,0,0" LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                            <CheckBox Content="{Binding Localization[CsvImport.HasHeader]}"
+                                      IsChecked="{Binding HasHeader, Mode=TwoWay}"
+                                      ToolTip.Tip="{Binding Localization[CsvImport.HasHeader.Tip]}" />
+                            <TextBlock Text="{Binding HeaderDetectedHint}" Classes="muted" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding PreviewCaption}" Classes="muted" Margin="0,0,0,6" />
+
+                        <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1,1,0,0" CornerRadius="6"
+                                ClipToBounds="True">
+                            <ScrollViewer x:Name="PreviewScroll"
+                                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Orientation="Horizontal">
+                                    <!-- Row numbers. -->
+                                    <StackPanel>
+                                        <Border Classes="previewHead" Width="40">
+                                            <TextBlock Text="{Binding Localization[CsvImport.Preview.RowNo]}" Classes="muted"
+                                                       VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding PreviewRowNumbers}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:Int32">
+                                                    <Border Classes="previewCell" Width="40" Background="{DynamicResource SurfaceSubtle}">
+                                                        <TextBlock Text="{Binding}" Classes="muted"
+                                                                   VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <ItemsControl x:Name="PreviewColumns" ItemsSource="{Binding PreviewColumns}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:CsvPreviewColumn">
+                                                <StackPanel MinWidth="150" MaxWidth="240">
+                                                    <Border Classes="previewHead" Classes.mapped="{Binding IsMapped}">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{Binding Option.Label}" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       ToolTip.Tip="{Binding Option.Label}" />
+                                                            <ComboBox ItemsSource="{Binding Targets}"
+                                                                      SelectedItem="{Binding SelectedTarget, Mode=TwoWay}"
+                                                                      HorizontalAlignment="Stretch">
+                                                                <ComboBox.ItemTemplate>
+                                                                    <DataTemplate x:DataType="dialogs:CsvFieldMapping">
+                                                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                                    </DataTemplate>
+                                                                </ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                            <TextBlock Classes="guessed"
+                                                                       Text="{Binding Localization[CsvImport.Guessed]}"
+                                                                       ToolTip.Tip="{Binding Localization[CsvImport.Guessed.Tip]}"
+                                                                       IsVisible="{Binding IsGuessed}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ItemsControl ItemsSource="{Binding Cells}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="dialogs:CsvPreviewCell">
+                                                                <Border Classes="previewCell">
+                                                                    <TextBlock Text="{Binding Text}" ToolTip.Tip="{Binding Tip}"
+                                                                               VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </DockPanel>
+                </Grid>
 
             </DockPanel>
 

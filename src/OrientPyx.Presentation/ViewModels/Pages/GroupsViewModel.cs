@@ -33,6 +33,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
     private readonly IBusyService _busy;
     private readonly IDisciplineStrategyProvider _strategies;
     private readonly IDialogService _dialogs;
+    private readonly IIofExportService _iof;
     private readonly Dictionary<Guid, CancellationTokenSource> _saveTimers = new();
     private readonly PendingSaves _pendingSaves = new();
 
@@ -58,12 +59,18 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         IDayLockService dayLock,
         IDataChangeBus bus,
         IWorkspaceMode mode,
-        IUndoHistory undo)
+        IUndoHistory undo,
+        IIofExportService iof,
+        IExportFileSaver fileSaver,
+        IToastService toasts)
         : base(localization)
     {
         UseDayLock(dayLock);
         UseUndo(undo);
         LayoutStore = layoutStore;
+        _iof = iof;
+        FileSaver = fileSaver;
+        Toasts = toasts;
         _editor = editor;
         _session = session;
         _importFlow = importFlow;
@@ -993,9 +1000,38 @@ public sealed partial class GroupsViewModel : PageViewModelBase
     /// </summary>
     public async Task ImportFromXmlAsync(string xml, string? fileName = null, byte[]? content = null)
     {
+        // An IOF ClassList brings only groups: add / fill them on this day (preview first, one undo step).
+        if (BusinessLogic.Services.IofListReader.RootName(xml) == "ClassList")
+        {
+            if (await IofListImport.ClassesAsync(xml, Localization, _editor, _dialogs, _busy,
+                    write => RunUndoAsync(CaptureUndoAction(Localization.Get("IofLists.Classes.Title")), write)))
+                await LoadAsync();
+            return;
+        }
         if (await _importFlow.RunAsync(xml, fileName, content))
             await LoadAsync();
     }
+
+    /// <summary>
+    /// «Експорт дистанцій (IOF XML)»: the day's control points, courses and course assignments as an IOF 3.0
+    /// <c>CourseData</c>; null without a day. The view runs the save dialog.
+    /// </summary>
+    public async Task<IofExportResult?> ExportCourseDataAsync()
+    {
+        if (_session.CurrentEvent is not { } competition || _session.CurrentDay is not { } day)
+            return null;
+        var bytes = await _busy.RunAsync(() => _iof.BuildCourseDataAsync(day.Id, Localization.Get("Header.Day")));
+        var days = await _busy.RunAsync(() => _editor.GetDaysAsync());
+        var fileName = ExportFileName.Build(
+            Localization, "Groups.ExportCourses.NamePart", competition.Name, "xml", day, multiDay: days.Count > 1);
+        return new IofExportResult(bytes, fileName);
+    }
+
+    /// <summary>Writes the file the user picked (handles a locked target). Used by the view.</summary>
+    public IExportFileSaver FileSaver { get; }
+
+    /// <summary>The «збережено» toast. Used by the view.</summary>
+    public IToastService Toasts { get; }
 
     // The grid's delete button binds to this command. A plain click asks for confirmation first;
     // Ctrl+Click passes skipConfirm via DeleteGroupNoConfirm below. The Delete key on a selected row

@@ -13,7 +13,7 @@
          release build sets the product version to the app's (-p:InformationalVersion in build/publish.ps1). -->
     <Product>OrientPyx</Product>
     <Company>OrientPyx</Company>
-    <Copyright>© 2026 Відокремлений осередок ФСОУ в Одеській області. Технічна підтримка — Вадим Колесник.</Copyright>
+    <Copyright>© 2026 Відокремлений підрозділ ФСОУ в Одеській області. Технічна підтримка — Вадим Колесник.</Copyright>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>

@@ -26,7 +26,8 @@ namespace OrientPyx.BusinessLogic.Services;
 /// anywhere, the relay group is <c>Group</c>, the team <c>Prim</c> and the leg <c>RelayLeg</c> (<c>PsRel</c> is 0 there;
 /// a file that fills <c>PsRel</c> keeps it as the leg). Such a runner is marked
 /// <see cref="UofParticipant.RelayOnImportedDays"/> — the import decides the relay day.
-/// An IOF 3.0 <c>&lt;EntryList&gt;</c> or <c>&lt;StartList&gt;</c> (relay teams included) is accepted too — see <see cref="IofEntryListReader"/>.
+/// An IOF 3.0 <c>&lt;EntryList&gt;</c>, <c>&lt;StartList&gt;</c> or <c>&lt;ResultList&gt;</c> (relay teams included; a result list
+/// brings its runners, never their results) is accepted too — see <see cref="IofEntryListReader"/>.
 /// </summary>
 public sealed class UofXmlParser : IUofXmlParser
 {
@@ -52,6 +53,9 @@ public sealed class UofXmlParser : IUofXmlParser
         // An IOF 3.0 StartList (the program's own export) is a participant source too.
         if (root is not null && IofEntryListReader.IsStartList(root))
             return IofEntryListReader.ReadStartList(root);
+        // An IOF 3.0 ResultList is read like a start list: the runners, their classes, chips and starts — not the results.
+        if (root is not null && IofEntryListReader.IsResultList(root))
+            return IofEntryListReader.ReadResultList(root);
         if (root is null || !LocalNameIs(root, "UOFData"))
             throw new UofXmlFormatException("The file is not a UOF participant document.");
 
@@ -64,7 +68,8 @@ public sealed class UofXmlParser : IUofXmlParser
         return new UofParticipantData
         {
             Organisation = Trim(ChildValue(root, "Orgs")),
-            Participants = participants
+            Participants = participants,
+            SourceKind = root.Name.LocalName
         };
     }
 

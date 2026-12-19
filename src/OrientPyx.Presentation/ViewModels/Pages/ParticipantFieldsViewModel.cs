@@ -50,11 +50,12 @@ public sealed class ParticipantFieldsViewModel
             cell.IsRequired = keys.Contains(key, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Tells the «Стать» cell who runs in the participant's group (a man in a women's group reads red).</summary>
-    public void SetGroupSex(GroupSex? groupSex)
+    /// <summary>Tells the «Стать» cell the groups the participant runs in (a man in a women's group tints the cell red
+    /// and names the group on hover).</summary>
+    public void SetGroups(IReadOnlyList<GroupOption> groups)
     {
         if (_cells.TryGetValue(CustomField.SexKey, out var cell))
-            cell.GroupSex = groupSex;
+            cell.Groups = groups;
     }
 
     /// <summary>A blank «Стать» shows the sex the group gives (a men's / women's group) — what the store wrote in the
@@ -99,7 +100,7 @@ public sealed partial class ParticipantFieldCellViewModel : ObservableObject
 
     /// <summary>The stored value (normalised on save).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Text), nameof(Checked), nameof(IsInvalid))]
+    [NotifyPropertyChangedFor(nameof(Text), nameof(Checked), nameof(IsInvalid), nameof(ViolatesGroup), nameof(GroupViolationTooltip))]
     private string _value;
 
     /// <summary>The value as edited in a text cell.</summary>
@@ -117,17 +118,35 @@ public sealed partial class ParticipantFieldCellViewModel : ObservableObject
     }
 
     /// <summary>A value outside the choice list / a non-number, or — when the participant's discipline requires
-    /// this field (<see cref="IsRequired"/>) — no value at all.</summary>
-    public bool IsInvalid => _field.IsInvalid(Value) || (IsRequired && Value.Trim().Length == 0) || ViolatesGroup;
+    /// this field (<see cref="IsRequired"/>) — no value at all. Red text; a man in a women's group is the cell's
+    /// tint instead (<see cref="ViolatesGroup"/>).</summary>
+    public bool IsInvalid => _field.IsInvalid(Value) || (IsRequired && Value.Trim().Length == 0);
 
-    /// <summary>The «Стать» of a man in a women's group (Правила, розд. VII п. 1, пп. 3) — red like a breached age window.</summary>
-    public bool ViolatesGroup =>
-        _field.IsSystem && _field.Key == CustomField.SexKey && SexRules.Violates(SexRules.Parse(Value), GroupSex);
+    /// <summary>The «Стать» of a man in a women's group (Правила, розд. VII п. 1, пп. 3) — the whole cell tints red,
+    /// like a breached age window or an underpaid «Оплата»; <see cref="GroupViolationTooltip"/> says why.</summary>
+    public bool ViolatesGroup => IsSexField && Groups.Any(g => SexRules.Violates(SexRules.Parse(Value), g.Sex));
 
-    /// <summary>Who runs in the participant's group (set by the row for the «Стать» cell; null elsewhere).</summary>
+    /// <summary>Why the «Стать» cell is red — one line per women's group the man runs in; null when it is not.</summary>
+    public string? GroupViolationTooltip
+    {
+        get
+        {
+            if (!IsSexField)
+                return null;
+            var reasons = Groups.Select(g => g.SexViolationReason(Value))
+                .Where(r => r.Length > 0)
+                .Distinct()
+                .ToList();
+            return reasons.Count == 0 ? null : string.Join(Environment.NewLine, reasons);
+        }
+    }
+
+    private bool IsSexField => _field.IsSystem && _field.Key == CustomField.SexKey;
+
+    /// <summary>The groups the participant runs in (set by the row for the «Стать» cell; empty elsewhere).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInvalid), nameof(ViolatesGroup))]
-    private GroupSex? _groupSex;
+    [NotifyPropertyChangedFor(nameof(ViolatesGroup), nameof(GroupViolationTooltip))]
+    private IReadOnlyList<GroupOption> _groups = [];
 
     /// <summary>Set by the page for a member of a group whose discipline requires this field (a plugin's RequiredFields).</summary>
     [ObservableProperty]

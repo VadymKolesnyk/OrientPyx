@@ -11,10 +11,25 @@ public sealed record ImportField(CustomField Field, FieldImport? Import, string?
 {
     public string Key => Field.Key;
 
-    /// <summary>True when a column header / XML element or attribute named <paramref name="name"/> carries the field.</summary>
+    /// <summary>True when a column header / XML element or attribute named <paramref name="name"/> carries the field. An IOF
+    /// contact or requested service («Contact:EmailAddress», «Service:Прокат чипа») also goes by the part after the colon.</summary>
     public bool Matches(string? name) =>
         !string.IsNullOrWhiteSpace(name)
-        && (TextKey.Same(Field.Label, name) || TextKey.Same(Field.Key, name) || Import?.Matches(name) == true);
+        && (MatchesName(name) || TypedPart(name) is { } part && MatchesName(part));
+
+    private bool MatchesName(string name) =>
+        TextKey.Same(Field.Label, name) || TextKey.Same(Field.Key, name) || Import?.Matches(name) == true;
+
+    // «Contact:EmailAddress» → «EmailAddress», «Service:Прокат чипа» → «Прокат чипа»; null for any other name.
+    private static string? TypedPart(string name)
+    {
+        foreach (var prefix in TypedPrefixes)
+            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && name.Length > prefix.Length)
+                return name[prefix.Length..].Trim();
+        return null;
+    }
+
+    private static readonly string[] TypedPrefixes = ["Contact:", "Service:"];
 
     /// <summary>A value as written in a file → the value to store: the plugin's translation, else the value itself.</summary>
     public string Translate(string? value) => Import?.Translate(value) ?? (value ?? string.Empty).Trim();

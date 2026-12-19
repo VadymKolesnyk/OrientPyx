@@ -16,7 +16,14 @@ internal static class IofSplitList
     /// of controls, rogaine — whose ordered view lists the whole catalogue): every punch in order taken, OK when it
     /// counted, else <c>Additional</c>; never <c>Missing</c>. No splits view — no splits.
     /// </summary>
-    public static IReadOnlyList<IofSplit> From(SplitsView? splits, bool usesScore)
+    public static IReadOnlyList<IofSplit> From(SplitsView? splits, bool usesScore) =>
+        Timed(splits, usesScore).Select(s => new IofSplit(s.Code, Seconds(s.Elapsed), s.Status)).ToList();
+
+    /// <summary>
+    /// The same list with the time since the start in full precision, as the view has it (null for a missing control) —
+    /// what the MOP splits take, in tenths.
+    /// </summary>
+    public static IReadOnlyList<(string Code, TimeSpan? Elapsed, IofSplitStatus Status)> Timed(SplitsView? splits, bool usesScore)
     {
         if (splits is null)
             return [];
@@ -26,13 +33,13 @@ internal static class IofSplitList
 
         if (splits.Layout != SplitsLayout.Ordered || usesScore)
             return punches
-                .Select(p => new IofSplit(p.Code.Trim(), Seconds(p.Elapsed), p.OnCourse ? IofSplitStatus.OK : IofSplitStatus.Additional))
+                .Select(p => (p.Code.Trim(), p.Elapsed, p.OnCourse ? IofSplitStatus.OK : IofSplitStatus.Additional))
                 .ToList();
 
         var columns = splits.Expected.Where(e => !e.Ignored).Select(e => e.Code.Trim()).ToList();
         var taken = new bool[columns.Count];
-        var times = new int?[columns.Count];
-        var extras = new List<IofSplit>();
+        var times = new TimeSpan?[columns.Count];
+        var extras = new List<(string, TimeSpan?, IofSplitStatus)>();
         var next = 0;
         foreach (var punch in punches)
         {
@@ -41,18 +48,16 @@ internal static class IofSplitList
             if (column >= 0 && !taken[column])
             {
                 taken[column] = true;
-                times[column] = Seconds(punch.Elapsed);
+                times[column] = punch.Elapsed;
                 next = column + 1;
                 continue;
             }
-            extras.Add(new IofSplit(code, Seconds(punch.Elapsed), IofSplitStatus.Additional));
+            extras.Add((code, punch.Elapsed, IofSplitStatus.Additional));
         }
 
-        var result = new List<IofSplit>(columns.Count + extras.Count);
+        var result = new List<(string, TimeSpan?, IofSplitStatus)>(columns.Count + extras.Count);
         for (var i = 0; i < columns.Count; i++)
-            result.Add(taken[i]
-                ? new IofSplit(columns[i], times[i], IofSplitStatus.OK)
-                : new IofSplit(columns[i], null, IofSplitStatus.Missing));
+            result.Add(taken[i] ? (columns[i], times[i], IofSplitStatus.OK) : (columns[i], null, IofSplitStatus.Missing));
         result.AddRange(extras);
         return result;
     }

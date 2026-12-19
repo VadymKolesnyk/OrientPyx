@@ -58,6 +58,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<Services.Mcp.McpUi>();
         services.AddSingleton<BusinessLogic.Interfaces.IMcpUi>(sp => sp.GetRequiredService<Services.Mcp.McpUi>());
         services.AddSingleton<McpSettingsViewModel>();
+        // «API для табло» (the MeOS-style API): on / off by this computer's settings and the window's role.
+        services.AddSingleton<MeosApiController>();
 
         // Root + gating view models
         services.AddSingleton<MainWindowViewModel>();
@@ -84,6 +86,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<GroupsViewModel>();
         services.AddSingleton<ChipsViewModel>();
         services.AddSingleton<FinishReadViewModel>();
+        services.AddSingleton<AutoExportViewModel>();
         services.AddSingleton<ParticipantsViewModel>();
         services.AddSingleton<RegionsViewModel>();
         services.AddSingleton<RelayTeamsViewModel>();
@@ -97,6 +100,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<TeamStandingsViewModel>();
         services.AddSingleton<StartProtocolsViewModel>();
         services.AddSingleton<OnlineResultsViewModel>();
+        services.AddSingleton<MopViewModel>();
+        services.AddSingleton<MeosApiViewModel>();
         services.AddSingleton<MonitorResultsViewModel>();
         services.AddSingleton<SplitsExportViewModel>();
         services.AddSingleton<IofExportViewModel>();

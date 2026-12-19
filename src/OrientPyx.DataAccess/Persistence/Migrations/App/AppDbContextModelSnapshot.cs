@@ -26,6 +26,10 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.App
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AutoExportJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("EnabledPluginsJson")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -69,6 +73,14 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.App
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("McpToken")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MeosApiJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MopJson")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
