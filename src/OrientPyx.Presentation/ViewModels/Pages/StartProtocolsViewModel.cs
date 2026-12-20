@@ -201,6 +201,7 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         StartProtocolColumn.Group => "StartProtocols.Col.Group",
         StartProtocolColumn.Team => "StartProtocols.Col.Team",
         StartProtocolColumn.Note => "StartProtocols.Col.Note",
+        StartProtocolColumn.HandicapGap => "StartProtocols.Col.HandicapGap",
         _ => "StartProtocols.Col.FullName"
     };
 

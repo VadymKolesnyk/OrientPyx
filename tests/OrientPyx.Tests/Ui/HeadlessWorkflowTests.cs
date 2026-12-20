@@ -607,7 +607,7 @@ public sealed class HeadlessWorkflowTests
         var store = Core.GetRequiredService<IEventStore>();
         var groupId = c.Groups["R"].Id;
         // Three teams without a number (as a UOF import makes them) and one already numbered.
-        await store.AddRelayTeamsAsync(c.Folder,
+        await store.AddTeamsAsync(c.Folder,
         [
             new() { EventDayId = c.Day(1).Id, GroupId = groupId, Name = "Гамма" },
             new() { EventDayId = c.Day(1).Id, GroupId = groupId, Name = "Альфа" },
@@ -650,7 +650,7 @@ public sealed class HeadlessWorkflowTests
         }
 
         async Task<Dictionary<string, int?>> NumbersAsync() =>
-            (await store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id)).ToDictionary(t => t.Name, t => t.Number);
+            (await store.GetTeamsAsync(c.Folder, c.Day(1).Id)).ToDictionary(t => t.Name, t => t.Number);
     }
 
     [Fact]

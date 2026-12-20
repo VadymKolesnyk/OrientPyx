@@ -58,4 +58,7 @@ public sealed record GroupDayRow(
     /// counts, later = OVT; null = the discipline's default (30 min).</summary>
     int? MaxLateSeconds = null,
     /// <summary>«Мін. сума віку» of a veterans' relay (group-level, like the age window); null = none.</summary>
-    int? MinAgeSum = null);
+    int? MinAgeSum = null,
+    /// <summary>«Зняті перегони» as stored (<c>NeutralLegList</c>); read-only here — written from the read-out page
+    /// (<c>SetNeutralLegsAsync</c>), never by <c>UpdateGroupDayRowAsync</c>.</summary>
+    string NeutralLegs = "");

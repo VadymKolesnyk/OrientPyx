@@ -21,7 +21,7 @@ public sealed class TestEnvironment
 
     public static TestEnvironment Instance => Lazy.Value;
 
-    /// <summary>Root of the OrientPyx repository (found by walking up to <c>OrientPyx.sln</c>).</summary>
+    /// <summary>Root of the OrientPyx repository (found by walking up to <c>OrientPyx.slnx</c>).</summary>
     public static string RepoRoot { get; } = FindRepoRoot();
 
     /// <summary>Where <c>.opyx</c> fixtures and their approved <c>.results.json</c> live. Overridable with
@@ -115,8 +115,8 @@ public sealed class TestEnvironment
     private static string FindRepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "OrientPyx.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "OrientPyx.slnx")))
                 return dir.FullName;
-        throw new InvalidOperationException("OrientPyx.sln not found above the test binaries.");
+        throw new InvalidOperationException("OrientPyx.slnx not found above the test binaries.");
     }
 }

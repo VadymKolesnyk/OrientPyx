@@ -1,24 +1,28 @@
 namespace OrientPyx.BusinessLogic.Models;
 
 /// <summary>
-/// A runner's place in a relay on one day (Р-21, Р-23): the team and the leg, read straight from the day link — not
-/// from the computed result — so the participant tables show and edit what is stored. The team may have no number yet
-/// (an imported team numbered later) and the runner may have no leg («без етапу»). <see cref="LegCount"/> is the team
-/// group's leg count (at least 1); <see cref="FilledLegs"/> how many of its legs have a runner.
+/// A runner's place on a team of one day — a relay team (Р-21, Р-23) or a rogaine one: the team and the leg, read
+/// straight from the day link — not from the computed result — so the participant tables show and edit what is stored.
+/// The team may have no number yet (an imported team numbered later) and a relay runner may have no leg («без етапу»).
+/// <see cref="LegCount"/> is the team group's leg count — at least 1 in a relay group, 0 for a team without legs (rogaine);
+/// <see cref="FilledLegs"/> how many of its legs have a runner.
 /// </summary>
-public sealed record RelayPlacement(Guid TeamId, int? TeamNumber, string TeamName, int? Leg, int LegCount)
+public sealed record TeamPlacement(Guid TeamId, int? TeamNumber, string TeamName, int? Leg, int LegCount)
 {
     /// <summary>The leg number «100.2»; the bare team number when the runner has no leg; blank for a team without a
     /// number.</summary>
     public string Bib => Leg is { } leg
-        ? RelayTeamNumbers.Bib(TeamNumber, leg)
-        : RelayTeamNumbers.Text(TeamNumber);
+        ? TeamNumbers.Bib(TeamNumber, leg)
+        : TeamNumbers.Text(TeamNumber);
 
     /// <summary>How many of the team's legs 1…<see cref="LegCount"/> have a runner.</summary>
     public int FilledLegs { get; init; }
 
+    /// <summary>The team runs legs (a relay team); false for a rogaine team.</summary>
+    public bool HasLegs => LegCount > 0;
+
     /// <summary>Some leg has nobody: the team runs «поза конкурсом» until every leg is filled (Р-26).</summary>
-    public bool IsIncomplete => FilledLegs < LegCount;
+    public bool IsIncomplete => HasLegs && FilledLegs < LegCount;
 
     /// <summary>
     /// The team's group takes its courses «за номером етапу» (<see cref="Enums.RelayCourseMode.ByBib"/>, Р-41) and the
@@ -58,21 +62,21 @@ public enum RelayLegCourseIssueKind
 /// team), else the team's first free leg — like the import (Р-25). <see cref="ReplaceOccupant"/> confirms putting the
 /// runner on a leg another runner holds (that runner is left without a leg).
 /// </summary>
-public sealed record RelayPlacementRequest(
+public sealed record TeamPlacementRequest(
     Guid ParticipantId, Guid DayId, int? TeamNumber, int? Leg, bool ReplaceOccupant = false, Guid? TeamId = null);
 
 /// <summary>Which team cell of a runner's row was typed in: «Команда» (the team's name) or «Номер команди».</summary>
-public enum RelayTeamField
+public enum TeamField
 {
     Name,
     Number
 }
 
 /// <summary>What to do when a typed team name / number is not the runner's team and could mean two things.</summary>
-public enum RelayTeamChoice
+public enum TeamChoice
 {
     /// <summary>Find out: an edit that could change the team itself comes back as
-    /// <see cref="RelayPlacementStatus.ConfirmTeamChange"/> / <see cref="RelayPlacementStatus.NumberTaken"/>.</summary>
+    /// <see cref="TeamPlacementStatus.ConfirmTeamChange"/> / <see cref="TeamPlacementStatus.NumberTaken"/>.</summary>
     Ask,
 
     /// <summary>Change the runner's team itself — rename / renumber it for all its runners.</summary>
@@ -84,20 +88,20 @@ public enum RelayTeamChoice
 
 /// <summary>
 /// Another group picked for a runner who is on a relay team (Р-22: on a relay day their group is the team's), after the
-/// page asked: <see cref="RelayTeamChoice.MoveRunner"/> takes only this runner off the team and into the group (they stay
-/// on the day); <see cref="RelayTeamChoice.ChangeTeam"/> moves the whole team into it — a relay group of the day only.
+/// page asked: <see cref="TeamChoice.MoveRunner"/> takes only this runner off the team and into the group (they stay
+/// on the day); <see cref="TeamChoice.ChangeTeam"/> moves the whole team into it — a relay group of the day only.
 /// </summary>
-public sealed record RelayGroupEdit(Guid ParticipantId, Guid DayId, Guid GroupId, RelayTeamChoice Choice);
+public sealed record TeamGroupEdit(Guid ParticipantId, Guid DayId, Guid GroupId, TeamChoice Choice);
 
 /// <summary>
 /// A runner's «Команда» or «Номер команди» cell typed in the participant tables (<paramref name="Value"/> as typed;
 /// blank for a cleared cell).
 /// </summary>
-public sealed record RelayTeamCellEdit(
-    Guid ParticipantId, Guid DayId, RelayTeamField Field, string Value, RelayTeamChoice Choice = RelayTeamChoice.Ask);
+public sealed record TeamCellEdit(
+    Guid ParticipantId, Guid DayId, TeamField Field, string Value, TeamChoice Choice = TeamChoice.Ask);
 
-/// <summary>What a <see cref="RelayPlacementRequest"/> / <see cref="RelayTeamCellEdit"/> did, or why it did nothing.</summary>
-public enum RelayPlacementStatus
+/// <summary>What a <see cref="TeamPlacementRequest"/> / <see cref="TeamCellEdit"/> did, or why it did nothing.</summary>
+public enum TeamPlacementStatus
 {
     /// <summary>The runner is on the team and leg asked for.</summary>
     Placed,
@@ -114,7 +118,7 @@ public enum RelayPlacementStatus
     /// <summary>Nothing to change (already there / not on a team).</summary>
     Unchanged,
 
-    /// <summary>Another runner holds the leg; ask, then repeat with <see cref="RelayPlacementRequest.ReplaceOccupant"/>.</summary>
+    /// <summary>Another runner holds the leg; ask, then repeat with <see cref="TeamPlacementRequest.ReplaceOccupant"/>.</summary>
     LegTaken,
 
     /// <summary>The team has a runner on every leg and no leg was named.</summary>
@@ -133,50 +137,50 @@ public enum RelayPlacementStatus
     AmbiguousTeam,
 
     /// <summary>The typed name / number is not a team of the day: ask whether to rename / renumber the runner's team
-    /// (<see cref="RelayTeamChoice.ChangeTeam"/>) or move the runner to a new one (<see cref="RelayTeamChoice.MoveRunner"/>,
-    /// offered when <see cref="RelayPlacementOutcome.CanMoveRunner"/>).</summary>
+    /// (<see cref="TeamChoice.ChangeTeam"/>) or move the runner to a new one (<see cref="TeamChoice.MoveRunner"/>,
+    /// offered when <see cref="TeamPlacementOutcome.CanMoveRunner"/>).</summary>
     ConfirmTeamChange,
 
     /// <summary>Another team has the typed number: ask whether to move the runner to it
-    /// (<see cref="RelayTeamChoice.MoveRunner"/>).</summary>
+    /// (<see cref="TeamChoice.MoveRunner"/>).</summary>
     NumberTaken
 }
 
 /// <summary>
-/// The result of a <see cref="RelayPlacementRequest"/>: the team (number — null for a team without one — and name) and
+/// The result of a <see cref="TeamPlacementRequest"/>: the team (number — null for a team without one — and name) and
 /// leg it ended on (or was refused for), the other runner involved (the swapped teammate / the leg's holder), the
 /// team's leg count, whether the team was created by this edit, the group the runner was moved to (empty when their
 /// group stayed) and the runner's place now (<see cref="Place"/>, null once off a team) — so the edited row can show it
 /// before the tables reload.
 /// </summary>
-public sealed record RelayPlacementOutcome(
-    RelayPlacementStatus Status,
+public sealed record TeamPlacementOutcome(
+    TeamPlacementStatus Status,
     int? TeamNumber = null,
     int Leg = 0,
     string OtherRunner = "",
     int LegCount = 0,
     bool TeamCreated = false,
     string MovedToGroup = "",
-    RelayPlacement? Place = null,
+    TeamPlacement? Place = null,
     string TeamName = "")
 {
     /// <summary>How a message names the team: «101», or its name for a team without a number.</summary>
-    public string TeamLabel => RelayTeamNumbers.Label(TeamNumber, TeamName);
+    public string TeamLabel => TeamNumbers.Label(TeamNumber, TeamName);
 
-    /// <summary>The other team involved (<see cref="RelayPlacementStatus.NumberTaken"/> / <see cref="RelayPlacementStatus.AmbiguousTeam"/>),
+    /// <summary>The other team involved (<see cref="TeamPlacementStatus.NumberTaken"/> / <see cref="TeamPlacementStatus.AmbiguousTeam"/>),
     /// as a message names it.</summary>
     public string OtherTeam { get; init; } = string.Empty;
 
-    /// <summary>The name / number typed (<see cref="RelayPlacementStatus.ConfirmTeamChange"/>); blank for a cleared cell.</summary>
+    /// <summary>The name / number typed (<see cref="TeamPlacementStatus.ConfirmTeamChange"/>); blank for a cleared cell.</summary>
     public string NewValue { get; init; } = string.Empty;
 
     /// <summary>How many runners the team has (a rename / renumber reaches all of them).</summary>
     public int MemberCount { get; init; }
 
-    /// <summary><see cref="RelayPlacementStatus.ConfirmTeamChange"/>: moving only this runner is an option too.</summary>
+    /// <summary><see cref="TeamPlacementStatus.ConfirmTeamChange"/>: moving only this runner is an option too.</summary>
     public bool CanMoveRunner { get; init; }
 
     /// <summary>True when the stored relay places changed (the tables must reload).</summary>
-    public bool Changed => Status is RelayPlacementStatus.Placed or RelayPlacementStatus.Swapped
-        or RelayPlacementStatus.Released or RelayPlacementStatus.TeamChanged;
+    public bool Changed => Status is TeamPlacementStatus.Placed or TeamPlacementStatus.Swapped
+        or TeamPlacementStatus.Released or TeamPlacementStatus.TeamChanged;
 }

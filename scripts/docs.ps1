@@ -37,7 +37,7 @@ if ($Shots -or (-not $NoShots -and -not $haveShots)) {
     $env:ORIENTPYX_DOCSHOTS = $content
     # No real competitions from tests/fixtures on the screenshots: point the fixtures at a folder that does not exist.
     $env:ORIENTPYX_TEST_FIXTURES = Join-Path $root 'website/.no-fixtures'
-    & (Join-Path $PSScriptRoot 'locked-build.ps1') test (Join-Path $root 'tests/OrientPyx.Tests.sln') --filter 'Category=DocShots' --nologo
+    & (Join-Path $PSScriptRoot 'locked-build.ps1') test (Join-Path $root 'tests/OrientPyx.Tests.slnx') --filter 'Category=DocShots' --nologo
     $code = $LASTEXITCODE
     Remove-Item Env:ORIENTPYX_DOCSHOTS, Env:ORIENTPYX_TEST_FIXTURES -ErrorAction SilentlyContinue
     if ($code -ne 0) { throw "Rendering the screenshots failed (dotnet test exit code $code)." }

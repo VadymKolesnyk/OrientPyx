@@ -17,12 +17,17 @@ public sealed record RelayGroupSettings(
     RelayRestartRanking RestartRanking,
     RelayCourseMode CourseMode = RelayCourseMode.Group,
     string TeamCourseSet = "",
-    IReadOnlyList<string>? CourseCodes = null);
+    IReadOnlyList<string>? CourseCodes = null)
+{
+    /// <summary>A relay group; false for a team format without legs (rogaine, <see cref="LegCount"/> = 0).</summary>
+    public bool HasLegs => LegCount > 0;
+}
 
-/// <summary>Everything the «Команди» page shows for the current day.</summary>
-public sealed record RelayTeamsData(
+/// <summary>Everything the «Команди» page shows for the current day: relay groups and teams, and the rogaine ones (no
+/// legs).</summary>
+public sealed record TeamsData(
     IReadOnlyList<RelayGroupSettings> Groups,
-    IReadOnlyList<RelayTeamRow> Teams,
+    IReadOnlyList<TeamRow> Teams,
     IReadOnlyList<RelayRunner> Runners);
 
 /// <summary>One relay team with its legs and its computed result (null before anything is computed).
@@ -31,7 +36,7 @@ public sealed record RelayTeamsData(
 /// <see cref="AssignedCourseSet"/>: the courses assigned to the team's leg numbers (OCAD), in leg order — its «набір на
 /// команду» while <see cref="CourseSet"/> is blank. <see cref="NumberCourses"/>: those of them that name the team's
 /// group — moving the team to another group is asked first, since they stop applying there.</summary>
-public sealed record RelayTeamRow(
+public sealed record TeamRow(
     Guid Id,
     Guid GroupId,
     int? Number,
@@ -45,6 +50,13 @@ public sealed record RelayTeamRow(
     string CourseSet = "")
 {
     public IReadOnlyList<RelayUnplacedRunner> Unplaced { get; init; } = [];
+
+    /// <summary>False for a team without legs (rogaine): its runners are <see cref="Members"/>, it has no legs, no team
+    /// result (each member has their own) and no «без етапу».</summary>
+    public bool HasLegs { get; init; } = true;
+
+    /// <summary>A team without legs (rogaine): its runners, in the day's order.</summary>
+    public IReadOnlyList<RelayUnplacedRunner> Members { get; init; } = [];
 
     public string AssignedCourseSet { get; init; } = string.Empty;
 
@@ -62,7 +74,7 @@ public sealed record RelayTeamRow(
 public sealed record RelayNumberCourse(int TeamNumber, int Leg, string Course)
 {
     /// <summary>The leg number «101.2».</summary>
-    public string Bib => RelayTeamNumbers.Bib(TeamNumber, Leg);
+    public string Bib => TeamNumbers.Bib(TeamNumber, Leg);
 }
 
 /// <summary>A team's runner without a leg («без етапу»).</summary>
@@ -93,7 +105,7 @@ public sealed record RelayRunner(
 
 /// <summary>An edit of a team's own fields (the legs are assigned separately); a null <see cref="Number"/> leaves
 /// the team without a number.</summary>
-public sealed record RelayTeamEdit(
+public sealed record TeamEdit(
     Guid Id,
     Guid GroupId,
     int? Number,
@@ -105,7 +117,7 @@ public sealed record RelayTeamEdit(
     string CourseSet = "");
 
 /// <summary>«Присвоєння номерів» on «Команди»: a team's new number; null takes the number away.</summary>
-public sealed record RelayTeamNumberChange(Guid TeamId, int? Number);
+public sealed record TeamNumberChange(Guid TeamId, int? Number);
 
 /// <summary>The course of one leg number («100.2» → B) for <see cref="RelayCourseMode.ByBib"/> (Р-41); a blank
 /// course clears it. <paramref name="GroupId"/> is the group the course belongs to; null = the group of the team

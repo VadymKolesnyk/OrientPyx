@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="120"
+             x:Class="OrientPyx.Presentation.Controls.DrawSeedingPanel"
+             x:DataType="pages:DrawSeedingViewModel">
+
+    <!-- The seeding («Посів») and handicap («Гандикап») controls shared by both draw pages. -->
+    <StackPanel Spacing="8">
+        <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Localization[Seeding.Days]}" Classes="label" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding Days}" IsVisible="{Binding HasDays}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pages:DrawDayCheck">
+                            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="{Binding Label}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Localization[Seeding.Days.None]}" Classes="subtitle"
+                           IsVisible="{Binding !HasDays}" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Localization[Seeding.Basis]}" Classes="label" VerticalAlignment="Center" />
+                <ComboBox MinWidth="110" ItemsSource="{Binding BasisOptions}"
+                          SelectedItem="{Binding SelectedBasis, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="pages:LabeledOption">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </WrapPanel>
+
+        <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="8" IsVisible="{Binding ShowSeeding}">
+            <TextBlock Text="{Binding Localization[Seeding.Section.Seed]}" Classes="label" FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Localization[Seeding.Source]}" Classes="label" VerticalAlignment="Center" />
+                <ComboBox MinWidth="230" ItemsSource="{Binding SourceOptions}"
+                          SelectedItem="{Binding SelectedSource, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="pages:LabeledOption">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding ShowFieldPick}">
+                <TextBlock Text="{Binding Localization[Seeding.Field]}" Classes="label" VerticalAlignment="Center" />
+                <ComboBox MinWidth="160" ItemsSource="{Binding Fields}"
+                          SelectedItem="{Binding SelectedField, Mode=TwoWay}"
+                          PlaceholderText="{Binding Localization[Seeding.Field.None]}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="pages:FieldChoice">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <CheckBox IsChecked="{Binding HigherIsStronger, Mode=TwoWay}"
+                          Content="{Binding Localization[Seeding.HigherIsStronger]}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding Localization[Seeding.Count.Hint]}">
+                <TextBlock Text="{Binding Localization[Seeding.Count]}" Classes="label" VerticalAlignment="Center" />
+                <TextBox Width="70" Text="{Binding CountText, Mode=TwoWay}" />
+            </StackPanel>
+        </WrapPanel>
+
+        <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="8" IsVisible="{Binding ShowPursuit}">
+            <TextBlock Text="{Binding Localization[Pursuit.Section]}" Classes="label" FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding ShowPointSeconds}">
+                <TextBlock Text="{Binding Localization[Pursuit.PointSeconds]}" Classes="label" VerticalAlignment="Center" />
+                <TextBox Width="70" Text="{Binding PointSeconds, Mode=TwoWay}" />
+                <TextBlock Text="{Binding Localization[Pursuit.Seconds]}" Classes="label" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Localization[Pursuit.MaxGap]}" Classes="label" VerticalAlignment="Center" />
+                <TextBox Width="100" PlaceholderText="{Binding Localization[Common.TimePlaceholder]}" Text="{Binding MaxGap, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Localization[Pursuit.RestartAfter]}" Classes="label" VerticalAlignment="Center" />
+                <TextBox Width="100" PlaceholderText="{Binding Localization[Common.TimePlaceholder]}" Text="{Binding RestartAfter, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Localization[Pursuit.Rest]}" Classes="label" VerticalAlignment="Center" />
+                <ComboBox MinWidth="220" ItemsSource="{Binding RestOptions}"
+                          SelectedItem="{Binding SelectedRest, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="pages:LabeledOption">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </WrapPanel>
+
+        <TextBlock Text="{Binding Warning}" Foreground="#B45309" TextWrapping="Wrap"
+                   IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

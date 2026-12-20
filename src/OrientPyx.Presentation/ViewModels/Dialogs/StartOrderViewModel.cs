@@ -171,7 +171,7 @@ public sealed partial class StartOrderViewModel : ObservableObject
             {
                 var member = members[i];
                 if (member.OriginalStartTime != times[i])
-                    assignments.Add(new DrawStartAssignment(member.LinkId, times[i]));
+                    assignments.Add(new DrawStartAssignment(member.LinkId, times[i], KeepGap: true));
             }
         }
 

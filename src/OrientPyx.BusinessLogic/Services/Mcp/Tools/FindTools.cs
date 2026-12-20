@@ -95,7 +95,7 @@ public sealed class FindTools(McpContext ctx) : IMcpToolHandler
 
         if (kinds.Contains("team"))
         {
-            var relay = await editor.GetRelayTeamsDataAsync(cancellationToken);
+            var relay = await editor.GetTeamsDataAsync(cancellationToken);
             var groupNames = relay.Groups.ToDictionary(g => g.GroupId, g => g.GroupName);
             found["teams"] = relay.Teams
                 .Where(t => Hit(t.Name) || (t.Number is { } n && TextKey.Same(n.ToString(), text)))
@@ -110,7 +110,7 @@ public sealed class FindTools(McpContext ctx) : IMcpToolHandler
                     day = day.Number,
                     status = t.Result is null ? null : McpJson.StatusText(t.Result.Status),
                     place = t.Result?.Place,
-                    legs = t.Legs.Select(l => new { leg = l.Leg, bib = RelayTeamNumbers.Bib(t.Number, l.Leg), participant_id = l.ParticipantId, full_name = Blank(l.FullName) }).ToList(),
+                    legs = t.Legs.Select(l => new { leg = l.Leg, bib = TeamNumbers.Bib(t.Number, l.Leg), participant_id = l.ParticipantId, full_name = Blank(l.FullName) }).ToList(),
                 })
                 .ToList();
         }
@@ -175,6 +175,7 @@ public sealed class FindTools(McpContext ctx) : IMcpToolHandler
                 group = Blank(cell.GroupName),
                 chip = Blank(cell.Chip),
                 start_time = cell.StartTime is { } st ? McpTime.Clock(st) : null,
+                handicap_gap_s = cell.HandicapGap?.TotalSeconds,
                 out_of_competition = cell.OutOfCompetition ? true : (bool?)null,
                 bonus = cell.Bonus,
                 payment = Blank(cell.Payment),
@@ -196,7 +197,6 @@ public sealed class FindTools(McpContext ctx) : IMcpToolHandler
             rank = Blank(p.Rank),
             coach = Blank(p.Coach),
             representative = Blank(p.Representative),
-            team = Blank(p.Team),
             fsou_code = Blank(p.FsouCode),
             fsou_member = p.IsFsouMember,
             note = Blank(p.Note),

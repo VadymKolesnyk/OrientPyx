@@ -27,7 +27,6 @@ public sealed record ParticipantRosterRow(
     // competition-level value or a per-day block.
     bool PaymentPerDay,
     string Note,
-    string Team,
     bool PaysRaisedFee,
     IReadOnlyList<Guid> SelectedDiscountIds,
     decimal TotalEntryFee,
@@ -69,10 +68,16 @@ public sealed record RosterDayCell(
     // This day's computed run result (read-only except Status). Empty for a non-member or an unread chip.
     ParticipantDayResult Result)
 {
-    /// <summary>The day runs a relay (a relay group, or at least one relay team): the roster's «Естафета» cell is
-    /// live on it.</summary>
+    /// <summary>The day runs a relay (a relay group, or a team left from one): the roster's leg cells are live on it.</summary>
     public bool IsRelayDay { get; init; }
 
-    /// <summary>The runner's relay team and leg on the day, as stored (null when not on a team).</summary>
-    public RelayPlacement? Relay { get; init; }
+    /// <summary>The pursuit («Гандикап») lag behind the leader behind <see cref="StartTime"/>, full precision; null when the
+    /// start is not a handicap start.</summary>
+    public TimeSpan? HandicapGap { get; init; }
+
+    /// <summary>The day has teams (a relay or rogaine group, or a team): the roster's «Команда» cells are live on it.</summary>
+    public bool IsTeamDay { get; init; }
+
+    /// <summary>The runner's team (relay or rogaine) and leg on the day, as stored (null when not on a team).</summary>
+    public TeamPlacement? Relay { get; init; }
 }

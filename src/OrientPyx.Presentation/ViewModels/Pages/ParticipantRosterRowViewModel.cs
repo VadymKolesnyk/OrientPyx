@@ -97,9 +97,6 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     [ObservableProperty]
     private string _note;
 
-    /// <summary>Team name (Команда). Competition-level (shared across days); shown only for team disciplines.</summary>
-    [ObservableProperty]
-    private string _team;
 
     public ParticipantRosterRowViewModel(
         ParticipantRosterRow row,
@@ -174,7 +171,6 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         _isFsouMember = row.IsFsouMember;
         _payment = row.Payment;
         _note = row.Note;
-        _team = row.Team;
         // Region/Club match by id across their shared lists; fall back to "(none)" (the first option).
         _selectedRegion = regionOptions.FirstOrDefault(o => !o.IsAdd && o.Id == row.RegionId) ?? regionOptions[0];
         _committedRegion = _selectedRegion;
@@ -265,7 +261,6 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             Note = row.Note;
             IsFsouMember = row.IsFsouMember;
             Payment = row.Payment;
-            Team = row.Team;
             PaysRaisedFee = row.PaysRaisedFee;
             CheckedIn = row.CheckedIn;
 
@@ -689,7 +684,6 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     partial void OnRepresentativeChanged(string value) => QueueSave("Participants.Col.Representative");
     partial void OnFsouCodeChanged(string value) => QueueSave("Participants.Col.FsouCode");
     partial void OnNoteChanged(string value) => QueueSave("Participants.Col.Note");
-    partial void OnTeamChanged(string value) => QueueSave("Participants.Col.Team");
     partial void OnIsFsouMemberChanged(bool value)
     {
         QueueSave("Participants.Col.IsFsouMember");
@@ -1203,17 +1197,18 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     // merged cell): the shared entered value across member days, or "різні" when they disagree.
     public string CollapsedBonus => MergedResult(c => c.BonusText);
 
-    // The merged relay cells over the relay days (read-only; the relay is set per day).
-    public string CollapsedRelayBib => MergedRelay(r => r.BibText);
-    public string CollapsedRelayTeam => MergedRelay(r => r.TeamName);
-    public string CollapsedRelayTeamNumber => MergedRelay(r => r.TeamText);
-    public string CollapsedRelayLeg => MergedRelay(r => r.LegText);
+    // The merged team cells over the team days (read-only; the team is set per day): the leg number and the leg over the
+    // relay days, the team's name and number over every day with teams (rogaine too).
+    public string CollapsedRelayBib => MergedRelay(r => r.BibText, legs: true);
+    public string CollapsedRelayTeam => MergedRelay(r => r.TeamName, legs: false);
+    public string CollapsedRelayTeamNumber => MergedRelay(r => r.TeamText, legs: false);
+    public string CollapsedRelayLeg => MergedRelay(r => r.LegText, legs: true);
 
-    // One relay value over the relay days: the value when every relay day has the same one, else each day's own
+    // One team value over the team (or relay) days: the value when every such day has the same one, else each day's own
     // («Д2: 100.2 · Д3: 205.1»); blank when no day has one.
-    private string MergedRelay(Func<RelayCellsViewModel, string> selector)
+    private string MergedRelay(Func<TeamCellsViewModel, string> selector, bool legs)
     {
-        var relayDays = Days.Where(d => d.IsRelayDay).ToList();
+        var relayDays = Days.Where(d => legs ? d.IsRelayDay : d.IsTeamDay).ToList();
         var held = relayDays.Where(d => selector(d.Relay).Length > 0).ToList();
         if (held.Count == 0)
             return string.Empty;

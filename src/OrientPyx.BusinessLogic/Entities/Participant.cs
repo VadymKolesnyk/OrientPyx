@@ -52,12 +52,6 @@ public class Participant
     public string Note { get; set; } = string.Empty;
 
     /// <summary>
-    /// Team name (used by team disciplines such as rogaine); empty otherwise. Competition-level: a
-    /// competitor's team is the same across every day they run, like the other identity fields.
-    /// </summary>
-    public string Team { get; set; } = string.Empty;
-
-    /// <summary>
     /// Whether this participant is charged the raised (late) start-entry fee instead of their group's
     /// base fee, on every day they run. Only meaningful when the competition has
     /// <see cref="CompetitionInfo.RaisedFeeEnabled"/> turned on AND is not in per-day payment mode — in
@@ -85,7 +79,7 @@ public class Participant
     /// «№ команди»: the number of the participant's team in a team standing — the team is the participant's region /
     /// club / ДЮСШ plus this number («м.Київ» and «м.Київ 1» are two teams; blank is a team of its own, not № 1).
     /// Competition-level; shown and edited as the system field <see cref="Models.CustomField.TeamNumberKey"/>. Not
-    /// <see cref="RelayTeam.Number"/> (a relay team on a day) nor <see cref="Team"/> (a rogaine team's name).
+    /// <see cref="Team.Number"/> (a relay team on a day) nor <see cref="Team"/> (a rogaine team's name).
     /// </summary>
     public int? ScoringTeamNumber { get; set; }
 

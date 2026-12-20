@@ -62,6 +62,9 @@
         <DataTemplate DataType="pages:AutoExportViewModel">
             <views:AutoExportView />
         </DataTemplate>
+        <DataTemplate DataType="pages:BackupsViewModel">
+            <views:BackupsView />
+        </DataTemplate>
         <DataTemplate DataType="pages:RanksViewModel">
             <views:RanksView />
         </DataTemplate>

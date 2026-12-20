@@ -43,6 +43,10 @@ public interface IStartDrawService
     /// position over the competition. Still random — several candidate orders are drawn and the one repeating
     /// the least is kept. Has no effect on a group where nobody has a history.
     /// </param>
+    /// <param name="ratings">Seeding for the whole draw: rank per link id (smaller = stronger). Individual groups then
+    /// start the unrated and the unseeded first by the ordinary draw and the seeded last, the best at the very end; null =
+    /// no seeding (the draw is exactly the same as without this parameter).</param>
+    /// <param name="seedCount">How many of the best rated per group to seed; null = all rated.</param>
     IReadOnlyList<DrawStartAssignment> Draw(
         IReadOnlyList<IReadOnlyList<DrawGroup>> startGroups,
         TimeSpan globalStart,
@@ -50,7 +54,9 @@ public interface IStartDrawService
         DrawSeparationField separation,
         int groupGap = 0,
         int? seed = null,
-        bool considerPreviousDays = false);
+        bool considerPreviousDays = false,
+        IReadOnlyDictionary<Guid, double>? ratings = null,
+        int? seedCount = null);
 
     /// <summary>
     /// Classic per-group draw: each group is drawn independently with its OWN start time and interval. Within

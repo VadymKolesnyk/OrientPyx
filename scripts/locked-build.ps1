@@ -4,8 +4,8 @@
     same checkout never build concurrently (concurrent MSBuild runs on one obj/ folder fail with locked files).
 
 .EXAMPLE
-    ./scripts/locked-build.ps1 build OrientPyx.sln -nologo -v q
-    ./scripts/locked-build.ps1 test tests/OrientPyx.Tests.sln --filter "FullyQualifiedName~ResultsGoldenTests"
+    ./scripts/locked-build.ps1 build OrientPyx.slnx -nologo -v q
+    ./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx --filter "FullyQualifiedName~ResultsGoldenTests"
 #>
 $ErrorActionPreference = 'Continue'
 $mutex = New-Object System.Threading.Mutex($false, 'Global\OrientPyxBuildLock')

@@ -90,6 +90,11 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
                 TimeLimitText = group.TimeLimitSeconds is { } secs and > 0
                     ? $"{labels.TimeLimitLabel}: {FormatTimeLimit(secs)}"
                     : string.Empty,
+                // The legs whose time the results leave out — the reader must see why a time is shorter.
+                NeutralLegsText = group.NeutralLegs.Count > 0 && labels.NeutralLegsLabel.Length > 0
+                    ? $"{labels.NeutralLegsLabel}: " + string.Join(", ",
+                        group.NeutralLegs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark)))
+                    : string.Empty,
                 CourseSetterText = FormatCourseSetter(
                     labels.CourseSetterLabel, group.CourseSetter, group.CourseSetterCategory),
                 // The rank-derivation line is shown only when the group awards a rank AND the «виконаний розряд»
@@ -261,13 +266,14 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
     {
         var body = new List<ResultProtocolBodyRow>();
 
-        // Teamed rows grouped by team name; teamless rows handled separately at the end.
+        // Teamed rows grouped by their team of the day; teamless rows handled separately at the end.
         var teams = rows
-            .Where(r => r.Team.Length > 0)
-            .GroupBy(r => r.Team, TextKey.Comparer)
-            .OrderBy(g => g.Min(r => r.Result.Place) is { } p ? p : int.MaxValue)
-            .ThenByDescending(g => g.Max(r => r.Result.Score) ?? 0)
-            .ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+            .Where(r => r.TeamId is not null)
+            .GroupBy(r => r.TeamId!.Value)
+            .Select(g => (Name: g.First().Team, Rows: g.ToList()))
+            .OrderBy(g => g.Rows.Min(r => r.Result.Place) is { } p ? p : int.MaxValue)
+            .ThenByDescending(g => g.Rows.Max(r => r.Result.Score) ?? 0)
+            .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         var teamSeq = 0;
@@ -277,28 +283,28 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
             // The team place/score is stamped on every member. The team's time is its slowest in-competition member's —
             // what the team is ranked by — so the caption takes that member, not whoever happens to be listed first.
             // The caption row shows the team name (in the name column), its place, score, time and the sequence no.
-            var lead = team
+            var lead = team.Rows
                 .Where(r => r.Result.ResultTime is not null && !r.Result.OutOfCompetition)
-                .MaxBy(r => r.Result.ResultTime) ?? team.First();
+                .MaxBy(r => r.Result.ResultTime) ?? team.Rows[0];
             body.Add(new ResultProtocolBodyRow(
-                columns.Select(c => TeamCell(c, lead, team.Key, teamSeq, leader)).ToList(),
+                columns.Select(c => TeamCell(c, lead, team.Name, teamSeq, leader)).ToList(),
                 IsTeamHeader: true,
-                TeamName: team.Key));
+                TeamName: team.Name));
 
             // Members under the team, by name — each as a plain row with no per-person place (the team has it).
-            foreach (var member in team.OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
+            foreach (var member in team.Rows.OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
                 body.Add(new ResultProtocolBodyRow(columns.Select(c => MemberCell(c, member, leader)).ToList()));
         }
 
         // Teamless runners (поза конкурсом): one row each, after the teams, by name.
-        foreach (var row in rows.Where(r => r.Team.Length == 0)
+        foreach (var row in rows.Where(r => r.TeamId is null)
                      .OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
             body.Add(new ResultProtocolBodyRow(columns.Select(c => MemberCell(c, row, leader)).ToList()));
 
         return body;
     }
 
-    // A relay section (Р-23, §8.4): teams in standing order (RelayTeamOrder — placed, finished, still running by
+    // A relay section (Р-23, §8.4): teams in standing order (TeamOrder — placed, finished, still running by
     // legs done, then the rest), each as a bold team row (place, team number, name, club/region, team time or
     // status, points) followed by its leg rows (100.1, runner, leg time, cumulative). Runners of the group who are
     // on no team (Р-22 «без команди») are listed last.
@@ -314,7 +320,7 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
 
         var body = new List<ResultProtocolBodyRow>();
         var seq = 0;
-        foreach (var team in RelayTeamOrder.Sort(teams, t => t.Result, t => t.Number))
+        foreach (var team in TeamOrder.Sort(teams, t => t.Result, t => t.Number))
         {
             seq++;
             body.Add(new ResultProtocolBodyRow(
@@ -340,8 +346,8 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
         return column.Column switch
         {
             ProtocolColumn.Sequence => seq.ToString(CultureInfo.InvariantCulture),
-            ProtocolColumn.Number => RelayTeamNumbers.Text(team.Number),
-            ProtocolColumn.FullName => team.Name.Length > 0 ? team.Name : RelayTeamNumbers.Text(team.Number),
+            ProtocolColumn.Number => TeamNumbers.Text(team.Number),
+            ProtocolColumn.FullName => team.Name.Length > 0 ? team.Name : TeamNumbers.Text(team.Number),
             ProtocolColumn.Club => team.ClubName,
             ProtocolColumn.Region => team.RegionName,
             ProtocolColumn.Result => r is null ? string.Empty
@@ -365,7 +371,7 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
         switch (column.Column)
         {
             case ProtocolColumn.Number:
-                return RelayTeamNumbers.Bib(team.Number, leg.Leg);
+                return TeamNumbers.Bib(team.Number, leg.Leg);
             case ProtocolColumn.FullName:
                 if (runner is null)
                     return labels.RelayVacantLeg;

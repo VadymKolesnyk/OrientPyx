@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels.Dialogs;
@@ -39,6 +40,13 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
     // The day the current rows/settings belong to; what the auto-save writes to.
     private Guid? _settingsDayId;
 
+    // What seeding / handicap rows are built on (the earlier days' results); reread when the strip changes.
+    private DrawStandings _standings = DrawStandings.Empty;
+    private int _standingsGeneration;
+
+    // The «Спосіб» choices shared by every row.
+    private readonly List<LabeledOption<DrawMethod>> _methodOptions;
+
     public ClassicDrawViewModel(
         ILocalizationService localization,
         ICompetitionEditorService editor,
@@ -68,6 +76,14 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
             new DrawSeparationOption(DrawSeparationField.Team, localization),
         ];
         _selectedSeparation = SeparationOptions.First(o => o.Value == DrawSeparationField.Club);
+        _methodOptions =
+        [
+            new(DrawMethod.Draw, "ClassicDraw.Method.Draw", localization),
+            new(DrawMethod.Seeded, "ClassicDraw.Method.Seeded", localization),
+            new(DrawMethod.Pursuit, "ClassicDraw.Method.Pursuit", localization),
+        ];
+        Seeding = new DrawSeedingViewModel(localization);
+        Seeding.Changed += OnSeedingChanged;
         Localization.PropertyChanged += (_, _) => OnPropertyChanged(nameof(PreviousDaysHint));
 
         // Singleton VM: reload the day list + groups on a competition/day change (marshal to UI).
@@ -118,6 +134,12 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         => Localization.Get(HasPreviousDays ? "Draw.PreviousDays.Hint" : "Draw.PreviousDays.None");
 
     public ObservableCollection<ClassicDrawGroupRowViewModel> Groups { get; } = [];
+
+    /// <summary>The «Посів і гандикап» strip (shown while some group seeds or runs a handicap).</summary>
+    public DrawSeedingViewModel Seeding { get; }
+
+    [ObservableProperty]
+    private bool _showSeedingCard;
 
     /// <summary>The drawn result rows, ordered by start time; populated by <see cref="RunDrawCommand"/>.</summary>
     public ObservableCollection<DrawResultRowViewModel> Results { get; } = [];
@@ -191,6 +213,8 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
 
         var data = await _busy.RunAsync(() => _editor.GetDrawPrepDataAsync(day.Id));
         var saved = await _busy.RunAsync(() => _editor.GetDrawSettingsAsync(day.Id, DrawSettingsKind.Classic));
+        var numberFields = (await _busy.RunAsync(() => _editor.GetCustomFieldsAsync()))
+            .Where(f => f.Kind == CustomFieldKind.Number).ToList();
         var savedRows = saved?.Rows.GroupBy(r => r.GroupId).ToDictionary(g => g.Key, g => g.First());
 
         _loading = true;
@@ -198,6 +222,9 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         {
             _settingsDayId = day.Id;
             HasPreviousDays = data.Groups.Any(g => g.Members.Any(m => m.History.Count > 0));
+            Seeding.Load(saved?.Seeding ?? new SeedingSettings(), saved?.Pursuit ?? new PursuitSettings(),
+                DayOptions.Where(o => o.Day is not null && o.Day.Number < day.Number).Select(o => o.Day!),
+                numberFields);
 
             if (saved is not null)
             {
@@ -211,14 +238,17 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
                 ClassicDrawGroupRowViewModel row;
                 if (savedRows is not null && savedRows.TryGetValue(group.GroupId, out var stored))
                 {
-                    row = new ClassicDrawGroupRowViewModel(group, stored.Start, stored.Interval)
+                    row = new ClassicDrawGroupRowViewModel(
+                        group, stored.Start, stored.Interval, _methodOptions, Localization.Get("ClassicDraw.Method.TeamOnly"))
                     {
                         Selected = stored.Selected,
                     };
+                    row.SelectedMethod = _methodOptions.First(o => o.Value == stored.Method);
                 }
                 else
                 {
-                    row = new ClassicDrawGroupRowViewModel(group, DefaultStart, DefaultInterval)
+                    row = new ClassicDrawGroupRowViewModel(
+                        group, DefaultStart, DefaultInterval, _methodOptions, Localization.Get("ClassicDraw.Method.TeamOnly"))
                     {
                         Selected = group.Members.Count > 0,
                     };
@@ -226,6 +256,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
 
                 row.FreeMinuteChanged += () => RecomputeFreeMinute(row);
                 row.SettingsChanged += SaveSettings;
+                row.MethodChanged += OnMethodChanged;
                 RecomputeFreeMinute(row);
                 Groups.Add(row);
             }
@@ -236,6 +267,55 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         }
 
         ClearResults();
+        UpdateSeedingCard();
+        await RefreshStandingsAsync();
+    }
+
+    // Shows the strip's seeding / handicap fields for the methods the rows use.
+    private void UpdateSeedingCard()
+    {
+        var seeds = Groups.Any(g => g.Method == DrawMethod.Seeded);
+        var pursuit = Groups.Any(g => g.Method == DrawMethod.Pursuit);
+        Seeding.ShowSeeding = seeds;
+        Seeding.ShowPursuit = pursuit;
+        ShowSeedingCard = seeds || pursuit;
+    }
+
+    private void OnMethodChanged()
+    {
+        UpdateSeedingCard();
+        RefreshStandingsAsync().Forget();
+    }
+
+    private void OnSeedingChanged()
+    {
+        SaveSettings();
+        RefreshStandingsAsync().Forget();
+    }
+
+    // Rereads the earlier days' results the seeding / handicap needs (only while some row uses them) and refreshes the
+    // rows' first free minute. A newer call wins over one still in flight.
+    private async Task RefreshStandingsAsync()
+    {
+        var generation = ++_standingsGeneration;
+        if (_loading || _settingsDayId is not { } dayId || !ShowSeedingCard)
+        {
+            _standings = DrawStandings.Empty;
+            RecomputeAllFreeMinutes();
+            return;
+        }
+
+        var standings = await _editor.GetDrawStandingsAsync(dayId, Seeding.CheckedDayIds, Seeding.FieldKey);
+        if (generation != _standingsGeneration)
+            return;
+        _standings = standings;
+        RecomputeAllFreeMinutes();
+    }
+
+    private void RecomputeAllFreeMinutes()
+    {
+        foreach (var row in Groups)
+            RecomputeFreeMinute(row);
     }
 
     // Writes the current table state onto the day so reopening the page restores it. Skipped while a load is
@@ -249,6 +329,8 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         {
             Separation = SelectedSeparation.Value,
             ConsiderPreviousDays = ConsiderPreviousDays,
+            Seeding = Seeding.ToSeedingSettings(),
+            Pursuit = Seeding.ToPursuitSettings(),
             Rows = Groups
                 .Select(g => new DrawGroupRowSettings
                 {
@@ -256,6 +338,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
                     Selected = g.Selected,
                     Start = g.Start,
                     Interval = g.Interval,
+                    Method = g.Method,
                 })
                 .ToList(),
         };
@@ -270,13 +353,23 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
 
     // Computes a row's first free start minute: group start + members × interval. Blank when either the
     // start or interval can't be parsed, or the group has no members.
-    private static void RecomputeFreeMinute(ClassicDrawGroupRowViewModel row)
+    private void RecomputeFreeMinute(ClassicDrawGroupRowViewModel row)
     {
         if (row.MemberCount == 0 ||
             !StartTimeFormat.TryParse(row.Start, out var startOpt) || startOpt is not { } start ||
             !StartTimeFormat.TryParse(row.Interval, out var intervalOpt) || intervalOpt is not { } interval)
         {
             row.FreeMinute = string.Empty;
+            return;
+        }
+
+        if (row.Method == DrawMethod.Pursuit && Seeding.TryPursuitOptions() is { } options)
+        {
+            var totals = DrawRatings.Totals(row.Group, _standings, Seeding.CheckedDayIds, options.Basis);
+            var plan = PursuitDraw.MakePlan(row.Group.Members, totals, options);
+            row.FreeMinute = PursuitDraw.FirstFree(plan, options, start, interval) is { } f
+                ? StartTimeFormat.Format(f)
+                : string.Empty;
             return;
         }
 
@@ -330,6 +423,20 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
             return;
         }
 
+        // Seeding / handicap rows are built on the earlier days' results, read fresh for the run.
+        var pursuit = Seeding.TryPursuitOptions();
+        if (selected.Any(g => g.Method == DrawMethod.Pursuit) && pursuit is null)
+        {
+            StatusMessage = Localization.Get("ClassicDraw.Error.Pursuit");
+            return;
+        }
+        var standings = DrawStandings.Empty;
+        if (selected.Any(g => g.Method != DrawMethod.Draw) && _settingsDayId is { } standingsDay)
+            standings = await _busy.RunAsync(() =>
+                _editor.GetDrawStandingsAsync(standingsDay, Seeding.CheckedDayIds, Seeding.FieldKey));
+        _standings = standings;
+        _labels.Clear();
+
         // Validate every selected group's start/interval before asking to confirm.
         var classicGroups = new List<ClassicDrawGroup>(selected.Count);
         foreach (var row in selected)
@@ -344,7 +451,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
                 StatusMessage = string.Format(Localization.Get("ClassicDraw.Error.Interval"), row.Name);
                 return;
             }
-            classicGroups.Add(new ClassicDrawGroup(row.Group, start, interval));
+            classicGroups.Add(PrepareGroup(row, start, interval, standings, pursuit));
         }
 
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
@@ -365,7 +472,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         }
 
         var assignments = Results
-            .Select(r => new DrawStartAssignment(r.LinkId, r.StartTime))
+            .Select(r => new DrawStartAssignment(r.LinkId, r.StartTime, r.HandicapGap))
             .ToList();
 
         var saved = await _busy.RunAsync(() => _editor.SaveDrawStartTimesAsync(assignments));
@@ -397,11 +504,43 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
                 SeparationValueOf(info.Member, separation),
                 a.StartTime,
                 StartTimeFormat.Format(a.StartTime),
-                DrawResultRowViewModel.FormatHistory(info.Member.History)));
+                DrawResultRowViewModel.FormatHistory(info.Member.History),
+                _labels.TryGetValue((a.LinkId, 0), out var rating) ? rating : string.Empty,
+                _labels.TryGetValue((a.LinkId, 1), out var total) ? total : string.Empty,
+                a.HandicapGap));
         }
         foreach (var row in rows.OrderBy(r => r.StartTime).ThenBy(r => r.GroupName))
             Results.Add(row);
         OnPropertyChanged(nameof(HasResults));
+    }
+
+    // Display texts of the last run: (link, 0) = rating, (link, 1) = handicap total.
+    private readonly Dictionary<(Guid, int), string> _labels = [];
+
+    // The group as the draw takes it: its method with the ratings / totals the earlier days give.
+    private ClassicDrawGroup PrepareGroup(
+        ClassicDrawGroupRowViewModel row, TimeSpan start, TimeSpan interval, DrawStandings standings, PursuitOptions? pursuit)
+    {
+        switch (row.Method)
+        {
+            case DrawMethod.Seeded:
+                var ratings = DrawRatings.For(row.Group, standings, Seeding.ToSeedingSettings());
+                foreach (var (link, rating) in ratings)
+                    _labels[(link, 0)] = rating.Label;
+                return new ClassicDrawGroup(row.Group, start, interval, DrawMethod.Seeded,
+                    Ratings: ratings.ToDictionary(kv => kv.Key, kv => kv.Value.Rank), SeedCount: Seeding.Count);
+
+            case DrawMethod.Pursuit when pursuit is not null:
+                var totals = DrawRatings.Totals(row.Group, standings, Seeding.CheckedDayIds, pursuit.Basis);
+                foreach (var (link, total) in totals)
+                    _labels[(link, 1)] = total.Time is { } t
+                        ? ShownTime.Result(t)
+                        : (total.Points ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                return new ClassicDrawGroup(row.Group, start, interval, DrawMethod.Pursuit, Totals: totals, Pursuit: pursuit);
+
+            default:
+                return new ClassicDrawGroup(row.Group, start, interval);
+        }
     }
 
     private static string SeparationValueOf(DrawParticipant p, DrawSeparationField separation) => separation switch
@@ -418,6 +557,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         {
             row.FreeMinuteChanged = null;
             row.SettingsChanged = null;
+            row.MethodChanged = null;
         }
         Groups.Clear();
     }

@@ -105,11 +105,11 @@ public sealed class UofRelayImportTests
         var links3 = (await store.GetParticipantDaysAsync(c.Folder, days[3].Id))
             .ToDictionary(l => roster.Single(r => r.ParticipantId == l.ParticipantId).FullName);
         Assert.Null(links3["Без Групи"].GroupId);
-        Assert.Null(links3["Без Команди"].RelayTeamId);
+        Assert.Null(links3["Без Команди"].TeamId);
         Assert.False(links3.ContainsKey("Не Біжить"));
 
         await Sp.GetRequiredService<ISessionService>().SetCurrentDayAsync(days[3]);
-        var teams = (await editor.GetRelayTeamsDataAsync()).Teams;
+        var teams = (await editor.GetTeamsDataAsync()).Teams;
         Assert.Equal(4, teams.Count);
         Assert.All(teams, t => Assert.Null(t.Number));
 
@@ -146,20 +146,20 @@ public sealed class UofRelayImportTests
 
         var day3 = (await store.GetDaysAsync(c.Folder)).Single(d => d.Number == 3);
         await Sp.GetRequiredService<ISessionService>().SetCurrentDayAsync(day3);
-        var legenda = (await editor.GetRelayTeamsDataAsync()).Teams.Single(t => t.Name == "Легенда");
+        var legenda = (await editor.GetTeamsDataAsync()).Teams.Single(t => t.Name == "Легенда");
 
         // The number is given by hand (in step with OCAD); a taken number is refused, a blank one clears it again.
-        Assert.True(await editor.UpdateRelayTeamAsync(Edit(legenda, 101)));
-        var other = (await editor.GetRelayTeamsDataAsync()).Teams.First(t => t.Name == "Олімп");
-        Assert.False(await editor.UpdateRelayTeamAsync(Edit(other, 101)));
-        Assert.True(await editor.UpdateRelayTeamAsync(Edit(other, null)));
+        Assert.True(await editor.UpdateTeamAsync(Edit(legenda, 101)));
+        var other = (await editor.GetTeamsDataAsync()).Teams.First(t => t.Name == "Олімп");
+        Assert.False(await editor.UpdateTeamAsync(Edit(other, 101)));
+        Assert.True(await editor.UpdateTeamAsync(Edit(other, null)));
 
         var again = await editor.ImportParticipantsAsync(data, clearFirst: false, ParticipantImportScope.AllDays);
         Assert.Equal(0, again.Added);
         Assert.Equal(0, again.RelayTeamsCreated);
         Assert.Equal(2, again.RelayUnplaced);
 
-        var teams = (await editor.GetRelayTeamsDataAsync()).Teams;
+        var teams = (await editor.GetTeamsDataAsync()).Teams;
         Assert.Equal(4, teams.Count);
         var numbered = teams.Single(t => t.Name == "Легенда");
         Assert.Equal(101, numbered.Number);
@@ -168,7 +168,7 @@ public sealed class UofRelayImportTests
         Assert.Equal("Михайленко Софія", numbered.Legs.Single(l => l.Leg == 4).FullName);
         Assert.Equal(teams[0].Id, numbered.Id);              // numbered teams come first
 
-        static RelayTeamEdit Edit(RelayTeamRow t, int? number) =>
+        static TeamEdit Edit(TeamRow t, int? number) =>
             new(t.Id, t.GroupId, number, t.Name, t.ClubId, t.RegionId, t.OutOfCompetition, t.StatusOverride, t.CourseSet);
     }
 
@@ -182,20 +182,20 @@ public sealed class UofRelayImportTests
         var editor = Sp.GetRequiredService<ICompetitionEditorService>();
         await editor.ImportParticipantsAsync(new UofXmlParser().Parse(File), clearFirst: false, ParticipantImportScope.AllDays);
         await c.SelectAsync(3);
-        Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+        Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
 
         // A file without the relay over a cleared database: no team of the former roster is left behind.
         await editor.ImportParticipantsAsync(new UofXmlParser().Parse(PlainFile), clearFirst: true, ParticipantImportScope.AllDays);
-        Assert.Empty((await editor.GetRelayTeamsDataAsync()).Teams);
+        Assert.Empty((await editor.GetTeamsDataAsync()).Teams);
 
         // The same file again: its teams are made anew (a number given by hand is gone with the old ones).
         await editor.ImportParticipantsAsync(new UofXmlParser().Parse(File), clearFirst: false, ParticipantImportScope.AllDays);
-        var team = (await editor.GetRelayTeamsDataAsync()).Teams.Single(t => t.Name == "Легенда");
-        Assert.True(await editor.UpdateRelayTeamAsync(new RelayTeamEdit(
+        var team = (await editor.GetTeamsDataAsync()).Teams.Single(t => t.Name == "Легенда");
+        Assert.True(await editor.UpdateTeamAsync(new TeamEdit(
             team.Id, team.GroupId, 101, team.Name, team.ClubId, team.RegionId, team.OutOfCompetition, team.StatusOverride, team.CourseSet)));
         var again = await editor.ImportParticipantsAsync(new UofXmlParser().Parse(File), clearFirst: true, ParticipantImportScope.AllDays);
         Assert.Equal(4, again.RelayTeamsCreated);
-        var teams = (await editor.GetRelayTeamsDataAsync()).Teams;
+        var teams = (await editor.GetTeamsDataAsync()).Teams;
         Assert.Equal(4, teams.Count);
         Assert.All(teams, t => Assert.Null(t.Number));
         Assert.Equal(4, teams.Single(t => t.Name == "Легенда").Legs.Count(l => l.LinkId is not null));
@@ -212,16 +212,16 @@ public sealed class UofRelayImportTests
         {
             await c.SelectAsync(day);
             await editor.ImportParticipantsAsync(data, clearFirst: false, ParticipantImportScope.CurrentDay(day, ParticipantLinkField.FsouCode));
-            Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+            Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
         }
 
         await c.SelectAsync(2);
         await editor.ImportParticipantsAsync(new UofXmlParser().Parse(PlainFile), clearFirst: true,
             ParticipantImportScope.CurrentDay(2, ParticipantLinkField.FsouCode));
-        Assert.Empty((await editor.GetRelayTeamsDataAsync()).Teams);
+        Assert.Empty((await editor.GetTeamsDataAsync()).Teams);
 
         await c.SelectAsync(3);
-        var day3 = (await editor.GetRelayTeamsDataAsync()).Teams;
+        var day3 = (await editor.GetTeamsDataAsync()).Teams;
         Assert.Equal(4, day3.Count);
         Assert.All(day3, t => Assert.Contains(t.Legs, l => l.LinkId is not null));
     }
@@ -292,7 +292,7 @@ public sealed class UofRelayImportTests
         Assert.NotEqual(DisciplineId.Relay, settings["ОПЕН"].DisciplineOverride);
         Assert.Equal(2, settings["МіхА"].LegCount);
 
-        var teams = (await editor.GetRelayTeamsDataAsync()).Teams;
+        var teams = (await editor.GetTeamsDataAsync()).Teams;
         Assert.Equal(["Бриз", "Горіх", "Лис", "Хвиля"], teams.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(teams, t => Assert.Null(t.Number));
         Assert.Equal(["Бриз Перший", "Бриз Другий"],
@@ -316,7 +316,7 @@ public sealed class UofRelayImportTests
         Assert.Equal(former, settings["ОПЕН"].DisciplineOverride);
         Assert.Equal(2, settings["МіхА"].LegCount);
         await Sp.GetRequiredService<ISessionService>().SetCurrentDayAsync(day);
-        Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+        Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
         Assert.Empty(await editor.GetRelayDaySwitchesAsync(data, ParticipantImportScope.AllDays));
     }
 
@@ -338,7 +338,7 @@ public sealed class UofRelayImportTests
         Assert.Equal([3], roster.Single(r => r.FullName == "Лис Перший").Days.Where(d => d.IsMember).Select(d => d.DayNumber));
         Assert.Equal(3, roster.Single(r => r.FullName == "Відкритий Бігун").Days.Count(d => d.IsMember));
         await c.SelectAsync(3);
-        Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+        Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
         Assert.Empty(await editor.GetRelayDaySwitchesAsync(data, ParticipantImportScope.AllDays));   // a relay day already
 
         // Current day only: the target day is the relay day.
@@ -347,7 +347,7 @@ public sealed class UofRelayImportTests
         var result = await editor.ImportParticipantsAsync(data, clearFirst: false, scope);
         Assert.Equal(4, result.RelayTeamsCreated);
         Assert.True(await editor.CurrentDayHasRelayAsync());
-        Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+        Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
         Assert.Equal([2], (await editor.GetRelayDaySwitchesAsync(data, scope)).Select(s => s.DayNumber));
     }
 
@@ -370,7 +370,7 @@ public sealed class UofRelayImportTests
 
         await c.SelectAsync(3);
         Assert.True(await editor.CurrentDayHasRelayAsync());
-        Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+        Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
         Assert.Contains("МІКС140", settings.Select(s => groups[s.GroupId]));
 
         // Only day 3 got teams; every group there runs the relay, so none keeps the former type.
@@ -379,6 +379,6 @@ public sealed class UofRelayImportTests
         Assert.Empty(offer.KeptGroups);
         await editor.SwitchDayToRelayAsync(offer.DayId);
         Assert.All(await store.GetGroupDaySettingsAsync(c.Folder, day3.Id), s => Assert.Null(s.DisciplineOverride));
-        Assert.Equal(4, (await editor.GetRelayTeamsDataAsync()).Teams.Count);
+        Assert.Equal(4, (await editor.GetTeamsDataAsync()).Teams.Count);
     }
 }

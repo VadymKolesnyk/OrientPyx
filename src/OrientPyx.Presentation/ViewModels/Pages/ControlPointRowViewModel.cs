@@ -50,6 +50,34 @@ public sealed partial class ControlPointRowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDisabled;
 
+    /// <summary>
+    /// «Поправка часу» of the station, typed «±г:хв:с» (blank = none). Not part of the control point: the page writes it to the
+    /// day's clock offsets (a start / finish row edits the day's start / finish offset). Set by <see cref="SetClockOffset"/>.
+    /// </summary>
+    [ObservableProperty]
+    private string _clockOffsetText = string.Empty;
+
+    private bool _clockOffsetEdited;
+
+    /// <summary>Shows the station's stored offset without raising a save.</summary>
+    public void SetClockOffset(string text)
+    {
+        var was = _initialized;
+        _initialized = false;
+        ClockOffsetText = text;
+        _clockOffsetEdited = false;
+        _initialized = was;
+    }
+
+    /// <summary>The typed offset when the user edited it since the last save (and clears the flag); null otherwise.</summary>
+    public string? TakeClockOffsetEdit()
+    {
+        if (!_clockOffsetEdited)
+            return null;
+        _clockOffsetEdited = false;
+        return ClockOffsetText ?? string.Empty;
+    }
+
     public ControlPointRowViewModel(
         ControlPoint point,
         ILocalizationService localization,
@@ -166,6 +194,14 @@ public sealed partial class ControlPointRowViewModel : ObservableObject
     partial void OnPointsTextChanged(string value) => QueueSave("ControlPoints.Col.Points");
     partial void OnSelectedTypeChanged(ControlPointTypeOption value) => QueueSave("ControlPoints.Col.Type");
     partial void OnIsDisabledChanged(bool value) => QueueSave("ControlPoints.Col.Disabled");
+
+    partial void OnClockOffsetTextChanged(string value)
+    {
+        if (!_initialized)
+            return;
+        _clockOffsetEdited = true;
+        QueueSave("ControlPoints.Col.ClockOffset");
+    }
 
     private void QueueSave(string columnKey)
     {

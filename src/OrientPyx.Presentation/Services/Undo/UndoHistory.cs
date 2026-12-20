@@ -399,7 +399,7 @@ public sealed class UndoHistory : IUndoHistory
     private string RowName(UndoConflict conflict)
     {
         if (conflict.Entity == "RelayTeam" && conflict.Row is { Length: > 0 } team)
-            return string.Format(_localization.Get("Undo.Row.RelayTeam"), team);
+            return string.Format(_localization.Get("Undo.Row.Team"), team);
         return conflict.Row is { Length: > 0 } row ? row : Known($"Undo.Entity.{conflict.Entity}") ?? conflict.Entity;
     }
 

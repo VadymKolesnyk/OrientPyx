@@ -8,7 +8,7 @@ using OrientPyx.Presentation.ViewModels.Pages;
 namespace OrientPyx.Presentation.Controls;
 
 /// <summary>
-/// The relay columns of both participant tables (Р-21…Р-23), bound to a row's <see cref="RelayCellsViewModel"/> —
+/// The relay columns of both participant tables (Р-21…Р-23), bound to a row's <see cref="TeamCellsViewModel"/> —
 /// <c>Relay.</c> on a day-grid row, <c>Days[i].Relay.</c> on a roster row: «Номер етапу» «100.2» (read-only, it follows
 /// the team's number and the leg), «Команда» (the team's name, typed like a rogaine team; an unnamed team shows a
 /// greyed «№101»), «Номер команди» and «Етап» (tinted amber while some leg of the team has nobody — the team runs
@@ -40,17 +40,17 @@ internal static class RelayColumns
     {
         var value = relayPrefix + field switch
         {
-            RosterField.Relay => nameof(RelayCellsViewModel.BibText),
-            RosterField.RelayTeam => nameof(RelayCellsViewModel.TeamName),
-            RosterField.RelayTeamNumber => nameof(RelayCellsViewModel.TeamText),
-            _ => nameof(RelayCellsViewModel.LegText),
+            RosterField.Relay => nameof(TeamCellsViewModel.BibText),
+            RosterField.RelayTeam => nameof(TeamCellsViewModel.TeamName),
+            RosterField.RelayTeamNumber => nameof(TeamCellsViewModel.TeamText),
+            _ => nameof(TeamCellsViewModel.LegText),
         };
         var sort = relayPrefix + field switch
         {
-            RosterField.Relay => nameof(RelayCellsViewModel.BibSort),
-            RosterField.RelayTeam => nameof(RelayCellsViewModel.TeamName),
-            RosterField.RelayTeamNumber => nameof(RelayCellsViewModel.TeamSort),
-            _ => nameof(RelayCellsViewModel.LegSort),
+            RosterField.Relay => nameof(TeamCellsViewModel.BibSort),
+            RosterField.RelayTeam => nameof(TeamCellsViewModel.TeamName),
+            RosterField.RelayTeamNumber => nameof(TeamCellsViewModel.TeamSort),
+            _ => nameof(TeamCellsViewModel.LegSort),
         };
         var column = new SheetColumn(SheetCellKind.Custom)
         {
@@ -67,16 +67,16 @@ internal static class RelayColumns
         };
         if (field == RosterField.RelayLeg)
         {
-            column.CellBackgroundPath = relayPrefix + nameof(RelayCellsViewModel.IsIncomplete);
+            column.CellBackgroundPath = relayPrefix + nameof(TeamCellsViewModel.IsIncomplete);
             column.CellBackgroundBrush = DayColumnBuilder.ChipCapacityBrush;   // the shared amber «check this» tint
-            column.CellBackgroundTooltipPath = relayPrefix + nameof(RelayCellsViewModel.IncompleteTooltip);
+            column.CellBackgroundTooltipPath = relayPrefix + nameof(TeamCellsViewModel.IncompleteTooltip);
         }
         return column;
     }
 
     private static Control Cell(RosterField field, string value, string relayPrefix, string? dayPrefix)
     {
-        var tooltip = relayPrefix + nameof(RelayCellsViewModel.Tooltip);
+        var tooltip = relayPrefix + nameof(TeamCellsViewModel.Tooltip);
         if (field == RosterField.Relay)
         {
             var label = RosterCellFactory.BuildResultLabel(value, tooltip);
@@ -90,14 +90,14 @@ internal static class RelayColumns
         {
             Mask = field == RosterField.RelayTeam ? SheetColumnBuilder.NumericMask.None : SheetColumnBuilder.NumericMask.Digits,
             CommitOnLostFocus = true,
-            PlaceholderPath = field == RosterField.RelayTeam ? relayPrefix + nameof(RelayCellsViewModel.TeamNamePlaceholder) : null,
+            PlaceholderPath = field == RosterField.RelayTeam ? relayPrefix + nameof(TeamCellsViewModel.TeamNamePlaceholder) : null,
         });
         // The leg needs a team; on the roster every cell also needs an open relay day.
         var enabled = dayPrefix is not null
             ? dayPrefix + (field == RosterField.RelayLeg
                 ? nameof(RosterDayCellViewModel.CanEditRelayLeg)
                 : nameof(RosterDayCellViewModel.CanEditRelay))
-            : field == RosterField.RelayLeg ? relayPrefix + nameof(RelayCellsViewModel.HasTeam) : null;
+            : field == RosterField.RelayLeg ? relayPrefix + nameof(TeamCellsViewModel.HasTeam) : null;
         if (enabled is not null)
             cell[!InputElement.IsEnabledProperty] = new Binding(enabled) { FallbackValue = true };
         cell[!ToolTip.TipProperty] = new Binding(tooltip);

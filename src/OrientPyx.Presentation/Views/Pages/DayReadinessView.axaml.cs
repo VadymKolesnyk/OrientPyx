@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels.Pages;
 
@@ -16,8 +17,16 @@ public partial class DayReadinessView : UserControl
     private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xDC, 0x26, 0x26));
     private static readonly IBrush WarningBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xF5, 0x9E, 0x0B));
 
+    // A reminder is neither: a neutral accent tint.
+    private static readonly IBrush InfoBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x3B, 0x82, 0xF6));
+
     private static readonly IValueConverter SeverityBrush =
-        new FuncValueConverter<bool, IBrush?>(isError => isError ? ErrorBrush : WarningBrush);
+        new FuncValueConverter<int, IBrush?>(severity => (ReadinessSeverity)severity switch
+        {
+            ReadinessSeverity.Error => ErrorBrush,
+            ReadinessSeverity.Info => InfoBrush,
+            _ => WarningBrush
+        });
 
     private DayReadinessViewModel? _vm;
 
@@ -51,7 +60,7 @@ public partial class DayReadinessView : UserControl
         Sheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("DayReadiness.Col.Severity", nameof(ReadinessRowViewModel.SeverityText), width: 130,
                   sortPath: nameof(ReadinessRowViewModel.SeveritySort))
-            .CellTintByBrush(nameof(ReadinessRowViewModel.IsError), SeverityBrush)
+            .CellTintByBrush(nameof(ReadinessRowViewModel.SeveritySort), SeverityBrush)
             // Near the start, so the button stays on screen however long the problem text is.
             .Custom("DayReadiness.Col.GoTo", BuildGoToCell, width: 110)
             .Text("DayReadiness.Col.Number", nameof(ReadinessRowViewModel.Number), width: 90)

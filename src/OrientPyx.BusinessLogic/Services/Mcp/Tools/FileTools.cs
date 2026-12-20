@@ -93,6 +93,20 @@ public sealed class FileTools(McpContext ctx) : IMcpToolHandler
                 import_kind = "uof",
                 people = root.Elements().Count(e => e.Name.LocalName == "Sportsman"),
             },
+            "ClassList" => new
+            {
+                format = "IOF XML " + (version ?? "3.0"),
+                content = "class list",
+                import_kind = "iof_classes",
+                classes = Count("Class"),
+            },
+            "OrganisationList" => new
+            {
+                format = "IOF XML " + (version ?? "3.0"),
+                content = "organisation list",
+                import_kind = "iof_organisations",
+                organisations = Count("Organisation"),
+            },
             "ResultList" or "StartList" => new
             {
                 format = "IOF XML " + (version ?? "2.0"),

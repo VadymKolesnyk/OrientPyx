@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
+             xmlns:controls="using:OrientPyx.Presentation.Controls"
+             mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="640"
+             x:Class="OrientPyx.Presentation.Views.Pages.BackupsView"
+             x:DataType="pages:BackupsViewModel">
+
+    <DockPanel LastChildFill="True">
+
+        <!-- Header -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{Binding Title}" Classes="h1" />
+                <TextBlock Text="{Binding Text}" Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="help" VerticalAlignment="Center"
+                    Command="{Binding ShowHelpCommand}"
+                    ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+        </Grid>
+
+        <!-- This computer's settings, saved by themselves a moment after a change. -->
+        <Border DockPanel.Dock="Top" Classes="card" Padding="22" Margin="0,0,0,16">
+            <StackPanel Spacing="14">
+                <TextBlock Text="{Binding Localization[Backups.Settings.Title]}" Classes="h2" />
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Localization[Backups.Folder]}" Classes="label" />
+                    <!-- The folder, then the explicit switch right beside it: choosing a folder does not switch it on. -->
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Grid.Column="0" x:Name="FolderBox"
+                                 Text="{Binding Folder, Mode=TwoWay}"
+                                 PlaceholderText="{Binding Localization[Backups.Folder.Placeholder]}" />
+                        <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
+                                Click="OnPickFolderClick"
+                                Content="{Binding Localization[Backups.Browse]}" />
+                        <ToggleSwitch Grid.Column="2" x:Name="EnabledSwitch" Margin="16,0,0,0" VerticalAlignment="Center"
+                                      IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                      IsEnabled="{Binding HasFolder}"
+                                      OnContent="{Binding Localization[Backups.Enabled]}"
+                                      OffContent="{Binding Localization[Backups.Enabled]}"
+                                      ToolTip.Tip="{Binding Localization[Backups.Enabled.NoFolder]}" />
+                    </Grid>
+                </StackPanel>
+
+                <WrapPanel Orientation="Horizontal">
+                    <StackPanel Spacing="6" Margin="0,0,28,8">
+                        <TextBlock Text="{Binding Localization[Backups.Interval]}" Classes="label" />
+                        <!-- A custom +/- stepper, not NumericUpDown (its Windows automation peer crashes on spin). -->
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Content="−" Command="{Binding DecrementIntervalCommand}" Classes="ghost stepper" />
+                            <TextBlock Text="{Binding IntervalMinutes}" MinWidth="44"
+                                       VerticalAlignment="Center" TextAlignment="Center" FontWeight="Medium" />
+                            <Button Content="+" Command="{Binding IncrementIntervalCommand}" Classes="ghost stepper" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="6" Margin="0,0,28,8">
+                        <TextBlock Text="{Binding Localization[Backups.KeepLast]}" Classes="label" />
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Content="−" Command="{Binding DecrementKeepCommand}" Classes="ghost stepper" />
+                            <TextBlock Text="{Binding KeepLast}" MinWidth="44"
+                                       VerticalAlignment="Center" TextAlignment="Center" FontWeight="Medium" />
+                            <Button Content="+" Command="{Binding IncrementKeepCommand}" Classes="ghost stepper" />
+                        </StackPanel>
+                    </StackPanel>
+                </WrapPanel>
+
+                <StackPanel Spacing="4">
+                    <CheckBox Content="{Binding Localization[Backups.OnDayClose]}" IsChecked="{Binding OnDayClose, Mode=TwoWay}" />
+                    <CheckBox Content="{Binding Localization[Backups.OnExit]}" IsChecked="{Binding OnExit, Mode=TwoWay}" />
+                    <CheckBox Content="{Binding Localization[Backups.Hourly]}" IsChecked="{Binding Hourly, Mode=TwoWay}" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                             Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsFailing}" />
+                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding Localization[Backups.Station.Hint]}" Classes="muted" TextWrapping="Wrap"
+                           IsVisible="{Binding IsStation}" />
+                <TextBlock Text="{Binding Localization[Backups.Hint]}" Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- The copies of the open competition -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+            <TextBlock Grid.Column="0" Text="{Binding Localization[Backups.List.Title]}" Classes="h2" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="ghost" Margin="0,0,8,0" Command="{Binding OpenFolderCommand}"
+                    IsEnabled="{Binding HasFolder}"
+                    Content="{Binding Localization[Backups.OpenFolder]}" />
+            <Button Grid.Column="2" Classes="accent" Command="{Binding BackupNowCommand}"
+                    IsEnabled="{Binding HasSession}"
+                    Content="{Binding Localization[Backups.BackupNow]}" />
+        </Grid>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding NoticeText}" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,8"
+                   IsVisible="{Binding NoticeText.Length}" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Localization[Backups.List.Empty]}" Classes="muted" Margin="0,0,0,8"
+                   IsVisible="{Binding !HasBackups}" />
+
+        <Border Classes="card" ClipToBounds="True">
+            <controls:SheetTable Name="Sheet"
+                                 ItemsSource="{Binding Backups}"
+                                 Localization="{Binding Localization}"
+                                 SelectedItem="{Binding SelectedBackup, Mode=TwoWay}"
+                                 LayoutStore="{Binding LayoutStore}"
+                                 LayoutKey="backups.list" />
+        </Border>
+
+    </DockPanel>
+
+</UserControl>

@@ -33,6 +33,7 @@ public sealed class McpOutputLabels(ILocalizationService localization, IDiscipli
             "splits_html" => "Splits.NamePart",
             "iof_results" => "IofExport.NamePart.Results",
             "iof_start_list" => "IofExport.NamePart.Start",
+            "iof_courses" => "Groups.ExportCourses.NamePart",
             "statement" => "Statement.NamePart",
             // A plugin report: its own name key (the plugin report page names the file by it too).
             _ when kind.StartsWith("key:", StringComparison.Ordinal) => kind[4..],

@@ -33,7 +33,15 @@ public sealed class SplitExportBuilder : ISplitExportBuilder
             }
 
             groups.Add(new SplitExportGroup(
-                g.Name, g.Layout, g.DistanceKm, g.ControlCount, g.Controls, g.HasPoints, g.IsRelay, rows));
+                g.Name, g.Layout, g.DistanceKm, g.ControlCount, g.Controls, g.HasPoints, g.IsRelay, rows)
+            {
+                NeutralLegs = g.NeutralLegs,
+                // The legs whose time the results leave out — the reader must see why the times read net.
+                NeutralLegsText = g.NeutralLegs.Count > 0 && labels.NeutralLegsLabel.Length > 0
+                    ? $"{labels.NeutralLegsLabel}: " + string.Join(", ",
+                        g.NeutralLegs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark)))
+                    : string.Empty
+            });
         }
 
         var title = header.Title.Trim().Length > 0 ? header.Title.Trim() : labels.DefaultTitle;
@@ -49,13 +57,13 @@ public sealed class SplitExportBuilder : ISplitExportBuilder
     }
 
     // Placed finishers first by ascending place, then the rest by name (the classic order). A relay group's runners
-    // go team by team in standing order (RelayTeamOrder), each team's legs in order; runners on no team last.
+    // go team by team in standing order (TeamOrder), each team's legs in order; runners on no team last.
     private static IEnumerable<SplitExportDataRow> Order(IReadOnlyList<SplitExportDataRow> rows) =>
         rows.Any(r => r.Result.Team is not null)
             ? rows
                 .OrderBy(r => r.Result.Team is null ? 1 : 0)
-                .ThenBy(r => RelayTeamOrder.Key(r.Result.Team))
-                .ThenBy(r => RelayTeamNumbers.SortKey(r.Result.Team?.Number))
+                .ThenBy(r => TeamOrder.Key(r.Result.Team))
+                .ThenBy(r => TeamNumbers.SortKey(r.Result.Team?.Number))
                 .ThenBy(r => r.Result.Leg?.Leg ?? 0)
                 .ThenBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase)
             : rows
@@ -95,6 +103,13 @@ public sealed class SplitExportBuilder : ISplitExportBuilder
             // «Наростаючий» from the 2nd leg on: on leg 1 it is the leg's own result.
             CumulativeText = r.Leg is { Leg: > 1, Cumulative: { } cumulative } && cumulative >= TimeSpan.Zero
                 ? cumulative.ToString("h\\:mm\\:ss")
+                : string.Empty,
+            // «Зняті перегони»: the legs the result left out, marked on the passage; under an OK result, how much that was.
+            NeutralRows = r.Neutral.Any ? NeutralLegList.PassageRows(row.Splits.Passage, r.Neutral) : [],
+            NeutralText = ok && r.Neutral.Any ? "−" + ShownTime.Span(r.Neutral.Total) : string.Empty,
+            NeutralTooltip = ok && r.Neutral.Any && labels.NeutralTooltip.Length > 0
+                ? string.Format(labels.NeutralTooltip, ShownTime.Span(r.Neutral.Total), string.Join(", ",
+                    r.Neutral.Legs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark))))
                 : string.Empty
         };
     }

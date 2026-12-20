@@ -223,7 +223,7 @@ public sealed class OcadVariationImportTests
         Assert.Equal("1B", r["602-2"].Leg!.CourseCode);
 
         await c.SelectAsync();
-        var teams = await editor.GetRelayTeamsDataAsync();
+        var teams = await editor.GetTeamsDataAsync();
         Assert.Equal("1B 2A", teams.Teams.Single(t => t.Number == 602).AssignedCourseSet);
     }
 

@@ -80,6 +80,8 @@ public static class McpToolPolicy
         ["network_roles"] = "Host / station roles are set only in OrientPyx: «Файл → Спільна робота».",
         ["app_settings"] = "Program settings (paths, Supabase keys, language) are changed only in OrientPyx: «Налаштування».",
         ["points_and_ranks_tables"] = "The «Очки» and «Розряди» tables of the program are edited only in OrientPyx.",
+        ["live_outputs"] = "Auto-export (IOF XML files, a command after the write), MOP servers and the scoreboard API are set up and started only in OrientPyx: «Фініш → Автоекспорт», «Протоколи → Онлайн-результати». Read their state with get_background_status.",
+        ["backup_settings_and_restore"] = "The automatic-backup settings and restoring a copy (an import over a competition) are done only in OrientPyx: «Файл → Резервні копії». get_backups reads, backup_now copies.",
         ["plugins"] = "Plugins are managed only in OrientPyx: «Плагіни → Керування плагінами».",
     };
 }

@@ -29,6 +29,8 @@ public static class McpServiceCollectionExtensions
         services.AddSingleton<IMcpToolHandler, DuplicateTools>();
         services.AddSingleton<IMcpToolHandler, FileTools>();
         services.AddSingleton<IMcpToolHandler, GroupRuleTools>();
+        services.AddSingleton<IMcpToolHandler, BackupTools>();
+        services.AddSingleton<IMcpToolHandler, ActionLogTools>();
         services.AddSingleton<McpToolDispatcher>();
         return services;
     }

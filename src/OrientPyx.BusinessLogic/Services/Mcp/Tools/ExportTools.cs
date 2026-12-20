@@ -34,7 +34,7 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
         var extension = kind switch
         {
             "splits_html" => "html",
-            "iof_results" or "iof_start_list" => "xml",
+            "iof_results" or "iof_start_list" or "iof_courses" => "xml",
             "participants_csv" => "csv",
             "participants_xlsx" => "xlsx",
             _ => "docx",
@@ -153,6 +153,9 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
                 var header = new SplitExportHeader(string.Empty, defaults.Name, defaults.Type, defaults.Venue, defaults.Date);
                 return ctx.Get<ISplitHtmlWriter>().Write(ctx.Get<ISplitExportBuilder>().Build(data, header, labels.Splits()));
             }
+            case "iof_courses":
+                // «Групи → Експорт дистанцій»: the day's controls and courses (IOF CourseData).
+                return await ctx.Get<IIofExportService>().BuildCourseDataAsync(day.Id, ctx.Ui.Text("Header.Day"), ct);
             case "iof_results" or "iof_start_list":
             {
                 // One day, every group, the options the page saved — the page's own recipe.
@@ -195,7 +198,7 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
         var header = new List<string>
         {
             H("Number"), H("FullName"), H("BirthDate"), H("Club"), H("Region"), H("Dussh"), H("Rank"), H("Coach"),
-            H("Representative"), H("Team"), H("FsouCode"), H("Payment"), H("Note"), H("TotalFee"),
+            H("Representative"), H("FsouCode"), H("Payment"), H("Note"), H("TotalFee"),
         };
         header.AddRange(fields.Select(f => f.Label));
         foreach (var d in days)
@@ -205,7 +208,7 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
             var row = new List<string>
             {
                 p.Number, p.FullName, p.BirthDate?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "", p.ClubName, p.RegionName,
-                p.DusshName, p.Rank, p.Coach, p.Representative, p.Team, p.FsouCode, p.Payment, p.Note,
+                p.DusshName, p.Rank, p.Coach, p.Representative, p.FsouCode, p.Payment, p.Note,
                 p.TotalEntryFee.ToString(CultureInfo.InvariantCulture),
             };
             row.AddRange(fields.Select(f => p.Fields.GetValueOrDefault(f.Key) ?? string.Empty));

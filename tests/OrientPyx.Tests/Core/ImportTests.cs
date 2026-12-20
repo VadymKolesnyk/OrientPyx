@@ -345,7 +345,7 @@ public sealed class ImportTests
         var result = await editor.ImportParticipantsAsync(data, clearFirst: false, ParticipantImportScope.AllDays);
         Assert.Equal(4, result.Added);
 
-        var teams = await editor.GetRelayTeamsDataAsync();
+        var teams = await editor.GetTeamsDataAsync();
         var team = Assert.Single(teams.Teams.Where(t => t.GroupId == c.Groups["Ч21Е"].Id));
         Assert.Equal(7, team.Number);
         Assert.Equal("Team A", team.Name);
@@ -499,7 +499,7 @@ public sealed class ImportTests
         Assert.Equal(new TimeSpan(10, 5, 30), ivan.Days[0].StartTime);
         Assert.Equal(new TimeSpan(11, 0, 0), roster.Single(r => r.FullName == "Коваль Олег").Days[0].StartTime);
 
-        var team = Assert.Single((await editor.GetRelayTeamsDataAsync()).Teams, t => t.GroupId == c.Groups["Ч21Е"].Id);
+        var team = Assert.Single((await editor.GetTeamsDataAsync()).Teams, t => t.GroupId == c.Groups["Ч21Е"].Id);
         Assert.Equal(7, team.Number);
         Assert.Equal("Team A", team.Name);
         Assert.Equal("Коваль Олег", team.Legs.Single(l => l.Leg == 1).FullName);

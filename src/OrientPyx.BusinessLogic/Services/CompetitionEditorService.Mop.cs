@@ -50,7 +50,7 @@ public sealed partial class CompetitionEditorService
             return MopExportData.Empty;
 
         var folder = FolderPath;
-        var snapshot = await _eventStore.GetDaySnapshotAsync(folder, dayId, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(folder, dayId, cancellationToken);
         if (snapshot.Days.FirstOrDefault(d => d.Id == dayId) is not { } day)
             return MopExportData.Empty;
 
@@ -59,7 +59,7 @@ public sealed partial class CompetitionEditorService
             ? await MopPreviousDaysAsync(day, snapshot.Days, cancellationToken)
             : new Dictionary<Guid, MopInputData>();
         var participants = snapshot.Participants.ToDictionary(p => p.Id);
-        var teamEntities = snapshot.RelayTeams.ToDictionary(t => t.Id);
+        var teamEntities = snapshot.Teams.ToDictionary(t => t.Id);
         var groups = snapshot.Groups.ToDictionary(g => g.Id);
         var inputs = BuildDaySplitInputs(snapshot.ControlPoints);
 
@@ -106,7 +106,7 @@ public sealed partial class CompetitionEditorService
                 case CompetitorModel.Team:
                     // Rogaine: every member with their own result; a member of no team is «поза конкурсом».
                     foreach (var row in group.Rows)
-                        runners.Add(Runner(row, Unplaced(row.Result) || row.Team.Length == 0, null));
+                        runners.Add(Runner(row, Unplaced(row.Result) || row.TeamId is null, null));
                     break;
                 default:
                     foreach (var row in group.Rows)
@@ -208,7 +208,7 @@ public sealed partial class CompetitionEditorService
         return new MopInputData(before.FirstOrDefault(l => l.Leg == leg - 1)?.Cumulative ?? TimeSpan.Zero, status);
     }
 
-    private static MopTeamData MopTeam(RelayProtocolTeam team, Guid groupId, RelayTeam? entity)
+    private static MopTeamData MopTeam(RelayProtocolTeam team, Guid groupId, Team? entity)
     {
         var result = team.Result;
         return new MopTeamData(

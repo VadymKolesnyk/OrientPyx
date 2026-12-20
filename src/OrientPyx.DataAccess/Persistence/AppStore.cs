@@ -491,6 +491,27 @@ public sealed class AppStore : IAppStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    // ── «Файл → Резервні копії»
+
+    public async Task<string?> GetAutoBackupJsonAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        return row?.AutoBackupJson;
+    }
+
+    public async Task SaveAutoBackupJsonAsync(string json, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        var row = await db.Settings.FirstOrDefaultAsync(cancellationToken);
+        if (row is null)
+            db.Settings.Add(new AppSettingsRow { Id = 1, AutoBackupJson = json });
+        else
+            row.AutoBackupJson = json;
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     // ── «API для табло»
 
     public async Task<string?> GetMeosApiJsonAsync(CancellationToken cancellationToken = default)

@@ -114,9 +114,4 @@ internal static class CourseCodes
             .ToList();
 
     internal static readonly IReadOnlyList<CourseVariantData> NoCourseVariants = [];
-
-    // The trimmed team name for a member's participant; empty when the participant has no team (поза
-    // конкурсом for a team format).
-    internal static string TeamKeyFor(ParticipantDay link, IReadOnlyDictionary<Guid, string> teamByParticipant)
-        => teamByParticipant.TryGetValue(link.ParticipantId, out var t) ? t : string.Empty;
 }

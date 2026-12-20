@@ -26,6 +26,8 @@ public sealed class SettingsTools(McpContext ctx) : IMcpToolHandler
 
     private async Task<object?> GetAsync(McpArgs args, CancellationToken cancellationToken)
     {
+        if (args.Str("kind")?.Trim().ToLowerInvariant() is "clock_offsets" or "neutral_legs")
+            return await GetDayRulesAsync(args, cancellationToken);
         var kind = Kind(args);
         var competition = ctx.ReadCompetition(args);
         var day = await ctx.DayAsync(competition, args, cancellationToken);
@@ -34,8 +36,49 @@ public sealed class SettingsTools(McpContext ctx) : IMcpToolHandler
         return new { kind, day = DayScoped(kind) ? day.Number : (int?)null, settings = McpJson.ToNode(value) };
     }
 
+    // «Поправка часу станцій» and «Зняті перегони» are day rules with their own writers: readable here, changed by
+    // set_clock_offsets / set_neutral_legs (an undoable change), never through a merge patch.
+    private async Task<object?> GetDayRulesAsync(McpArgs args, CancellationToken cancellationToken)
+    {
+        var kind = args.ReqStr("kind").Trim().ToLowerInvariant();
+        var competition = ctx.ReadCompetition(args);
+        var day = await ctx.DayAsync(competition, args, cancellationToken);
+        using var pin = McpContext.Pin(competition, day);
+        if (kind == "clock_offsets")
+        {
+            var offsets = await ctx.Editor.GetClockOffsetsAsync(day.Id, cancellationToken);
+            return new
+            {
+                kind,
+                day = day.Number,
+                settings = new
+                {
+                    start = ClockOffsets.FormatText(offsets.Start),
+                    finish = ClockOffsets.FormatText(offsets.Finish),
+                    controls = offsets.Controls.ToDictionary(c => c.Key, c => ClockOffsets.FormatText(c.Value)),
+                },
+                note = "The offset is ADDED to the station's time when results, splits, slips and exports are judged; stored read-outs " +
+                    "(edit_readout, get_participant raw read-out) stay as read. Change it with set_clock_offsets.",
+            };
+        }
+        var groups = await ctx.Editor.GetNeutralLegsAsync(cancellationToken);
+        return new
+        {
+            kind,
+            day = day.Number,
+            settings = groups.Where(g => g.Removed.Count > 0).Select(g => new
+            {
+                group = g.Name,
+                legs = g.Removed.Select(l => (l.From.Length == 0 ? "S" : l.From) + ">" + (l.To.Length == 0 ? "F" : l.To)).ToList(),
+            }).ToList(),
+            note = "Legs whose time is left out of the result (the controls stay required). Change with set_neutral_legs.",
+        };
+    }
+
     private async Task<object?> SaveAsync(McpArgs args, McpCall call, CancellationToken cancellationToken)
     {
+        if (args.Str("kind")?.Trim().ToLowerInvariant() is "clock_offsets" or "neutral_legs")
+            throw new McpToolException("clock_offsets / neutral_legs are read with get_settings but changed with set_clock_offsets / set_neutral_legs.");
         var kind = Kind(args);
         var competition = ctx.RequireCompetition(args);
         var day = await ctx.DayAsync(competition, args, cancellationToken);
@@ -159,6 +202,8 @@ public sealed class SettingsTools(McpContext ctx) : IMcpToolHandler
                 return (await editor.GetIofExportSettingsAsync(ct) ?? new IofExportSettings(), typeof(IofExportSettings));
             case "chip_scan":
                 return (await editor.GetChipScanSettingsAsync(ct) ?? new ChipScanSettings(), typeof(ChipScanSettings));
+            case "team_standings":
+                return (await editor.GetTeamStandingsSettingsAsync(ct), typeof(TeamStandingsSettings));
             case "discipline":
             {
                 var id = args.Str("discipline") is { } d && d.Trim().Length > 0 ? ctx.ResolveDiscipline(d) : day.DefaultDiscipline;
@@ -201,6 +246,7 @@ public sealed class SettingsTools(McpContext ctx) : IMcpToolHandler
             case "statement": await editor.SaveStatementSettingsAsync((StatementSettings)value, ct); break;
             case "iof_export": await editor.SaveIofExportSettingsAsync((IofExportSettings)value, ct); break;
             case "chip_scan": await editor.SaveChipScanSettingsAsync((ChipScanSettings)value, ct); break;
+            case "team_standings": await editor.SaveTeamStandingsSettingsAsync((TeamStandingsSettings)value, ct); break;
             case "discipline":
             {
                 var id = args.Str("discipline") is { } d && d.Trim().Length > 0 ? ctx.ResolveDiscipline(d) : day.DefaultDiscipline;

@@ -79,6 +79,11 @@ public interface IAppSettingsService
 
     Task SaveAutoExportSettingsAsync(AutoExportSettings settings, CancellationToken cancellationToken = default);
 
+    /// <summary>«Файл → Резервні копії» of this computer, normalized (defaults — off, no folder — when never saved or unreadable).</summary>
+    Task<AutoBackupSettings> GetAutoBackupSettingsAsync(CancellationToken cancellationToken = default);
+
+    Task SaveAutoBackupSettingsAsync(AutoBackupSettings settings, CancellationToken cancellationToken = default);
+
     /// <summary>«API для табло» of this computer, normalized (defaults — off, port 2009, LAN, no password — when never
     /// saved or unreadable).</summary>
     Task<MeosApiSettings> GetMeosApiSettingsAsync(CancellationToken cancellationToken = default);

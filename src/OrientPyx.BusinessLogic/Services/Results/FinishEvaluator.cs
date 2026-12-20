@@ -13,7 +13,20 @@ internal static class FinishEvaluator
 {
     private static readonly IReadOnlyList<CourseVariantData> NoCourseVariants = [];
 
-    public static (FinishStatusResult Result, DateTimeOffset? ResolvedStart) Evaluate(
+    /// <summary>
+    /// A judged read-out: the status, the start its time runs from, and what the group's «зняті перегони» take off that
+    /// time (the caller subtracts it; the time limit was already checked against the counted time).
+    /// </summary>
+    public sealed record Evaluation(FinishStatusResult Result, DateTimeOffset? ResolvedStart, NeutralDeduction Neutral)
+    {
+        public void Deconstruct(out FinishStatusResult result, out DateTimeOffset? resolvedStart)
+        {
+            result = Result;
+            resolvedStart = ResolvedStart;
+        }
+    }
+
+    public static Evaluation Evaluate(
         IDisciplineStrategyProvider strategies,
         FinishReadout readout,
         ParticipantDay link,
@@ -79,13 +92,38 @@ internal static class FinishEvaluator
         // No start from anywhere — no start punch on the chip, no time in the start protocol, no relay leg start:
         // DNS whatever the punches say (a time can't be measured, so the read-out can't be placed).
         if (start is null)
-            return (FinishStatusResult.Of(FinishStatus.Dns), null);
+            return new(FinishStatusResult.Of(FinishStatus.Dns), null, NeutralDeduction.None);
 
         // Р-41: a leg whose course could not be assigned is MP («дистанцію не призначено») once it finished.
         if (relayLeg is { CourseUnassigned: true } && readout.FinishTime is not null)
-            return (new FinishStatusResult(FinishStatus.Mp, relayLeg.CourseDetail, FinishDetailKind.CourseNotAssigned), start);
+            return new(new FinishStatusResult(FinishStatus.Mp, relayLeg.CourseDetail, FinishDetailKind.CourseNotAssigned),
+                start, NeutralDeduction.None);
 
-        return (strategy.EvaluateFinish(context), start);
+        // «Зняті перегони»: the time between the punches of the group's removed legs is not counted. The caller takes it
+        // off the result; the limit grows by it here, so OVT is judged on the counted time too.
+        var neutral = NeutralTime(strategy, context, gs, readout, startFinishCodes, disabledCodes);
+        if (neutral.Any && context.TimeLimit is { } limit)
+            context = context with { TimeLimit = limit + neutral.Total };
+
+        return new(strategy.EvaluateFinish(context), start, neutral);
+    }
+
+    // What the group's removed legs take off this run, on the course the discipline judges it against.
+    private static NeutralDeduction NeutralTime(
+        IDisciplineStrategy strategy, FinishContext context, GroupDaySettings? gs, FinishReadout readout,
+        IReadOnlySet<string> startFinishCodes, IReadOnlySet<string> disabledCodes)
+    {
+        var legs = NeutralLegList.Parse(gs?.NeutralLegs);
+        if (legs.Count == 0 || strategy.JudgedCourse(context) is not { } judged)
+            return NeutralDeduction.None;
+        var course = judged
+            .Select(c => c.Trim())
+            .Where(c => c.Length > 0 && !startFinishCodes.Contains(c))
+            .ToList();
+        var punches = CourseCodes.DecodePunchTimes(readout.PunchTimes)
+            .Where(p => !startFinishCodes.Contains(p.ControlCode.Trim()))
+            .ToList();
+        return NeutralLegTimes.Compute(legs, course, disabledCodes, punches, context.StartTime, context.FinishTime);
     }
 
     /// <summary>

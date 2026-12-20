@@ -114,11 +114,11 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
         ResultClass cls, IofDayExport day, ResultProtocolGroup group, IofClassInfo info, int? race, IofExportOptions options)
     {
         var teams = group.Rows
-            .Where(r => r.Team.Length > 0)
-            .GroupBy(r => r.Team, TextKey.Comparer)
+            .Where(r => r.TeamId is not null)
+            .GroupBy(r => r.TeamId)
             .OrderBy(g => g.Min(r => r.Result.Place) is { } p ? p : int.MaxValue)
             .ThenByDescending(g => g.Max(r => r.Result.Score) ?? 0)
-            .ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(g => g.First().Team, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         foreach (var team in teams)
@@ -146,7 +146,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
         }
 
         // A runner of a team format without a team is «поза конкурсом»: an OK run is NotCompeting.
-        foreach (var row in group.Rows.Where(r => r.Team.Length == 0)
+        foreach (var row in group.Rows.Where(r => r.TeamId is null)
                      .OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
         {
             var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
@@ -206,7 +206,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             .DefaultIfEmpty(null)
             .Min();
 
-        foreach (var team in RelayTeamOrder.Sort(teams, t => t.Result, t => t.Number))
+        foreach (var team in TeamOrder.Sort(teams, t => t.Result, t => t.Number))
         {
             var runs = team.Legs.Where(l => l.Runner is not null).OrderBy(l => l.Leg).ToList();
             if (runs.Count == 0)
@@ -577,7 +577,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
 
                 if (info.Competitors == CompetitorModel.TeamWithLegs && group.RelayTeams is { } relayTeams)
                 {
-                    foreach (var team in relayTeams.OrderBy(t => RelayTeamNumbers.SortKey(t.Number))
+                    foreach (var team in relayTeams.OrderBy(t => TeamNumbers.SortKey(t.Number))
                                  .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
                     {
                         var members = team.Legs.Where(l => l.Runner is not null).OrderBy(l => l.Leg)
@@ -612,10 +612,10 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                 }
                 else if (info.Competitors == CompetitorModel.Team)
                 {
-                    var teams = group.Rows.Where(r => r.Team.Length > 0)
-                        .GroupBy(r => r.Team, TextKey.Comparer)
+                    var teams = group.Rows.Where(r => r.TeamId is not null)
+                        .GroupBy(r => r.TeamId)
                         .OrderBy(g => g.Min(r => r.StartTime) ?? TimeSpan.MaxValue)
-                        .ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase);
+                        .ThenBy(g => g.First().Team, StringComparer.CurrentCultureIgnoreCase);
                     foreach (var team in teams)
                     {
                         var rows = team.OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -635,7 +635,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                 // Persons: everyone of an individual group; the runners off a team / patrol otherwise.
                 var persons = info.Competitors switch
                 {
-                    CompetitorModel.Team => group.Rows.Where(r => r.Team.Length == 0),
+                    CompetitorModel.Team => group.Rows.Where(r => r.TeamId is null),
                     _ => group.Rows
                 };
                 foreach (var row in persons

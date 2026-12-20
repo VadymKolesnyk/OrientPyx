@@ -233,8 +233,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         // The relay leg number «100.2» — only on the days that run a relay (DayIds, set on load); the column builder
         // drops the block when no day does.
         new(RosterField.Relay, "Participants.Roster.Block.Relay", c => c.IsRelayDay),
-        new(RosterField.RelayTeam, "Participants.Col.RelayTeamName", c => c.IsRelayDay),
-        new(RosterField.RelayTeamNumber, "Participants.Col.RelayTeam", c => c.IsRelayDay),
+        new(RosterField.RelayTeam, "Participants.Col.RelayTeamName", c => c.IsTeamDay),
+        new(RosterField.RelayTeamNumber, "Participants.Col.RelayTeam", c => c.IsTeamDay),
         new(RosterField.RelayLeg, "Participants.Col.RelayLeg", c => c.IsRelayDay),
         new(RosterField.Chips, "Participants.Roster.Block.Chips", c => c.IsMember),
         // Per-day «Оплата» — relevant on the days the participant runs, like «Чіпи». The column builder
@@ -527,13 +527,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     // True when the shown day runs a relay in some group (the team / leg / «100.2» columns).
     private bool _dayUsesRelay;
-
-    // Cached roster-wide flag: true when ANY day (its default discipline or any group's override) uses
-    // teams. The roster spans all days, so its team column appears whenever teams apply anywhere.
-    private bool _rosterShowsTeam;
-
-    /// <summary>True when the roster's team column should be shown (any day uses a team discipline).</summary>
-    public bool RosterShowsTeam => _rosterShowsTeam;
 
     // Cached flags for the «Бали» (score) result column — true when the day (or any day, for the roster)
     // uses a point-scoring discipline (rogaine). Mirrors the team flags above.
@@ -995,9 +988,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             var roster = await _busy.RunAsync(() => _editor.GetParticipantRosterAsync());
             // The roster's group dropdowns need each day's groups; gather them once.
             var groupsByDay = await _busy.RunAsync(() => LoadGroupsByDayAsync());
-            // The roster spans all days, so its team column shows when ANY day uses teams (its default
-            // discipline or any group's override).
-            var showsTeam = await _busy.RunAsync(() => AnyDayUsesTeamAsync());
             var showsScore = await _busy.RunAsync(() => AnyDayUsesScoreAsync());
 
             // Keep each day's option list while its groups are unchanged, so the cells' combos keep their items.
@@ -1006,18 +996,23 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                     groupsByDay[dayId] = previous;
             _groupsByDay = groupsByDay;
 
-            // The «Естафета» block spans the days that run a relay (a relay group or a team) — the same on every row.
+            // The leg blocks span the days that run a relay; «Команда» / «Номер команди» every day with teams (a rogaine
+            // or relay group, or a team) — the same on every row.
             var relayDays = roster.Count == 0
                 ? []
                 : roster[0].Days.Where(c => c.IsRelayDay).Select(c => c.DayId).ToList();
-            var relayBlocks = Blocks.Where(b => b.Field is RosterField.Relay or RosterField.RelayTeam
-                or RosterField.RelayTeamNumber or RosterField.RelayLeg).ToList();
-            var relayDaysChanged = relayBlocks.Any(b => b.DayIds is not { } before || !before.SequenceEqual(relayDays));
-            foreach (var block in relayBlocks)
-                block.DayIds = relayDays;
+            var teamDays = roster.Count == 0
+                ? []
+                : roster[0].Days.Where(c => c.IsTeamDay).Select(c => c.DayId).ToList();
+            var relayDaysChanged = false;
+            foreach (var block in Blocks.Where(b => Controls.RelayColumns.IsRelay(b.Field)))
+            {
+                var dayIds = block.Field is RosterField.RelayTeam or RosterField.RelayTeamNumber ? teamDays : relayDays;
+                relayDaysChanged |= block.DayIds is not { } before || !before.SequenceEqual(dayIds);
+                block.DayIds = dayIds;
+            }
 
-            var columnsChanged = !merge || _rosterShowsTeam != showsTeam || _rosterShowsScore != showsScore || relayDaysChanged;
-            _rosterShowsTeam = showsTeam;
+            var columnsChanged = !merge || _rosterShowsScore != showsScore || relayDaysChanged;
             _rosterShowsScore = showsScore;
 
             RowSync.Sync(Roster, roster,
@@ -1028,7 +1023,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
             if (columnsChanged)
             {
-                OnPropertyChanged(nameof(RosterShowsTeam));
                 OnPropertyChanged(nameof(RosterShowsScore));
                 // A column rebuild repaints the whole table, so a live refresh raises it only when the set moved.
                 RosterColumnsChanged?.Invoke(this, EventArgs.Empty);
@@ -1062,13 +1056,14 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 _strategies.For(day.DefaultDiscipline).UsesParticipantColumn(BusinessLogic.Enums.ParticipantColumn.Team)
                 || dayGroups.Any(g => _strategies.For(g.DisciplineOverride ?? day.DefaultDiscipline)
                     .UsesParticipantColumn(BusinessLogic.Enums.ParticipantColumn.Team));
-            // Relay columns («Номер етапу», team, leg, team name) when the day or any group runs a relay, or some
-            // runner of the day is on a relay team.
+            // Relay columns («Номер етапу», «Етап») when the day or any group runs a relay, or some runner of the day is
+            // on a relay team; the team's name and number whenever the day has teams (rogaine too).
             var usesRelay =
                 _strategies.For(day.DefaultDiscipline).Competitors == CompetitorModel.TeamWithLegs
                 || dayGroups.Any(g => _strategies.For(g.DisciplineOverride ?? day.DefaultDiscipline).Competitors
                     == CompetitorModel.TeamWithLegs)
-                || rows.Any(r => r.Relay is not null);
+                || rows.Any(r => r.Relay is { HasLegs: true });
+            usesTeam |= rows.Any(r => r.Relay is not null);
             // «Бали» applies when the day's discipline scores points, or any group overrides to one.
             var usesScore =
                 _strategies.For(day.DefaultDiscipline).UsesControlPointPoints
@@ -1228,23 +1223,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         foreach (var day in days)
             map[day.Id] = await BuildGroupOptionsAsync(day.Id, includeNone: true);
         return map;
-    }
-
-    // True when any day uses a team discipline — either the day's default discipline, or any group on
-    // it overriding to one (effective = override ?? day default). Drives the roster's team column.
-    private async Task<bool> AnyDayUsesTeamAsync()
-    {
-        var days = await _editor.GetDaysAsync();
-        foreach (var day in days)
-        {
-            if (_strategies.For(day.DefaultDiscipline).UsesParticipantColumn(BusinessLogic.Enums.ParticipantColumn.Team))
-                return true;
-            var groups = await _editor.GetGroupsForDayAsync(day.Id);
-            if (groups.Any(g => _strategies.For(g.DisciplineOverride ?? day.DefaultDiscipline)
-                    .UsesParticipantColumn(BusinessLogic.Enums.ParticipantColumn.Team)))
-                return true;
-        }
-        return false;
     }
 
     // True when any day scores points — its default discipline or any group's override is point-scoring
@@ -1807,7 +1785,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 (row.Payment ?? string.Empty).Trim(),
                 row.PaymentPerDay,
                 (row.Note ?? string.Empty).Trim(),
-                (row.Team ?? string.Empty).Trim(),
                 // Fee fields are persisted through their own callbacks, not the identity save; pass
                 // through the row's current values so the DTO is well-formed (the editor ignores them).
                 row.PaysRaisedFee,
@@ -2958,8 +2935,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         fields.Add(F("FsouCode", Dialogs.BulkEditFieldKind.Text, "Participants.Col.FsouCode"));
         fields.Add(F("Payment", Dialogs.BulkEditFieldKind.Text, "Participants.Col.Payment"));
         fields.Add(F("Note", Dialogs.BulkEditFieldKind.Text, "Participants.Col.Note"));
-        if ((IsDayMode && ShowTeamColumn) || (IsRosterMode && RosterShowsTeam))
-            fields.Add(F("Team", Dialogs.BulkEditFieldKind.Text, "Participants.Col.Team"));
         fields.Add(F("IsFsouMember", Dialogs.BulkEditFieldKind.Bool, "Participants.Col.IsFsouMember"));
         if (RaisedFeeEnabled)
             fields.Add(F("PaysRaisedFee", Dialogs.BulkEditFieldKind.Bool, "Participants.Col.RaisedFee"));
@@ -3226,7 +3201,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                     row.Payment = r.Text ?? string.Empty;
                 break;
             case "Note": row.Note = r.Text ?? string.Empty; break;
-            case "Team": row.Team = r.Text ?? string.Empty; break;
             case "StartTime": row.StartTimeText = r.Text ?? string.Empty; break;
             case "IsFsouMember": row.IsFsouMember = r.Bool ?? false; break;
             case "PaysRaisedFee": row.PaysRaisedFee = r.Bool ?? false; break;
@@ -3276,7 +3250,6 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                     row.Payment = r.Text ?? string.Empty;
                 break;
             case "Note": row.Note = r.Text ?? string.Empty; break;
-            case "Team": row.Team = r.Text ?? string.Empty; break;
             case "IsFsouMember": row.IsFsouMember = r.Bool ?? false; break;
             case "PaysRaisedFee":
                 if (PaymentPerDay)
@@ -3406,35 +3379,35 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // or another runner holds the leg), says what else moved, and reloads — or puts the cell back and says why.
     // The step is taken at the edit (on the day table's history for a day row, the roster's for a roster cell); the
     // «Замінити» / «для всієї команди» answer comes later and its repeated call writes under the same step.
-    private void RequestDayRowRelayPlace(RelayCellsViewModel cells, RelayPlacementRequest request)
+    private void RequestDayRowRelayPlace(TeamCellsViewModel cells, TeamPlacementRequest request)
         => RequestRelayPlace(cells, request, HistoryKey(UndoKey, cells.DayId));
 
-    private void RequestCellRelayPlace(RelayCellsViewModel cells, RelayPlacementRequest request)
+    private void RequestCellRelayPlace(TeamCellsViewModel cells, TeamPlacementRequest request)
         => RequestRelayPlace(cells, request, HistoryKey(UndoKey, null));
 
-    private void RequestDayRowRelayTeamEdit(RelayCellsViewModel cells, RelayTeamField field, string value)
+    private void RequestDayRowRelayTeamEdit(TeamCellsViewModel cells, TeamField field, string value)
         => RequestRelayTeamEdit(cells, field, value, HistoryKey(UndoKey, cells.DayId));
 
-    private void RequestCellRelayTeamEdit(RelayCellsViewModel cells, RelayTeamField field, string value)
+    private void RequestCellRelayTeamEdit(TeamCellsViewModel cells, TeamField field, string value)
         => RequestRelayTeamEdit(cells, field, value, HistoryKey(UndoKey, null));
 
-    private void RequestRelayPlace(RelayCellsViewModel cells, RelayPlacementRequest request, UndoHistoryKey key)
+    private void RequestRelayPlace(TeamCellsViewModel cells, TeamPlacementRequest request, UndoHistoryKey key)
     {
         var step = CaptureUndo(key, RunnerLabel("Participants.Col.RelayLeg", cells.ParticipantId));
         _pendingSaves.Track(RunRelayEditAsync(cells, () => PlaceRelayAsync(request, step)));
     }
 
-    private void RequestRelayTeamEdit(RelayCellsViewModel cells, RelayTeamField field, string value, UndoHistoryKey key)
+    private void RequestRelayTeamEdit(TeamCellsViewModel cells, TeamField field, string value, UndoHistoryKey key)
     {
-        var column = field == RelayTeamField.Number ? "Participants.Col.RelayTeam" : "Participants.Col.RelayTeamName";
+        var column = field == TeamField.Number ? "Participants.Col.RelayTeam" : "Participants.Col.RelayTeamName";
         var step = CaptureUndo(key, RunnerLabel(column, cells.ParticipantId));
         _pendingSaves.Track(RunRelayEditAsync(cells, () => EditRelayTeamAsync(
-            new RelayTeamCellEdit(cells.ParticipantId, cells.DayId, field, value), step)));
+            new TeamCellEdit(cells.ParticipantId, cells.DayId, field, value), step)));
     }
 
     // One relay edit at a time (a fill-down paste must create a team once and see each leg the previous row took; a
     // question shows one at a time), then the common ending. True when the edit changed something.
-    private async Task<bool> RunRelayEditAsync(RelayCellsViewModel cells, Func<Task<RelayPlacementOutcome>> edit)
+    private async Task<bool> RunRelayEditAsync(TeamCellsViewModel cells, Func<Task<TeamPlacementOutcome>> edit)
     {
         await _relayGate.WaitAsync();
         try
@@ -3481,7 +3454,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     {
         try
         {
-            var places = await Task.Run(() => _editor.GetRelayPlacementsAsync(dayId));
+            var places = await Task.Run(() => _editor.GetTeamPlacementsAsync(dayId));
             foreach (var row in Participants)
                 if (row.Relay.DayId == dayId)
                     row.Relay.Apply(places.GetValueOrDefault(row.ParticipantId));
@@ -3498,10 +3471,10 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     }
 
     // A leg / team placement; a leg another runner holds is taken after «Замінити».
-    private async Task<RelayPlacementOutcome> PlaceRelayAsync(RelayPlacementRequest request, UndoEntry? step)
+    private async Task<TeamPlacementOutcome> PlaceRelayAsync(TeamPlacementRequest request, UndoEntry? step)
     {
-        var outcome = await RunUndoAsync(step, () => _editor.PlaceRelayRunnerAsync(request));
-        if (outcome.Status != RelayPlacementStatus.LegTaken)
+        var outcome = await RunUndoAsync(step, () => _editor.PlaceTeamRunnerAsync(request));
+        if (outcome.Status != TeamPlacementStatus.LegTaken)
             return outcome;
         var replace = await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
             Localization, "Participants.Relay.LegTaken.Title", "Participants.Relay.LegTaken.Message",
@@ -3511,41 +3484,41 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             IsDestructive = false
         });
         return replace
-            ? await RunUndoAsync(step, () => _editor.PlaceRelayRunnerAsync(request with { ReplaceOccupant = true }))
-            : new RelayPlacementOutcome(RelayPlacementStatus.Unchanged);
+            ? await RunUndoAsync(step, () => _editor.PlaceTeamRunnerAsync(request with { ReplaceOccupant = true }))
+            : new TeamPlacementOutcome(TeamPlacementStatus.Unchanged);
     }
 
     // «Команда» / «Номер команди»: when the edit could change the team itself, ask — change the team for all its runners,
     // or move only this one — then repeat it with the answer.
-    private async Task<RelayPlacementOutcome> EditRelayTeamAsync(RelayTeamCellEdit change, UndoEntry? step)
+    private async Task<TeamPlacementOutcome> EditRelayTeamAsync(TeamCellEdit change, UndoEntry? step)
     {
-        var outcome = await RunUndoAsync(step, () => _editor.EditRunnerRelayTeamAsync(change));
+        var outcome = await RunUndoAsync(step, () => _editor.EditRunnerTeamAsync(change));
         var choice = outcome.Status switch
         {
-            RelayPlacementStatus.ConfirmTeamChange => await AskTeamChangeAsync(change.Field, outcome),
-            RelayPlacementStatus.NumberTaken => await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
+            TeamPlacementStatus.ConfirmTeamChange => await AskTeamChangeAsync(change.Field, outcome),
+            TeamPlacementStatus.NumberTaken => await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
                     Localization, "Participants.Relay.NumberTaken.Title", "Participants.Relay.NumberTaken.Message",
                     confirmKey: "Participants.Relay.MoveRunner")
                 {
                     MessageArgs = [change.Value.Trim(), outcome.OtherTeam],
                     IsDestructive = false
                 })
-                ? RelayTeamChoice.MoveRunner : (RelayTeamChoice?)null,
-            _ => RelayTeamChoice.Ask
+                ? TeamChoice.MoveRunner : (TeamChoice?)null,
+            _ => TeamChoice.Ask
         };
-        if (choice == RelayTeamChoice.Ask)
+        if (choice == TeamChoice.Ask)
             return outcome;
         return choice is { } answer
-            ? await RunUndoAsync(step, () => _editor.EditRunnerRelayTeamAsync(change with { Choice = answer }))
-            : new RelayPlacementOutcome(RelayPlacementStatus.Unchanged);
+            ? await RunUndoAsync(step, () => _editor.EditRunnerTeamAsync(change with { Choice = answer }))
+            : new TeamPlacementOutcome(TeamPlacementStatus.Unchanged);
     }
 
     // «Змінити номер команди 101 на 105?» / «Перейменувати команду…?» — confirm changes the team, the alternate moves
     // only this runner; null when cancelled.
-    private async Task<RelayTeamChoice?> AskTeamChangeAsync(RelayTeamField field, RelayPlacementOutcome outcome)
+    private async Task<TeamChoice?> AskTeamChangeAsync(TeamField field, TeamPlacementOutcome outcome)
     {
         var cleared = outcome.NewValue.Length == 0;
-        var (title, message, confirm, alternate) = field == RelayTeamField.Number
+        var (title, message, confirm, alternate) = field == TeamField.Number
             ? cleared
                 ? ("Participants.Relay.ClearNumber.Title", "Participants.Relay.ClearNumber.Message",
                     "Participants.Relay.ClearNumber.Confirm", "Participants.Relay.ReleaseRunner")
@@ -3561,8 +3534,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         };
         return await _dialogs.ChooseAsync(dialog) switch
         {
-            ConfirmDialogResult.Confirm => RelayTeamChoice.ChangeTeam,
-            ConfirmDialogResult.Alternate => RelayTeamChoice.MoveRunner,
+            ConfirmDialogResult.Confirm => TeamChoice.ChangeTeam,
+            ConfirmDialogResult.Alternate => TeamChoice.MoveRunner,
             _ => null
         };
     }
@@ -3585,11 +3558,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         _pendingSaves.Track(ChangeRelayGroupAsync(row.Relay, target, row.ShowGroup, row.SetGroupSilently, leaveDay: null, step));
     }
 
-    private async Task ChangeRelayGroupAsync(RelayCellsViewModel cells, GroupOption target, Action showGroup,
+    private async Task ChangeRelayGroupAsync(TeamCellsViewModel cells, GroupOption target, Action showGroup,
         Action<GroupOption> setGroup, Func<Task>? leaveDay, UndoEntry? step)
     {
         var name = RunnerName(cells.ParticipantId);
-        var team = cells.Stored is { } place ? RelayTeamNumbers.Label(place.TeamNumber, place.TeamName) : string.Empty;
+        var team = cells.Stored is { } place ? TeamNumbers.Label(place.TeamNumber, place.TeamName) : string.Empty;
         if (target.Id is not { } groupId)
         {
             var leave = leaveDay is not null && await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(Localization,
@@ -3607,11 +3580,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
         var changed = await RunRelayEditAsync(cells, async () =>
             await AskRelayGroupChangeAsync(name, team, target) is { } choice
-            && (choice != RelayTeamChoice.ChangeTeam || cells.Stored is not { } stored
+            && (choice != TeamChoice.ChangeTeam || cells.Stored is not { } stored
                 || await ConfirmNumberCoursesAsync(cells.DayId, [stored.TeamId], target))
-                ? await RunUndoAsync(step, () => _editor.ChangeRelayRunnerGroupAsync(
-                    new RelayGroupEdit(cells.ParticipantId, cells.DayId, groupId, choice)))
-                : new RelayPlacementOutcome(RelayPlacementStatus.Unchanged));
+                ? await RunUndoAsync(step, () => _editor.ChangeTeamRunnerGroupAsync(
+                    new TeamGroupEdit(cells.ParticipantId, cells.DayId, groupId, choice)))
+                : new TeamPlacementOutcome(TeamPlacementStatus.Unchanged));
         if (changed)
             setGroup(target);
         else
@@ -3620,7 +3593,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     // «Змінити групу учасника команди?» — into a relay group: the whole team (confirm) or only this runner, off the team
     // (alternate); into any other group only the runner can go (confirm). Null when cancelled.
-    private async Task<RelayTeamChoice?> AskRelayGroupChangeAsync(string name, string team, GroupOption target)
+    private async Task<TeamChoice?> AskRelayGroupChangeAsync(string name, string team, GroupOption target)
     {
         var dialog = target.IsRelay
             ? new ConfirmDialogViewModel(Localization, "Participants.Relay.GroupChange.Title",
@@ -3638,8 +3611,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             };
         return await _dialogs.ChooseAsync(dialog) switch
         {
-            ConfirmDialogResult.Confirm => target.IsRelay ? RelayTeamChoice.ChangeTeam : RelayTeamChoice.MoveRunner,
-            ConfirmDialogResult.Alternate => RelayTeamChoice.MoveRunner,
+            ConfirmDialogResult.Confirm => target.IsRelay ? TeamChoice.ChangeTeam : TeamChoice.MoveRunner,
+            ConfirmDialogResult.Alternate => TeamChoice.MoveRunner,
             _ => null
         };
     }
@@ -3651,10 +3624,10 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // (off their teams); into a group that runs no relay only the runners can go. «Залишити в командах» leaves them. A team
     // moving whole whose leg numbers hold courses of its group is asked about once more (RelayNumberCoursesQuestion).
     // Step: the undo step the pick was captured under (the paste / bulk edit gesture); its writes run under it.
-    private sealed record RelayBulkGroupPick(RelayCellsViewModel Cells, GroupOption Target, Action<GroupOption> SetGroup,
+    private sealed record RelayBulkGroupPick(TeamCellsViewModel Cells, GroupOption Target, Action<GroupOption> SetGroup,
         UndoEntry? Step);
 
-    private sealed record RelayBulkTeam(RelayPlacement Place, IReadOnlyList<RelayBulkGroupPick> Picks, int MemberCount)
+    private sealed record RelayBulkTeam(TeamPlacement Place, IReadOnlyList<RelayBulkGroupPick> Picks, int MemberCount)
     {
         public bool AllPicked => Picks.Count >= MemberCount;
     }
@@ -3694,7 +3667,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             foreach (var day in picks.GroupBy(p => p.Cells.DayId))
             {
                 // The stored places name each picked runner's team and all its runners on the day, shown or not.
-                var places = await Task.Run(() => _editor.GetRelayPlacementsAsync(day.Key));
+                var places = await Task.Run(() => _editor.GetTeamPlacementsAsync(day.Key));
                 foreach (var byTarget in day.GroupBy(p => p.Target.Id!.Value))
                 {
                     var target = byTarget.First().Target;
@@ -3703,12 +3676,12 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                         .GroupBy(p => places[p.Cells.ParticipantId].TeamId)
                         .Select(t => new RelayBulkTeam(places[t.First().Cells.ParticipantId], t.ToList(),
                             places.Values.Count(p => p.TeamId == t.Key)))
-                        .OrderBy(t => RelayTeamNumbers.SortKey(t.Place.TeamNumber))
+                        .OrderBy(t => TeamNumbers.SortKey(t.Place.TeamNumber))
                         .ThenBy(t => t.Place.TeamName, StringComparer.CurrentCulture)
                         .ToList();
                     var asked = teams.Where(t => !target.IsRelay || !t.AllPicked).ToList();
-                    var choice = asked.Count == 0 ? (RelayTeamChoice?)null : await AskRelayBulkGroupAsync(asked, target);
-                    var whole = teams.Where(t => target.IsRelay && (t.AllPicked || choice == RelayTeamChoice.ChangeTeam)).ToList();
+                    var choice = asked.Count == 0 ? (TeamChoice?)null : await AskRelayBulkGroupAsync(asked, target);
+                    var whole = teams.Where(t => target.IsRelay && (t.AllPicked || choice == TeamChoice.ChangeTeam)).ToList();
                     // The whole teams whose leg numbers hold courses of their group are asked about once more; kept, they
                     // stay where they are.
                     var numberCourses = await NumberCoursesOfAsync(day.Key, whole.Select(t => t.Place.TeamId).ToList());
@@ -3723,14 +3696,14 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                     foreach (var team in teams)
                     {
                         var wholeTeam = whole.Contains(team);
-                        if (!wholeTeam && (!asked.Contains(team) || choice != RelayTeamChoice.MoveRunner))
+                        if (!wholeTeam && (!asked.Contains(team) || choice != TeamChoice.MoveRunner))
                             continue; // left in the team's group
                         if (wholeTeam)
                         {
                             if (kept.Contains(team.Place.TeamId))
                                 continue;
-                            var outcome = await RunUndoAsync(team.Picks[0].Step, () => _editor.ChangeRelayRunnerGroupAsync(new RelayGroupEdit(
-                                team.Picks[0].Cells.ParticipantId, day.Key, target.Id!.Value, RelayTeamChoice.ChangeTeam)));
+                            var outcome = await RunUndoAsync(team.Picks[0].Step, () => _editor.ChangeTeamRunnerGroupAsync(new TeamGroupEdit(
+                                team.Picks[0].Cells.ParticipantId, day.Key, target.Id!.Value, TeamChoice.ChangeTeam)));
                             if (!outcome.Changed)
                                 continue;
                             movedTeams++;
@@ -3741,8 +3714,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                         }
                         foreach (var pick in team.Picks)
                         {
-                            var outcome = await RunUndoAsync(pick.Step, () => _editor.ChangeRelayRunnerGroupAsync(new RelayGroupEdit(
-                                pick.Cells.ParticipantId, day.Key, target.Id!.Value, RelayTeamChoice.MoveRunner)));
+                            var outcome = await RunUndoAsync(pick.Step, () => _editor.ChangeTeamRunnerGroupAsync(new TeamGroupEdit(
+                                pick.Cells.ParticipantId, day.Key, target.Id!.Value, TeamChoice.MoveRunner)));
                             if (!outcome.Changed)
                                 continue;
                             movedRunners++;
@@ -3783,12 +3756,12 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // «Змінити групу учасників команд?» for the teams a paste / bulk edit moves only partly (or, into a group that runs no
     // relay, at all): into a relay group the teams wholly (confirm) or only the picked runners, off their teams
     // (alternate); into any other group only the runners (confirm). Null when they are left as they were.
-    private async Task<RelayTeamChoice?> AskRelayBulkGroupAsync(IReadOnlyList<RelayBulkTeam> teams, GroupOption target)
+    private async Task<TeamChoice?> AskRelayBulkGroupAsync(IReadOnlyList<RelayBulkTeam> teams, GroupOption target)
     {
         const int shown = 10;
         var list = string.Join(", ", teams.Take(shown).Select(t => string.Format(CultureInfo.CurrentCulture,
             Localization.Get("Participants.Relay.BulkGroup.TeamItem"),
-            RelayTeamNumbers.Label(t.Place.TeamNumber, t.Place.TeamName), t.Picks.Count, t.MemberCount)));
+            TeamNumbers.Label(t.Place.TeamNumber, t.Place.TeamName), t.Picks.Count, t.MemberCount)));
         if (teams.Count > shown)
             list += " " + string.Format(CultureInfo.CurrentCulture,
                 Localization.Get("Participants.Relay.BulkGroup.More"), teams.Count - shown);
@@ -3811,8 +3784,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             };
         return await _dialogs.ChooseAsync(dialog) switch
         {
-            ConfirmDialogResult.Confirm => target.IsRelay ? RelayTeamChoice.ChangeTeam : RelayTeamChoice.MoveRunner,
-            ConfirmDialogResult.Alternate => RelayTeamChoice.MoveRunner,
+            ConfirmDialogResult.Confirm => target.IsRelay ? TeamChoice.ChangeTeam : TeamChoice.MoveRunner,
+            ConfirmDialogResult.Alternate => TeamChoice.MoveRunner,
             _ => null
         };
     }
@@ -3868,30 +3841,30 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     // Why a relay edit did nothing; null when there is nothing to say (the runner is already there / a question was
     // cancelled).
-    private string? RelayRefusal(RelayPlacementOutcome outcome) => outcome.Status switch
+    private string? RelayRefusal(TeamPlacementOutcome outcome) => outcome.Status switch
     {
-        RelayPlacementStatus.TeamFull => string.Format(Localization.Get("Participants.Relay.TeamFull"),
+        TeamPlacementStatus.TeamFull => string.Format(Localization.Get("Participants.Relay.TeamFull"),
             outcome.TeamLabel, outcome.LegCount),
-        RelayPlacementStatus.LegOutOfRange => string.Format(Localization.Get("Participants.Relay.LegOutOfRange"),
+        TeamPlacementStatus.LegOutOfRange => string.Format(Localization.Get("Participants.Relay.LegOutOfRange"),
             outcome.TeamLabel, outcome.LegCount, outcome.Leg),
-        RelayPlacementStatus.NoRelayGroup => string.Format(Localization.Get("Participants.Relay.NoRelayGroup"), outcome.TeamLabel),
-        RelayPlacementStatus.AmbiguousGroup => string.Format(Localization.Get("Participants.Relay.AmbiguousGroup"), outcome.TeamLabel),
-        RelayPlacementStatus.AmbiguousTeam => string.Format(Localization.Get("Participants.Relay.AmbiguousTeam"),
+        TeamPlacementStatus.NoRelayGroup => string.Format(Localization.Get("Participants.Relay.NoRelayGroup"), outcome.TeamLabel),
+        TeamPlacementStatus.AmbiguousGroup => string.Format(Localization.Get("Participants.Relay.AmbiguousGroup"), outcome.TeamLabel),
+        TeamPlacementStatus.AmbiguousTeam => string.Format(Localization.Get("Participants.Relay.AmbiguousTeam"),
             outcome.TeamLabel, outcome.MemberCount),
         _ => null
     };
 
     // What else a relay edit changed besides the edited cell; null when nothing.
-    private string? RelayNotice(RelayPlacementOutcome outcome)
+    private string? RelayNotice(TeamPlacementOutcome outcome)
     {
         var parts = new List<string>();
         if (outcome.TeamCreated)
             parts.Add(string.Format(Localization.Get("Participants.Relay.TeamCreated"), outcome.TeamLabel));
-        if (outcome.Status == RelayPlacementStatus.TeamChanged && outcome.MemberCount > 1)
+        if (outcome.Status == TeamPlacementStatus.TeamChanged && outcome.MemberCount > 1)
             parts.Add(string.Format(Localization.Get("Participants.Relay.TeamChanged"), outcome.TeamLabel, outcome.MemberCount));
-        if (outcome.Status == RelayPlacementStatus.Swapped)
+        if (outcome.Status == TeamPlacementStatus.Swapped)
             parts.Add(string.Format(Localization.Get("Participants.Relay.Swapped"), outcome.OtherRunner));
-        else if (outcome.Status == RelayPlacementStatus.Placed && outcome.OtherRunner.Length > 0)
+        else if (outcome.Status == TeamPlacementStatus.Placed && outcome.OtherRunner.Length > 0)
             parts.Add(string.Format(Localization.Get("Participants.Relay.Replaced"), outcome.OtherRunner));
         if (outcome.MovedToGroup.Length > 0)
             parts.Add(string.Format(Localization.Get("Participants.Relay.GroupMoved"), outcome.MovedToGroup, outcome.TeamLabel));

@@ -97,7 +97,7 @@ public sealed class McpPolicyTests
             runtime.SetMode(McpMode.ReadOnly);
             var listed = McpKit.Dispatcher.ListedTools();
             Assert.All(listed, t => Assert.Equal(McpToolClass.Read, t.Class));
-            Assert.Equal(17, listed.Count);
+            Assert.Equal(19, listed.Count);
             runtime.SetMode(McpMode.ConfirmChanges);
             Assert.Equal(McpToolCatalog.All.Count, McpKit.Dispatcher.ListedTools().Count);
         }
@@ -133,6 +133,7 @@ public sealed class McpPolicyTests
         [
             "delete_competition", "rename_identifier", "delete_day", "delete_all_participants", "clear_readouts", "unlock_day",
             "print", "online_publishing", "network_roles", "app_settings", "points_and_ranks_tables", "plugins",
+            "live_outputs", "backup_settings_and_restore",
         ];
         Assert.Equal(never.Order(), McpToolPolicy.NeverViaMcp.Keys.Order());
         Assert.All(never, n => Assert.Null(McpToolCatalog.Find(n)));

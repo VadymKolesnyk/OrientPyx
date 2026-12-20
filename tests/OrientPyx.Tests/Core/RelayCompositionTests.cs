@@ -105,7 +105,7 @@ public sealed class RelayCompositionTests
         await c.AddRelayTeamAsync("МІКС 105", 4, "Невідомо", 1, ("D1", 1), ("D2", 2));
 
         // «Команди»: the «Склад» of each team.
-        var teams = (await editor.GetRelayTeamsDataAsync()).Teams.ToDictionary(t => t.Name, t => t.Composition);
+        var teams = (await editor.GetTeamsDataAsync()).Teams.ToDictionary(t => t.Name, t => t.Composition);
         Assert.Equal((123, 130, true), (teams["Молодші"]!.AgeSum, teams["Молодші"]!.MinAgeSum, teams["Молодші"]!.AgeSumTooLow));
         Assert.False(teams["Старші"]!.IsBroken);
         Assert.Equal((132, false, true), (teams["Чоловіки"]!.AgeSum, teams["Чоловіки"]!.AgeSumTooLow, teams["Чоловіки"]!.NoWoman));

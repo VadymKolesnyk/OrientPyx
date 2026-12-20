@@ -48,7 +48,7 @@ public sealed class EventArchiveService : IEventArchiveService
         return !Directory.Exists(Path.Combine(eventsPath, identifier));
     }
 
-    public async Task ExportAsync(string identifier, string destinationArchivePath, CancellationToken cancellationToken = default)
+    public async Task ExportAsync(string identifier, string destinationArchivePath, ArchiveContent content = ArchiveContent.Full, CancellationToken cancellationToken = default)
     {
         identifier = (identifier ?? string.Empty).Trim();
         if (!EventIdentifier.IsValid(identifier))
@@ -88,7 +88,7 @@ public sealed class EventArchiveService : IEventArchiveService
             await Task.Run(() =>
             {
                 if (File.Exists(dbPath))
-                    BackupDatabase(folderPath, dbCopy);
+                    BackupDatabase(folderPath, dbCopy, vacuum: content == ArchiveContent.Data);
 
                 using (var zip = ZipFile.Open(partial, ZipArchiveMode.Create))
                     WriteArchive(zip);
@@ -110,6 +110,8 @@ public sealed class EventArchiveService : IEventArchiveService
                 var relative = Path.GetRelativePath(folderPath, file);
                 if (IsDatabaseFile(relative) || IsArchiveOrPartial(file, destination, partial))
                     continue;
+                if (content == ArchiveContent.Data && !IsDataFile(relative))
+                    continue;
                 // Store under "<identifier>/<relative>" with forward slashes (the zip convention).
                 AddFile(zip, $"{identifier}/{relative.Replace(Path.DirectorySeparatorChar, '/')}", file);
             }
@@ -124,6 +126,28 @@ public sealed class EventArchiveService : IEventArchiveService
             var pluginsEntry = zip.CreateEntry($"{identifier}/{PluginsEntryName}", CompressionLevel.Optimal);
             using (var writer = new StreamWriter(pluginsEntry.Open()))
                 writer.Write(pluginsJson);
+        }
+    }
+
+    // «Data only» content: the *.json at the folder root, and the *.xml / *.csv / *.json lying directly in a day folder
+    // (day1, day2…: archived imports, read-out files). Nothing else — no logs, nested folders, PDF / OCAD / Word / HTML.
+    internal static bool IsDataFile(string relativePath)
+    {
+        var parts = relativePath.Replace('\\', '/').Split('/');
+        var ext = Path.GetExtension(parts[^1]);
+        switch (parts.Length)
+        {
+            case 1:
+                return string.Equals(ext, ".json", StringComparison.OrdinalIgnoreCase);
+            case 2:
+                var folder = parts[0];
+                var isDay = folder.Length > 3 && folder.StartsWith("day", StringComparison.OrdinalIgnoreCase)
+                            && folder[3..].All(char.IsAsciiDigit);
+                return isDay && (string.Equals(ext, ".xml", StringComparison.OrdinalIgnoreCase)
+                                 || string.Equals(ext, ".csv", StringComparison.OrdinalIgnoreCase)
+                                 || string.Equals(ext, ".json", StringComparison.OrdinalIgnoreCase));
+            default:
+                return false;
         }
     }
 
@@ -162,13 +186,20 @@ public sealed class EventArchiveService : IEventArchiveService
 
     // A consistent copy of the live database (WAL included) via the SQLite online backup API. The copy's connection
     // is unpooled so the file is closed — and deletable — as soon as it is done.
-    private static void BackupDatabase(string folderPath, string copyPath)
+    // vacuum: the copy only (never the live database) is VACUUMed — pages freed by deletes are dropped, a smaller backup.
+    private static void BackupDatabase(string folderPath, string copyPath, bool vacuum = false)
     {
         using var source = new Microsoft.Data.Sqlite.SqliteConnection(AppDatabasePaths.GetEventConnectionString(folderPath));
         using var target = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={copyPath};Pooling=False");
         source.Open();
         target.Open();
         source.BackupDatabase(target);
+        if (vacuum)
+        {
+            using var command = target.CreateCommand();
+            command.CommandText = "VACUUM";
+            command.ExecuteNonQuery();
+        }
     }
 
     private static void AddFile(ZipArchive zip, string entryName, string file)

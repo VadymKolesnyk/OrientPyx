@@ -53,7 +53,7 @@
                    Classes.ok="{Binding IsClean}" />
 
         <!-- The problems. Columns are built in code-behind (SheetColumnBuilder). -->
-        <Border Classes="card" ClipToBounds="True" IsVisible="{Binding !IsClean}">
+        <Border Classes="card" ClipToBounds="True" IsVisible="{Binding HasRows}">
             <controls:SheetTable Name="Sheet"
                                  ItemsSource="{Binding Rows}"
                                  SelectedItem="{Binding SelectedRow, Mode=TwoWay}"

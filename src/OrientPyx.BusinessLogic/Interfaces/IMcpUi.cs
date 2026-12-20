@@ -1,6 +1,7 @@
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.BusinessLogic.Models.Mcp;
+using OrientPyx.BusinessLogic.Services.AutoBackup;
 
 namespace OrientPyx.BusinessLogic.Interfaces;
 
@@ -39,6 +40,11 @@ public interface IMcpUi
     /// <summary>The background processes running in the window (finish auto-read, results monitor, online results, the
     /// assistant itself …): title, status line, state, failing or not — read only.</summary>
     Task<IReadOnlyList<McpActivityInfo>> ActivitiesAsync(CancellationToken cancellationToken);
+
+    /// <summary>«Зробити копію зараз» of the open competition («Файл → Резервні копії»): a marked «[вручну]» copy into the backup
+    /// folder of this computer's settings (whether or not the automatic copies are on). Null when no folder is chosen or no
+    /// competition is open; throws the IO error that says why a copy failed.</summary>
+    Task<BackupOutcome?> BackupNowAsync(CancellationToken cancellationToken);
 
     /// <summary>The labels the Word / HTML outputs need, built from the localisation (export tool).</summary>
     IOutputLabels Labels { get; }

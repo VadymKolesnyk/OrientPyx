@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Localization;
+using OrientPyx.Presentation.Services;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -62,6 +63,7 @@ public sealed class FinishReadRowViewModel : ObservableObject
         [nameof(StartTimeText)] = StartTimeText,
         [nameof(FinishTimeText)] = FinishTimeText,
         [nameof(ElapsedText)] = ElapsedText,
+        [nameof(ElapsedTooltip)] = ElapsedTooltip,
         [nameof(IsKnown)] = IsKnown,
         [nameof(IsUnknown)] = IsUnknown,
         [nameof(ParticipantNumber)] = ParticipantNumber,
@@ -120,6 +122,39 @@ public sealed class FinishReadRowViewModel : ObservableObject
     /// <summary>Result (finish − start) as "H:mm:ss" (with the tenths that break a tie of seconds with another
     /// place), or blank when either time is unknown.</summary>
     public string ElapsedText => ShownTime.Result(_row.Elapsed, _row.TimeDecimals);
+
+    /// <summary>What the group's «зняті перегони» took off this read-out (already out of the result).</summary>
+    public NeutralDeduction Neutral => _row.Neutral;
+
+    /// <summary>
+    /// Hover text of the result cell when «зняті перегони» took time off: the time on the course, the time taken off with
+    /// its stretches, the result. Null — no tooltip — otherwise.
+    /// </summary>
+    public string? ElapsedTooltip
+    {
+        get
+        {
+            var clock = ClockOffsetTexts.Applied(_row.ClockOffsets, _localization);
+            if (!_row.Neutral.Any || _row.Elapsed is not { } elapsed)
+                return clock;
+            var start = _localization.Get("NeutralLegs.StartMark");
+            var finish = _localization.Get("NeutralLegs.FinishMark");
+            var legs = string.Join(", ", _row.Neutral.Legs.Select(l => NeutralLegList.Describe(l, start, finish)));
+            var lines = new List<string>
+            {
+                string.Format(_localization.Get("FinishRead.Neutral.Tooltip.Raw"),
+                    ShownTime.Result(elapsed + _row.Neutral.Total, _row.TimeDecimals)),
+                string.Format(_localization.Get("FinishRead.Neutral.Tooltip.Taken"), ShownTime.Span(_row.Neutral.Total), legs),
+                string.Format(_localization.Get("FinishRead.Neutral.Tooltip.Result"), ElapsedText)
+            };
+            if (clock is not null)
+                lines.Add(clock);
+            return string.Join('\n', lines);
+        }
+    }
+
+    /// <summary>The day's station clock offsets that moved this read-out's times.</summary>
+    public IReadOnlyList<ClockOffsetEntry> ClockOffsets => _row.ClockOffsets;
 
     public bool IsKnown => _row.IsKnown;
 

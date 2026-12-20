@@ -44,6 +44,20 @@ User page: `website/content/start/assistant.md`.
   `IIofExportService` (the page's recipe: one day, every group, the saved options). `ResultTools.team_standings` reads a team
   standing (`standing` = name / id, optional `details` with members and «збірні») through the page's own builder; the
   system fields are `sex` / `team_number` in the participant tools (`update_group` also takes `min_age_sum`).
+- **Day features of 2026-12** — `draw_start_times`: the page's saved `DrawSettings` (lanes / classic) plus per-call `seeding` {enabled (lanes),
+  source, days, basis, field, higher_is_stronger, count}, `pursuit` {days, basis, max_gap, restart_after, point_seconds, rest} and
+  `group_methods` {group → draw|seeded|pursuit} (classic; team / rogaine / relay groups only draw — an explicit override is refused);
+  the preview carries `rating` / `total` / `gap` (+ `gap_s`) per runner only where used (otherwise the output is the old one), apply =
+  `SaveDrawStartTimesAsync` with `HandicapGap`. `get_settings` also reads `clock_offsets` / `neutral_legs` (their writers stay
+  `set_clock_offsets` / `set_neutral_legs`; `save_settings` refuses them) and `team_standings` (read + patch); `days.clock_offsets`,
+  `groups.neutral_legs`, `entries.handicap_gap_s` are analytics columns, `get_participant` shows `handicap_gap_s` (`RosterDayCell.HandicapGap`).
+  `BackupTools`: `get_backups` (settings + the open competition's copies through `IBackupFolder`, read) and `backup_now` (class File, a
+  «[вручну]» copy through `IMcpUi.BackupNowAsync` → `AutoBackupService`; no folder = refusal); backup settings and restoring are
+  `NeverViaMcp` (`backup_settings_and_restore`), as are auto-export / MOP / the scoreboard API (`live_outputs`; their state is in
+  `get_background_status`). `ActionLogTools.get_action_log` = «Журнал дій» (`GetActionLogAsync`). `upsert_groups.order` =
+  `ReorderDayGroupsAsync`; `import_file` kinds `iof_classes` / `iof_organisations` (preview via `apply:false`); `export kind=iof_courses`.
+  Readiness: issues carry `severity` error / warning / info (a reminder, e.g. `clock_offsets_active`); the report adds `problems` = errors +
+  warnings, the dashboard `readiness_problems` — `infos` never count as problems. Tests: `Core/Mcp/McpTodayFeaturesTests`.
 - **Analytics tables** (`Analytics/AnalyticsSchema` + `AnalyticsDatasetBuilder`): built from
   `ICompetitionEditorService.GetAnalyticsDayDataAsync` (one snapshot → the protocols' results and the split export's
   passages) and the roster; columns snake_case, times seconds (`*_s`), `*_text` = `ShownTime`. A new column → the schema

@@ -22,10 +22,33 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                <!-- «Дистанція ▾»: the day's course corrections — «Проблемні КП» (a broken control is not required)
+                     and «Зняті перегони» (a leg's time is left out of the result). -->
                 <Button Classes="ghost" VerticalAlignment="Center"
-                        IsEnabled="{Binding !IsDayLocked}"
-                        Command="{Binding OpenProblematicControlsCommand}"
-                        Content="{Binding Localization[FinishRead.Problematic.Button]}" />
+                        IsEnabled="{Binding !IsDayLocked}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Localization[FinishRead.CourseMenu]}" />
+                        <controls:Icon Kind="ChevronDown" Size="12" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <LayoutTransformControl>
+                                <LayoutTransformControl.LayoutTransform>
+                                    <ScaleTransform ScaleX="{ReflectionBinding Scale, Source={StaticResource UiScale}}"
+                                                    ScaleY="{ReflectionBinding Scale, Source={StaticResource UiScale}}" />
+                                </LayoutTransformControl.LayoutTransform>
+                                <StackPanel Spacing="2" Margin="4" MinWidth="240">
+                                    <Button Click="OnProblematicControlsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            Content="{Binding Localization[FinishRead.Problematic.Button]}" />
+                                    <Button Click="OnNeutralLegsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            Content="{Binding Localization[NeutralLegs.Button]}" />
+                                    <Button Click="OnClockOffsetsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            Content="{Binding Localization[ClockOffsets.Button]}" />
+                                </StackPanel>
+                            </LayoutTransformControl>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
                 <Button Classes="ghost" VerticalAlignment="Center"
                         Command="{Binding OpenPrintSettingsCommand}"
                         Content="{Binding Localization[Print.Settings.Title]}" />
@@ -237,6 +260,19 @@
                         </Button>
                     </Grid>
 
+                    <!-- «Зняті перегони»: the time the group's removed legs took off this run (the legs are struck
+                         through in the passage). -->
+                    <TextBlock DockPanel.Dock="Top" Margin="0,-4,0,8" TextWrapping="Wrap"
+                               IsVisible="{Binding Splits.HasNeutral}"
+                               Text="{Binding Splits.NeutralText}"
+                               Foreground="{DynamicResource TextSecondary}" />
+
+                    <!-- «Поправка часу станцій»: the offsets of the day that shifted this run's times. -->
+                    <TextBlock DockPanel.Dock="Top" Margin="0,-4,0,8" TextWrapping="Wrap"
+                               IsVisible="{Binding Splits.HasClock}"
+                               Text="{Binding Splits.ClockText}"
+                               Foreground="{DynamicResource TextSecondary}" />
+
                     <!-- Both layouts live in one filling Panel (not as bare DockPanel children: only a
                          DockPanel's LAST child fills; a non-docked earlier child would dock Left and
                          shrink-wrap, leaving the panel half-empty — which broke the splitter's range). The
@@ -308,7 +344,16 @@
                                                            IsVisible="{Binding #Root.DataContext.Splits.ShowPoints}"
                                                            HorizontalAlignment="Right" />
                                                 <TextBlock Grid.Column="4" Text="{Binding LegText}"
-                                                           HorizontalAlignment="Right" />
+                                                           Classes.neutral="{Binding IsNeutral}"
+                                                           ToolTip.Tip="{Binding NeutralTooltip}"
+                                                           HorizontalAlignment="Right">
+                                                    <TextBlock.Styles>
+                                                        <Style Selector="TextBlock.neutral">
+                                                            <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+                                                        </Style>
+                                                    </TextBlock.Styles>
+                                                </TextBlock>
                                                 <TextBlock Grid.Column="5" Text="{Binding DistanceText}"
                                                            Foreground="{DynamicResource TextSecondary}"
                                                            HorizontalAlignment="Right" />

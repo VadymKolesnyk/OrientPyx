@@ -100,9 +100,13 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
     [ObservableProperty]
     private bool _hasOnlyWarnings;
 
-    /// <summary>The day has no problem at all (the summary reads green, the table is hidden).</summary>
+    /// <summary>The day has no error and no warning (the summary reads green; reminders are not problems).</summary>
     [ObservableProperty]
     private bool _isClean;
+
+    /// <summary>The list has rows (problems or reminders) — the table is shown.</summary>
+    [ObservableProperty]
+    private bool _hasRows;
 
     /// <summary>Raised by «Перейти»: open the page the problem is fixed on and show its row (the root coordinator).</summary>
     public event EventHandler<ReadinessIssue>? GoToRequested;
@@ -153,7 +157,7 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
             update: (row, i) => row.Apply(i, Localization, _dayNumber));
         if (SelectedRow is { } selected && !Rows.Contains(selected))
             SelectedRow = null;
-        RefreshSummary(day is not null, readiness.Errors, readiness.Warnings);
+        RefreshSummary(day is not null, readiness.Errors, readiness.Warnings, readiness.Infos);
     }
 
     private string MissingPluginText(DisciplineId id) =>
@@ -192,17 +196,22 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
         _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
-    private (bool HasDay, int Errors, int Warnings) _counts;
+    private (bool HasDay, int Errors, int Warnings, int Infos) _counts;
 
-    private void RefreshSummary(bool hasDay, int errors, int warnings)
+    private void RefreshSummary(bool hasDay, int errors, int warnings, int infos)
     {
-        _counts = (hasDay, errors, warnings);
+        _counts = (hasDay, errors, warnings, infos);
+        HasRows = errors + warnings + infos > 0;
         HasErrors = errors > 0;
         HasOnlyWarnings = errors == 0 && warnings > 0;
         IsClean = hasDay && errors == 0 && warnings == 0;
         Summary = !hasDay ? string.Empty
-            : IsClean ? Localization.Get("DayReadiness.Empty")
-            : string.Format(CultureInfo.CurrentCulture, Localization.Get("DayReadiness.Summary"), errors, warnings);
+            : IsClean ? (infos == 0
+                ? Localization.Get("DayReadiness.Empty")
+                : string.Format(CultureInfo.CurrentCulture, Localization.Get("DayReadiness.Empty.Reminders"), infos))
+            : infos == 0
+                ? string.Format(CultureInfo.CurrentCulture, Localization.Get("DayReadiness.Summary"), errors, warnings)
+                : string.Format(CultureInfo.CurrentCulture, Localization.Get("DayReadiness.Summary.Reminders"), errors, warnings, infos);
     }
 
     // A language switch: the rows' texts and the summary (the column headers are rebuilt by the view).
@@ -210,6 +219,6 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
     {
         foreach (var row in Rows)
             row.Refresh(Localization, _dayNumber);
-        RefreshSummary(_counts.HasDay, _counts.Errors, _counts.Warnings);
+        RefreshSummary(_counts.HasDay, _counts.Errors, _counts.Warnings, _counts.Infos);
     }
 }

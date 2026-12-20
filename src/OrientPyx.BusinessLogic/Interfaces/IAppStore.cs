@@ -122,6 +122,13 @@ public interface IAppStore
 
     Task SaveAutoExportJsonAsync(string json, CancellationToken cancellationToken = default);
 
+    // ── «Файл → Резервні копії» (this computer's backup folder, switch, interval and retention)
+
+    /// <summary>The automatic-backup settings JSON of this computer; null/blank when never saved.</summary>
+    Task<string?> GetAutoBackupJsonAsync(CancellationToken cancellationToken = default);
+
+    Task SaveAutoBackupJsonAsync(string json, CancellationToken cancellationToken = default);
+
     // ── «API для табло» (this computer's MeOS-style API: on/off, port, LAN, password)
 
     /// <summary>The API settings JSON of this computer; null/blank when never saved.</summary>

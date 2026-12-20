@@ -1,6 +1,6 @@
 # Тести OrientPyx
 
-Окреме рішення `tests/OrientPyx.Tests.sln` (як і `plugins/`), щоб `OrientPyx.sln` лишався без тестових
+Окреме рішення `tests/OrientPyx.Tests.slnx` (як і `plugins/`), щоб `OrientPyx.slnx` лишався без тестових
 проєктів. Один проєкт `OrientPyx.Tests` (xunit) перевіряє застосунок двома способами:
 
 - **Ядро** (`Core/`) — ті самі DI-реєстрації, що й у застосунку (`AddOrientPyxLocalization/BusinessLogic/DataAccess`),
@@ -12,7 +12,7 @@
 ## Запуск
 
 ```bash
-dotnet test tests/OrientPyx.Tests.sln
+dotnet test tests/OrientPyx.Tests.slnx
 ```
 
 Перший запуск збирає і стандартні плагіни (`artifacts/plugins`), бо тести перевіряють їх завантаження.

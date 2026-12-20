@@ -51,7 +51,7 @@ public sealed record TeamDayResult(
     public IReadOnlyDictionary<string, object?> Extra { get; init; } = new Dictionary<string, object?>();
 
     /// <summary>The leg number «100.2»; blank while the team has no number.</summary>
-    public string Bib(int leg) => RelayTeamNumbers.Bib(Number, leg);
+    public string Bib(int leg) => TeamNumbers.Bib(Number, leg);
 }
 
 /// <summary>One leg of a relay team (Р-27…Р-32).</summary>

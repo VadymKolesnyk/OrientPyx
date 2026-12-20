@@ -107,6 +107,12 @@
         <DataTemplate DataType="dialogs:ProblematicControlsViewModel">
             <dialogViews:ProblematicControlsView />
         </DataTemplate>
+        <DataTemplate DataType="dialogs:NeutralLegsViewModel">
+            <dialogViews:NeutralLegsView />
+        </DataTemplate>
+        <DataTemplate DataType="dialogs:ClockOffsetsViewModel">
+            <dialogViews:ClockOffsetsView />
+        </DataTemplate>
         <DataTemplate DataType="dialogs:ExportFormatViewModel">
             <dialogViews:ExportFormatView />
         </DataTemplate>
@@ -319,6 +325,9 @@
                 <MenuItem Header="{Binding Localization[Menu.File.ChangeEvent]}"
                           Command="{Binding ChangeEventCommand}" />
                 <Separator />
+                <MenuItem Header="{Binding Localization[Menu.File.Backups]}"
+                          IsVisible="{Binding IsEventSelected}"
+                          Command="{Binding OpenBackupsCommand}" />
                 <MenuItem Header="{Binding Localization[Menu.File.ExportEvent]}"
                           IsVisible="{Binding IsEventSelected}"
                           Command="{Binding ExportCompetitionCommand}" />
@@ -343,14 +352,15 @@
                 <MenuItem Header="{Binding Localization[Menu.Competition.Chips]}"
                           Command="{Binding OpenChipsCommand}" />
                 <!-- Relay: the teams and the variations (maps) of the numbers. Shown only while some group runs a
-                     relay, or some number has a variant (a scatter handed out by number) — then it is «Розсіювання»,
-                     without «Команди». -->
+                     relay or a rogaine («Рогейн»: «Команди» only), or some number has a variant (a scatter handed out by
+                     number) — then it is «Розсіювання», without «Команди». -->
                 <MenuItem Header="{Binding RelayMenuHeader}"
                           IsVisible="{Binding IsRelayMenuVisible}">
                     <MenuItem Header="{Binding Localization[Menu.Competition.RelayTeams]}"
-                              IsVisible="{Binding HasRelayGroups}"
+                              IsVisible="{Binding HasTeamGroups}"
                               Command="{Binding OpenRelayTeamsCommand}" />
                     <MenuItem Header="{Binding Localization[Menu.Competition.NumberVariants]}"
+                              IsVisible="{Binding IsNumberVariantsMenuVisible}"
                               Command="{Binding OpenNumberVariantsCommand}" />
                 </MenuItem>
                 <MenuItem Header="{Binding Localization[Menu.Competition.ControlPoints]}"

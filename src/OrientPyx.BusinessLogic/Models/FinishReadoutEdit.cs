@@ -54,6 +54,12 @@ public sealed class FinishReadoutEditData
     /// <summary>The control punches in order (code + time), as currently stored.</summary>
     public IReadOnlyList<ChipPunch> Punches { get; init; } = [];
 
+    /// <summary>
+    /// The day's «поправка часу станцій» that applies to this read-out. The times above are the station's own (raw) and
+    /// saving stores them as they are; the results add these offsets.
+    /// </summary>
+    public IReadOnlyList<ClockOffsetEntry> ClockOffsets { get; init; } = [];
+
     /// <summary>The effective status currently shown (the manual override when set, else the computed one).</summary>
     public FinishStatus Status { get; init; }
 

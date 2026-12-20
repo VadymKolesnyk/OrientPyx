@@ -10,7 +10,7 @@ public sealed partial class CompetitionEditorService
             return null;
 
         var folder = FolderPath;
-        var snapshot = await _eventStore.GetDaySnapshotAsync(folder, dayId, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(folder, dayId, cancellationToken);
         var day = snapshot.Days.FirstOrDefault(d => d.Id == dayId)
             ?? (await _eventStore.GetDaysAsync(folder, cancellationToken)).FirstOrDefault(d => d.Id == dayId);
         if (day is null)

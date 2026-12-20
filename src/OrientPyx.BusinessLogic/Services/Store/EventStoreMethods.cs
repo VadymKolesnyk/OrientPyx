@@ -48,6 +48,8 @@ public static class EventStoreMethods
         [nameof(IEventStore.AddGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.AddGroupDaySettingsRangeAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.UpdateGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
+        [nameof(IEventStore.SetNeutralLegsAsync)] = [DataArea.GroupDaySettings],
+        [nameof(IEventStore.SetClockOffsetsAsync)] = [DataArea.Days, DataArea.ControlPoints],
         [nameof(IEventStore.DeleteGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.ReorderGroupDaySettingsAsync)] = [DataArea.GroupDaySettings],
         [nameof(IEventStore.UpdateRelaySettingsAsync)] = [DataArea.GroupDaySettings, DataArea.Relay],
@@ -142,15 +144,16 @@ public static class EventStoreMethods
         [nameof(IEventStore.DeleteCustomFieldDefAsync)] = [DataArea.CustomFields, DataArea.Participants],
 
         // Relay
-        [nameof(IEventStore.AddRelayTeamsAsync)] = [DataArea.Relay],
-        [nameof(IEventStore.UpdateRelayTeamAsync)] = [DataArea.Relay, DataArea.ParticipantDays, DataArea.Participants],
-        [nameof(IEventStore.SetRelayTeamNumbersAsync)] = [DataArea.Relay],
-        [nameof(IEventStore.DeleteRelayTeamAsync)] = [DataArea.Relay, DataArea.ParticipantDays],
-        [nameof(IEventStore.DeleteRelayTeamsForGroupDayAsync)] = [DataArea.Relay, DataArea.ParticipantDays],
+        [nameof(IEventStore.AddTeamsAsync)] = [DataArea.Relay],
+        [nameof(IEventStore.UpdateTeamAsync)] = [DataArea.Relay, DataArea.ParticipantDays, DataArea.Participants],
+        [nameof(IEventStore.SetTeamNumbersAsync)] = [DataArea.Relay],
+        [nameof(IEventStore.DeleteTeamAsync)] = [DataArea.Relay, DataArea.ParticipantDays],
+        [nameof(IEventStore.DeleteTeamsForGroupDayAsync)] = [DataArea.Relay, DataArea.ParticipantDays],
         [nameof(IEventStore.UpsertLegCourseAssignmentsAsync)] = [DataArea.Relay],
         [nameof(IEventStore.ReplaceGroupLegCourseAssignmentsAsync)] = [DataArea.Relay],
         [nameof(IEventStore.AssignRelayLegAsync)] = [DataArea.Relay, DataArea.ParticipantDays, DataArea.Participants],
-        [nameof(IEventStore.ReleaseRelayRunnerAsync)] = [DataArea.Relay, DataArea.ParticipantDays],
+        [nameof(IEventStore.AssignTeamMemberAsync)] = [DataArea.Relay, DataArea.ParticipantDays, DataArea.Participants],
+        [nameof(IEventStore.ReleaseTeamRunnerAsync)] = [DataArea.Relay, DataArea.ParticipantDays],
 
         // Undo: a revert may touch any table, so every page on every machine reloads (it is a rare action).
         [nameof(IEventStore.RevertUndoStepAsync)] = [DataArea.Any],
@@ -196,7 +199,7 @@ public static class EventStoreMethods
         nameof(IEventStore.GetParticipantFieldValuesAsync),
         nameof(IEventStore.GetImportMappingJsonAsync),
         nameof(IEventStore.GetMonitorJsonAsync),
-        nameof(IEventStore.GetRelayTeamsAsync),
+        nameof(IEventStore.GetTeamsAsync),
         nameof(IEventStore.GetLegCourseAssignmentsAsync),
     };
 

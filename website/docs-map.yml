@@ -126,6 +126,9 @@ pages:
     - src/OrientPyx.*AutoExport*
     - src/OrientPyx.*IofExportService*
     - src/OrientPyx.Presentation/Services/OutputRunner*
+  race-day/backups.md:
+    - src/OrientPyx.*Backup*
+    - src/OrientPyx.BusinessLogic/Services/AutoBackup/*
   race-day/mop.md:
     - src/OrientPyx.*Mop*
     - src/OrientPyx.BusinessLogic/Services/Mop/*
@@ -156,6 +159,8 @@ pages:
     - src/OrientPyx.BusinessLogic/Disciplines/ScoreByTime*
   guides/rogaine.md:
     - src/OrientPyx.BusinessLogic/Disciplines/Rogaine*
+    - src/OrientPyx.*RelayTeams*
+    - src/OrientPyx.*TeamPlacement*
   guides/mixed.md:
     - src/OrientPyx.BusinessLogic/Disciplines/Mixed*
     - src/OrientPyx.Plugins.Sdk/Toolkit/CourseMatcher*
@@ -170,6 +175,9 @@ pages:
     - src/OrientPyx.Plugins.Sdk/Toolkit/TeamCourseAssignment*
     - src/OrientPyx.*LegCourse*
     - src/OrientPyx.*RelayComposition*
+    - src/OrientPyx.*TeamPlacement*
+    - src/OrientPyx.*TeamsData*
+    - src/OrientPyx.*TeamNumbers*
   guides/multi-day.md:
     - src/OrientPyx.*SummaryProtocol*
     - src/OrientPyx.*DrawHistory*
@@ -198,7 +206,7 @@ pages:
     - src/OrientPyx.Plugins.Sdk/*
   plugins/first-plugin.md:
     - plugins/Directory.Build.props
-    - plugins/OrientPyx.Plugins.sln
+    - plugins/OrientPyx.Plugins.slnx
     - src/OrientPyx.Plugins.Sdk/IOrientPyxPlugin*
     - src/OrientPyx.Plugins.Sdk/Discipline*
   plugins/api.md:

@@ -20,7 +20,7 @@ public sealed partial class CompetitionEditorService
 
         var groupName = snapshot.Groups.ToDictionary(g => g.Id, g => g.Name);
         var links = DistinctLinks(snapshot.Links);
-        var teamGroup = snapshot.RelayTeams.ToDictionary(t => t.Id, t => t.GroupId);
+        var teamGroup = snapshot.Teams.ToDictionary(t => t.Id, t => t.GroupId);
 
         var groups = new List<MassStartGroup>(snapshot.GroupDaySettings.Count);
         foreach (var gs in snapshot.GroupDaySettings)
@@ -41,7 +41,7 @@ public sealed partial class CompetitionEditorService
             groups.Add(new MassStartGroup(
                 gs.GroupId,
                 name,
-                isRelay ? snapshot.RelayTeams.Count(t => t.GroupId == gs.GroupId) : starting.Count,
+                isRelay ? snapshot.Teams.Count(t => t.GroupId == gs.GroupId) : starting.Count,
                 isRelay,
                 isRelay ? Math.Max(1, gs.LegCount ?? 1) : 1,
                 mixed ? null : current,
@@ -72,9 +72,9 @@ public sealed partial class CompetitionEditorService
         foreach (var gs in snapshot.GroupDaySettings)
             settingsByGroup.TryAdd(gs.GroupId, gs);
         var links = DistinctLinks(snapshot.Links);
-        var teamGroup = snapshot.RelayTeams.ToDictionary(t => t.Id, t => t.GroupId);
+        var teamGroup = snapshot.Teams.ToDictionary(t => t.Id, t => t.GroupId);
 
-        var starts = new List<(Guid LinkId, TimeSpan StartTime)>();
+        var starts = new List<DrawStartAssignment>();
         var relayGroups = new List<(GroupDaySettings Settings, TimeSpan Start, string RestartsJson)>();
         foreach (var assignment in groups)
         {
@@ -82,7 +82,7 @@ public sealed partial class CompetitionEditorService
                 continue;   // the group no longer runs on the day
             var isRelay = IsRelay(gs.DisciplineOverride ?? day.DefaultDiscipline);
             foreach (var link in MassStartLinks(links, teamGroup, gs.GroupId, isRelay))
-                starts.Add((link.Id, assignment.Start));
+                starts.Add(new DrawStartAssignment(link.Id, assignment.Start));
 
             if (isRelay)
             {
@@ -114,8 +114,8 @@ public sealed partial class CompetitionEditorService
         var result = new List<ParticipantDay>();
         foreach (var link in links)
         {
-            var onTeam = link.RelayTeamId is { } tid && teamGroup.ContainsKey(tid);
-            var group = onTeam ? teamGroup[link.RelayTeamId!.Value] : link.GroupId;
+            var onTeam = link.TeamId is { } tid && teamGroup.ContainsKey(tid);
+            var group = onTeam ? teamGroup[link.TeamId!.Value] : link.GroupId;
             if (group != groupId)
                 continue;
             if (isRelay && onTeam && link.Leg is >= 2)

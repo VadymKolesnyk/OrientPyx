@@ -4,6 +4,7 @@ using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.BusinessLogic.Models.Mcp;
+using OrientPyx.BusinessLogic.Services.AutoBackup;
 
 namespace OrientPyx.Tests.Support;
 
@@ -28,6 +29,7 @@ public sealed class TestMcpUi : IMcpUi, IOutputLabels
         Records.Clear();
         Shown.Clear();
         Activities.Clear();
+        BackupNow = _ => Task.FromResult<BackupOutcome?>(null);
     }
 
     public async Task<McpDecision> ConfirmAsync(McpChangeRequest request, CancellationToken cancellationToken)
@@ -62,6 +64,11 @@ public sealed class TestMcpUi : IMcpUi, IOutputLabels
 
     public Task<IReadOnlyList<McpActivityInfo>> ActivitiesAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<McpActivityInfo>>(Activities.ToList());
+
+    /// <summary>What <see cref="BackupNowAsync"/> does (a test sets it; the window's side is the AutoBackupService).</summary>
+    public Func<CancellationToken, Task<BackupOutcome?>> BackupNow { get; set; } = _ => Task.FromResult<BackupOutcome?>(null);
+
+    public Task<BackupOutcome?> BackupNowAsync(CancellationToken cancellationToken) => BackupNow(cancellationToken);
 
     public IOutputLabels Labels => this;
 

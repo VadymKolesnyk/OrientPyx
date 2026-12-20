@@ -235,7 +235,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         // One snapshot of the day feeds the day counts, the results and the readiness check, so the tiles agree with
         // each other; only the rental chips and the links of every day are read apart.
-        var snapshot = await _eventStore.GetDaySnapshotAsync(folder, day.Id, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(folder, day.Id, cancellationToken);
         var participants = snapshot.Participants;
         var chips = await _eventStore.GetRentalChipsAsync(folder, cancellationToken);
         var allLinks = await _eventStore.GetAllParticipantDaysAsync(folder, cancellationToken);
@@ -261,7 +261,9 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             .ToList();
         var groupsToday = snapshot.GroupDaySettings;
         var readouts = snapshot.FinishReadouts;
-        var readiness = await BuildReadinessAsync(folder, day, snapshot, cancellationToken);
+        // The snapshot's day row is fresh (the session's copy may predate an offsets / lock change by another writer).
+        var readiness = await BuildReadinessAsync(folder, snapshot.Days.FirstOrDefault(d => d.Id == day.Id) ?? day, snapshot,
+            cancellationToken);
 
         // Start times (жеребкування): the day's earliest/latest assigned start and how many are drawn.
         var startTimes = dayLinks
@@ -347,6 +349,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             WithoutGroup = withoutGroup,
             ReadinessErrors = readiness.Errors,
             ReadinessWarnings = readiness.Warnings,
+            ReadinessInfos = readiness.Infos,
 
             ReadoutsToday = readouts.Count,
             FinishedOk = finishedOk,
@@ -494,7 +497,12 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         ArgumentNullException.ThrowIfNull(point);
         // A control point belongs to one day (EventDayId), so its own day decides — not the session's.
         await EnsureDayEditableAsync(point.EventDayId, cancellationToken);
+        var before = (await _eventStore.GetControlPointsAsync(FolderPath, point.EventDayId, cancellationToken))
+            .FirstOrDefault(p => p.Id == point.Id);
         await _eventStore.UpdateControlPointAsync(FolderPath, point, cancellationToken);
+        // A renamed КП keeps its station's clock offset under the new code.
+        if (before is not null)
+            await CarryClockOffsetAsync(before, point, cancellationToken);
     }
 
     public async Task DeleteControlPointAsync(Guid pointId, CancellationToken cancellationToken = default)
@@ -878,7 +886,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     {
         await EnsureDayEditableAsync(CurrentDayId, cancellationToken);
 
-        await _eventStore.DeleteRelayTeamsForGroupDayAsync(FolderPath, CurrentDayId, groupId, cancellationToken);
+        await _eventStore.DeleteTeamsForGroupDayAsync(FolderPath, CurrentDayId, groupId, cancellationToken);
         await _eventStore.ReplaceGroupLegCourseAssignmentsAsync(FolderPath, CurrentDayId, groupId, [], cancellationToken);
         await _eventStore.DeleteGroupDaySettingsAsync(FolderPath, settingsId, cancellationToken);
 
@@ -1711,7 +1719,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // Keyed by participant-day link id.
         var results = await ComputeDayResultsAsync(folder, CurrentDay, cancellationToken);
         var fieldValues = await LoadFieldValuesAsync(folder, cancellationToken);
-        var (relayPlaces, _) = await LoadRelayPlacementsAsync(folder, CurrentDay, links, cancellationToken);
+        var (relayPlaces, _, _) = await LoadRelayPlacementsAsync(folder, CurrentDay, links, cancellationToken);
 
         var rows = new List<ParticipantDayRow>(links.Count);
         foreach (var link in links)
@@ -1767,7 +1775,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             resultsByDay[day.Id] = await ComputeDayResultsAsync(folder, day, cancellationToken, appData: appData);
 
         // Each day's relay places and whether it runs a relay at all (the roster's «Естафета» cells).
-        var relayByDay = new Dictionary<Guid, (Dictionary<Guid, RelayPlacement> ByLink, bool IsRelayDay)>(days.Count);
+        var relayByDay = new Dictionary<Guid, (Dictionary<Guid, TeamPlacement> ByLink, bool IsTeamDay, bool IsRelayDay)>(days.Count);
         foreach (var day in days)
             relayByDay[day.Id] = await LoadRelayPlacementsAsync(folder, day, links, cancellationToken);
 
@@ -1791,6 +1799,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     cells.Add(new RosterDayCell(day.Id, day.Number, link.Id, IsMember: true, link.GroupId, name, link.Chip, link.Payment, link.PaysRaisedFee, link.StartTime, link.OutOfCompetition, link.Bonus, result)
                     {
                         IsRelayDay = relay.IsRelayDay,
+                        HandicapGap = link.HandicapGap,
+                        IsTeamDay = relay.IsTeamDay,
                         Relay = relay.ByLink.GetValueOrDefault(link.Id)
                     });
                     memberDays.Add(new EntryFeeDay(day.Id, link.GroupId, link.Chip, link.PaysRaisedFee));
@@ -1799,7 +1809,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 {
                     cells.Add(new RosterDayCell(day.Id, day.Number, LinkId: null, IsMember: false, GroupId: null, GroupName: string.Empty, Chip: string.Empty, Payment: string.Empty, PaysRaisedFee: false, StartTime: null, OutOfCompetition: false, Bonus: null, ParticipantDayResult.Empty)
                     {
-                        IsRelayDay = relay.IsRelayDay
+                        IsRelayDay = relay.IsRelayDay,
+                        IsTeamDay = relay.IsTeamDay
                     });
                 }
             }
@@ -1825,7 +1836,6 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 participant.Payment,
                 rosterPaymentPerDay,
                 participant.Note,
-                participant.Team,
                 participant.PaysRaisedFee,
                 fees.SelectedDiscountIds(participant.Id),
                 fees.Total(participant, memberDays),
@@ -1937,9 +1947,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             FsouCode = (row.FsouCode ?? string.Empty).Trim(),
             IsFsouMember = row.IsFsouMember,
             Payment = (row.Payment ?? string.Empty).Trim(),
-            Note = (row.Note ?? string.Empty).Trim(),
-            // Team is competition-level (shared across days), persisted with the participant identity.
-            Team = (row.Team ?? string.Empty).Trim()
+            Note = (row.Note ?? string.Empty).Trim()
         }, cancellationToken);
 
         // Save the day link. A chip colliding with another participant on the same day is dropped,
@@ -1976,7 +1984,70 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // Only the target day is written, so a closed source day may still be copied FROM.
         await EnsureDayEditableAsync(request.TargetDayId, cancellationToken);
 
-        return await _eventStore.CopyParticipantsBetweenDaysAsync(FolderPath, request, cancellationToken);
+        var folder = FolderPath;
+        var before = (await _eventStore.GetParticipantDaysAsync(folder, request.TargetDayId, cancellationToken))
+            .Select(l => l.Id).ToHashSet();
+        var result = await _eventStore.CopyParticipantsBetweenDaysAsync(folder, request, cancellationToken);
+        if (result.Copied > 0)
+            await CopyRogaineTeamsAsync(folder, request.SourceDayId, request.TargetDayId, before, cancellationToken);
+        return result;
+    }
+
+    // A copied runner of a rogaine team goes onto the team of the same name in their group on the target day (made when
+    // missing, with the team's number while the target day has it free) — the way the former competition-level team name
+    // followed them — when the group runs a rogaine there too. Relay teams are not copied (legs are per day).
+    private async Task CopyRogaineTeamsAsync(
+        string folder, Guid sourceDayId, Guid targetDayId, IReadOnlySet<Guid> linksBefore, CancellationToken cancellationToken)
+    {
+        var days = await _eventStore.GetDaysAsync(folder, cancellationToken);
+        if (days.FirstOrDefault(d => d.Id == sourceDayId) is not { } sourceDay
+            || days.FirstOrDefault(d => d.Id == targetDayId) is not { } targetDay)
+            return;
+        async Task<HashSet<Guid>> RogaineGroupsAsync(EventDay day) =>
+            (await _eventStore.GetGroupDaySettingsAsync(folder, day.Id, cancellationToken))
+                .Where(s => _strategies.For(s.DisciplineOverride ?? day.DefaultDiscipline).Competitors == CompetitorModel.Team)
+                .Select(s => s.GroupId)
+                .ToHashSet();
+        var sourceGroups = await RogaineGroupsAsync(sourceDay);
+        var targetGroups = await RogaineGroupsAsync(targetDay);
+        if (sourceGroups.Count == 0 || targetGroups.Count == 0)
+            return;
+
+        var sourceTeams = (await _eventStore.GetTeamsAsync(folder, sourceDayId, cancellationToken))
+            .Where(t => sourceGroups.Contains(t.GroupId))
+            .ToDictionary(t => t.Id);
+        var teamOfParticipant = (await _eventStore.GetParticipantDaysAsync(folder, sourceDayId, cancellationToken))
+            .Where(l => l.TeamId is { } tid && sourceTeams.ContainsKey(tid))
+            .GroupBy(l => l.ParticipantId)
+            .ToDictionary(g => g.Key, g => sourceTeams[g.First().TeamId!.Value]);
+        if (teamOfParticipant.Count == 0)
+            return;
+
+        var targetTeams = (await _eventStore.GetTeamsAsync(folder, targetDayId, cancellationToken)).ToList();
+        foreach (var link in (await _eventStore.GetParticipantDaysAsync(folder, targetDayId, cancellationToken))
+                     .Where(l => !linksBefore.Contains(l.Id) && l.TeamId is null && l.GroupId is { } g && targetGroups.Contains(g))
+                     .OrderBy(l => l.Order))
+        {
+            if (!teamOfParticipant.TryGetValue(link.ParticipantId, out var source) || source.GroupId != link.GroupId)
+                continue;
+            var team = targetTeams.FirstOrDefault(t => t.GroupId == source.GroupId && TextKey.Same(t.Name.Trim(), source.Name.Trim())
+                && (source.Name.Trim().Length > 0 || t.Number == source.Number));
+            if (team is null)
+            {
+                team = new Team
+                {
+                    EventDayId = targetDayId,
+                    GroupId = source.GroupId,
+                    Name = source.Name,
+                    Number = source.Number is { } n && targetTeams.All(t => t.Number != n) ? n : null,
+                    ClubId = source.ClubId,
+                    RegionId = source.RegionId,
+                };
+                await _eventStore.AddTeamsAsync(folder, [team], cancellationToken);
+                targetTeams.Add(team);
+            }
+            await _eventStore.AssignTeamMemberAsync(folder, team.Id, link.Id, cancellationToken);
+        }
     }
 
     public async Task RemoveParticipantFromDayAsync(Guid linkId, Guid participantId, CancellationToken cancellationToken = default)
@@ -2354,7 +2425,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         var folder = FolderPath;
         // One transactional read: every list below is from the same snapshot (see GetDaySnapshotAsync).
-        var snapshot = await _eventStore.GetDaySnapshotAsync(folder, dayId, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(folder, dayId, cancellationToken);
         var day = snapshot.Days.FirstOrDefault(d => d.Id == dayId);
         if (day is null)
             return new ResultProtocolData([]);
@@ -2409,6 +2480,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // Bucket each member's row under its group; a member with no group is skipped (a protocol is by group).
         var rowsByGroup = new Dictionary<Guid, List<ResultProtocolRow>>();
         var rowByLink = new Dictionary<Guid, ResultProtocolRow>();
+        var dayTeams = snapshot.Teams.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First());
         foreach (var link in links)
         {
             if (link.GroupId is not { } gid || !byParticipant.TryGetValue(link.ParticipantId, out var p))
@@ -2426,10 +2498,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             }
             var protocolRow = new ResultProtocolRow(
                 result.LegBib ?? p.Number, p.FullName, p.BirthDate, club, region, dussh, p.Coach, p.Rank,
-                p.Team.Trim(), result)
+                TeamNumbers.NameOf(link, dayTeams), result)
             {
                 Fields = fieldsByParticipant.TryGetValue(p.Id, out var fv) ? fv : new Dictionary<string, string>(),
                 ParticipantId = p.Id,
+                TeamId = TeamNumbers.IdOf(link, dayTeams),
             };
             bucket.Add(protocolRow);
             rowByLink[link.Id] = protocolRow;
@@ -2465,6 +2538,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 UsesScore = strategy.UsesControlPointPoints,
                 GroupId = s.GroupId,
                 Competitors = strategy.Competitors,
+                NeutralLegs = NeutralLegList.Numbered(NeutralLegList.Parse(s.NeutralLegs), s.CourseOrder, startFinishCodes),
             });
         }
 
@@ -2496,12 +2570,12 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     {
         var legCount = Math.Max(1, settings.LegCount ?? 1);
         var linksByTeam = snapshot.Links
-            .Where(l => l.RelayTeamId is not null && l.Leg is not null)
-            .GroupBy(l => l.RelayTeamId!.Value)
+            .Where(l => l.TeamId is not null && l.Leg is not null)
+            .GroupBy(l => l.TeamId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var teams = new List<StartProtocolTeam>();
-        foreach (var team in snapshot.RelayTeams.Where(t => t.GroupId == settings.GroupId))
+        foreach (var team in snapshot.Teams.Where(t => t.GroupId == settings.GroupId))
         {
             var members = linksByTeam.TryGetValue(team.Id, out var ms) ? ms : [];
             var maxLeg = Math.Max(legCount, members.Select(m => m.Leg!.Value).DefaultIfEmpty(0).Max());
@@ -2533,12 +2607,12 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     {
         var legCount = Math.Max(1, settings.LegCount ?? 1);
         var linksByTeam = snapshot.Links
-            .Where(l => l.RelayTeamId is not null && l.Leg is not null)
-            .GroupBy(l => l.RelayTeamId!.Value)
+            .Where(l => l.TeamId is not null && l.Leg is not null)
+            .GroupBy(l => l.TeamId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var teams = new List<RelayProtocolTeam>();
-        foreach (var team in snapshot.RelayTeams.Where(t => t.GroupId == settings.GroupId))
+        foreach (var team in snapshot.Teams.Where(t => t.GroupId == settings.GroupId))
         {
             var members = linksByTeam.TryGetValue(team.Id, out var ms) ? ms : [];
             var maxLeg = Math.Max(legCount, members.Select(m => m.Leg!.Value).DefaultIfEmpty(0).Max());
@@ -2679,6 +2753,12 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             .Select(d => string.Format(CultureInfo.InvariantCulture, "Д{0}", d.Number))
             .ToList();
 
+        // The teams of the scoped days (relay and rogaine), for each row's «Команда».
+        var teamsOfScope = new Dictionary<Guid, Team>();
+        foreach (var scopeDay in scopeDays)
+            foreach (var team in await _eventStore.GetTeamsAsync(folder, scopeDay.Id, cancellationToken))
+                teamsOfScope[team.Id] = team;
+
         var rows = new List<StatementRow>(participantIds.Count);
         foreach (var pid in participantIds)
         {
@@ -2692,6 +2772,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             // Gather the per-day group/chip values (already in day order); distinct, non-blank, " / "-joined.
             var groupValues = new List<string>();
             var chipValues = new List<string>();
+            var teamValues = new List<string>();
             // The per-day start time, keyed by day id, so the «Старт» block can align to scopeDays below.
             var startByDay = new Dictionary<Guid, string>();
             if (linksByParticipant.TryGetValue(pid, out var plinks))
@@ -2704,6 +2785,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     var chip = link.Chip.Trim();
                     if (chip.Length > 0)
                         chipValues.Add(chip);
+                    if (TeamNumbers.NameOf(link, teamsOfScope) is { Length: > 0 } teamName)
+                        teamValues.Add(teamName);
                     if (link.StartTime is { } st)
                         startByDay[link.EventDayId] = st.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
                 }
@@ -2740,7 +2823,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 Dussh = dussh,
                 Coach = p.Coach,
                 Rank = p.Rank,
-                Team = p.Team.Trim(),
+                Team = string.Join(" / ", teamValues.Distinct(TextKey.Comparer)),
                 Representative = p.Representative,
                 FsouCode = p.FsouCode,
                 Note = p.Note,
@@ -2969,7 +3052,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // (on a team) is not a unit of their own — their row goes under the team (Р-36).
         var rowsByGroup = new Dictionary<Guid, List<StartProtocolRow>>();
         var relayRowByLink = new Dictionary<Guid, StartProtocolRow>();
-        var teamNumberById = snapshot.RelayTeams.ToDictionary(t => t.Id, t => t.Number);
+        var dayTeams = snapshot.Teams.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First());
         foreach (var link in links)
         {
             if (link.GroupId is not { } gid || !byParticipant.TryGetValue(link.ParticipantId, out var p))
@@ -2985,16 +3068,17 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 bucket = [];
                 rowsByGroup[gid] = bucket;
             }
-            if (link.RelayTeamId is { } tid && link.Leg is { } leg && teamNumberById.TryGetValue(tid, out var teamNo))
+            var teamName = TeamNumbers.NameOf(link, dayTeams);
+            if (link.TeamId is { } tid && link.Leg is { } leg && dayTeams.TryGetValue(tid, out var relayTeam))
             {
                 relayRowByLink[link.Id] = new StartProtocolRow(
-                    link.StartTime, RelayTeamNumbers.Bib(teamNo, leg), p.FullName, p.BirthDate, club, region, dussh,
-                    p.Coach, p.Rank, link.Chip.Trim(), gname, p.Team.Trim()) { ParticipantId = p.Id };
+                    link.StartTime, TeamNumbers.Bib(relayTeam.Number, leg), p.FullName, p.BirthDate, club, region, dussh,
+                    p.Coach, p.Rank, link.Chip.Trim(), gname, teamName) { ParticipantId = p.Id, TeamId = tid, HandicapGap = link.HandicapGap };
                 continue;
             }
             bucket.Add(new StartProtocolRow(
                 link.StartTime, p.Number, p.FullName, p.BirthDate, club, region, dussh, p.Coach, p.Rank,
-                link.Chip.Trim(), gname, p.Team.Trim()) { ParticipantId = p.Id });
+                link.Chip.Trim(), gname, teamName) { ParticipantId = p.Id, TeamId = TeamNumbers.IdOf(link, dayTeams), HandicapGap = link.HandicapGap });
         }
 
         // One section per group that runs on the day (in the day grid order), even when empty.
@@ -3094,7 +3178,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var groups = await _eventStore.GetGroupsAsync(folder, cancellationToken);
         var settings = await _eventStore.GetGroupDaySettingsAsync(folder, dayId, cancellationToken);
         var controlPoints = await _eventStore.GetControlPointsAsync(folder, dayId, cancellationToken);
-        var readouts = await _eventStore.GetFinishReadoutsAsync(folder, dayId, cancellationToken);
+        var readouts = await ReadJudgedReadoutsAsync(folder, dayId, cancellationToken);
+        var splitTeams = (await _eventStore.GetTeamsAsync(folder, dayId, cancellationToken)).ToDictionary(t => t.Id);
 
         var byParticipant = participants.ToDictionary(p => p.Id);
         var groupName = groups.ToDictionary(g => g.Id, g => g.Name);
@@ -3128,7 +3213,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             }
             // A relay runner is shown by their leg number «100.2» and their team's name (Р-23).
             var number = result.LegBib ?? p.Number;
-            var teamName = result.Team is { } relayTeam ? relayTeam.Name : p.Team.Trim();
+            var teamName = result.Team is { } relayTeam ? relayTeam.Name : TeamNumbers.NameOf(link, splitTeams);
             bucket.Add(new SplitExportDataRow(number, p.FullName, teamName, result, splits));
         }
 
@@ -3172,7 +3257,12 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
             sections.Add(new SplitExportDataGroup(
                 name, setting.Order, layout, setting.DistanceKm,
-                controlCount, isScored, isRelay, controls, rows));
+                controlCount, isScored, isRelay, controls, rows)
+            {
+                // «Зняті перегони», numbered by the group's course the way the result protocol numbers them.
+                NeutralLegs = NeutralLegList.Numbered(
+                    NeutralLegList.Parse(setting.NeutralLegs), setting.CourseOrder, startFinishCodes)
+            });
         }
 
         return new SplitExportData(sections);
@@ -3198,7 +3288,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         IReadOnlyDictionary<Guid, IReadOnlyList<CourseVariantData>> variantsByGroup,
         IReadOnlyDictionary<Guid, ParticipantDayResult> results)
     {
-        var teamByParticipant = participants.ToDictionary(p => p.Id, p => p.Team.Trim());
+        var participantIds = participants.Select(p => p.Id).ToHashSet();
 
         // Latest read-out per chip (the "last read-out" rule), so a re-read chip uses its newest punches.
         var latestByChip = new Dictionary<string, FinishReadout>(TextKey.Comparer);
@@ -3212,13 +3302,13 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         }
 
         // Rogaine team-common controls, computed once per (group, team): a control counts for the team only
-        // when every member punched it. Members of a team share this set, so cache it by team key.
-        var teamCommonCache = new Dictionary<(Guid GroupId, string Team), IReadOnlySet<string>?>();
+        // when every member punched it. Members of a team share this set, so cache it by team.
+        var teamCommonCache = new Dictionary<(Guid GroupId, Guid Team), IReadOnlySet<string>?>();
 
         var views = new Dictionary<Guid, SplitsView>();
         foreach (var link in links)
         {
-            if (link.GroupId is not { } gid || !teamByParticipant.ContainsKey(link.ParticipantId))
+            if (link.GroupId is not { } gid || !participantIds.Contains(link.ParticipantId))
                 continue;
 
             var chip = link.Chip.Trim();
@@ -3232,16 +3322,15 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             IReadOnlySet<string>? teamCommon = null;
             if (strategy.Competitors == CompetitorModel.Team)
             {
-                var team = teamByParticipant.TryGetValue(link.ParticipantId, out var t) ? t : string.Empty;
-                var cacheKey = (gid, team);
-                if (!teamCommonCache.TryGetValue(cacheKey, out teamCommon))
+                if (link.TeamId is { } team)
                 {
-                    teamCommon = team.Length == 0
-                        ? null
-                        : ComputeTeamCommonControls(
-                            links, gid, team, teamByParticipant, settingsByGroup, latestByChip,
-                            inputs.StartFinishCodes, inputs.DisabledCodes);
-                    teamCommonCache[cacheKey] = teamCommon;
+                    var cacheKey = (gid, team);
+                    if (!teamCommonCache.TryGetValue(cacheKey, out teamCommon))
+                    {
+                        teamCommon = ComputeTeamCommonControls(
+                            links, gid, team, settingsByGroup, latestByChip, inputs.StartFinishCodes, inputs.DisabledCodes);
+                        teamCommonCache[cacheKey] = teamCommon;
+                    }
                 }
             }
 
@@ -3362,15 +3451,12 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     // The rogaine team's common controls (every member punched them) for one (group, team) on the day —
     // the synchronous counterpart to TeamCommonControlsAsync, over already-loaded links/readouts.
     private IReadOnlySet<string>? ComputeTeamCommonControls(
-        IReadOnlyList<ParticipantDay> links, Guid groupId, string teamKey,
-        IReadOnlyDictionary<Guid, string> teamByParticipant,
+        IReadOnlyList<ParticipantDay> links, Guid groupId, Guid teamId,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup,
         IReadOnlyDictionary<string, FinishReadout> latestByChip,
         HashSet<string> startFinishCodes, HashSet<string> disabledCodes)
     {
-        var mates = links.Where(l =>
-            l.GroupId == groupId &&
-            TextKey.Same(TeamKeyFor(l, teamByParticipant), teamKey)).ToList();
+        var mates = links.Where(l => l.GroupId == groupId && l.TeamId == teamId).ToList();
 
         HashSet<string>? common = null;
         foreach (var mate in mates)
@@ -3425,7 +3511,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         DayResultsAppData? appData = null,
         Dictionary<Guid, TeamDayResult>? teamResults = null)
     {
-        snapshot ??= await _eventStore.GetDaySnapshotAsync(folder, day.Id, cancellationToken);
+        snapshot ??= await ReadJudgedSnapshotAsync(folder, day.Id, cancellationToken);
         if (snapshot.Links.Count == 0)
             return new Dictionary<Guid, ParticipantDayResult>();
 
@@ -3542,9 +3628,9 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 continue;
 
             var teamNumber = new Dictionary<Guid, int?>();
-            if (prevLinks.Any(l => l.RelayTeamId is not null))
+            if (prevLinks.Any(l => l.TeamId is not null))
             {
-                var teams = await _eventStore.GetRelayTeamsAsync(folder, prev.Id, cancellationToken);
+                var teams = await _eventStore.GetTeamsAsync(folder, prev.Id, cancellationToken);
                 foreach (var t in teams)
                     teamNumber[t.Id] = t.Number;
             }
@@ -3553,9 +3639,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             foreach (var l in prevLinks)
             {
                 var gid = l.GroupId!.Value;
-                if (l.RelayTeamId is { } tid)
+                if (l.TeamId is { } tid && l.Leg is not null)
                 {
-                    // The team is the unit; only its leg-1 link carries the drawn start.
+                    // A relay team is the unit; only its leg-1 link carries the drawn start. (A rogaine team's members
+                    // — no leg — are drawn one by one, like any runner.)
                     if (l.Leg != 1 || !teamNumber.TryGetValue(tid, out var n))
                         continue;
                     units.Add((gid, l.StartTime!.Value, n?.ToString("D6") ?? string.Empty, DrawHistoryKeyOf(gid, n, tid)));
@@ -3625,6 +3712,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var regionName = regions.ToDictionary(r => r.Id, r => r.Name);
         var clubName = clubs.ToDictionary(c => c.Id, c => c.Name);
         var history = await LoadDrawHistoryAsync(folder, day, days, byParticipant, cancellationToken);
+        var drawTeams = (await _eventStore.GetTeamsAsync(folder, dayId, cancellationToken)).ToDictionary(t => t.Id);
 
         // Members per group on this day (a link with no group is left out — the draw is per group).
         var membersByGroup = new Dictionary<Guid, List<DrawParticipant>>();
@@ -3642,7 +3730,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 membersByGroup[gid] = list = [];
             var key = DrawHistoryKeyOf(p.Id);
             list.Add(new DrawParticipant(
-                link.Id, p.Id, p.FullName, p.Number, region, club, p.Team, key, history.GetValueOrDefault(key)));
+                link.Id, p.Id, p.FullName, p.Number, region, club, TeamNumbers.NameOf(link, drawTeams), key,
+                history.GetValueOrDefault(key)));
         }
 
         // Relay groups (Р-36): the draw unit is the team, separated by the team's club/region; the drawn minute is
@@ -3650,21 +3739,21 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (settings.Any(s => _strategies.For(s.DisciplineOverride ?? day.DefaultDiscipline).Competitors
                 == CompetitorModel.TeamWithLegs))
         {
-            var teams = await _eventStore.GetRelayTeamsAsync(folder, dayId, cancellationToken);
+            var teams = await _eventStore.GetTeamsAsync(folder, dayId, cancellationToken);
             var leg1ByTeam = links
-                .Where(l => l.RelayTeamId is not null && l.Leg == 1)
-                .GroupBy(l => l.RelayTeamId!.Value)
+                .Where(l => l.TeamId is not null && l.Leg == 1)
+                .GroupBy(l => l.TeamId!.Value)
                 .ToDictionary(g => g.Key, g => g.First());
             foreach (var s in settings.Where(s =>
                          _strategies.For(s.DisciplineOverride ?? day.DefaultDiscipline).Competitors
                          == CompetitorModel.TeamWithLegs))
             {
                 var units = new List<DrawParticipant>();
-                foreach (var team in teams.Where(t => t.GroupId == s.GroupId).OrderBy(t => RelayTeamNumbers.SortKey(t.Number)))
+                foreach (var team in teams.Where(t => t.GroupId == s.GroupId).OrderBy(t => TeamNumbers.SortKey(t.Number)))
                 {
                     if (!leg1ByTeam.TryGetValue(team.Id, out var leg1))
                         continue;
-                    var number = RelayTeamNumbers.Text(team.Number);
+                    var number = TeamNumbers.Text(team.Number);
                     var key = DrawHistoryKeyOf(team.GroupId, team.Number, team.Id);
                     units.Add(new DrawParticipant(
                         leg1.Id, leg1.ParticipantId,
@@ -3693,6 +3782,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
             var discipline = s.DisciplineOverride ?? dayDefault;
             var checksClash = _strategies.For(discipline).ChecksStartControlClash;
+            var individual = _strategies.For(discipline).Competitors == CompetitorModel.Individual;
 
             if (!checksClash)
             {
@@ -3700,7 +3790,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 // check. Keep the raw controls only for the display label.
                 var raw = CourseControls(s.CourseOrder, startFinishCodes, disabledCodes);
                 drawGroups.Add(new DrawGroup(
-                    s.GroupId, name, raw.Count > 0 ? raw[0] : string.Empty, [], members));
+                    s.GroupId, name, raw.Count > 0 ? raw[0] : string.Empty, [], members, IsIndividual: individual));
                 continue;
             }
 
@@ -3721,7 +3811,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     [], members,
                     ChecksClash: true,
                     FirstControls: firstControls,
-                    Variants: variantOrders));
+                    Variants: variantOrders,
+                    IsIndividual: individual));
                 continue;
             }
 
@@ -3732,7 +3823,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             drawGroups.Add(new DrawGroup(
                 s.GroupId, name, first, controls, members,
                 ChecksClash: true,
-                FirstControls: first.Length > 0 ? [first] : []));
+                FirstControls: first.Length > 0 ? [first] : [],
+                IsIndividual: individual));
         }
 
         return new DrawPrepData(drawGroups);
@@ -3845,8 +3937,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         await EnsureDayEditableAsync(CurrentDayId, cancellationToken);
 
-        var batch = assignments.Select(a => (a.LinkId, a.StartTime)).ToList();
-        return await _eventStore.SetParticipantDayStartTimesBatchAsync(FolderPath, batch, cancellationToken);
+        return await _eventStore.SetParticipantDayStartTimesBatchAsync(FolderPath, assignments, cancellationToken);
     }
 
     public async Task<IReadOnlyList<FinishReadoutRow>> GetFinishReadoutRowsAsync(CancellationToken cancellationToken = default, Guid? forDayId = null)
@@ -3866,11 +3957,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var dayId = CurrentDayId;
         // The read-out log itself stays a separate read: the background poller appends to it continuously,
         // and showing the newest punches matters more here than pinning it to the snapshot below.
-        var readouts = await _eventStore.GetFinishReadoutsAsync(folder, dayId, cancellationToken);
+        var readouts = await ReadJudgedReadoutsAsync(folder, dayId, cancellationToken);
 
         // Everything the log resolves against comes from ONE transactional read, so participants, groups,
         // day settings and control points can't disagree with each other (see GetDaySnapshotAsync).
-        var snapshot = await _eventStore.GetDaySnapshotAsync(folder, dayId, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(folder, dayId, cancellationToken);
 
         // Resolve each chip against the day's participants (chip → number/name/group), case-insensitive.
         var links = DistinctLinks(snapshot.Links);
@@ -3971,7 +4062,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             {
                 readHolders.Add(p.Id);
                 var group = link.GroupId is { } gid && groupName.TryGetValue(gid, out var gn) ? gn : string.Empty;
-                var (status, detail, detailKind, resolvedStart) = EvaluateFinish(r, link, settingsByGroup, startFinishCodes, disabledCodes, dayDefault, variantsByGroup,
+                var (status, detail, detailKind, resolvedStart, neutral) = EvaluateFinish(r, link, settingsByGroup, startFinishCodes, disabledCodes, dayDefault, variantsByGroup,
                     s => DisciplineSettings.Resolve(s, snapshot.DisciplineSettings, dayId));
                 // A judge's manual status override wins over the computed one (and clears its detail).
                 if (r.ManualStatus is { } manual)
@@ -3980,7 +4071,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     detail = string.Empty;
                     detailKind = FinishDetailKind.MissingControl;
                 }
-                var elapsed = resolvedStart is { } s && r.FinishTime is { } f ? f - s : (TimeSpan?)null;
+                // «Зняті перегони» are not counted.
+                var elapsed = resolvedStart is { } s && r.FinishTime is { } f ? neutral.Apply(f - s) : (TimeSpan?)null;
                 // «Бали»: tally the scored splits when this row's discipline scores points (rogaine); null otherwise.
                 GroupDaySettings? gs = link.GroupId is { } sgid && settingsByGroup.TryGetValue(sgid, out var sset) ? sset : null;
                 var discipline = gs?.DisciplineOverride ?? dayDefault;
@@ -4003,6 +4095,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                         detail = status == FinishStatus.Mp ? result.StatusDetail : string.Empty;
                         detailKind = result.StatusDetailKind;
                         resolvedStart = relayLeg.Start;
+                        neutral = result.Neutral;
                     }
                     else
                     {
@@ -4012,7 +4105,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                             ? DayResultsCalculator.LegStart(_strategies.For(teamGs?.DisciplineOverride ?? dayDefault), 1, link,
                                 teamGs, r, previousFinish: null, restartAt: null, anyDate: r.FinishTime, out _)
                             : relayLeg.Start;
-                        (status, detail, detailKind, resolvedStart) = EvaluateFinish(
+                        (status, detail, detailKind, resolvedStart, neutral) = EvaluateFinish(
                             r, link, settingsByGroup, startFinishCodes, disabledCodes, dayDefault, variantsByGroup,
                             s => DisciplineSettings.Resolve(s, snapshot.DisciplineSettings, dayId),
                             new FinishEvaluator.RelayLegStart(legStart, relayLeg.Course, relayLeg.CourseUnassigned,
@@ -4020,7 +4113,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                             teamGroup);
                     }
                     // A read-out finished before its leg's start (a chip not cleared since an earlier run) shows no time.
-                    elapsed = r.FinishTime is { } lf && resolvedStart is { } ls && lf > ls ? lf - ls : null;
+                    elapsed = r.FinishTime is { } lf && resolvedStart is { } ls && lf > ls ? neutral.Apply(lf - ls) : null;
                 }
                 // The tenths that break a tie of seconds with another place (ShownTime) — a relay leg's place is the
                 // team's, so its own time never needs them.
@@ -4049,6 +4142,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     Penalty = scored?.Penalty,
                     Bonus = score is not null ? link.Bonus : null,
                     TimeDecimals = timeDecimals,
+                    Neutral = neutral,
                     // A re-read chip: the place belongs to its latest read-out, not to this earlier one.
                     PlaceFromOrder = place is not null
                         && latestOrderByChip.TryGetValue(chipKey, out var placeOrder) && placeOrder != r.Order
@@ -4079,9 +4173,22 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             && !readHolders.Contains(l.ParticipantId)
             && IsOnCourse(placeByLink.TryGetValue(l.Id, out var res) ? res : ParticipantDayResult.Empty));
 
+        // The day's clock offsets that shifted each read-out (the times above are already judged with them).
+        var clockOffsets = ClockOffsets.Parse(snapshot.Days.FirstOrDefault(d => d.Id == dayId)?.ClockOffsetsJson);
+        if (!clockOffsets.IsEmpty)
+        {
+            var readoutById = readouts.ToDictionary(x => x.Id);
+            for (var i = 0; i < rows.Count; i++)
+                if (readoutById.TryGetValue(rows[i].Id, out var shiftedReadout))
+                    rows[i] = rows[i] with { ClockOffsets = clockOffsets.EntriesFor(shiftedReadout) };
+        }
+
         return new FinishReadoutLog(rows, new FinishReadoutCounts(readHolders.Count, onCourse, unknownChips.Count))
         {
-            HasRelayTeams = snapshot.RelayTeams.Count > 0
+            // Relay teams only (a rogaine team has no legs or team result row here).
+            HasRelayTeams = snapshot.Teams.Any(t => _strategies.For(
+                settingsByGroup.TryGetValue(t.GroupId, out var tgs2) ? tgs2.DisciplineOverride ?? dayDefault : dayDefault)
+                .Competitors == CompetitorModel.TeamWithLegs)
         };
     }
 
@@ -4105,7 +4212,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
     // The controls every member of the given link's rogaine team punched (the team's common set), so the
     // splits panel/printout can mark which controls count toward the team. The team is the day members
-    // sharing the same group + the same non-empty participant team. Null when the runner has no team (then
+    // of the same group on the same team of the day (ParticipantDay.TeamId). Null when the runner has no team (then
     // there is no team annotation), or when only that one member's set is available. Each teammate's set is
     // built from their latest read-out, the same way ScoreDetailFor does for the day results.
     private async Task<IReadOnlySet<string>?> TeamCommonControlsAsync(
@@ -4113,15 +4220,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup, HashSet<string> startFinishCodes,
         HashSet<string> disabledCodes, CancellationToken cancellationToken)
     {
-        var participants = await _eventStore.GetParticipantsAsync(folder, cancellationToken);
-        var teamByParticipant = participants.ToDictionary(p => p.Id, p => p.Team.Trim());
-        var teamKey = TeamKeyFor(link, teamByParticipant);
-        if (teamKey.Length == 0)
+        if (link.TeamId is not { } teamId)
             return null; // teamless runner — поза конкурсом, nothing to annotate
 
-        var mates = links.Where(l =>
-            l.GroupId == link.GroupId &&
-            TextKey.Same(TeamKeyFor(l, teamByParticipant), teamKey)).ToList();
+        var mates = links.Where(l => l.GroupId == link.GroupId && l.TeamId == teamId).ToList();
 
         // A поза конкурсом member's punches don't count toward the team total, so they don't shape the
         // common-controls annotation either. Drop them unless the whole team is поза конкурсом (then there
@@ -4130,7 +4232,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (scoring.Count > 0)
             mates = scoring;
 
-        var readouts = await _eventStore.GetFinishReadoutsAsync(folder, dayId, cancellationToken);
+        var readouts = await ReadJudgedReadoutsAsync(folder, dayId, cancellationToken);
         var latestByChip = new Dictionary<string, FinishReadout>(TextKey.Comparer);
         foreach (var r in readouts)
         {
@@ -4180,7 +4282,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var folder = FolderPath;
         var dayId = CurrentDayId;
 
-        var readouts = await _eventStore.GetFinishReadoutsAsync(folder, dayId, cancellationToken);
+        var readouts = await ReadJudgedReadoutsAsync(folder, dayId, cancellationToken);
         var readout = readouts.FirstOrDefault(r => r.Id == readoutId);
         if (readout is null)
             return null;
@@ -4260,7 +4362,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // restart; leg 1 from its start punch, own start or the mass start — for every read-out of the chip (an
         // earlier one too: the read-out log judges it the same way), against the leg's own course.
         CourseVariantData? legCourse = null;
-        if (link?.RelayTeamId is not null && _strategies.For(discipline).Competitors == CompetitorModel.TeamWithLegs)
+        if (link?.TeamId is not null && _strategies.For(discipline).Competitors == CompetitorModel.TeamWithLegs)
         {
             var dayResults = await ComputeDayResultsAsync(folder, CurrentDay, cancellationToken);
             if (dayResults.TryGetValue(link.Id, out var legResult) && legResult.Leg is { } leg)
@@ -4415,6 +4517,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             GroupName = row.GroupName,
             VariantCode = view.VariantCode,
             ResultText = ShownTime.Result(resultElapsed, row.TimeDecimals),
+            NeutralText = row.Neutral.Any ? ShownTime.Span(row.Neutral.Total) : string.Empty,
             StatusText = status,
             StatusDetail = row.StatusDetail,
             StatusDetailKind = row.StatusDetailKind,
@@ -4460,7 +4563,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (!row.IsKnown || CurrentDay is null)
             return (null, null);
 
-        var snapshot = await _eventStore.GetDaySnapshotAsync(FolderPath, CurrentDayId, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(FolderPath, CurrentDayId, cancellationToken);
         var chip = row.ChipNumber.Trim();
         var link = DistinctLinks(snapshot.Links).FirstOrDefault(l => TextKey.Same(l.Chip.Trim(), chip));
         if (link?.GroupId is not { } groupId)
@@ -4476,19 +4579,18 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (!results.TryGetValue(link.Id, out var mine) || mine.Place is not { } place)
             return (null, null);
 
-        // A rogaine team is the participants of the group sharing a team name (the calculator's team key); a
-        // relay team comes with the result.
+        // A rogaine team is the group's runners on the same team of the day (the calculator's team); a relay team comes
+        // with the result.
         var settings = readSoFar.GroupDaySettings.FirstOrDefault(s => s.GroupId == groupId);
         var teamFormat = _strategies.For(settings?.DisciplineOverride ?? CurrentDayDefaultDiscipline).Competitors
             == CompetitorModel.Team;
-        var teamOf = readSoFar.Participants.ToDictionary(p => p.Id, p => p.Team.Trim());
 
         var readOut = DistinctLinks(readSoFar.Links)
             .Where(l => l.GroupId == groupId)
             .Select(l => (Link: l, Result: results.GetValueOrDefault(l.Id)))
             .Where(x => x.Result?.HasReadout == true)
             .Select(x => x.Result!.Team is { } relayTeam ? "relay:" + relayTeam.TeamId
-                : teamFormat && teamOf.TryGetValue(x.Link.ParticipantId, out var team) && team.Length > 0 ? "team:" + team
+                : teamFormat && x.Link.TeamId is { } team ? "team:" + team
                 : x.Link.Id.ToString())
             .Distinct(StringComparer.Ordinal)
             .Count();
@@ -4588,7 +4690,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
     // Judges one read-out against its holder's group (see FinishEvaluator) and returns the status parts plus
     // the resolved start so the caller can derive the finish − start elapsed duration.
-    private (FinishStatus Status, string Detail, FinishDetailKind DetailKind, DateTimeOffset? ResolvedStartTime) EvaluateFinish(
+    private (FinishStatus Status, string Detail, FinishDetailKind DetailKind, DateTimeOffset? ResolvedStartTime, NeutralDeduction Neutral) EvaluateFinish(
         FinishReadout readout,
         ParticipantDay link,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup,
@@ -4600,10 +4702,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         FinishEvaluator.RelayLegStart? relayLeg = null,
         Guid? groupId = null)
     {
-        var (result, start) = FinishEvaluator.Evaluate(
+        var (result, start, neutral) = FinishEvaluator.Evaluate(
             _strategies, readout, link, settingsByGroup, startFinishCodes, disabledCodes, dayDefault, variantsByGroup,
             settingsOf, relayLeg, groupId);
-        return (result.Status, result.Detail, result.DetailKind, start);
+        return (result.Status, result.Detail, result.DetailKind, start, neutral);
     }
 
     // Loads the day's scatter («розсіювання») variants, keyed by group id, ready for the discipline strategy
@@ -4772,15 +4874,15 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         // A relay runner is offered under their leg number «100.2» (Р-24), so the judge picks the team and leg of
         // an unknown chip by typing it.
-        var teamNumbers = (await _eventStore.GetRelayTeamsAsync(folder, dayId, cancellationToken)).ToDictionary(t => t.Id, t => t.Number);
+        var teamNumbers = (await _eventStore.GetTeamsAsync(folder, dayId, cancellationToken)).ToDictionary(t => t.Id, t => t.Number);
         var options = new List<FinishReadoutParticipantOption>(links.Count);
         foreach (var link in links)
         {
             if (!byId.TryGetValue(link.ParticipantId, out var p))
                 continue;
             var group = link.GroupId is { } gid && groupName.TryGetValue(gid, out var gn) ? gn : string.Empty;
-            var number = link.RelayTeamId is { } tid && link.Leg is { } leg && teamNumbers.TryGetValue(tid, out var tn)
-                         && RelayTeamNumbers.Bib(tn, leg) is { Length: > 0 } bib
+            var number = link.TeamId is { } tid && link.Leg is { } leg && teamNumbers.TryGetValue(tid, out var tn)
+                         && TeamNumbers.Bib(tn, leg) is { Length: > 0 } bib
                 ? bib
                 : p.Number;
             options.Add(new FinishReadoutParticipantOption(p.Id, number, p.FullName, group, link.GroupId, link.StartTime, link.Bonus));
@@ -4807,6 +4909,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             StartTime = readout.StartTime,
             FinishTime = readout.FinishTime,
             Punches = DecodePunchTimes(readout.PunchTimes),
+            ClockOffsets = ClockOffsets.Parse((await _eventStore.GetDaysAsync(folder, cancellationToken))
+                .FirstOrDefault(d => d.Id == dayId)?.ClockOffsetsJson).EntriesFor(readout),
             Status = effectiveStatus,
             HasManualStatus = readout.ManualStatus is not null,
             Participants = options,
@@ -5149,8 +5253,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             FsouCode = (row.FsouCode ?? string.Empty).Trim(),
             IsFsouMember = row.IsFsouMember,
             Payment = (row.Payment ?? string.Empty).Trim(),
-            Note = (row.Note ?? string.Empty).Trim(),
-            Team = (row.Team ?? string.Empty).Trim()
+            Note = (row.Note ?? string.Empty).Trim()
         }, cancellationToken);
     }
 
@@ -5221,9 +5324,44 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             ? await RelayDayNumbersAsync(cancellationToken)
             : [];
         var relayGroupsToMark = await RelayGroupsToMarkAsync(data, scope, cancellationToken);
+        var teamGroupDays = await TeamGroupDaysAsync(data, scope, cancellationToken);
 
         return await _eventStore.ImportParticipantsBatchAsync(
-            FolderPath, data, clearFirst, daysCreated, scope, progress, cancellationToken, relayDays, relayGroupsToMark);
+            FolderPath, data, clearFirst, daysCreated, scope, progress, cancellationToken, relayDays, relayGroupsToMark,
+            teamGroupDays);
+    }
+
+    // The group-days where a row's «Команда» becomes its rogaine team: the row's group on a day it is entered on, when
+    // that group runs a team format without legs there (its own type, else the day's — a group the import adds to the
+    // day takes the day's).
+    private async Task<List<RelayGroupDay>> TeamGroupDaysAsync(
+        UofParticipantData data, ParticipantImportScope scope, CancellationToken cancellationToken)
+    {
+        var rows = data.Participants.Where(p => p.Team.Trim().Length > 0).ToList();
+        if (rows.Count == 0)
+            return [];
+        var folder = FolderPath;
+        var groups = await _eventStore.GetGroupsAsync(folder, cancellationToken);
+        var allDays = scope.Mode == ParticipantImportMode.AllDays;
+        var result = new List<RelayGroupDay>();
+        foreach (var day in await _eventStore.GetDaysAsync(folder, cancellationToken))
+        {
+            if (!allDays && day.Number != scope.TargetDayNumber)
+                continue;
+            var settings = await _eventStore.GetGroupDaySettingsAsync(folder, day.Id, cancellationToken);
+            foreach (var name in rows
+                         .Where(p => !allDays || p.DayNumbers.Count == 0 || p.DayNumbers.Contains(day.Number))
+                         .Select(p => p.GroupOn(day.Number).Trim())
+                         .Where(n => n.Length > 0)
+                         .Distinct(TextKey.Comparer))
+            {
+                var group = groups.FirstOrDefault(g => TextKey.Same(g.Name, name));
+                var gs = group is null ? null : settings.FirstOrDefault(s => s.GroupId == group.Id);
+                if (_strategies.For(gs?.DisciplineOverride ?? day.DefaultDiscipline).Competitors == CompetitorModel.Team)
+                    result.Add(new RelayGroupDay(day.Number, name));
+            }
+        }
+        return result;
     }
 
     // The relay groups of the file's relay days («3Е» + GrupRel) that run no relay yet — neither the day's default
@@ -5328,7 +5466,6 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             // only when the file has a value for it — a blank never clears a stored value; membership can only be set.
             Change("FullName", existing.FullName, src.FullName);
             if (src.Number.Trim() is { Length: > 0 } and not "0") Change("Number", existing.Number, src.Number);
-            if (src.Team.Trim().Length > 0) Change("Team", existing.Team, src.Team);
             if (src.Rank.Trim().Length > 0) Change("Rank", existing.Rank, src.Rank);
             if (src.Coach.Trim().Length > 0) Change("Coach", existing.Coach, src.Coach);
             if (src.BirthDate is not null && existing.BirthDate?.Date != src.BirthDate?.Date)
@@ -5788,7 +5925,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
     // §11.1: one row per relay team of the day, each with its legs (number «100.N», runner, times, status — not the
     // leg's course variant),
-    // in standing order (RelayTeamOrder; the spectator site sorts the same way on its own).
+    // in standing order (TeamOrder; the spectator site sorts the same way on its own).
     private static List<OnlineTeamRow> OnlineTeams(
         ResultProtocolData data, IReadOnlyList<ExtraResultColumn> extraColumns, Func<string, string> groupName)
     {
@@ -5798,7 +5935,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             if (g.RelayTeams is null)
                 continue;
             // The site keys a team by its number (relay_teams primary key), so a team without one is not published yet.
-            foreach (var t in RelayTeamOrder.Sort(g.RelayTeams.Where(x => x.Number is not null), x => x.Result, x => x.Number))
+            foreach (var t in TeamOrder.Sort(g.RelayTeams.Where(x => x.Number is not null), x => x.Result, x => x.Number))
             {
                 var result = t.Result;
                 var number = t.Number!.Value;
@@ -6114,13 +6251,13 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     // §11.4: a relay group on the monitor — one bold team row (place, №, name, club, team time, gap, status, points)
     // with its legs under it (100.N, runner, leg start, leg result, «Наростаючий», status, plugin columns and fields —
     // not the leg's course variant, as online; the protocols and splits show it). Teams in standing order
-    // (RelayTeamOrder), like the protocol.
+    // (TeamOrder), like the protocol.
     private static List<MonitorRow> BuildRelayMonitorRows(
         ResultProtocolGroup g, IReadOnlyList<MonitorColumn> columns, MonitorLabels labels)
     {
         static bool Placed(TeamDayResult? r) => r?.Place is not null && !r.OutOfCompetition;
 
-        var teams = RelayTeamOrder.Sort(g.RelayTeams!, t => t.Result, t => t.Number).ToList();
+        var teams = TeamOrder.Sort(g.RelayTeams!, t => t.Result, t => t.Number).ToList();
         var leader = teams
             .Where(t => Placed(t.Result) && t.Result!.Time is not null)
             .Select(t => t.Result!.Time)
@@ -6135,7 +6272,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             {
                 ResultColumn.Place => res?.OutOfCompetition == true ? "—" : res?.Place?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 ResultColumn.FullName => t.Name,
-                ResultColumn.Bib => RelayTeamNumbers.Text(t.Number),
+                ResultColumn.Bib => TeamNumbers.Text(t.Number),
                 ResultColumn.Team => t.Name,
                 ResultColumn.Club => t.ClubName,
                 ResultColumn.Region => t.RegionName,
@@ -6156,7 +6293,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 var legValues = columns.Select(col => col.Column switch
                 {
                     ResultColumn.FullName => runner?.FullName ?? string.Empty,
-                    ResultColumn.Bib => RelayTeamNumbers.Bib(t.Number, leg.Leg),
+                    ResultColumn.Bib => TeamNumbers.Bib(t.Number, leg.Leg),
                     ResultColumn.Birth => runner?.BirthDate is { } bd ? bd.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty,
                     ResultColumn.Qual => runner?.Rank ?? string.Empty,
                     ResultColumn.Club => runner?.ClubName ?? string.Empty,
@@ -6328,7 +6465,6 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             GroupId: link.GroupId,
             GroupName: name,
             Chip: link.Chip,
-            Team: p.Team,
             StartTime: link.StartTime,
             OutOfCompetition: link.OutOfCompetition,
             Bonus: link.Bonus,

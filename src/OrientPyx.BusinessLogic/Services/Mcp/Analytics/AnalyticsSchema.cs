@@ -38,6 +38,7 @@ public static class AnalyticsSchema
             DayCol, C("day_id", AnalyticsType.Text, "Day id."), C("date", AnalyticsType.Text, "YYYY-MM-DD."), C("venue", AnalyticsType.Text, "Venue of the day."),
             C("discipline", AnalyticsType.Text, "Вид змагань of the day: SetCourse (заданий напрямок), ScoreByCount, ScoreByTime, Rogaine, Mixed, Scatter (розсіювання), Relay (естафета) or a plugin id."),
             C("locked", AnalyticsType.Boolean, "Closed for edits (закритий день)."), C("participants", Integer, "People taking part that day."),
+            C("clock_offsets", AnalyticsType.Text, "«Поправка часу станцій» of the day, e.g. 'start +1:00:00, finish -0:00:30, 45 +0:01:00' (added to the station's time when results are judged; read-outs stay raw); null = none."),
         ]),
         new("groups", "Group × day: the group's settings on that day.",
         [
@@ -53,6 +54,7 @@ public static class AnalyticsSchema
             C("leg_count", Integer, "Relay legs."), C("course_mode", AnalyticsType.Text, "Relay course assignment: group/by_bib/team_set/per_leg."),
             C("course_setter", AnalyticsType.Text, "Начальник дистанції of the group."), C("entry_fee", Real, "Стартовий внесок of the group."),
             C("participants", Integer, "People in the group that day."),
+            C("neutral_legs", AnalyticsType.Text, "«Зняті перегони» of the group that day: legs whose time is left out of the result, e.g. '45>52 S>31 61>F'; null = none."),
         ]),
         new("controls", "Control (КП) × day.",
         [
@@ -72,7 +74,7 @@ public static class AnalyticsSchema
             ParticipantCol, C("bib", AnalyticsType.Text, "Номер."), C("full_name", AnalyticsType.Text, "ПІБ."), C("birth_date", AnalyticsType.Text, "YYYY-MM-DD."),
             C("birth_year", Integer, "Рік народження."), C("club", AnalyticsType.Text, "Клуб."), C("region", AnalyticsType.Text, "Регіон / область."),
             C("dussh", AnalyticsType.Text, "ДЮСШ."), C("rank", AnalyticsType.Text, "Розряд / кваліфікація (as typed)."), C("coach", AnalyticsType.Text, "Тренер."),
-            C("representative", AnalyticsType.Text, "Представник."), C("team", AnalyticsType.Text, "Команда (text field)."), C("fsou_code", AnalyticsType.Text, "Код ФСОУ."),
+            C("representative", AnalyticsType.Text, "Представник."), C("fsou_code", AnalyticsType.Text, "Код ФСОУ."),
             C("sex", AnalyticsType.Text, "Стать: 'Ч' (male) / 'Ж' (female); null = not given."),
             C("team_number", Integer, "№ команди: the number of the person's team in a team standing, beside the region / club / ДЮСШ the team is counted by (null = no number — a team of its own, not № 1)."),
             C("fst", AnalyticsType.Text, "ФСТ: sports society / department (фізкультурно-спортивне товариство, відомство) as the FSOU base codes it — О, С, У, Д, К, Т, ЗСУ…; null = none."),
@@ -86,10 +88,12 @@ public static class AnalyticsSchema
             DayCol, ParticipantCol, C("group_id", AnalyticsType.Text, "Group id (null = «без групи»)."), GroupNameCol,
             C("chip", AnalyticsType.Text, "Чіп."), C("rental_chip", AnalyticsType.Boolean, "The chip is a rental one (орендний)."),
             C("start_time_s", Real, "Start time (from the draw / protocol), seconds since midnight."), C("start_time_text", AnalyticsType.Text, "HH:mm:ss."),
+            C("handicap_gap_s", Real, "Pursuit («Гандикап») lag behind the leader, s, full precision (the start is the group's start + this, whole seconds); null = not a pursuit start. Shown as «Відставання» in the start protocol."),
             C("out_of_competition", AnalyticsType.Boolean, "П/К (поза конкурсом): no place."),
             C("status_override", AnalyticsType.Text, "Status set by hand (null = computed)."), C("bonus", Integer, "Бонус ±«Бали»."),
             C("payment", AnalyticsType.Text, "Оплата of the day."), C("pays_raised_fee", AnalyticsType.Boolean, "Raised fee that day."),
-            C("relay_team_id", AnalyticsType.Text, "Relay team id."), C("relay_team_number", Integer, "Relay team number."), C("leg", Integer, "Relay leg."),
+            C("relay_team_id", AnalyticsType.Text, "Team of the day (relay or rogaine) id."), C("relay_team_number", Integer, "Team number."),
+            C("team_name", AnalyticsType.Text, "Team of the day name (relay or rogaine)."), C("leg", Integer, "Relay leg."),
         ]),
         new("results", "Person × day: the computed result, exactly as in the result protocol.",
         [
@@ -131,7 +135,7 @@ public static class AnalyticsSchema
             C("start_clock_s", Real, "Start punch."), C("finish_clock_s", Real, "Finish punch."), C("punch_count", Integer, "Punches."),
             C("manual_status", AnalyticsType.Text, "Status set on the read-out by hand."), C("read_at", AnalyticsType.Text, "When it was read (ISO)."),
         ]),
-        new("relay_teams", "Relay team × day with the team result.",
+        new("relay_teams", "Team of the day × day: relay teams with the team result; rogaine teams too (status/time/place empty — each member's result is in results).",
         [
             DayCol, C("team_id", AnalyticsType.Text, "Team id."), GroupNameCol, C("number", Integer, "Team number."), C("name", AnalyticsType.Text, "Team name."),
             C("club", AnalyticsType.Text, "Club."), C("region", AnalyticsType.Text, "Region."), C("status", AnalyticsType.Text, "Team status."), C("time_s", Real, "Team time, s."),

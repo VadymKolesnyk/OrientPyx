@@ -98,7 +98,7 @@ if ($SkipBuild) {
     # Only the product version follows the app (InformationalVersion), as code signing requires one product
     # version per release (docs/code-signing.md).
     Write-Host "Building plugins..." -ForegroundColor Cyan
-    $pluginsSln = Join-Path $repoRoot 'plugins/OrientPyx.Plugins.sln'
+    $pluginsSln = Join-Path $repoRoot 'plugins/OrientPyx.Plugins.slnx'
     $pluginsOut = Join-Path $repoRoot 'artifacts/plugins'
     if (Test-Path $pluginsOut) { Remove-Item $pluginsOut -Recurse -Force }
     dotnet build $pluginsSln -c Release -p:InformationalVersion=$Version

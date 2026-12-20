@@ -121,7 +121,11 @@
                                   ToolTip.Tip="{Binding PreviousDaysHint}"
                                   Content="{Binding Localization[Draw.PreviousDays]}"
                                   VerticalAlignment="Bottom" />
+                        <CheckBox IsChecked="{Binding SeedingEnabled, Mode=TwoWay}"
+                                  Content="{Binding Localization[Seeding.Enable]}"
+                                  VerticalAlignment="Bottom" />
                     </WrapPanel>
+                    <controls:DrawSeedingPanel DataContext="{Binding Seeding}" IsVisible="{Binding ShowSeeding}" />
                 </StackPanel>
             </Border>
 
@@ -330,9 +334,17 @@
 
                 <!-- Result -->
                 <Border Classes="card" Padding="0" IsVisible="{Binding HasResults}" ClipToBounds="True">
-                    <DockPanel LastChildFill="True">
-                        <Grid DockPanel.Dock="Top" Background="{DynamicResource SurfaceSubtle}"
-                              ColumnDefinitions="100,90,*,160,130,110" Height="36">
+                    <DockPanel LastChildFill="True" Grid.IsSharedSizeScope="True">
+                        <Grid DockPanel.Dock="Top" Background="{DynamicResource SurfaceSubtle}" Height="36">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="DrawRating" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{Binding Localization[Draw.Col.StartTime]}"
                                        FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,0" />
                             <TextBlock Grid.Column="1" Text="{Binding Localization[Draw.Col.Number]}"
@@ -343,7 +355,11 @@
                                        FontWeight="Bold" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="4" Text="{Binding Localization[Draw.Col.PreviousDays]}"
                                        FontWeight="Bold" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="5" Text="{Binding Localization[Draw.Col.Group]}"
+                            <!-- «Рейтинг»: only after a seeded run; the Auto column is shared with the rows, so it takes no room otherwise. -->
+                            <TextBlock Grid.Column="5" Text="{Binding Localization[Draw.Col.Rating]}"
+                                       FontWeight="Bold" VerticalAlignment="Center" MinWidth="100"
+                                       IsVisible="{Binding ShowRatingColumn}" />
+                            <TextBlock Grid.Column="6" Text="{Binding Localization[Draw.Col.Group]}"
                                        FontWeight="Bold" VerticalAlignment="Center" />
                         </Grid>
                         <ListBox ItemsSource="{Binding Results}"
@@ -351,7 +367,16 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="pages:DrawResultRowViewModel">
-                                    <Grid ColumnDefinitions="100,90,*,160,130,110">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="100" />
+                                            <ColumnDefinition Width="90" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="160" />
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="DrawRating" />
+                                            <ColumnDefinition Width="110" />
+                                        </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding StartTimeLabel}"
                                                    FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Number}" VerticalAlignment="Center" />
@@ -360,7 +385,10 @@
                                                    Classes="muted" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="4" Text="{Binding HistoryLabel}"
                                                    Classes="muted" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="5" Text="{Binding GroupName}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="5" Text="{Binding RatingLabel}" MinWidth="100"
+                                                   Classes="muted" VerticalAlignment="Center"
+                                                   IsVisible="{Binding ShowRating}" />
+                                        <TextBlock Grid.Column="6" Text="{Binding GroupName}" VerticalAlignment="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>

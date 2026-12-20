@@ -72,6 +72,8 @@ public sealed partial class DrawViewModel : PageViewModelBase
         ];
         // Default the "keep off consecutive slots" separation to Club — the most common requirement.
         _selectedSeparation = SeparationOptions.First(o => o.Value == DrawSeparationField.Club);
+        Seeding = new DrawSeedingViewModel(localization);
+        Seeding.Changed += SaveSettings;
         Localization.PropertyChanged += (_, _) => OnPropertyChanged(nameof(PreviousDaysHint));
 
         // Singleton VM: reload the day list + groups on a competition/day change (marshal to UI).
@@ -125,6 +127,23 @@ public sealed partial class DrawViewModel : PageViewModelBase
     /// <summary>Tooltip of the checkbox: what it does, or why it is disabled.</summary>
     public string PreviousDaysHint
         => Localization.Get(HasPreviousDays ? "Draw.PreviousDays.Hint" : "Draw.PreviousDays.None");
+
+    /// <summary>Page-level seeding («Посів»): the strongest by a rating start last in every individual group.</summary>
+    [ObservableProperty]
+    private bool _seedingEnabled;
+
+    /// <summary>The «Рейтинг» result column is shown: the last run had «Посів» on.</summary>
+    [ObservableProperty]
+    private bool _showRatingColumn;
+
+    /// <summary>The seeding fields (only the seeding part is shown on this page).</summary>
+    public DrawSeedingViewModel Seeding { get; }
+
+    partial void OnSeedingEnabledChanged(bool value)
+    {
+        Seeding.ShowSeeding = value;
+        SaveSettings();
+    }
 
     [ObservableProperty]
     private int _autoGroupCount = 1;
@@ -254,6 +273,8 @@ public sealed partial class DrawViewModel : PageViewModelBase
 
         var data = await _busy.RunAsync(() => _editor.GetDrawPrepDataAsync(day.Id));
         var saved = await _busy.RunAsync(() => _editor.GetDrawSettingsAsync(day.Id, DrawSettingsKind.Lanes));
+        var numberFields = (await _busy.RunAsync(() => _editor.GetCustomFieldsAsync()))
+            .Where(f => f.Kind == CustomFieldKind.Number).ToList();
 
         _loading = true;
         try
@@ -261,6 +282,9 @@ public sealed partial class DrawViewModel : PageViewModelBase
             _settingsDayId = day.Id;
             _loadedGroups = data.Groups;
             HasPreviousDays = _loadedGroups.Any(g => g.Members.Any(m => m.History.Count > 0));
+            Seeding.Load(saved?.Seeding ?? new SeedingSettings(), saved?.Pursuit ?? new PursuitSettings(),
+                DayOptions.Where(o => o.Day is not null && o.Day.Number < day.Number).Select(o => o.Day!),
+                numberFields);
 
             if (saved is not null)
             {
@@ -271,6 +295,7 @@ public sealed partial class DrawViewModel : PageViewModelBase
                 SelectedSeparation = SeparationOptions.FirstOrDefault(o => o.Value == saved.Separation)
                                      ?? SelectedSeparation;
                 ConsiderPreviousDays = saved.ConsiderPreviousDays;
+                SeedingEnabled = saved.SeedingEnabled;
                 AutoGroupCount = Math.Clamp(saved.AutoGroupCount, 1, 50);
                 RestoreStartGroups(saved.Lanes);
             }
@@ -308,6 +333,8 @@ public sealed partial class DrawViewModel : PageViewModelBase
         {
             Separation = SelectedSeparation.Value,
             ConsiderPreviousDays = ConsiderPreviousDays,
+            SeedingEnabled = SeedingEnabled,
+            Seeding = Seeding.ToSeedingSettings(),
             GlobalStart = GlobalStart,
             Interval = Interval,
             GroupGap = GroupGap,
@@ -859,7 +886,20 @@ public sealed partial class DrawViewModel : PageViewModelBase
         if (!confirmed)
             return;
 
-        BuildResults(start, interval);
+        IReadOnlyDictionary<Guid, DrawRating>? ratings = null;
+        if (SeedingEnabled && _settingsDayId is { } standingsDay)
+        {
+            var standings = await _busy.RunAsync(() =>
+                _editor.GetDrawStandingsAsync(standingsDay, Seeding.CheckedDayIds, Seeding.FieldKey));
+            var seeding = Seeding.ToSeedingSettings();
+            var all = new Dictionary<Guid, DrawRating>();
+            foreach (var g in _loadedGroups.Where(g => g.IsIndividual))
+                foreach (var (link, rating) in BusinessLogic.Services.DrawRatings.For(g, standings, seeding))
+                    all[link] = rating;
+            ratings = all;
+        }
+
+        BuildResults(start, interval, ratings);
 
         if (Results.Count == 0)
         {
@@ -877,7 +917,7 @@ public sealed partial class DrawViewModel : PageViewModelBase
 
     // Runs the draw for the current arrangement and fills the result table (ordered by start time). Pure
     // computation — does not persist anything.
-    private void BuildResults(TimeSpan start, TimeSpan interval)
+    private void BuildResults(TimeSpan start, TimeSpan interval, IReadOnlyDictionary<Guid, DrawRating>? ratings = null)
     {
         var separation = SelectedSeparation.Value;
         var startGroups = StartGroups
@@ -885,7 +925,8 @@ public sealed partial class DrawViewModel : PageViewModelBase
             .ToList();
 
         var assignments = _draw.Draw(
-            startGroups, start, interval, separation, GapSlots, considerPreviousDays: ConsiderPreviousDays);
+            startGroups, start, interval, separation, GapSlots, considerPreviousDays: ConsiderPreviousDays,
+            ratings: ratings?.ToDictionary(kv => kv.Key, kv => kv.Value.Rank), seedCount: ratings is null ? null : Seeding.Count);
 
         // Map each assignment back to the participant for display (group name, number, name, sep value).
         var memberByLink = _loadedGroups
@@ -906,10 +947,15 @@ public sealed partial class DrawViewModel : PageViewModelBase
                 SeparationValueOf(info.Member, separation),
                 a.StartTime,
                 StartTimeFormat.Format(a.StartTime),
-                DrawResultRowViewModel.FormatHistory(info.Member.History)));
+                DrawResultRowViewModel.FormatHistory(info.Member.History),
+                ratings is not null && ratings.TryGetValue(a.LinkId, out var rating) ? rating.Label : string.Empty)
+            {
+                ShowRating = ratings is not null
+            });
         }
         foreach (var row in rows.OrderBy(r => r.StartTime).ThenBy(r => r.GroupName))
             Results.Add(row);
+        ShowRatingColumn = ratings is not null;
         OnPropertyChanged(nameof(HasResults));
     }
 
@@ -938,6 +984,7 @@ public sealed partial class DrawViewModel : PageViewModelBase
     private void ClearResults()
     {
         Results.Clear();
+        ShowRatingColumn = false;
         OnPropertyChanged(nameof(HasResults));
         StatusMessage = string.Empty;
     }

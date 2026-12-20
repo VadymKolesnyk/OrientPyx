@@ -11,12 +11,42 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// </summary>
 public sealed partial class ClassicDrawGroupRowViewModel : ObservableObject
 {
-    public ClassicDrawGroupRowViewModel(DrawGroup group, string start, string interval)
+    public ClassicDrawGroupRowViewModel(
+        DrawGroup group, string start, string interval,
+        IReadOnlyList<LabeledOption<DrawMethod>> methodOptions, string methodTip)
     {
         Group = group;
         _start = start;
         _interval = interval;
+        MethodOptions = methodOptions;
+        _selectedMethod = methodOptions[0];
+        MethodTip = group.IsIndividual ? null : methodTip;
     }
+
+    /// <summary>The «Спосіб» choices (shared by all rows).</summary>
+    public IReadOnlyList<LabeledOption<DrawMethod>> MethodOptions { get; }
+
+    /// <summary>The row's method; a team / rogaine / relay group stays on the ordinary draw.</summary>
+    [ObservableProperty]
+    private LabeledOption<DrawMethod> _selectedMethod;
+
+    public DrawMethod Method => Group.IsIndividual ? SelectedMethod.Value : DrawMethod.Draw;
+
+    /// <summary>Seeding and handicap are for individual groups only.</summary>
+    public bool CanChooseMethod => Group.IsIndividual;
+
+    /// <summary>Why the choice is closed (tooltip of the group name); null for an individual group.</summary>
+    public string? MethodTip { get; }
+
+    partial void OnSelectedMethodChanged(LabeledOption<DrawMethod> value)
+    {
+        FreeMinuteChanged?.Invoke();
+        SettingsChanged?.Invoke();
+        MethodChanged?.Invoke();
+    }
+
+    /// <summary>Raised when the method changes (the page shows or hides the seeding / handicap fields).</summary>
+    public Action? MethodChanged;
 
     /// <summary>The underlying group with its members.</summary>
     public DrawGroup Group { get; }

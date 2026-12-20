@@ -33,6 +33,8 @@ public sealed class UnknownDisciplineStrategy : DisciplineStrategyBase
 
     public override SplitsView BuildSplits(SplitsContext context) => _fallback.BuildSplits(context);
 
+    public override IReadOnlyList<string>? JudgedCourse(FinishContext context) => _fallback.JudgedCourse(context);
+
     /// <summary>No places for an unknown discipline (Р-2).</summary>
     public override void Rank(GroupRankingContext context)
     {

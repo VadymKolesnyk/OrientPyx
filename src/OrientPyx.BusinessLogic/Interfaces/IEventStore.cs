@@ -131,6 +131,19 @@ public interface IEventStore
 
     Task UpdateGroupDaySettingsAsync(string eventFolderPath, GroupDaySettings settings, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// «Зняті перегони»: sets <c>GroupDaySettings.NeutralLegs</c> (the stored text of <c>NeutralLegList</c>) of the day's
+    /// groups named in <paramref name="legsByGroup"/> (group id → text); the other groups keep theirs. Returns how many
+    /// rows changed. The only writer of the field — <see cref="UpdateGroupDaySettingsAsync"/> leaves it alone.
+    /// </summary>
+    Task<int> SetNeutralLegsAsync(string eventFolderPath, Guid dayId, IReadOnlyDictionary<Guid, string> legsByGroup, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// «Поправка часу станцій»: sets <c>EventDay.ClockOffsetsJson</c> (the stored text of <c>ClockOffsets</c>; blank = none) of
+    /// the day. The only writer of the field — <see cref="UpdateDayAsync"/> leaves it alone. Raw read-outs are not touched.
+    /// </summary>
+    Task SetClockOffsetsAsync(string eventFolderPath, Guid dayId, string json, CancellationToken cancellationToken = default);
+
     Task DeleteGroupDaySettingsAsync(string eventFolderPath, Guid settingsId, CancellationToken cancellationToken = default);
 
     /// <summary>Re-numbers the day's group order («Порядок груп»): the groups in <paramref name="groupIdsInOrder"/> get
@@ -329,13 +342,14 @@ public interface IEventStore
 
     /// <summary>
     /// Sets the start time on many participant-day links at once, in a single transaction (used by the
-    /// start draw). Each tuple is (link id, start time); a missing link is skipped. One
+    /// start draw). Each item is (link id, start time, handicap gap); the gap is written with the start (null clears
+    /// it) unless the item keeps it; a missing link is skipped. One
     /// <see cref="DbContext.SaveChangesAsync"/> keeps a whole day's draw fast. Returns how many links were
     /// updated.
     /// </summary>
     Task<int> SetParticipantDayStartTimesBatchAsync(
         string eventFolderPath,
-        IReadOnlyList<(Guid LinkId, TimeSpan StartTime)> assignments,
+        IReadOnlyList<DrawStartAssignment> assignments,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -368,7 +382,9 @@ public interface IEventStore
     /// missing). <paramref name="relayGroupsToMark"/>: the group-days whose discipline becomes the relay. A group-day
     /// with no leg count gets one from the file (the highest leg, else the largest team); each runner goes on their leg
     /// (the team's next free leg when the file names none or it is taken) and, with no leg free, onto the team
-    /// «без етапу». All in the same transaction.</remarks>
+    /// «без етапу». <paramref name="teamGroupDays"/>: the group-days running a team format without legs (rogaine) — a
+    /// row's «Команда» (<see cref="UofParticipant.Team"/>) entered there puts the runner on the team of that name in the
+    /// group (made without a number when missing). All in the same transaction.</remarks>
     Task<ParticipantImportResult> ImportParticipantsBatchAsync(
         string eventFolderPath,
         UofParticipantData data,
@@ -378,7 +394,8 @@ public interface IEventStore
         IProgress<ImportProgress>? progress,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<int>? relayDayNumbers = null,
-        IReadOnlyCollection<RelayGroupDay>? relayGroupsToMark = null);
+        IReadOnlyCollection<RelayGroupDay>? relayGroupsToMark = null,
+        IReadOnlyCollection<RelayGroupDay>? teamGroupDays = null);
 
     /// <summary>Ordered by Order (read sequence).</summary>
     Task<IReadOnlyList<FinishReadout>> GetFinishReadoutsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default);
@@ -513,25 +530,25 @@ public interface IEventStore
     // --- Relay teams (Р-20…Р-22)
 
     /// <summary>The day's relay teams, by number.</summary>
-    Task<IReadOnlyList<RelayTeam>> GetRelayTeamsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Team>> GetTeamsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default);
 
-    Task AddRelayTeamsAsync(string eventFolderPath, IReadOnlyList<RelayTeam> teams, CancellationToken cancellationToken = default);
+    Task AddTeamsAsync(string eventFolderPath, IReadOnlyList<Team> teams, CancellationToken cancellationToken = default);
 
     /// <summary>Updates number/name/club/region/«П/К»/status override and the group (the runners follow, Р-22).</summary>
-    Task UpdateRelayTeamAsync(string eventFolderPath, RelayTeam team, CancellationToken cancellationToken = default);
+    Task UpdateTeamAsync(string eventFolderPath, Team team, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gives teams of the day new numbers (null = no number) in one transaction; a number may move from one team to
     /// another. False — and nothing written — when two teams of the day would end up with one number (Р-20).
     /// </summary>
-    Task<bool> SetRelayTeamNumbersAsync(
-        string eventFolderPath, Guid dayId, IReadOnlyList<RelayTeamNumberChange> numbers, CancellationToken cancellationToken = default);
+    Task<bool> SetTeamNumbersAsync(
+        string eventFolderPath, Guid dayId, IReadOnlyList<TeamNumberChange> numbers, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes a team and frees its legs (the runners stay on the day).</summary>
-    Task DeleteRelayTeamAsync(string eventFolderPath, Guid teamId, CancellationToken cancellationToken = default);
+    Task DeleteTeamAsync(string eventFolderPath, Guid teamId, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes every team of a group on a day (the group left the day), freeing their legs.</summary>
-    Task DeleteRelayTeamsForGroupDayAsync(string eventFolderPath, Guid dayId, Guid groupId, CancellationToken cancellationToken = default);
+    Task DeleteTeamsForGroupDayAsync(string eventFolderPath, Guid dayId, Guid groupId, CancellationToken cancellationToken = default);
 
     /// <summary>The day's number courses (relay leg numbers, <see cref="Enums.RelayCourseMode.ByBib"/>, Р-41; scatter map
     /// variants).</summary>
@@ -558,10 +575,17 @@ public interface IEventStore
     Task<bool> AssignRelayLegAsync(string eventFolderPath, Guid teamId, int leg, Guid? linkId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Puts a runner (participant-day link of the team's day) on a team without a leg — a rogaine team's member. The
+    /// runner leaves their previous team (and leg) and takes the team's group. False when the team or the link is
+    /// missing, or the link is of another day.
+    /// </summary>
+    Task<bool> AssignTeamMemberAsync(string eventFolderPath, Guid teamId, Guid linkId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Takes a runner (participant-day link) off their relay team — with or without a leg; they stay on the day in
     /// their group. False when there is no such link; true otherwise (also when the runner was on no team).
     /// </summary>
-    Task<bool> ReleaseRelayRunnerAsync(string eventFolderPath, Guid linkId, CancellationToken cancellationToken = default);
+    Task<bool> ReleaseTeamRunnerAsync(string eventFolderPath, Guid linkId, CancellationToken cancellationToken = default);
 
     /// <summary>Saves a relay group's settings (legs, mass start, restarts, restart ranking).</summary>
     Task UpdateRelaySettingsAsync(

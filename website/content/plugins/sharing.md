@@ -8,7 +8,7 @@
 1. Зберіть плагін у конфігурації Release:
 
     ```bash
-    dotnet build plugins/OrientPyx.Plugins.sln -c Release
+    dotnet build plugins/OrientPyx.Plugins.slnx -c Release
     ```
 
 2. Заархівуйте **папку** `artifacts/plugins/<Назва>` цілком: `<Назва>.dll`, `<Назва>.deps.json`,

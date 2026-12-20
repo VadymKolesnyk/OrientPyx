@@ -122,6 +122,29 @@ public interface ICompetitionEditorService
         IReadOnlyCollection<Guid> disabledPointIds, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// «Зняті перегони» of the current day, one entry per group in the day's order: the legs its course(s) have and the
+    /// legs taken out now. Empty when no day is selected.
+    /// </summary>
+    Task<IReadOnlyList<NeutralLegsGroup>> GetNeutralLegsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the «зняті перегони» of the current day's groups in <paramref name="legsByGroup"/> (group id → its legs; an
+    /// empty list clears them); the other groups keep theirs. The results recompute from them at once. Returns how many
+    /// groups changed.
+    /// </summary>
+    Task<int> SetNeutralLegsAsync(
+        IReadOnlyDictionary<Guid, IReadOnlyList<NeutralLeg>> legsByGroup, CancellationToken cancellationToken = default);
+
+    /// <summary>«Поправка часу станцій» of the day (empty when none or the day is gone).</summary>
+    Task<ClockOffsets> GetClockOffsetsAsync(Guid dayId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the day's «поправка часу станцій». Raw read-outs stay; every result, split and export of the day is judged
+    /// with the offsets from now on. Refused on a locked day. One undo step.
+    /// </summary>
+    Task SetClockOffsetsAsync(Guid dayId, ClockOffsets offsets, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Imports the control points from a parsed IOF file into the current day. When
     /// <paramref name="replaceAll"/> is true the day's existing points are cleared and fully
     /// replaced; otherwise only codes not already present are appended (existing rows untouched).
@@ -709,6 +732,14 @@ public interface ICompetitionEditorService
     Task<int> SaveDrawStartTimesAsync(IReadOnlyList<DrawStartAssignment> assignments, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// What a seeding or a pursuit of the day <paramref name="dayId"/> is built on: every runner's result (status, ranking
+    /// time, «Очки», place and group) on each of <paramref name="earlierDayIds"/> (days numbered below the drawn one) and on
+    /// the previous day, plus the value of the number field <paramref name="fieldKey"/> (null = none). Read-only.
+    /// </summary>
+    Task<DrawStandings> GetDrawStandingsAsync(
+        Guid dayId, IReadOnlyList<Guid> earlierDayIds, string? fieldKey, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// «Масовий старт»: every group that runs on the day with its runner (relay: team) count, the start its runners
     /// have now and — for a relay group — its legs, mass start and restart times.
     /// </summary>
@@ -1110,7 +1141,7 @@ public interface ICompetitionEditorService
 
     /// <summary>The «Команди» page: relay groups of the day, their teams with legs and computed results, and the
     /// competition's participants as candidate runners.</summary>
-    Task<RelayTeamsData> GetRelayTeamsDataAsync(CancellationToken cancellationToken = default);
+    Task<TeamsData> GetTeamsDataAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A relay group's settings on the current day; null when the group doesn't run it.</summary>
     Task<RelayGroupSettings?> GetRelayGroupSettingsAsync(Guid groupId, CancellationToken cancellationToken = default);
@@ -1119,24 +1150,24 @@ public interface ICompetitionEditorService
 
     /// <summary><paramref name="count"/> teams of a group numbered from <paramref name="firstNumber"/> (taken numbers
     /// skipped) — «Додати команду» makes one. Returns how many were created.</summary>
-    Task<int> CreateRelayTeamsAsync(Guid groupId, int count, int firstNumber, CancellationToken cancellationToken = default);
+    Task<int> CreateTeamsAsync(Guid groupId, int count, int firstNumber, CancellationToken cancellationToken = default);
 
     /// <summary>Saves a team's own fields; false when the number is taken on the day (Р-20) or not positive.</summary>
-    Task<bool> UpdateRelayTeamAsync(RelayTeamEdit edit, CancellationToken cancellationToken = default);
+    Task<bool> UpdateTeamAsync(TeamEdit edit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// «Присвоєння номерів» on «Команди»: gives the current day's teams new numbers in one write (null = no number);
     /// a number may pass from one team to another. False — nothing written — when a number is not positive or two
     /// teams of the day would share one (Р-20).
     /// </summary>
-    Task<bool> SetRelayTeamNumbersAsync(IReadOnlyList<RelayTeamNumberChange> numbers, CancellationToken cancellationToken = default);
+    Task<bool> SetTeamNumbersAsync(IReadOnlyList<TeamNumberChange> numbers, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes a team; its runners stay on the day without a leg.</summary>
-    Task DeleteRelayTeamAsync(Guid teamId, CancellationToken cancellationToken = default);
+    Task DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken = default);
 
     /// <summary>Takes the participant off their relay team on the current day (team and leg cleared; they stay on the
     /// day in their group). False when they are not on the day or on no team.</summary>
-    Task<bool> ReleaseRelayRunnerAsync(Guid participantId, CancellationToken cancellationToken = default);
+    Task<bool> ReleaseTeamRunnerAsync(Guid participantId, CancellationToken cancellationToken = default);
 
     /// <summary>Puts a participant on a leg (adding them to the day when needed) or, with null, clears the leg.</summary>
     Task<bool> AssignRelayLegAsync(Guid teamId, int leg, Guid? participantId, CancellationToken cancellationToken = default);
@@ -1146,35 +1177,35 @@ public interface ICompetitionEditorService
     /// request's day — any day, not only the session's. A team number the day has no team for creates the team
     /// (in the runner's relay group, else the day's only relay group); no leg = the runner's leg when free, else the
     /// first free one; a leg a teammate holds swaps the two; a leg another runner holds is refused with
-    /// <see cref="RelayPlacementStatus.LegTaken"/> until asked again with <see cref="RelayPlacementRequest.ReplaceOccupant"/>.
+    /// <see cref="TeamPlacementStatus.LegTaken"/> until asked again with <see cref="TeamPlacementRequest.ReplaceOccupant"/>.
     /// A runner who does not run the day yet joins it in the team's group (Р-22).
     /// </summary>
-    Task<RelayPlacementOutcome> PlaceRelayRunnerAsync(RelayPlacementRequest request, CancellationToken cancellationToken = default);
+    Task<TeamPlacementOutcome> PlaceTeamRunnerAsync(TeamPlacementRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// A runner's «Команда» / «Номер команди» cell in the participant tables (any day). «Команда» works like a rogaine
     /// team: the runner joins the team of that name (their group's first), a new name makes a new team, an empty cell
     /// takes them off the team. «Номер команди» belongs to the team: on a runner already on a team the change is asked
-    /// (<see cref="RelayPlacementStatus.ConfirmTeamChange"/> — renumber the team, or move only this runner — and
-    /// <see cref="RelayPlacementStatus.NumberTaken"/>), then repeated with the answer in <see cref="RelayTeamCellEdit.Choice"/>.
+    /// (<see cref="TeamPlacementStatus.ConfirmTeamChange"/> — renumber the team, or move only this runner — and
+    /// <see cref="TeamPlacementStatus.NumberTaken"/>), then repeated with the answer in <see cref="TeamCellEdit.Choice"/>.
     /// </summary>
-    Task<RelayPlacementOutcome> EditRunnerRelayTeamAsync(RelayTeamCellEdit change, CancellationToken cancellationToken = default);
+    Task<TeamPlacementOutcome> EditRunnerTeamAsync(TeamCellEdit change, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Another group for a runner on a relay team (any day), as the page's question was answered: only this runner — off
-    /// the team, into the group, still on the day (<see cref="RelayPlacementStatus.Released"/>) — or the whole team into
-    /// another relay group of the day, its runners following (<see cref="RelayPlacementStatus.TeamChanged"/>, Р-22).
+    /// the team, into the group, still on the day (<see cref="TeamPlacementStatus.Released"/>) — or the whole team into
+    /// another relay group of the day, its runners following (<see cref="TeamPlacementStatus.TeamChanged"/>, Р-22).
     /// Unchanged for a runner on no team, the team's own group, a group not on the day, or a team move into a group that
     /// runs no relay.
     /// </summary>
-    Task<RelayPlacementOutcome> ChangeRelayRunnerGroupAsync(RelayGroupEdit change, CancellationToken cancellationToken = default);
+    Task<TeamPlacementOutcome> ChangeTeamRunnerGroupAsync(TeamGroupEdit change, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Every runner's relay place on the day as stored (team, leg, filled legs), keyed by participant id; a runner on no
     /// team is absent. A cheap read (no results), so the participant tables repaint every row a relay edit moved — the
     /// swapped teammate, the replaced holder, a renamed team's runners — at once, before the full reload.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, RelayPlacement>> GetRelayPlacementsAsync(Guid dayId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<Guid, TeamPlacement>> GetTeamPlacementsAsync(Guid dayId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The courses each team of the day was given by number in its own group (<see cref="RelayNumberCourse"/>, in leg

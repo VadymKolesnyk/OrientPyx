@@ -55,6 +55,9 @@ public sealed class SetCourseStrategy : DisciplineStrategyBase
         return FinishStatusResult.Of(FinishStatus.Ok);
     }
 
+    /// <summary>The prescribed order itself.</summary>
+    public override IReadOnlyList<string>? JudgedCourse(FinishContext context) => PlainCourse(context);
+
     /// <summary>
     /// Ordered (set-course) splits as two parallel lists — <b>passage</b> (every punch, in chip order,
     /// nothing dropped) and <b>expected</b> (the prescribed course, each flagged taken or missing).

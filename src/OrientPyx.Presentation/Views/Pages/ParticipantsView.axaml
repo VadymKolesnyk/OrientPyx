@@ -357,7 +357,6 @@
                                       Discounts="{Binding Discounts}"
                                       RaisedFeeEnabled="{Binding RaisedFeeEnabled}"
                                       PaymentPerDay="{Binding PaymentPerDay}"
-                                      ShowTeam="{Binding RosterShowsTeam}"
                                       ShowScore="{Binding RosterShowsScore}"
                                       CustomFields="{Binding CustomFields}"
                                       StatusInfo="{Binding StatusInfo}"

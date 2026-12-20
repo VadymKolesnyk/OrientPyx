@@ -634,11 +634,11 @@ internal static class UndoReverter
                 && context.PredictedRow(typeof(Participant), participantId) is { } participant
                 && participant.GetValueOrDefault(nameof(Participant.FullName)) is string fullName && fullName.Length > 0)
                 return fullName;
-            if (type == typeof(RelayTeam))
+            if (type == typeof(Team))
             {
-                if (values.GetValueOrDefault(nameof(RelayTeam.Number)) is int number)
+                if (values.GetValueOrDefault(nameof(Team.Number)) is int number)
                     return number.ToString(CultureInfo.InvariantCulture);
-                if (values.GetValueOrDefault(nameof(RelayTeam.Name)) is string teamName && teamName.Length > 0)
+                if (values.GetValueOrDefault(nameof(Team.Name)) is string teamName && teamName.Length > 0)
                     return teamName;
             }
             if (type == typeof(LegCourseAssignment)

@@ -72,6 +72,7 @@ public sealed class StartProtocolSettings
         new() { Column = StartProtocolColumn.Group, Visible = false },
         new() { Column = StartProtocolColumn.Team, Visible = false },
         new() { Column = StartProtocolColumn.Note, Visible = false },
+        new() { Column = StartProtocolColumn.HandicapGap, Visible = false },
     ];
 
     /// <summary>Default column layout for the judges' (by-minute) protocol — the compact «суддівський» sheet
@@ -93,6 +94,7 @@ public sealed class StartProtocolSettings
         new() { Column = StartProtocolColumn.Rank, Visible = false },
         new() { Column = StartProtocolColumn.Dussh, Visible = false },
         new() { Column = StartProtocolColumn.Coach, Visible = false },
+        new() { Column = StartProtocolColumn.HandicapGap, Visible = false },
     ];
 
     /// <summary>The default settings for a kind (used when a day has no saved template).</summary>

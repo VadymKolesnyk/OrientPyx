@@ -73,6 +73,9 @@ public sealed class DashboardInfo
 
     public int ReadinessWarnings { get; init; }
 
+    /// <summary>Reminders of the check (not problems: they do not change the tile's colour or «Усе готово»).</summary>
+    public int ReadinessInfos { get; init; }
+
     // --- Finish read & results (current day)
     /// <summary>Read-out rows logged for the current day.</summary>
     public int ReadoutsToday { get; init; }

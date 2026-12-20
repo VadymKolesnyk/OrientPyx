@@ -39,7 +39,14 @@ public sealed record SplitExportGroup(
     /// leg's result (<see cref="SplitExportRow.CumulativeText"/>) and a heavy line above each team (<see cref="SplitExportRow.StartsTeam"/>).
     /// </summary>
     bool IsRelay,
-    IReadOnlyList<SplitExportRow> Rows);
+    IReadOnlyList<SplitExportRow> Rows)
+{
+    /// <summary>The group's «зняті перегони», numbered by its course where it has one — the writer marks their columns.</summary>
+    public IReadOnlyList<CourseLeg> NeutralLegs { get; init; } = [];
+
+    /// <summary>The line beside the group name, «Зняті перегони (час не враховується): 2→3 (32→33)»; blank for none.</summary>
+    public string NeutralLegsText { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// One participant's split row: their identity and computed result plus the discipline-built
@@ -85,6 +92,19 @@ public sealed record SplitExportRow(
 
     /// <summary>The first row of a relay team after another team's rows — the writer draws a heavy line above it.</summary>
     public bool StartsTeam { get; init; }
+
+    /// <summary>
+    /// «Зняті перегони»: per row of <see cref="SplitsView.Passage"/>, whether its leg lies in a stretch taken off the result
+    /// (<see cref="NeutralLegList.PassageRows"/>) — the writer strikes it through, leaves it unranked and reads the times
+    /// from the start net (<see cref="NeutralLegList.NetElapsed"/>). Empty when nothing was taken off.
+    /// </summary>
+    public IReadOnlyList<bool> NeutralRows { get; init; } = [];
+
+    /// <summary>What the removed legs took off an OK result, shown under it («−10:00»); blank otherwise.</summary>
+    public string NeutralText { get; init; } = string.Empty;
+
+    /// <summary>Its hover text, «Зняті перегони: −10:00 (32→33)».</summary>
+    public string NeutralTooltip { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -142,4 +162,15 @@ public sealed record SplitExportLabels(
     string SplitDetailClose,
     /// <summary>Caption of a free-order group's switch that shows / hides the punches that are not on the runner's
     /// course (the greyed ones), e.g. "КП поза дистанцією". Blank ⇒ no switch.</summary>
-    string ShowExtraControls = "");
+    string ShowExtraControls = "",
+    /// <summary>Caption of a group's removed legs beside its name, e.g. "Зняті перегони (час не враховується)". Blank ⇒ no line.</summary>
+    string NeutralLegsLabel = "",
+    /// <summary>Hover text of a removed leg's cell and column, e.g. "Знятий перегін — час не враховується".</summary>
+    string NeutralLegTip = "",
+    /// <summary>Hover text of the time taken off under a result: "{0}" = the time, "{1}" = the stretches
+    /// (e.g. "Зняті перегони: −{0} ({1})").</summary>
+    string NeutralTooltip = "",
+    /// <summary>The start in a leg's text («С→1»).</summary>
+    string StartMark = "S",
+    /// <summary>The finish in a leg's text («5→Ф»).</summary>
+    string FinishMark = "F");

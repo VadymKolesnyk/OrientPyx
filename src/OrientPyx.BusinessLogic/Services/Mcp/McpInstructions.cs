@@ -27,7 +27,12 @@ public static class McpInstructions
         "shows your changes this session).\n" +
         "Also: inspect_file before an import; edit_readout for an unknown chip or a status by hand at the finish; find_duplicates " +
         "then ask the user which pairs are one person before merge_participants; assign_groups for groups by birth year / field; " +
-        "get_background_status for the auto-read, monitor and online results (read only).\n" +
+        "get_background_status for the auto-read, monitor, online results, auto-export, scoreboard API and backups (read only).\n" +
+        "Start draw: draw_start_times follows the draw pages' saved settings (lanes, classic) and can seed («Посів») or run a handicap " +
+        "pursuit («Гандикап», shown as «Відставання») — preview first, read rating / total / gap in the preview.\n" +
+        "Times: results, splits and exports are JUDGED with the day's «Поправка часу станцій» (get_settings clock_offsets) added; the read-outs " +
+        "(edit_readout, raw read-out times) stay as read. Backups: get_backups reads them, backup_now makes a «[вручну]» copy; their settings " +
+        "and restoring a copy are done only in OrientPyx.\n" +
         "6. Never: delete competitions or days, open a closed day, print, start/stop online results, change program settings, " +
         "network roles or plugins — say where in OrientPyx the user does it.\n" +
         "Words: день (day), група (group), дистанція (course), КП (control), Мандатка (roster / check-in), П/К (out of " +

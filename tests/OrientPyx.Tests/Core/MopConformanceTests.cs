@@ -420,7 +420,7 @@ public sealed class MopConformanceTests
                 ($"Етапник {t}.1", 1), ($"Етапник {t}.2", 2), ($"Етапник {t}.3", 3));
             team.ClubId = race.Clubs[t % race.Clubs.Count].Id;
             team.OutOfCompetition = t == 9;
-            await Store.UpdateRelayTeamAsync(c.Folder, team);
+            await Store.UpdateTeamAsync(c.Folder, team);
             var f1 = T(11, 50) + TimeSpan.FromSeconds(15 * t);
             var f2 = f1 + T(0, 21) + TimeSpan.FromSeconds(7 * t);
             var f3 = f2 + T(0, 19) + TimeSpan.FromSeconds(3 * t % 10 * 13);

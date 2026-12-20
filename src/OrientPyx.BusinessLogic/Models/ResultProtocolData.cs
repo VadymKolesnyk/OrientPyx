@@ -73,6 +73,10 @@ public sealed record ResultProtocolGroup(
     /// <summary>The group's discipline on the day (its own, else the day's).</summary>
     public DisciplineId Discipline { get; init; } = DisciplineId.SetCourse;
 
+    /// <summary>The group's «зняті перегони» on the day, numbered by its course where it has them once; the builder
+    /// prints them in the section sub-caption. Empty when none.</summary>
+    public IReadOnlyList<CourseLeg> NeutralLegs { get; init; } = [];
+
     /// <summary>The group's id — what the team standings match a section by (a name changes with a rename).</summary>
     public Guid GroupId { get; init; }
 
@@ -99,7 +103,7 @@ public sealed record RelayProtocolTeam(
     TeamDayResult? Result,
     IReadOnlyList<RelayProtocolLeg> Legs)
 {
-    /// <summary>The team (<c>RelayTeam.Id</c>) — what MOP keys a team by.</summary>
+    /// <summary>The team (<c>Team.Id</c>) — what MOP keys a team by.</summary>
     public Guid Id { get; init; }
 }
 
@@ -153,7 +157,7 @@ public sealed record ResultProtocolRow(
     string DusshName,
     string Coach,
     string Rank,
-    /// <summary>Team name (rogaine); blank for a personal discipline or a teamless runner.</summary>
+    /// <summary>The runner's team of the day (its name, else its number); blank for a teamless runner.</summary>
     string Team,
     ParticipantDayResult Result)
 {
@@ -162,6 +166,9 @@ public sealed record ResultProtocolRow(
 
     /// <summary>The participant this row is — the online snapshot keys a runner without a number by it.</summary>
     public Guid ParticipantId { get; init; }
+
+    /// <summary>The runner's team of the day (relay or rogaine); null off a team. A rogaine team block gathers its rows.</summary>
+    public Guid? TeamId { get; init; }
 
     private static readonly IReadOnlyDictionary<string, string> NoFields = new Dictionary<string, string>();
 }

@@ -126,6 +126,14 @@ public interface IDisciplineStrategy
     SplitsView BuildSplits(SplitsContext context);
 
     /// <summary>
+    /// The concrete control order a run was judged against, for taking the group's removed legs out of its time
+    /// («Зняті перегони»): every code of the course in order — the day's disabled controls and the order's own
+    /// start/finish boxes kept in place (the caller drops the boxes) — the scatter variant the punches matched, a «mixed»
+    /// pattern resolved to the options taken. Null for a free-order format: it has no legs.
+    /// </summary>
+    IReadOnlyList<string>? JudgedCourse(FinishContext context) => null;
+
+    /// <summary>
     /// The start a runner's time is measured from (Р-5). Default: the chip's start box, else the assigned
     /// start time paired with the finish date. Also used for the time-limit check.
     /// </summary>

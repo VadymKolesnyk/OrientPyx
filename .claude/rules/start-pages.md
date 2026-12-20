@@ -19,6 +19,22 @@ remembered seeds from the competition (relay settings, else the runners' common 
 This page is the only editor of a relay's mass start and restarts: the «Групи» relay strip edits legs, restart ranking
 and leg courses only, and its save re-reads the group's relay settings first so it never writes back stale ones.
 
+## Seeding and handicap («Посів», «Гандикап»)
+
+The classic draw page has a «Спосіб» combo per group row (`DrawGroupRowSettings.Method`: `Draw` | `Seeded` | `Pursuit`; an old row
+reads as `Draw`); a team / rogaine / relay group (`DrawGroup.IsIndividual` false) stays on the draw (disabled, tooltip on the name).
+The shared strip is `Controls/DrawSeedingPanel` over `DrawSeedingViewModel` (days checkboxes, «За: часом / очками», seeding source /
+field / «Сіяти N», handicap max lag / restart / «1 очко = N с» / rest mode); the lanes page «Жеребкування» has the same panel behind
+a page-level «Посів» checkbox (`DrawSettings.SeedingEnabled`). All state is in the page's `DrawSettings` JSON (`Seeding`, `Pursuit`; no
+migration). Inputs: `ICompetitionEditorService.GetDrawStandingsAsync(dayId, earlierDayIds, fieldKey)` (not routed; results of the earlier
+days via `ReadJudgedSnapshotAsync` + `ComputeDayResultsAsync`; a day counts only in the SAME group). Pure code in BusinessLogic:
+`DrawRatings` (ratings and totals), `SeedOrder.Arrange` (unseeded by `StartDrawService.DrawGroupOrder` first, seeded after, best last;
+equal ratings random), `PursuitDraw` (`MakePlan` / `Assign` / `FirstFree`). Pursuit start = group start + lag with the fraction of
+a second CUT OFF (approved); the exact lag is `ParticipantDay.HandicapGap`, written by `SetParticipantDayStartTimesBatchAsync`
+(`DrawStartAssignment.HandicapGap`; every draw / mass start clears it, `KeepGap` = manual start-order edit leaves it) and shown by the
+start-protocol column `HandicapGap`. Without seeding / handicap the draw is bitwise the old one for a fixed seed. Tests:
+`Core/SeedingTests`, `Core/PursuitTests`, `Ui/ClassicDrawUiTests`.
+
 ## Map counts («Кількість карт»)
 
 «Старт → Кількість карт» (`MapCountsViewModel` / `MapCountsView`): one read-only `SheetTable` over the whole

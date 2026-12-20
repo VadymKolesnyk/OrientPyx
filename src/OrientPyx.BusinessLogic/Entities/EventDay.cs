@@ -28,5 +28,12 @@ public class EventDay
     /// </summary>
     public bool IsLocked { get; set; }
 
+    /// <summary>
+    /// «Поправка часу станцій»: JSON of <c>Models.ClockOffsets</c> (start, finish and per-control offsets added to the
+    /// stations' times when results are judged). Raw read-outs are never changed. Blank = none. Written only by
+    /// <c>IEventStore.SetClockOffsetsAsync</c>.
+    /// </summary>
+    public string ClockOffsetsJson { get; set; } = string.Empty;
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
 }

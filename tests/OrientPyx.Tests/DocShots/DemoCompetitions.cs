@@ -370,8 +370,8 @@ internal static class DemoCompetitions
             for (var t = 0; t < teams; t++)
             {
                 var club = b.Clubs[t % b.Clubs.Count];
-                var team = new RelayTeam { EventDayId = day.Id, GroupId = b.Groups[group].Id, Number = first + t, Name = $"{club.Name}{(t >= b.Clubs.Count ? "-2" : "")}" };
-                await store.AddRelayTeamsAsync(b.Folder, [team]);
+                var team = new Team { EventDayId = day.Id, GroupId = b.Groups[group].Id, Number = first + t, Name = $"{club.Name}{(t >= b.Clubs.Count ? "-2" : "")}" };
+                await store.AddTeamsAsync(b.Folder, [team]);
                 var legStart = At(11, 0);
                 for (var leg = 1; leg <= 3; leg++)
                 {

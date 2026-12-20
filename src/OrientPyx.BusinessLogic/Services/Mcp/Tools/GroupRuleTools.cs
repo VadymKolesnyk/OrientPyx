@@ -185,7 +185,7 @@ public sealed class GroupRuleTools(McpContext ctx) : IMcpToolHandler
                 "club" => person.ClubName,
                 "region" => person.RegionName,
                 "dussh" => person.DusshName,
-                "team" => person.Team,
+                "team" => cell.Relay is { } place ? TeamNumbers.Name(place.TeamNumber, place.TeamName) : string.Empty,
                 "current_group" => cell.GroupName,
                 _ => person.Fields.GetValueOrDefault(w.Key["field.".Length..]) ?? string.Empty,
             };

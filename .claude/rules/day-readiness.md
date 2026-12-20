@@ -18,10 +18,14 @@ dashboard's «Проблеми дня» tile counts it (`DashboardInfo.Readiness
   its tiles, the results and the check — `WithoutGroup` = the check's `NoGroup` count). Model `Models/DayReadiness.cs`:
   `ReadinessIssue(Kind, Target, MessageKey, Args)` + ids; BL never localizes — the row formats `MessageKey` with
   `Args`, reusing the cells' tooltip keys where they exist. Level per kind in `ReadinessRules.SeverityOf` only.
+- **Levels**: `ReadinessSeverity` Error / Warning / **Info** (a reminder — only `ClockOffsetsActive`; listed last, accent tint,
+  «Нагадування»). `DayReadiness.Infos` / `DashboardInfo.ReadinessInfos` count them; they are **not problems**: the tile's
+  colour and «Усе готово» depend on errors + warnings only (reminders show as a small line under it), and the page summary
+  adds «Нагадувань: N». Anything new that counts problems must ignore Info.
 - **The cells and the list share their checks** — keep it so: `GroupCourseChecks` (unknown codes / day codes / several
   courses — «Групи» cells), `Group.CheckAgeWindow` (birth-date cell), `ChipCapacity.NeededPunches` over
   `GroupDayRows.Create` (chip cell; `GetGroupsForDayAsync` builds its rows the same way — the asked day's discipline
-  and named courses), `Services/Relay/LegCourseCheck` + `RelayPlacements.Build` (the red «Група» of a leg number
+  and named courses), `Services/Relay/LegCourseCheck` + `TeamPlacements.Build` (the red «Група» of a leg number
   «за номером етапу»), `Services/Relay/NumberVariantRows.Build` («Варіанти за номерами» page). A new red/amber cell
   rule → move it here and add its kind. Tests: `Core/DayReadinessTests` (parity with the participant rows and the
   number-variants page), `Ui/DayReadinessUiTests`.

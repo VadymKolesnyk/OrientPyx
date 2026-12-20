@@ -326,6 +326,10 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ClockOffsetsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -518,6 +522,10 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
 
                     b.Property<int?>("MaxLateSeconds")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("NeutralLegs")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Order")
                         .HasColumnType("INTEGER");
@@ -739,10 +747,6 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Team")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.HasKey("Id");
 
                     b.ToTable("Participants");
@@ -770,6 +774,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.Property<Guid?>("GroupId")
                         .HasColumnType("TEXT");
 
+                    b.Property<TimeSpan?>("HandicapGap")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("Leg")
                         .HasColumnType("INTEGER");
 
@@ -789,13 +796,13 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.Property<bool>("PaysRaisedFee")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("RelayTeamId")
-                        .HasColumnType("TEXT");
-
                     b.Property<int?>("ResultStatusOverride")
                         .HasColumnType("INTEGER");
 
                     b.Property<TimeSpan?>("StartTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TeamId")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -807,7 +814,7 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.HasIndex("EventDayId", "ParticipantId")
                         .IsUnique();
 
-                    b.HasIndex("RelayTeamId", "Leg")
+                    b.HasIndex("TeamId", "Leg")
                         .IsUnique();
 
                     b.ToTable("ParticipantDays");
@@ -900,52 +907,6 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                         .IsUnique();
 
                     b.ToTable("Regions");
-                });
-
-            modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.RelayTeam", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid?>("ClubId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("CourseSet")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("EventDayId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("GroupId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("Number")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("OutOfCompetition")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<Guid?>("RegionId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("StatusOverride")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EventDayId", "Number")
-                        .IsUnique();
-
-                    b.ToTable("RelayTeams");
                 });
 
             modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.RentalChip", b =>
@@ -1047,6 +1008,52 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.HasKey("Id");
 
                     b.ToTable("SummaryProtocolSettings");
+                });
+
+            modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.Team", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ClubId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CourseSet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EventDayId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("OutOfCompetition")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("RegionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StatusOverride")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventDayId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("Teams");
                 });
 
             modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.TeamStandingsSettingsRow", b =>

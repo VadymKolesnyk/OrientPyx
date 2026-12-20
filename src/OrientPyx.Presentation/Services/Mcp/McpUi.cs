@@ -6,6 +6,7 @@ using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.BusinessLogic.Models.Mcp;
+using OrientPyx.BusinessLogic.Services.AutoBackup;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.ViewModels;
 using OrientPyx.Presentation.ViewModels.Shared;
@@ -182,6 +183,12 @@ public sealed class McpUi : IMcpUi
                 _ => "running",
             }, a.IsPaused, a.HasProblem))
             .ToList());
+
+    public async Task<BackupOutcome?> BackupNowAsync(CancellationToken cancellationToken)
+    {
+        var settings = await _services.GetRequiredService<IAppSettingsService>().GetAutoBackupSettingsAsync(cancellationToken);
+        return await _services.GetRequiredService<AutoBackupService>().BackupNowAsync(settings, cancellationToken);
+    }
 
     public IOutputLabels Labels => _labels;
 

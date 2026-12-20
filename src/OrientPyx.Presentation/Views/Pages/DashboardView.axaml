@@ -236,7 +236,7 @@
                                        Classes.readinessOk="{Binding ReadinessIsClean}" />
                             <TextBlock Text="{Binding ReadinessDetail}" Classes="muted" FontSize="12"
                                        TextWrapping="Wrap"
-                                       IsVisible="{Binding !ReadinessIsClean}" />
+                                       IsVisible="{Binding HasReadinessDetail}" />
                         </StackPanel>
                     </Button>
 

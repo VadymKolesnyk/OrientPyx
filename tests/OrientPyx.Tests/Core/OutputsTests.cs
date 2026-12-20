@@ -46,7 +46,7 @@ public sealed class OutputsTests
             _ = await editor.GetGroupsAsync();
             _ = await editor.GetRentalChipsAsync();
             _ = await editor.GetCustomFieldsAsync();
-            _ = await editor.GetRelayTeamsDataAsync();
+            _ = await editor.GetTeamsDataAsync();
 
             var summaryData = await editor.GetSummaryProtocolDataAsync();
             var summarySettings = await editor.GetSummaryProtocolSettingsAsync() ?? await app.GetSummaryProtocolSettingsAsync();

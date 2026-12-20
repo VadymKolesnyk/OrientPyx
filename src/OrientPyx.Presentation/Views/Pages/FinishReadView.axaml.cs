@@ -51,6 +51,32 @@ public partial class FinishReadView : UserControl
         };
     }
 
+    // «Дистанція ▾» items: close the flyout, then open the modal.
+    private void OnProblematicControlsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.OpenProblematicControlsCommand.Execute(null);
+    }
+
+    private void OnNeutralLegsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.OpenNeutralLegsCommand.Execute(null);
+    }
+
+    private void OnClockOffsetsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.OpenClockOffsetsCommand.Execute(null);
+    }
+
+    private static void CloseContainingFlyout(object? sender)
+    {
+        if (sender is Visual visual
+            && TopLevel.GetTopLevel(visual) is Avalonia.Controls.Primitives.PopupRoot { Parent: Avalonia.Controls.Primitives.Popup popup })
+            popup.IsOpen = false;
+    }
+
     // The window-level fallback: runs the page shortcuts when focus is outside the page (or nowhere). Focus
     // inside the page is left to the page's own handler.
     private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
@@ -296,7 +322,8 @@ public partial class FinishReadView : UserControl
             .Text("FinishRead.Col.StartTime", nameof(FinishReadRowViewModel.StartTimeText), minWidth: 110,
                   toolTipPath: nameof(FinishReadRowViewModel.StartTimeTooltip))
             .Text("FinishRead.Col.FinishTime", nameof(FinishReadRowViewModel.FinishTimeText), minWidth: 110)
-            .Text("FinishRead.Col.ResultTime", nameof(FinishReadRowViewModel.ElapsedText), minWidth: 110);
+            .Text("FinishRead.Col.ResultTime", nameof(FinishReadRowViewModel.ElapsedText), minWidth: 110,
+                  toolTipPath: nameof(FinishReadRowViewModel.ElapsedTooltip));
 
         // «Бали»: only on point-scoring days (rogaine, or a group overriding to one). With an over-time penalty or a
         // «Бонус» the cell spells the sum out («9 (10 − 3 + 2)») and the hover lists the parts; it sorts by the total.

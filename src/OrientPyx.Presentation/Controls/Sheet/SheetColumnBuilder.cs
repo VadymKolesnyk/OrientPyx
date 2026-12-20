@@ -116,7 +116,8 @@ public sealed class SheetColumnBuilder
         double? width = null,
         double minWidth = SheetColumn.SortHandleMinWidth,
         string? sortPath = null,
-        string? lockedDayPath = null)
+        string? lockedDayPath = null,
+        string? enabledPath = null)
     {
         // Sorted and filtered by the selected option's visible label (the text the user sees) unless the page
         // passes a better key (e.g. an enum value). Never left without a sort path: that made every such combo
@@ -147,6 +148,17 @@ public sealed class SheetColumnBuilder
             },
             $"{selectedPath}.{labelPath}",
             selectedPath: selectedPath), lockedDayPath);
+        // A per-row enabled flag: a disabled lazy cell never opens its editor (LazyEditCell honours IsEnabled).
+        if (enabledPath is not null)
+        {
+            var build = column.CellBuilder;
+            column.CellBuilder = () =>
+            {
+                var cell = build();
+                cell[!Avalonia.Input.InputElement.IsEnabledProperty] = new Binding(enabledPath);
+                return cell;
+            };
+        }
         return Add(column, headerKey);
     }
 
@@ -197,7 +209,8 @@ public sealed class SheetColumnBuilder
         string headerKey,
         string path,
         double? width = 90,
-        double minWidth = SheetColumn.SortHandleMinWidth)
+        double minWidth = SheetColumn.SortHandleMinWidth,
+        string? enabledPath = null)
     {
         var column = NewColumn(headerKey, width, minWidth, path);
         // Ctrl+V on the box writes the pasted flag(s) to the same bool (fill-down for several lines).
@@ -214,7 +227,10 @@ public sealed class SheetColumnBuilder
             // A checkbox toggles on a single click without ever going through LazyEditCell, so the
             // table's lock has to reach it directly.
             SheetLock.DisableWhenLocked(box);
-            return box;
+            if (enabledPath is null)
+                return box;
+            // A per-row enabled flag on a wrapper, so it never fights the lock's own value on the box.
+            return new Panel { Children = { box }, [!Avalonia.Input.InputElement.IsEnabledProperty] = new Binding(enabledPath) };
         };
         return Add(column, headerKey);
     }

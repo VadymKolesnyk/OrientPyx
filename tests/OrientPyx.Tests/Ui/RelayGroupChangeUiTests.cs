@@ -80,7 +80,7 @@ public sealed class RelayGroupChangeUiTests
         Assert.False(question.ShowAlternate);
         Assert.Equal("Participants.Relay.GroupChange.ReleaseAndMove", question.ConfirmKey);
         await WaitForAsync(async () => await StoredGroupAsync("B") == c.Groups["I"].Id, "B moved to I");
-        Assert.Null((await Store.GetParticipantDaysAsync(c.Folder, day1)).Single(l => l.ParticipantId == c.Runners["B"].Id).RelayTeamId);
+        Assert.Null((await Store.GetParticipantDaysAsync(c.Folder, day1)).Single(l => l.ParticipantId == c.Runners["B"].Id).TeamId);
         await _app.WaitUntilAsync(() => !Row("B").GroupFollowsTeam && Row("B").SelectedGroup.Label == "I", what: "B is off the team");
         Assert.Equal(c.Groups["R2"].Id, await StoredGroupAsync("A"));
 
@@ -142,9 +142,9 @@ public sealed class RelayGroupChangeUiTests
         Assert.DoesNotContain("101", teams);
         await WaitForAsync(async () => (await LinkAsync("C", 1))?.GroupId == c.Groups["R2"].Id
             && (await LinkAsync("B", 1))?.GroupId == c.Groups["R2"].Id, "101 and C moved to R2");
-        Assert.NotNull((await LinkAsync("A", 1))!.RelayTeamId);
-        Assert.NotNull((await LinkAsync("B", 1))!.RelayTeamId);
-        Assert.Null((await LinkAsync("C", 1))!.RelayTeamId);
+        Assert.NotNull((await LinkAsync("A", 1))!.TeamId);
+        Assert.NotNull((await LinkAsync("B", 1))!.TeamId);
+        Assert.Null((await LinkAsync("C", 1))!.TeamId);
         Assert.Equal(c.Groups["R"].Id, (await LinkAsync("D", 1))!.GroupId);
         await _app.WaitUntilAsync(() => Row("A").SelectedGroup.Label == "R2" && Row("B").SelectedGroup.Label == "R2"
             && Row("C").SelectedGroup.Label == "R2" && !Row("C").GroupFollowsTeam && Row("D").SelectedGroup.Label == "R",
@@ -157,7 +157,7 @@ public sealed class RelayGroupChangeUiTests
         Assert.Equal("Participants.Relay.BulkGroup.ReleaseAndMove", question.ConfirmKey);
         await _app.SettleAsync();
         Assert.Equal(c.Groups["R"].Id, (await LinkAsync("D", 1))!.GroupId);
-        Assert.NotNull((await LinkAsync("D", 1))!.RelayTeamId);
+        Assert.NotNull((await LinkAsync("D", 1))!.TeamId);
         Assert.Equal("R", await _app.OnUiAsync(() => Row("D").SelectedGroup.Label));
 
         // The roster's bulk edit (every day): day 1 moves 102 (D is all of it) to R2 without a question, day 2 as usual.
@@ -167,7 +167,7 @@ public sealed class RelayGroupChangeUiTests
         await _app.OnUiAsync(() => page.Roster.Single(r => r.FullName == "D").SetGroupForAllDays(c.Groups["R2"].Id));
         await WaitForAsync(async () => (await LinkAsync("D", 1))?.GroupId == c.Groups["R2"].Id
             && (await LinkAsync("D", 2))?.GroupId == c.Groups["R2"].Id, "D in R2 on both days");
-        Assert.NotNull((await LinkAsync("D", 1))!.RelayTeamId);
+        Assert.NotNull((await LinkAsync("D", 1))!.TeamId);
         Assert.Null(_app.Vm.Dialogs.Current);
         AssertNoUiErrors();
     }
@@ -191,7 +191,7 @@ public sealed class RelayGroupChangeUiTests
             new LegCourseAssignment { EventDayId = day1, GroupId = c.Groups["R"].Id, TeamNumber = 101, Leg = 1, CourseKey = "A" }
         ]);
         async Task<Guid> TeamGroupAsync(int number) =>
-            (await Store.GetRelayTeamsAsync(c.Folder, day1)).Single(t => t.Number == number).GroupId;
+            (await Store.GetTeamsAsync(c.Folder, day1)).Single(t => t.Number == number).GroupId;
         await OpenCompetitionAsync(c.Summary.Identifier);
 
         await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));

@@ -56,7 +56,7 @@ public sealed class RelayCellsUiTests
         var rosterKeys = await _app.OnUiAsync(() => BuiltBands(roster).SelectMany(b => b.Columns).Select(col => col.Key).Take(2).ToList());
         Assert.Equal(["id:Participants.Col.Number", "block:Relay"], rosterKeys);
         var allRosterKeys = await _app.OnUiAsync(() => BuiltBands(roster).SelectMany(b => b.Columns).Select(col => col.Key).ToList());
-        Assert.Contains("block:RelayTeam", allRosterKeys);              // «Команда», like a rogaine team
+        Assert.Contains("block:RelayTeam", allRosterKeys);         // «Команда», rogaine and relay alike
         Assert.Contains("block:RelayTeamNumber", allRosterKeys);
         Assert.Contains("block:RelayLeg", allRosterKeys);
         Assert.Equal("101.1", page.Roster.Single(r => r.FullName == "A").Days[0].Relay.BibText);

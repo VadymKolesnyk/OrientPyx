@@ -9,7 +9,8 @@ namespace OrientPyx.BusinessLogic.Services.Mcp.Tools;
 
 /// <summary>
 /// <c>upsert_groups</c>, <c>remove_groups</c>, <c>upsert_controls</c>, <c>delete_controls</c>,
-/// <c>set_problematic_controls</c> — the day's groups and controls through the «Групи» / «КП» page methods
+/// <c>set_problematic_controls</c>, <c>set_neutral_legs</c> — the day's groups and controls through the «Групи» / «КП» /
+/// «Зчитка» page methods
 /// (fresh row → change → save).
 /// </summary>
 public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
@@ -24,7 +25,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
     private static readonly HashSet<string> ControlFields = ["code", "new_code", "type", "points", "lat", "lon", "map_x", "map_y", "disabled"];
 
     public IReadOnlyCollection<string> Tools { get; } =
-        ["upsert_groups", "remove_groups", "upsert_controls", "delete_controls", "set_problematic_controls"];
+        ["upsert_groups", "remove_groups", "upsert_controls", "delete_controls", "set_problematic_controls", "set_neutral_legs", "set_clock_offsets"];
 
     public Task<object?> InvokeAsync(string tool, McpArgs args, McpCall call, CancellationToken cancellationToken) => tool switch
     {
@@ -33,6 +34,8 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         "upsert_controls" => UpsertControlsAsync(args, call, cancellationToken),
         "delete_controls" => DeleteControlsAsync(args, call, cancellationToken),
         "set_problematic_controls" => ProblematicAsync(args, call, cancellationToken),
+        "set_neutral_legs" => NeutralLegsAsync(args, call, cancellationToken),
+        "set_clock_offsets" => ClockOffsetsAsync(args, call, cancellationToken),
         _ => throw new McpToolException($"Unknown tool '{tool}'."),
     };
 
@@ -42,7 +45,10 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
     {
         var competition = ctx.RequireCompetition(args);
         var day = await ctx.DayAsync(competition, args, cancellationToken);
-        var items = args.ReqObjects("groups");
+        var items = args.Objects("groups");
+        var order = args.Strings("order").Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
+        if (items.Count == 0 && order.Count == 0)
+            throw new McpToolException("'groups' (the groups to add or change) or 'order' (the day's group order) is required.");
         IReadOnlyList<GroupDayRow> existing;
         IReadOnlyList<Group> allGroups;
         IReadOnlyList<PointsRuleChoice> rules;
@@ -82,6 +88,14 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
                 rows.Add(new ChangeRow(name, "entry_fee", McpValues.Show(allGroups.FirstOrDefault(g => g.Id == current?.GroupId)?.EntryFee), McpValues.Show(item.Dec("entry_fee"))));
         }
 
+        if (order.Count > 0)
+        {
+            var known = existing.Select(g => g.Name.Trim()).Concat(plans.Select(p => p.Name)).ToList();
+            if (order.FirstOrDefault(n => !known.Any(k => TextKey.Same(k, n))) is { } missing)
+                throw new McpToolException($"order: no group '{missing}' on day {day.Number}; groups: {string.Join(", ", known)}.");
+            rows.Add(new ChangeRow("order", "order", string.Join(", ", existing.OrderBy(g => g.Order).Select(g => g.Name)), string.Join(", ", order) + " …"));
+        }
+
         var added = plans.Count(p => p.IsNew);
         var summary = ChangeSummary.Of("Mcp.Change.Groups", $"Groups of day {day.Number}: {added} new, {plans.Count - added} changed",
             day.Number.ToString(), added.ToString(), (plans.Count - added).ToString()).WithRows(rows);
@@ -100,6 +114,13 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
                 if (plan.FeeSet)
                     await editor.UpdateGroupEntryFeeAsync(fresh.GroupId, plan.Fee, token);
                 result.Add(new { group_id = fresh.GroupId, name = updated.Name, added = plan.IsNew ? true : (bool?)null });
+            }
+            if (order.Count > 0)
+            {
+                // The listed groups first, in this order; the others keep their relative order after them (as «Змінити порядок груп»).
+                var current = await editor.GetGroupDayRowsAsync(token);
+                var ids = order.Select(n => current.First(g => TextKey.Same(g.Name.Trim(), n)).GroupId).Distinct().ToList();
+                await editor.ReorderDayGroupsAsync(ids, token);
             }
             return new { day = day.Number, groups = result, warnings = warnings.Count == 0 ? null : warnings };
         }, call, cancellationToken);
@@ -347,6 +368,105 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         {
             var changed = await ctx.Editor.SetProblematicControlsAsync(ids, token);
             return new { day = day.Number, problematic = codes, changed };
+        }, call, cancellationToken);
+    }
+
+    // ── «Поправка часу станцій»
+
+    private async Task<object?> ClockOffsetsAsync(McpArgs args, McpCall call, CancellationToken cancellationToken)
+    {
+        var competition = ctx.RequireCompetition(args);
+        var day = await ctx.DayAsync(competition, args, cancellationToken);
+        ClockOffsets before;
+        using (McpContext.Pin(competition, day))
+            before = await ctx.Editor.GetClockOffsetsAsync(day.Id, cancellationToken);
+
+        TimeSpan Offset(string text, string what) =>
+            ClockOffsets.TryParseText(text, out var o) ? o
+                : throw new McpToolException($"'{text}' ({what}): write an offset as ±h:mm:ss, e.g. +1:00:00 or -0:00:30.");
+
+        var start = args.Has("start") ? Offset(args.Str("start") ?? string.Empty, "start") : before.Start;
+        var finish = args.Has("finish") ? Offset(args.Str("finish") ?? string.Empty, "finish") : before.Finish;
+        var controls = new Dictionary<string, TimeSpan>(before.Controls, StringComparer.OrdinalIgnoreCase);
+        if (args.Has("controls"))
+        {
+            controls.Clear();
+            foreach (var token in args.Strings("controls"))
+            {
+                var at = token.IndexOf('=');
+                if (at <= 0)
+                    throw new McpToolException($"'{token}': write a control offset as code=±h:mm:ss (45=+1:00:00).");
+                controls[token[..at].Trim()] = Offset(token[(at + 1)..], token[..at].Trim());
+            }
+        }
+
+        var after = new ClockOffsets(start, finish, controls);
+        string Text(ClockOffsets o) => o.IsEmpty
+            ? "—"
+            : string.Join(", ", o.Entries.Select(e => (e.Kind switch { ClockOffsetKind.Start => "start", ClockOffsetKind.Finish => "finish", _ => e.Code })
+                + " " + ClockOffsets.FormatText(e.Offset)));
+        var summary = ChangeSummary.Of("Mcp.Change.ClockOffsets",
+            $"Station clock offsets, day {day.Number}: {Text(after)}",
+            day.Number.ToString(), Text(after)).WithRows([new ChangeRow($"{day.Number}", "поправка часу", Text(before), Text(after))]);
+        var write = new McpWrite("set_clock_offsets", McpToolClass.Write, competition, day, summary, Undoable: true);
+        return await ctx.Writer.RunAsync(write, async token =>
+        {
+            await ctx.Editor.SetClockOffsetsAsync(day.Id, after, token);
+            return new { day = day.Number, offsets = Text(after), start = ClockOffsets.FormatText(start), finish = ClockOffsets.FormatText(finish),
+                controls = controls.Where(c => c.Value != TimeSpan.Zero).ToDictionary(c => c.Key, c => ClockOffsets.FormatText(c.Value)) };
+        }, call, cancellationToken);
+    }
+
+    // ── «Зняті перегони»
+
+    private static readonly string[] StartWords = ["", "s", "start", "с", "старт"];
+    private static readonly string[] FinishWords = ["", "f", "finish", "ф", "фініш"];
+
+    private async Task<object?> NeutralLegsAsync(McpArgs args, McpCall call, CancellationToken cancellationToken)
+    {
+        var competition = ctx.RequireCompetition(args);
+        var day = await ctx.DayAsync(competition, args, cancellationToken);
+        var name = args.ReqStr("group").Trim();
+        var tokens = args.Get("legs") is null ? throw new McpToolException("'legs' is required (an empty array clears).") : args.Strings("legs");
+        IReadOnlyList<NeutralLegsGroup> groups;
+        using (McpContext.Pin(competition, day))
+            groups = await ctx.Editor.GetNeutralLegsAsync(cancellationToken);
+        var group = groups.FirstOrDefault(g => TextKey.Same(g.Name.Trim(), name))
+            ?? throw new McpToolException($"No group {name} on day {day.Number}.");
+        if (!group.HasLegs && tokens.Count > 0)
+            throw new McpToolException($"{group.Name} runs a free-order format: it has no legs to remove.");
+
+        string Text(NeutralLeg l) => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, []), "S", "F");
+        var legs = new List<NeutralLeg>();
+        foreach (var token in tokens)
+        {
+            var parts = token.Split(['>', '→', '-'], 2);
+            if (parts.Length != 2)
+                throw new McpToolException($"'{token}': write a leg as from>to (e.g. 45>52, S>31, 61>F).");
+            var from = parts[0].Trim();
+            var to = parts[1].Trim();
+            if (StartWords.Contains(from.ToLowerInvariant()))
+                from = string.Empty;
+            if (FinishWords.Contains(to.ToLowerInvariant()))
+                to = string.Empty;
+            var leg = group.Legs.FirstOrDefault(l => new NeutralLeg(l.From, l.To).Is(from, to))
+                ?? throw new McpToolException($"The course of {group.Name} has no leg {token}; its legs: " +
+                    string.Join(", ", group.Legs.Select(l => Text(new NeutralLeg(l.From, l.To)))) + ".");
+            if (!NeutralLegList.Contains(legs, leg.From, leg.To))
+                legs.Add(new NeutralLeg(leg.From, leg.To));
+        }
+
+        var before = group.Removed.Count == 0 ? "—" : string.Join(", ", group.Removed.Select(Text));
+        var after = legs.Count == 0 ? "—" : string.Join(", ", legs.Select(Text));
+        var summary = ChangeSummary.Of("Mcp.Change.NeutralLegs",
+            $"Removed legs of {group.Name}, day {day.Number}: {(legs.Count == 0 ? "none" : after)}",
+            group.Name, day.Number.ToString(), after).WithRows([new ChangeRow(group.Name, "зняті перегони", before, after)]);
+        var write = new McpWrite("set_neutral_legs", McpToolClass.Write, competition, day, summary, Undoable: true);
+        return await ctx.Writer.RunAsync(write, async token =>
+        {
+            var changed = await ctx.Editor.SetNeutralLegsAsync(
+                new Dictionary<Guid, IReadOnlyList<NeutralLeg>> { [group.GroupId] = legs }, token);
+            return new { day = day.Number, group = group.Name, removed_legs = legs.Select(Text).ToList(), changed };
         }, call, cancellationToken);
     }
 }

@@ -56,7 +56,7 @@ fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT="$REPO_ROOT/src/OrientPyx.Presentation/OrientPyx.Presentation.csproj"
-PLUGINS_SLN="$REPO_ROOT/plugins/OrientPyx.Plugins.sln"
+PLUGINS_SLN="$REPO_ROOT/plugins/OrientPyx.Plugins.slnx"
 PLUGINS_OUT="$REPO_ROOT/artifacts/plugins"
 BUILD_DIR="$REPO_ROOT/build"
 PACK_ID="OrientPyx"

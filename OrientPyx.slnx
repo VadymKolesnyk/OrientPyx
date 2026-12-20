@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OrientPyx.BusinessLogic/OrientPyx.BusinessLogic.csproj" />
+    <Project Path="src/OrientPyx.DataAccess/OrientPyx.DataAccess.csproj" />
+    <Project Path="src/OrientPyx.Localization/OrientPyx.Localization.csproj" />
+    <Project Path="src/OrientPyx.Plugins.Sdk/OrientPyx.Plugins.Sdk.csproj" />
+    <Project Path="src/OrientPyx.Presentation/OrientPyx.Presentation.csproj" />
+  </Folder>
+</Solution>

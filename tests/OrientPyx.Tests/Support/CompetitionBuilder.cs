@@ -129,9 +129,12 @@ public sealed class CompetitionBuilder
         await _store.UpdateGroupDaySettingsAsync(Folder, settings);
     }
 
-    /// <summary>Adds a runner to every day (or the given ones) in the group, with the chip and the assigned start.</summary>
+    /// <summary>Adds a runner to every day (or the given ones) in the group, with the chip and the assigned start.
+    /// <paramref name="team"/>: the runner's team of each such day (rogaine — a team without legs), by name in the group
+    /// (TextKey, like the former name grouping), made on first use.</summary>
     public async Task<Participant> AddRunnerAsync(string name, string number, string chip, string? groupName,
-        TimeSpan? start = null, Action<Participant>? configure = null, Action<ParticipantDay>? configureDay = null, int[]? days = null)
+        TimeSpan? start = null, Action<Participant>? configure = null, Action<ParticipantDay>? configureDay = null, int[]? days = null,
+        string? team = null)
     {
         var participant = new Participant
         {
@@ -156,9 +159,24 @@ public sealed class CompetitionBuilder
             };
             configureDay?.Invoke(link);
             await _store.AddParticipantDayAsync(Folder, link);
+            if (team is not null && link.GroupId is { } groupId)
+                await _store.AssignTeamMemberAsync(Folder, await TeamOfDayAsync(day.Id, groupId, team), link.Id);
         }
         _runnerOrder++;
         return participant;
+    }
+
+    private readonly Dictionary<(Guid Day, Guid Group, string Key), Guid> _teamsOfDay = [];
+
+    // The team named so in the group on the day (TextKey), made without a number on first use.
+    private async Task<Guid> TeamOfDayAsync(Guid dayId, Guid groupId, string name)
+    {
+        var key = (dayId, groupId, TextKey.Of(name));
+        if (_teamsOfDay.TryGetValue(key, out var id))
+            return id;
+        var team = new Team { EventDayId = dayId, GroupId = groupId, Name = name.Trim() };
+        await _store.AddTeamsAsync(Folder, [team]);
+        return _teamsOfDay[key] = team.Id;
     }
 
     public async Task<ParticipantDay> GetLinkAsync(string runnerName, int dayNumber)
@@ -204,12 +222,12 @@ public sealed class CompetitionBuilder
 
     /// <summary>Creates a relay team in the group and places the named runners on their legs (they must already be
     /// on the day, in the same group).</summary>
-    public async Task<RelayTeam> AddRelayTeamAsync(string groupName, int number, string name, int dayNumber = 1,
+    public async Task<Team> AddRelayTeamAsync(string groupName, int number, string name, int dayNumber = 1,
         params (string Runner, int Leg)[] legs)
     {
         var day = Day(dayNumber);
-        var team = new RelayTeam { EventDayId = day.Id, GroupId = Groups[groupName].Id, Number = number, Name = name };
-        await _store.AddRelayTeamsAsync(Folder, [team]);
+        var team = new Team { EventDayId = day.Id, GroupId = Groups[groupName].Id, Number = number, Name = name };
+        await _store.AddTeamsAsync(Folder, [team]);
         foreach (var (runner, leg) in legs)
         {
             var link = await GetLinkAsync(runner, dayNumber);

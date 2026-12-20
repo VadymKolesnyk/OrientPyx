@@ -48,8 +48,9 @@ public sealed class DayColumnBuilder
     }
 
     /// <summary>
-    /// Builds the day-grid bands. The Team column is included only for disciplines that use teams
-    /// (rogaine) — the caller passes <paramref name="showTeam"/>; rebuild when discipline changes.
+    /// Builds the day-grid bands. The team columns («Команда», «Номер команди») are included when the day has teams
+    /// (<paramref name="showTeam"/> — rogaine or relay), the leg ones on a relay day (<paramref name="showRelay"/>);
+    /// rebuild when the discipline changes.
     /// Existing <paramref name="previous"/> bands carry user-set widths forward.
     /// </summary>
     public IReadOnlyList<SheetBand> Build(
@@ -111,14 +112,15 @@ public sealed class DayColumnBuilder
         groupBand.Columns[0].CellBackgroundBrushConverter = Behaviors.GroupCellHighlight.Instance;
         groupBand.Columns[0].CellBackgroundTooltipPath = nameof(ParticipantDayRowViewModel.GroupTooltip);
         bands.Add(groupBand);
-        // Relay day: «Команда» (the team's name, like a rogaine team), «Номер команди» (the team's own number — a change
-        // is asked) and «Етап» (a teammate's leg swaps the two) — edited here as well as on «Команди».
-        if (showRelay)
+        // A day with teams: «Команда» (the team's name), «Номер команди» (the team's own number — a change is asked) and,
+        // in a relay, «Етап» (a teammate's leg swaps the two) — edited here as well as on «Команди».
+        if (showTeam || showRelay)
         {
             bands.Add(RelayBand(RosterField.RelayTeam, "Participants.Col.RelayTeamName"));
             bands.Add(RelayBand(RosterField.RelayTeamNumber, "Participants.Col.RelayTeam"));
-            bands.Add(RelayBand(RosterField.RelayLeg, "Participants.Col.RelayLeg"));
         }
+        if (showRelay)
+            bands.Add(RelayBand(RosterField.RelayLeg, "Participants.Col.RelayLeg"));
         var chipBand = Identity(SheetCellKind.ChipText, "Participants.Col.Chip", nameof(ParticipantDayRowViewModel.Chip));
         // Right-click offers the rental toggle; the filter's «За станом» — орендний / не орендний / без чіпа.
         ConfigureRentalChipColumn(chipBand.Columns[0]);
@@ -132,9 +134,6 @@ public sealed class DayColumnBuilder
         bands.Add(Identity(SheetCellKind.StartTimeText, "Participants.Col.StartTime", nameof(ParticipantDayRowViewModel.StartTimeText),
             sortPath: nameof(ParticipantDayRowViewModel.StartTime)));
         bands.Add(Identity(SheetCellKind.IdentityBool, "Participants.Col.OutOfCompetition", nameof(ParticipantDayRowViewModel.OutOfCompetition), fixedWidth: 110));
-
-        if (showTeam)
-            bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.Team", nameof(ParticipantDayRowViewModel.Team)));
 
         // The competition's additional participant fields (Р-13), one column each.
         CustomFieldColumns.Append(bands, customFields, _loc);

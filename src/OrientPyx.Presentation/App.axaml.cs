@@ -254,6 +254,12 @@ public partial class App : Application
         };
         Task.Run(() => meosApi.StartAsync()).Forget();
 
+        // Automatic backups («Файл → Резервні копії»): off by default; when switched on they run from now on. At exit a marked
+        // copy is made, waiting at most 15 s (a station downloads it from the host) — a failure never blocks the exit.
+        var autoBackup = services.GetRequiredService<Services.AutoBackupService>();
+        desktop.Exit += (_, _) => autoBackup.BackupOnExit(TimeSpan.FromSeconds(15));
+        Task.Run(() => autoBackup.StartAsync()).Forget();
+
         await services.GetRequiredService<StartupUpdateCheck>().RunAsync();
     }
 

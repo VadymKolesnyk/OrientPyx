@@ -68,6 +68,15 @@
                        VerticalAlignment="Center" />
         </Grid>
 
+        <!-- Seeding and handicap: one strip shared by every group that seeds or runs a pursuit. -->
+        <Border DockPanel.Dock="Top" Classes="card" Padding="12" Margin="0,0,0,12"
+                IsVisible="{Binding ShowSeedingCard}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Localization[Seeding.Title]}" Classes="label" FontWeight="SemiBold" />
+                <controls:DrawSeedingPanel DataContext="{Binding Seeding}" />
+            </StackPanel>
+        </Border>
+
         <!-- Drawn result table (shared SheetTable), docked at the bottom when present. -->
         <Border DockPanel.Dock="Bottom" Classes="card" ClipToBounds="True"
                 MaxHeight="320" Margin="0,16,0,0" IsVisible="{Binding HasResults}">

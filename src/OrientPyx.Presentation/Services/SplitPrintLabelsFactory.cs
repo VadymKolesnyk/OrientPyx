@@ -32,5 +32,6 @@ public static class SplitPrintLabelsFactory
         ColPace: localization.Get("FinishRead.Print.ColPace"),
         ColPoints: localization.Get("FinishRead.Print.ColPoints"),
         CorrectOrderTitle: localization.Get("FinishRead.Print.CorrectOrder"),
-        PlaceLabel: localization.Get("FinishRead.Print.Place"));
+        PlaceLabel: localization.Get("FinishRead.Print.Place"),
+        NeutralLabel: localization.Get("FinishRead.Print.Neutral"));
 }

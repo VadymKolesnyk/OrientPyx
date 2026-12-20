@@ -474,6 +474,39 @@ public sealed partial class DialogService : ObservableObject, IDialogService
         }
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<BusinessLogic.Models.NeutralLeg>>?> ShowNeutralLegsAsync(
+        NeutralLegsViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+
+        Current = dialog;
+        try
+        {
+            return await dialog.Completion;
+        }
+        finally
+        {
+            if (ReferenceEquals(Current, dialog))
+                Current = null;
+        }
+    }
+
+    public async Task<BusinessLogic.Models.ClockOffsets?> ShowClockOffsetsAsync(ClockOffsetsViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+
+        Current = dialog;
+        try
+        {
+            return await dialog.Completion;
+        }
+        finally
+        {
+            if (ReferenceEquals(Current, dialog))
+                Current = null;
+        }
+    }
+
     public async Task ShowCoursePatternHelpAsync(CoursePatternHelpViewModel dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);

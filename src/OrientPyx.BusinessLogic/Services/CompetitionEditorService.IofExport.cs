@@ -25,7 +25,7 @@ public sealed partial class CompetitionEditorService
         var dayCount = 0;
         foreach (var dayId in dayIds.Distinct())
         {
-            var snapshot = await _eventStore.GetDaySnapshotAsync(folder, dayId, cancellationToken);
+            var snapshot = await ReadJudgedSnapshotAsync(folder, dayId, cancellationToken);
             var day = snapshot.Days.FirstOrDefault(d => d.Id == dayId);
             if (day is null)
                 continue; // a day deleted meanwhile is left out
@@ -57,13 +57,13 @@ public sealed partial class CompetitionEditorService
         if (CurrentEvent is null)
             return IofCourseExportData.Empty;
 
-        var snapshot = await _eventStore.GetDaySnapshotAsync(FolderPath, dayId, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(FolderPath, dayId, cancellationToken);
         if (snapshot.Days.FirstOrDefault(d => d.Id == dayId) is not { } day)
             return IofCourseExportData.Empty;
 
         var groups = snapshot.Groups.ToDictionary(g => g.Id);
         // The group of a number: the row's own, else the group of the day's team holding it.
-        var teamsByNumber = snapshot.RelayTeams
+        var teamsByNumber = snapshot.Teams
             .Where(t => t.Number is not null)
             .GroupBy(t => t.Number!.Value)
             .ToDictionary(g => g.Key, g => g.First());

@@ -103,13 +103,13 @@ public sealed class UndoPagesTests : IAsyncLifetime
         await _app.OnUiAsync(() => page.DeleteTeamNoConfirmAsync(page.Teams[0]));
         await _app.SettleAsync();
         Assert.Empty(page.Teams);
-        Assert.Empty(await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id));
+        Assert.Empty(await Store.GetTeamsAsync(c.Folder, c.Day(1).Id));
 
         await UndoAsync();
         await _app.WaitUntilAsync(() => page.Teams.Count == 1, what: "the team back in the table");
-        var back = Assert.Single(await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id));
+        var back = Assert.Single(await Store.GetTeamsAsync(c.Folder, c.Day(1).Id));
         Assert.Equal((101, "Азимут"), (back.Number, back.Name));
-        Assert.Equal(back.Id, (await c.GetLinkAsync("Другий", 1)).RelayTeamId);
+        Assert.Equal(back.Id, (await c.GetLinkAsync("Другий", 1)).TeamId);
         Assert.Equal(2, (await c.GetLinkAsync("Другий", 1)).Leg);
         AssertNoUiErrors();
     }
@@ -266,7 +266,7 @@ public sealed class UndoPagesTests : IAsyncLifetime
     }
 
     private static async Task<int?> TeamNumberAsync(CompetitionBuilder c)
-        => (await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id)).Single().Number;
+        => (await Store.GetTeamsAsync(c.Folder, c.Day(1).Id)).Single().Number;
 
     private static async Task<string?> CourseAsync(CompetitionBuilder c, string group)
         => (await Store.GetGroupDaySettingsAsync(c.Folder, c.Day(1).Id))

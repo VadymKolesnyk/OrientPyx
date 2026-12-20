@@ -62,7 +62,7 @@ public sealed class TeamStandingsGoldenTests
     private static TeamStandingsSection Relays(Guid group, string name, params TeamStandingsTeamEntry[] teams) =>
         new(group, name, CompetitorModel.TeamWithLegs, HasPointsRule: true, [], teams);
 
-    private static TeamStandingsTeamEntry RelayTeam(string name, int number, int place, decimal points, params Guid[] members) =>
+    private static TeamStandingsTeamEntry Team(string name, int number, int place, decimal points, params Guid[] members) =>
         new(name, number, place, points, FinishStatus.Ok, false, members);
 
     [Fact]
@@ -82,9 +82,9 @@ public sealed class TeamStandingsGoldenTests
                     Ok(nobody, 6, 50), Status(o2, FinishStatus.Dsq)),
                 Individual(W21, "Ж21Е", Ok(k4, 1, 100), Ok(l2, 2, 90), Ok(guest, 3, 85, outOfCompetition: true)),
                 Relays(Relay, "Ч21",
-                    RelayTeam("м.Київ", 1, 1, 300, k1, k2),
-                    RelayTeam("Збірна", 2, 2, 250, k3, o1),
-                    RelayTeam("Одеська", 3, 3, 200, o2, o3)),
+                    Team("м.Київ", 1, 1, 300, k1, k2),
+                    Team("Збірна", 2, 2, 250, k3, o1),
+                    Team("Одеська", 3, 3, 200, o2, o3)),
             ]),
             new TeamStandingsDayData(Day2, 2, null,
             [

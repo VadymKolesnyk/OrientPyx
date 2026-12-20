@@ -26,6 +26,10 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.App
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AutoBackupJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("AutoExportJson")
                         .IsRequired()
                         .HasColumnType("TEXT");

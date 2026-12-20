@@ -53,7 +53,7 @@ internal sealed class LegCourseCheck
 
     private string GroupName(Guid groupId) => _groupNames.GetValueOrDefault(groupId, string.Empty);
 
-    public RelayLegCourseIssue? IssueOf(RelayTeam team, int leg)
+    public RelayLegCourseIssue? IssueOf(Team team, int leg)
     {
         if (!_byBibGroups.Contains(team.GroupId))
             return null;

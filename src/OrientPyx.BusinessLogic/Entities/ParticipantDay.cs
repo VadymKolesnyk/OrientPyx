@@ -46,6 +46,14 @@ public class ParticipantDay
     /// <summary>Start time (time of day) for this day; null when not set. Per-day, member-only.</summary>
     public TimeSpan? StartTime { get; set; }
 
+    /// <summary>
+    /// The handicap start's lag behind the leader (a pursuit draw, «Гандикап»), in full precision — the assigned
+    /// <see cref="StartTime"/> carries it cut to whole seconds. Null when the runner has no handicap (a plain draw,
+    /// a mass start, no total to build it on). Written with the start time by every draw; a manual start change
+    /// leaves it. Shown in the start protocol («Відставання»).
+    /// </summary>
+    public TimeSpan? HandicapGap { get; set; }
+
     /// <summary>Whether the participant runs out of competition (поза конкурсом) this day. Per-day, member-only.</summary>
     public bool OutOfCompetition { get; set; }
 
@@ -68,9 +76,9 @@ public class ParticipantDay
 
     /// <summary>The relay team this runner runs for on the day (Р-21); null outside a relay. On a relay day the
     /// runner's <see cref="GroupId"/> is kept equal to the team's group (Р-22).</summary>
-    public Guid? RelayTeamId { get; set; }
+    public Guid? TeamId { get; set; }
 
-    /// <summary>The leg (1…<c>LegCount</c>) this runner runs in <see cref="RelayTeamId"/>; null outside a relay — or on
+    /// <summary>The leg (1…<c>LegCount</c>) this runner runs in <see cref="TeamId"/>; null outside a relay — or on
     /// a team without a leg yet («без етапу»: an import brought more runners than the team has legs; the «Команди» page
     /// asks to fix it). Such a runner is evaluated alone and never placed, like a runner without a team (Р-22).</summary>
     public int? Leg { get; set; }

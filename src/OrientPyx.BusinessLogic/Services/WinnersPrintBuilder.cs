@@ -91,17 +91,16 @@ public sealed class WinnersPrintBuilder : IWinnersPrintBuilder
         return entries;
     }
 
-    // Team (rogaine) group: one placed entry per team (place + score stamped on every member; take from the
+    // Team (rogaine) group: one placed entry per team of the day (place + score stamped on every member; take from the
     // first member of each team). The team name is the winner shown; teamless runners have no team place.
     private static List<PlacedEntry> CollectTeamPlaces(IReadOnlyList<ResultProtocolRow> rows)
     {
         var entries = new List<PlacedEntry>();
-        foreach (var team in rows.Where(r => r.Team.Length > 0)
-                     .GroupBy(r => r.Team, TextKey.Comparer))
+        foreach (var team in rows.Where(r => r.TeamId is not null).GroupBy(r => r.TeamId))
         {
             var lead = team.First();
             if (lead.Result.Place is { } place)
-                entries.Add(new PlacedEntry(place, team.Key, ResultText(lead.Result)));
+                entries.Add(new PlacedEntry(place, lead.Team, ResultText(lead.Result)));
         }
         return entries;
     }

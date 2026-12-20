@@ -21,7 +21,11 @@ public sealed record SplitExportDataGroup(
     bool IsRelay,
     /// <summary>Set-course prescribed running controls in order (table columns); empty for scored.</summary>
     IReadOnlyList<string> Controls,
-    IReadOnlyList<SplitExportDataRow> Rows);
+    IReadOnlyList<SplitExportDataRow> Rows)
+{
+    /// <summary>The group's «зняті перегони» (<c>GroupDaySettings.NeutralLegs</c>), numbered by its course where it has one.</summary>
+    public IReadOnlyList<CourseLeg> NeutralLegs { get; init; } = [];
+}
 
 /// <summary>
 /// One participant's raw split row: identity, computed result and the discipline-built splits. The builder

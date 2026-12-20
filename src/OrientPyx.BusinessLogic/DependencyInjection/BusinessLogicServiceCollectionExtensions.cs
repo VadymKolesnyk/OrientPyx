@@ -125,6 +125,9 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddTransient<Services.Mop.MopPublisher>();
         // «Фініш → Автоекспорт»: the IOF files of a tick into this computer's folder (the writer is DataAccess).
         services.AddSingleton<IAutoExportService, Services.AutoExport.AutoExportService>();
+
+        // One backup of one competition (the scheduling is Presentation's AutoBackupService).
+        services.AddSingleton<Services.AutoBackup.AutoBackupEngine>();
         // «API для табло» (MeOS-style API): the answers, cached per data change; the HTTP server is DataAccess.
         services.AddSingleton<Services.MeosApi.MeosApiResponder>();
 

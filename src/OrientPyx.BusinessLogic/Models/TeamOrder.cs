@@ -13,11 +13,11 @@ namespace OrientPyx.BusinessLogic.Models;
 /// </list>
 /// Equal keys fall back to the team number (a team without a number after the numbered ones).
 /// </summary>
-public static class RelayTeamOrder
+public static class TeamOrder
 {
     /// <summary>The teams in standing order (<see cref="Key"/>, then the team number).</summary>
     public static IOrderedEnumerable<T> Sort<T>(IEnumerable<T> teams, Func<T, TeamDayResult?> result, Func<T, int?> number) =>
-        teams.OrderBy(t => Key(result(t))).ThenBy(t => RelayTeamNumbers.SortKey(number(t)));
+        teams.OrderBy(t => Key(result(t))).ThenBy(t => TeamNumbers.SortKey(number(t)));
 
     /// <summary>The ascending sort key of a team result: stage, then the place / legs finished (negated), then a time.</summary>
     public static (int Stage, int Rank, TimeSpan Time) Key(TeamDayResult? result)

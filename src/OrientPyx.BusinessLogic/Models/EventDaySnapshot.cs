@@ -49,7 +49,7 @@ public sealed record EventDaySnapshot
     public IReadOnlyList<ParticipantFieldValue> FieldValues { get; init; } = [];
 
     /// <summary>The day's relay teams (Р-20), by number.</summary>
-    public IReadOnlyList<RelayTeam> RelayTeams { get; init; } = [];
+    public IReadOnlyList<Team> Teams { get; init; } = [];
 
     /// <summary>The day's relay leg-number courses (<see cref="Enums.RelayCourseMode.ByBib"/>, Р-41).</summary>
     public IReadOnlyList<LegCourseAssignment> LegCourseAssignments { get; init; } = [];

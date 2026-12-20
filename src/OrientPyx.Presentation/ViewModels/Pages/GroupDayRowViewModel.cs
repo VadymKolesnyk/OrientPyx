@@ -173,6 +173,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         _penaltyText = FormatDecimal(row.PenaltyPerMinute);
         _timeLimitText = FormatTime(row.TimeLimitSeconds);
         _maxLateText = FormatTime(row.MaxLateSeconds);
+        _neutralLegs = row.NeutralLegs ?? string.Empty;
         _legCountText = FormatInt(row.LegCount);
         _courseSetter = row.CourseSetter;
         _courseSetterCategory = row.CourseSetterCategory;
@@ -293,6 +294,12 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
             MinBirthYearText = FormatInt(row.MinBirthYear);
             MaxBirthYearText = FormatInt(row.MaxBirthYear);
             MinAgeSumText = FormatInt(row.MinAgeSum);
+            if (!string.Equals(_neutralLegs, row.NeutralLegs ?? string.Empty, StringComparison.Ordinal))
+            {
+                _neutralLegs = row.NeutralLegs ?? string.Empty;
+                OnPropertyChanged(nameof(NeutralLegsText));
+                OnPropertyChanged(nameof(HasNeutralLegs));
+            }
 
             // Same default-penalty rule as the constructor: an unset rogaine penalty shows the default rate.
             var penalty = FormatDecimal(row.PenaltyPerMinute);
@@ -451,6 +458,16 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     public bool UsesPenalty => Strategy.UsesColumn(GroupColumn.PenaltyPerMinute);
     public bool UsesTimeLimit => Strategy.UsesColumn(GroupColumn.TimeLimit);
     public bool UsesMaxLate => Strategy.UsesColumn(GroupColumn.MaxLate);
+
+    // «Зняті перегони» as stored; set on «Зчитка на фініші → Дистанція ▾», shown read-only here.
+    private string _neutralLegs;
+
+    /// <summary>«Зняті перегони» of the group on the day («45→52, С→31»), blank when none.</summary>
+    public string NeutralLegsText => string.Join(", ", NeutralLegList.Parse(_neutralLegs)
+        .Select(l => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, []),
+            Localization.Get("NeutralLegs.StartMark"), Localization.Get("NeutralLegs.FinishMark"))));
+
+    public bool HasNeutralLegs => NeutralLegList.Parse(_neutralLegs).Count > 0;
 
     public GroupDayRow ToRow() => new(
         SettingsId: _settingsId,

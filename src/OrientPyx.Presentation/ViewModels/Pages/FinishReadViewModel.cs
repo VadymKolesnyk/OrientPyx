@@ -11,6 +11,7 @@ using OrientPyx.BusinessLogic.Models;
 using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
+using OrientPyx.Presentation.Services.Undo;
 using OrientPyx.Presentation.ViewModels.Dialogs;
 using OrientPyx.Presentation.ViewModels.Shared;
 
@@ -89,9 +90,11 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         IEventFiles eventFiles,
         IToastService toasts,
         IDesktopAlerts alerts,
-        ReadoutSourceViewModel readoutSource)
+        ReadoutSourceViewModel readoutSource,
+        IUndoHistory undo)
         : base(localization)
     {
+        UseUndo(undo);
         ReadoutSource = readoutSource;
         readoutSource.ModeChanged += OnReadoutSourceModeChanged;
         UseDayLock(dayLock);
@@ -137,6 +140,10 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     }
 
     public override string NavKey => "Nav.FinishRead";
+
+    /// <inheritdoc />
+    /// <remarks>The dialogs (clock offsets) write into the session's day.</remarks>
+    public override Guid? UndoDayId => _session.CurrentDay?.Id;
     public override string TitleKey => "Page.FinishRead.Title";
     public override string TextKey => "Page.FinishRead.Text";
 
@@ -471,7 +478,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         if (view is null)
             Splits.Clear();
         else
-            Splits.Show(view, heading);
+            Splits.Show(view, heading, SelectedReadout?.Neutral, SelectedReadout?.ClockOffsets);
     }
 
 
@@ -575,6 +582,46 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
 
         await _busy.RunAsync(() => _editor.SetProblematicControlsAsync(disabledIds));
         _log.Action(string.Format(Localization.Get("FinishRead.Problematic.Log"), disabledIds.Count));
+        await LoadAsync();
+    }
+
+    // «Зняті перегони»: per group, the legs whose time the results leave out. Saves the changed groups and reloads,
+    // so the log's results recompute.
+    [RelayCommand]
+    private async Task OpenNeutralLegsAsync()
+    {
+        if (_session.CurrentDay is null || !await EnsureDayEditableAsync())
+            return;
+
+        var groups = await _busy.RunAsync(() => _editor.GetNeutralLegsAsync());
+        var changed = await _dialogs.ShowNeutralLegsAsync(new NeutralLegsViewModel(Localization, groups));
+        if (changed is null || changed.Count == 0)
+            return;
+
+        await _busy.RunAsync(() => _editor.SetNeutralLegsAsync(changed));
+        var names = groups.Where(g => changed.ContainsKey(g.GroupId)).Select(g => g.Name.Trim());
+        _log.Action(string.Format(Localization.Get("NeutralLegs.Log"), string.Join(", ", names)));
+        await LoadAsync();
+    }
+
+    // «Поправка часу станцій»: the start, the finish and every КП of the day. Saved as one undo step; the log's results
+    // recompute from the shifted times.
+    [RelayCommand]
+    private async Task OpenClockOffsetsAsync()
+    {
+        if (_session.CurrentDay is not { } day || !await EnsureDayEditableAsync())
+            return;
+
+        var (offsets, points) = await _busy.RunAsync(async () =>
+            (await _editor.GetClockOffsetsAsync(day.Id), await _editor.GetControlPointsAsync()));
+        var changed = await _dialogs.ShowClockOffsetsAsync(new ClockOffsetsViewModel(Localization, offsets, points));
+        if (changed is null || changed.Serialize() == offsets.Serialize())
+            return;
+
+        var step = CaptureUndoAction(Localization.Get("ClockOffsets.Undo"));
+        await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.SetClockOffsetsAsync(day.Id, changed)));
+        _log.Action(string.Format(Localization.Get("ClockOffsets.Log"),
+            changed.IsEmpty ? "—" : ClockOffsetTexts.Describe(changed.Entries, Localization)));
         await LoadAsync();
     }
 

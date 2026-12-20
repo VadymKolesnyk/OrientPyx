@@ -38,18 +38,18 @@ internal static class NumberVariantRows
                 : string.Empty;
 
         var participants = snapshot.Participants.ToDictionary(p => p.Id);
-        var teamsByNumber = snapshot.RelayTeams
+        var teamsByNumber = snapshot.Teams
             .Where(t => t.Number is not null)
             .GroupBy(t => t.Number!.Value)
             .ToDictionary(g => g.Key, g => g.First());
         var legRunner = snapshot.Links
-            .Where(l => l.RelayTeamId is not null && l.Leg is not null)
-            .GroupBy(l => (l.RelayTeamId!.Value, l.Leg!.Value))
+            .Where(l => l.TeamId is not null && l.Leg is not null)
+            .GroupBy(l => (l.TeamId!.Value, l.Leg!.Value))
             .ToDictionary(g => g.Key, g => g.First().ParticipantId);
         // A scatter runner by bib: a day member of a group that is not a relay (and on no team) whose number reads as that
         // number.
         var runnerByNumber = new Dictionary<int, ParticipantDay>();
-        foreach (var link in snapshot.Links.Where(l => l.RelayTeamId is null && (l.GroupId is not { } g || !IsRelayGroup(g))))
+        foreach (var link in snapshot.Links.Where(l => l.TeamId is null && (l.GroupId is not { } g || !IsRelayGroup(g))))
             if (participants.TryGetValue(link.ParticipantId, out var p)
                 && int.TryParse(p.Number.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0)
                 runnerByNumber.TryAdd(n, link);
@@ -59,7 +59,7 @@ internal static class NumberVariantRows
 
         // Who holds a number: in a relay group (or when the group is unknown) the team with that number, in any other
         // group the runner with that bib.
-        (RelayTeam? Team, ParticipantDay? Runner) HolderOf(int number, Guid? groupId)
+        (Team? Team, ParticipantDay? Runner) HolderOf(int number, Guid? groupId)
         {
             bool? relay = groupId is { } g && settingsByGroup.ContainsKey(g) ? IsRelayGroup(g) : null;
             if (relay != false && teamsByNumber.TryGetValue(number, out var team))
@@ -107,7 +107,7 @@ internal static class NumberVariantRows
 
         // A relay team takes its courses by number «за номером етапу», or in «набір на команду» when it has no set of its
         // own and the group's default set does not stand in for it.
-        bool TakesCoursesByNumber(RelayTeam team, GroupDaySettings s) => s.CourseAssignmentMode switch
+        bool TakesCoursesByNumber(Team team, GroupDaySettings s) => s.CourseAssignmentMode switch
         {
             RelayCourseMode.ByBib => true,
             RelayCourseMode.TeamSet => team.CourseSet.Trim().Length == 0
@@ -116,7 +116,7 @@ internal static class NumberVariantRows
         };
 
         var unassigned = new List<NumberVariantRow>();
-        foreach (var team in snapshot.RelayTeams.Where(t => t.Number is not null))
+        foreach (var team in snapshot.Teams.Where(t => t.Number is not null))
         {
             if (!settingsByGroup.TryGetValue(team.GroupId, out var s) || !IsRelayGroup(team.GroupId)
                 || !TakesCoursesByNumber(team, s))

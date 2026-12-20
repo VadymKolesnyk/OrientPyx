@@ -104,9 +104,17 @@ public class GroupDaySettings
     public RelayCourseMode CourseAssignmentMode { get; set; } = RelayCourseMode.Group;
 
     /// <summary>Relay <see cref="RelayCourseMode.TeamSet"/>: the group's default course set, codes separated by
-    /// spaces («A B B»); a team's own <see cref="RelayTeam.CourseSet"/> and the courses assigned to its leg numbers
+    /// spaces («A B B»); a team's own <see cref="Team.CourseSet"/> and the courses assigned to its leg numbers
     /// (<see cref="LegCourseAssignment"/>, e.g. from OCAD) override it.</summary>
     public string TeamCourseSet { get; set; } = string.Empty;
+
+    /// <summary>
+    /// «Зняті перегони»: the legs whose time is taken out of the result, by control code — «45&gt;52», «&gt;31» (from the
+    /// start), «61&gt;» (to the finish), separated by spaces; blank = none. The controls stay required; only the time
+    /// between their punches is not counted. Read and written through <c>NeutralLegList</c>; written only by
+    /// <c>IEventStore.SetNeutralLegsAsync</c> (the «Групи» row save leaves it alone).
+    /// </summary>
+    public string NeutralLegs { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
 }

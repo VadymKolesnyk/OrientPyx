@@ -139,15 +139,37 @@ public sealed partial class FinishSplitsViewModel : ObservableObject
         HasVariant = false;
         PatternText = string.Empty;
         HasPattern = false;
+        NeutralText = string.Empty;
+        HasNeutral = false;
+        ClockText = string.Empty;
+        HasClock = false;
         IsOrdered = false;
         IsScored = false;
         ShowPoints = false;
         HasData = false;
     }
 
-    /// <summary>Fills the panel from a built splits view for the given selected row.</summary>
-    public void Show(SplitsView view, string heading)
+    /// <summary>«Зняті перегони» line («Зняті перегони: −2:15 (45→52)»), blank when nothing was taken off.</summary>
+    [ObservableProperty]
+    private string _neutralText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasNeutral;
+
+    /// <summary>«Час станцій виправлено: КП 45 +1:00:00» — the day's clock offsets that shifted this run; blank when none.</summary>
+    [ObservableProperty]
+    private string _clockText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasClock;
+
+    /// <summary>Fills the panel from a built splits view for the given selected row; <paramref name="neutral"/> — what the
+    /// group's «зняті перегони» took off the run (its legs are marked in the passage).</summary>
+    public void Show(SplitsView view, string heading, NeutralDeduction? neutral = null,
+        IReadOnlyList<ClockOffsetEntry>? clockOffsets = null)
     {
+        ClockText = ClockOffsetTexts.Applied(clockOffsets ?? [], _localization) ?? string.Empty;
+        HasClock = ClockText.Length > 0;
         Passage.Clear();
         Expected.Clear();
         Entries.Clear();
@@ -165,10 +187,19 @@ public sealed partial class FinishSplitsViewModel : ObservableObject
         HasPattern = view.PrescribedPattern.Length > 0;
         PatternText = view.PrescribedPattern;
 
+        neutral ??= NeutralDeduction.None;
+        HasNeutral = neutral.Any;
+        NeutralText = neutral.Any
+            ? string.Format(_localization.Get("FinishRead.Splits.Neutral"), SplitFormat.Duration(neutral.Total),
+                string.Join(", ", neutral.Legs.Select(l => NeutralLegList.Describe(l,
+                    _localization.Get("NeutralLegs.StartMark"), _localization.Get("NeutralLegs.FinishMark")))))
+            : string.Empty;
+
         if (IsOrdered)
         {
-            foreach (var punch in view.Passage)
-                Passage.Add(new PassagePunchViewModel(punch, _localization));
+            var inNeutral = NeutralLegList.PassageRows(view.Passage, neutral);
+            for (var i = 0; i < view.Passage.Count; i++)
+                Passage.Add(new PassagePunchViewModel(view.Passage[i], _localization, inNeutral[i]));
             foreach (var control in view.Expected)
                 Expected.Add(new ExpectedControlViewModel(control, _localization));
             // Rogaine adds the points to the "visited / expected" line; set-course shows it plain.
@@ -211,11 +242,18 @@ public sealed class PassagePunchViewModel
     private readonly PassagePunch _punch;
     private readonly ILocalizationService _localization;
 
-    public PassagePunchViewModel(PassagePunch punch, ILocalizationService localization)
+    public PassagePunchViewModel(PassagePunch punch, ILocalizationService localization, bool isNeutral = false)
     {
         _punch = punch;
         _localization = localization;
+        IsNeutral = isNeutral;
     }
+
+    /// <summary>True when this leg is in a «знятий перегін» — its time is not counted (the leg cell is struck through).</summary>
+    public bool IsNeutral { get; }
+
+    /// <summary>Hover text of a taken-off leg; null otherwise.</summary>
+    public string? NeutralTooltip => IsNeutral ? _localization.Get("FinishRead.Splits.NeutralLeg") : null;
 
     /// <summary>1-based punch index in chip order. Blank for the start/finish marker rows.</summary>
     public string IndexText => _punch.Kind == PassageKind.Control ? _punch.Index.ToString() : string.Empty;

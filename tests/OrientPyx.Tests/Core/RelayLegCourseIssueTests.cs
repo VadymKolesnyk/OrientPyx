@@ -34,7 +34,7 @@ public sealed class RelayLegCourseIssueTests
         await c.SetRelayCourseModeAsync("Q", 1, RelayCourseMode.ByBib);
         // «G» runs the group's own course on every leg: nothing to look up by number.
 
-        async Task<RelayTeam> Team(string group, int number)
+        async Task<Team> Team(string group, int number)
         {
             await c.AddRunnerAsync($"{number}-1", "", $"{number}1", group);
             await c.AddRunnerAsync($"{number}-2", "", $"{number}2", group);
@@ -44,14 +44,14 @@ public sealed class RelayLegCourseIssueTests
         await Team("R", 502);
         await Team("G", 601);
         // A third runner on 501 is on the team without a leg.
-        await c.AddRunnerAsync("501-3", "", "5013", "R", configureDay: l => { l.RelayTeamId = team501.Id; l.Leg = null; });
+        await c.AddRunnerAsync("501-3", "", "5013", "R", configureDay: l => { l.TeamId = team501.Id; l.Leg = null; });
 
         var store = Sp.GetRequiredService<IEventStore>();
         var dayId = c.Day(1).Id;
         // A team of «R» without a number.
         await c.AddRunnerAsync("unnumbered-1", "", "7001", "R");
-        var unnumbered = new RelayTeam { EventDayId = dayId, GroupId = c.Groups["R"].Id, Number = null, Name = "Без номера" };
-        await store.AddRelayTeamsAsync(c.Folder, [unnumbered]);
+        var unnumbered = new Team { EventDayId = dayId, GroupId = c.Groups["R"].Id, Number = null, Name = "Без номера" };
+        await store.AddTeamsAsync(c.Folder, [unnumbered]);
         var links = await store.GetParticipantDaysAsync(c.Folder, dayId);
         await store.AssignRelayLegAsync(c.Folder, unnumbered.Id, 1,
             links.Single(l => l.ParticipantId == c.Runners["unnumbered-1"].Id).Id);

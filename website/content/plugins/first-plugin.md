@@ -53,7 +53,7 @@ cd OrientPyx
 Додайте проєкт до рішення плагінів, щоб він збирався разом зі стандартними:
 
 ```bash
-dotnet sln plugins/OrientPyx.Plugins.sln add --in-root plugins/AgeHandicap/AgeHandicap.csproj
+dotnet sln plugins/OrientPyx.Plugins.slnx add --in-root plugins/AgeHandicap/AgeHandicap.csproj
 ```
 
 ## Крок 3. Напишіть плагін
@@ -127,7 +127,7 @@ public sealed class HandicapSetCourse : Discipline
 ## Крок 4. Зберіть
 
 ```bash
-dotnet build plugins/OrientPyx.Plugins.sln -c Release
+dotnet build plugins/OrientPyx.Plugins.slnx -c Release
 ```
 
 Збереться SDK, стандартні плагіни і ваш. Ваш плагін з'явиться в `artifacts/plugins/AgeHandicap/`:

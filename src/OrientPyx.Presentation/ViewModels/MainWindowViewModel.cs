@@ -63,6 +63,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ChipsViewModel _chips;
     private readonly FinishReadViewModel _finishRead;
     private readonly AutoExportViewModel _autoExport;
+    private readonly BackupsViewModel _backups;
+    private readonly Services.AutoBackupService _autoBackup;
     private readonly ParticipantsViewModel _participants;
     private readonly RegionsViewModel _regions;
     private readonly RelayTeamsViewModel _relayTeams;
@@ -108,6 +110,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ChipsViewModel chips,
         FinishReadViewModel finishRead,
         AutoExportViewModel autoExport,
+        BackupsViewModel backups,
+        Services.AutoBackupService autoBackup,
         ParticipantsViewModel participants,
         RegionsViewModel regions,
         RelayTeamsViewModel relayTeams,
@@ -174,6 +178,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _chips = chips;
         _finishRead = finishRead;
         _autoExport = autoExport;
+        _backups = backups;
+        _autoBackup = autoBackup;
         _participants = participants;
         _regions = regions;
         _relayTeams = relayTeams;
@@ -250,6 +256,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // The auto-export activity's «go to the page», and its «змінити» of the IOF content.
         _autoExport.NavigateToSelfRequested += async (_, _) => await OpenAutoExportAsync();
         _autoExport.OpenIofSettingsRequested += async (_, _) => await OpenIofExportAsync();
+        // «Файл → Резервні копії»: the top-bar activity's «go to the page»; «Відновити…» runs the archive import of a copy.
+        _backups.NavigateToSelfRequested += async (_, _) => await OpenBackupsAsync();
+        _backups.RestoreRequested += async (_, path) => await ImportCompetitionFileAsync(path);
         // "Go to settings" on the online-results publish activity opens the Online-results page.
         _onlineResults.NavigateToSelfRequested += async (_, _) => await OpenOnlineResultsAsync();
         // Same for the results-monitor generation activity.
@@ -459,6 +468,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private async Task OpenBackupsAsync()
+    {
+        await _backups.LoadAsync();
+        _shell.SelectedPage = _backups;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
     private async Task OpenRelayTeamsAsync()
     {
         await _relayTeams.LoadAsync();
@@ -625,7 +641,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             case BusinessLogic.Models.ReadinessTarget.Group when issue.GroupSettingsId is { } settings:
                 await RevealAsync(_groups, settings, ReadinessColumns.Groups(issue), OpenGroupsAsync);
                 break;
-            case BusinessLogic.Models.ReadinessTarget.RelayTeam when issue.RelayTeamId is { } team:
+            case BusinessLogic.Models.ReadinessTarget.RelayTeam when issue.TeamId is { } team:
                 await RevealAsync(_relayTeams, team, null, OpenRelayTeamsAsync);
                 break;
             case BusinessLogic.Models.ReadinessTarget.Day when issue.DayId is { } day:
@@ -716,23 +732,40 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     // whose variants OCAD handed out by number, so the submenu stays while any number has a variant — then, with no relay
     // group at all, it is «Змагання → Розсіювання».
 
-    /// <summary>Some group of the open competition runs a relay on some day — the «Команди» item.</summary>
+    /// <summary>Some group of the open competition runs a relay on some day.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRelayMenuVisible))]
     [NotifyPropertyChangedFor(nameof(RelayMenuHeader))]
+    [NotifyPropertyChangedFor(nameof(HasTeamGroups))]
+    [NotifyPropertyChangedFor(nameof(IsNumberVariantsMenuVisible))]
     private bool _hasRelayGroups;
 
     /// <summary>Some number of the open competition has a course variant (a relay, or a scatter by number).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRelayMenuVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNumberVariantsMenuVisible))]
     private bool _hasNumberedVariants;
 
-    /// <summary>The «Естафета» submenu (and its «Варіанти за номерами» item).</summary>
-    public bool IsRelayMenuVisible => HasRelayGroups || HasNumberedVariants;
+    /// <summary>Some group of the open competition runs a rogaine (teams without legs) on some day.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRelayMenuVisible))]
+    [NotifyPropertyChangedFor(nameof(RelayMenuHeader))]
+    [NotifyPropertyChangedFor(nameof(HasTeamGroups))]
+    private bool _hasRogaineGroups;
 
-    /// <summary>«Естафета» while some group runs a relay, else «Розсіювання» (only the numbers' variants are left).</summary>
-    public string RelayMenuHeader =>
-        Localization.Get(HasRelayGroups ? "Menu.Competition.Relay" : "Menu.Competition.Scatter");
+    /// <summary>Some group runs teams (relay or rogaine): the «Команди» item.</summary>
+    public bool HasTeamGroups => HasRelayGroups || HasRogaineGroups;
+
+    /// <summary>The «Естафета» submenu (its «Команди» and «Варіанти за номерами» items).</summary>
+    public bool IsRelayMenuVisible => HasTeamGroups || HasNumberedVariants;
+
+    /// <summary>«Варіанти за номерами»: a relay, or numbers handed course variants.</summary>
+    public bool IsNumberVariantsMenuVisible => HasRelayGroups || HasNumberedVariants;
+
+    /// <summary>«Естафета» while some group runs a relay, «Рогейн» while only rogaine teams, else «Розсіювання» (only the
+    /// numbers' variants are left).</summary>
+    public string RelayMenuHeader => Localization.Get(
+        HasRelayGroups ? "Menu.Competition.Relay" : HasRogaineGroups ? "Menu.Competition.Rogaine" : "Menu.Competition.Scatter");
 
     private bool _relayMenuRefreshing;
     private bool _relayMenuRefreshAgain;
@@ -754,6 +787,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 var info = _session.HasSelection ? await _editor.GetRelayMenuInfoAsync() : BusinessLogic.Models.RelayMenuInfo.None;
                 HasRelayGroups = info.HasRelayGroups;
                 HasNumberedVariants = info.HasNumberedVariants;
+                HasRogaineGroups = info.HasRogaineGroups;
             }
             while (_relayMenuRefreshAgain);
         }
@@ -1072,6 +1106,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (_networkShutdownDone)
             return;
         _networkShutdownDone = true;
+        // The exit copy of the automatic backups first: a station downloads it from the host, which it is about to leave.
+        try
+        {
+            await Task.Run(() => _autoBackup.BackupOnExit(TimeSpan.FromSeconds(15)));
+        }
+        catch (Exception ex)
+        {
+            _log.Error("Auto-backup on exit", ex);
+        }
         try
         {
             await _network.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(2));
@@ -1196,6 +1239,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenChipsCommand.NotifyCanExecuteChanged();
         OpenFinishReadCommand.NotifyCanExecuteChanged();
         OpenAutoExportCommand.NotifyCanExecuteChanged();
+        OpenBackupsCommand.NotifyCanExecuteChanged();
         OpenParticipantsCommand.NotifyCanExecuteChanged();
         OpenRegionsCommand.NotifyCanExecuteChanged();
         OpenRelayTeamsCommand.NotifyCanExecuteChanged();

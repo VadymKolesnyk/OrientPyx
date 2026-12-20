@@ -83,8 +83,39 @@
             <Border Grid.Column="2" Classes="card" Padding="12" IsEnabled="{Binding HasSelectedTeam}">
                 <DockPanel LastChildFill="True">
                     <TextBlock DockPanel.Dock="Top" Classes="subtitle" Margin="0,0,0,8"
+                               IsVisible="{Binding SelectedTeamHasLegs}"
                                Text="{Binding Localization[RelayTeams.Legs.Title]}" />
-                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Legs}" Margin="0,0,0,12">
+                    <TextBlock DockPanel.Dock="Top" Classes="subtitle" Margin="0,0,0,8"
+                               IsVisible="{Binding SelectedTeamIsLegless}"
+                               Text="{Binding Localization[RelayTeams.Members.Title]}" />
+                    <!-- A rogaine team (no legs): its runners, «Додати до команди» puts the runner picked below on it. -->
+                    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12" IsVisible="{Binding SelectedTeamIsLegless}">
+                        <ItemsControl ItemsSource="{Binding Members}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:RelayUnplacedRunner">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,2">
+                                        <StackPanel Grid.Column="0" Spacing="1">
+                                            <TextBlock Text="{Binding FullName}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="muted" FontSize="12" Text="{Binding Chip}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="ghost" Padding="6,2" Margin="4,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveMemberCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="{ReflectionBinding $parent[UserControl].DataContext.Localization[RelayTeams.Unplaced.Release]}"
+                                                Content="✕" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="ghost" HorizontalAlignment="Left" Padding="8,2"
+                                IsEnabled="{Binding SelectedRunner, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Command="{Binding AddMemberCommand}"
+                                ToolTip.Tip="{Binding Localization[RelayTeams.Members.Add.Hint]}"
+                                Content="{Binding Localization[RelayTeams.Members.Add]}" />
+                    </StackPanel>
+                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Legs}" Margin="0,0,0,12"
+                                  IsVisible="{Binding SelectedTeamHasLegs}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="pages:RelayLegRowViewModel">
                                 <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">

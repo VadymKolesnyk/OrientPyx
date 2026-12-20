@@ -70,8 +70,8 @@ public sealed class RuleFixesTests
         var cps = await c.AddControlsAsync(1, "31", "42");
         foreach (var cp in cps) { cp.Points = int.Parse(cp.Code[..1]); await Store.UpdateControlPointAsync(c.Folder, cp); }
         await c.AddGroupAsync("Open", "31 42", s => s.TimeLimitSeconds = 60 * 60);
-        await c.AddRunnerAsync("A1", "1", "1001", "Open", T(10, 0), p => p.Team = "Альфа");
-        await c.AddRunnerAsync("A2", "2", "1002", "Open", T(10, 0), p => p.Team = " альфа ");
+        await c.AddRunnerAsync("A1", "1", "1001", "Open", T(10, 0), team: "Альфа");
+        await c.AddRunnerAsync("A2", "2", "1002", "Open", T(10, 0), team: " альфа ");
         await c.AddReadoutAsync(1, "1001", "31 42", T(10, 0), T(10, 40));
         await c.AddReadoutAsync(1, "1002", "31", T(10, 0), T(10, 41));
 

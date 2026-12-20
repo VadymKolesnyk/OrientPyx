@@ -75,6 +75,8 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
         {
             "iof_courses" => t => CoursesDraftAsync(args, day, bytes, fileName, t),
             "rental_chips" or "readouts" => t => ReadoutDraftAsync(kind, args, day, bytes, t),
+            "iof_classes" => t => ClassListDraftAsync(competition, day, bytes, fileName, t),
+            "iof_organisations" => t => OrganisationListDraftAsync(competition, day, bytes, fileName, t),
             _ => t => ParticipantsDraftAsync(kind, args, day, bytes, fileName, t),
         };
         return await PlanOrRunAsync("import_file", args, competition, day, build, call, cancellationToken);
@@ -118,6 +120,51 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
             await editor.SaveDayFileAsync(fileName, bytes, t);
             return new { controls = McpJson.ToNode(points), groups = McpJson.ToNode(groups) };
         });
+    }
+
+    // «Групи → Імпорт з XML» (an IOF ClassList: groups added to the day, empty age windows / relay leg counts filled).
+    private async Task<McpPlanDraft> ClassListDraftAsync(EventSummary competition, EventDay day, byte[] bytes, string fileName, CancellationToken ct)
+    {
+        var xml = XmlEncodingReader.DecodeXml(bytes);
+        var classes = IofListReader.ReadClassList(xml);
+        if (classes is null || classes.Count == 0)
+            throw new McpToolException("The file is not an IOF ClassList with classes (use inspect_file to see what it is).");
+        IofClassListImport counts;
+        using (McpContext.Pin(competition, day))
+            counts = await ctx.Editor.ImportClassListAsync(classes, apply: false, ct);
+        var preview = new
+        {
+            file = fileName, day = day.Number, classes = classes.Count, groups_added_to_day = counts.Added,
+            groups_filled = counts.Updated, unchanged = counts.Unchanged,
+            examples = classes.Take(PreviewNames).Select(c => new { c.Name, c.MinAge, c.MaxAge, legs = c.LegCount }).ToList(),
+        };
+        var summary = ChangeSummary.Of("Mcp.Change.ImportClassList",
+            $"Import the class list into day {day.Number}: {counts.Added} groups added, {counts.Updated} filled",
+            day.Number.ToString(), counts.Added.ToString(), counts.Updated.ToString());
+        return new McpPlanDraft(preview, Fingerprint(new { preview, length = xml.Length }), summary,
+            async t => McpJson.ToNode(await ctx.Editor.ImportClassListAsync(classes, apply: true, t)));
+    }
+
+    // «Регіони» / «Клуби» → Імпорт з XML (an IOF OrganisationList: new clubs and regions).
+    private async Task<McpPlanDraft> OrganisationListDraftAsync(EventSummary competition, EventDay day, byte[] bytes, string fileName, CancellationToken ct)
+    {
+        var xml = XmlEncodingReader.DecodeXml(bytes);
+        var organisations = IofListReader.ReadOrganisationList(xml);
+        if (organisations is null || organisations.Count == 0)
+            throw new McpToolException("The file is not an IOF OrganisationList with organisations (use inspect_file to see what it is).");
+        IofOrganisationImport counts;
+        using (McpContext.Pin(competition, day))
+            counts = await ctx.Editor.ImportOrganisationsAsync(organisations, apply: false, ct);
+        var preview = new
+        {
+            file = fileName, organisations = organisations.Count, clubs_added = counts.ClubsAdded, regions_added = counts.RegionsAdded,
+            already_there = counts.Existing,
+        };
+        var summary = ChangeSummary.Of("Mcp.Change.ImportOrganisations",
+            $"Import organisations: {counts.ClubsAdded} clubs and {counts.RegionsAdded} regions added",
+            counts.ClubsAdded.ToString(), counts.RegionsAdded.ToString());
+        return new McpPlanDraft(preview, Fingerprint(new { preview, length = xml.Length }), summary,
+            async t => McpJson.ToNode(await ctx.Editor.ImportOrganisationsAsync(organisations, apply: true, t)));
     }
 
     private async Task<McpPlanDraft> ReadoutDraftAsync(string kind, McpArgs args, EventDay day, byte[] bytes, CancellationToken ct)
@@ -391,6 +438,7 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
         var onlyGroups = args.Strings("groups");
         var overrides = args.Object("settings");
         var seed = Random.Shared.Next();
+        var allDays = await ctx.DaysAsync(competition, cancellationToken);
 
         return await PlanOrRunAsync("draw_start_times", args, competition, day, async t =>
         {
@@ -401,7 +449,13 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
                 settings = SettingsTools.MergePatch(McpJson.ToNode(settings), System.Text.Json.Nodes.JsonNode.Parse(overrides.Root.GetRawText()))
                     .Deserialize<DrawSettings>(new System.Text.Json.JsonSerializerOptions(McpJson.Options) { PropertyNameCaseInsensitive = true })
                     ?? settings;
+            // The seeding / handicap arguments override what the page saved, for this call only (nothing is saved).
+            var methodNames = ApplySeedingArguments(args, settings, day, allDays, method);
             var prep = await editor.GetDrawPrepDataAsync(day.Id, t);
+            var methods = new Dictionary<Guid, DrawMethod>();
+            foreach (var (name, m) in methodNames)
+                methods[prep.Groups.FirstOrDefault(g => TextKey.Same(g.Name.Trim(), name.Trim()))?.GroupId
+                    ?? throw new McpToolException($"group_methods: no group '{name}' on this day; groups: {string.Join(", ", prep.Groups.Select(g => g.Name))}.")] = m;
             var groups = prep.Groups
                 .Where(g => onlyGroups.Count == 0 || onlyGroups.Any(n => TextKey.Same(n.Trim(), g.Name.Trim())))
                 .ToList();
@@ -410,9 +464,28 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
 
             IReadOnlyList<DrawStartAssignment> assignments;
             object arrangement;
+            var notes = new List<string>();
+            var ratingText = new Dictionary<Guid, string>();
+            var totalText = new Dictionary<Guid, string>();
             var draw = ctx.Get<IStartDrawService>();
             if (method == "lanes")
             {
+                IReadOnlyDictionary<Guid, double>? ratings = null;
+                if (settings.SeedingEnabled)
+                {
+                    var standings = await StandingsAsync(day, settings, t);
+                    var all = new Dictionary<Guid, double>();
+                    foreach (var g in groups.Where(g => g.IsIndividual))
+                        foreach (var (link, rating) in DrawRatings.For(g, standings, settings.Seeding))
+                        {
+                            all[link] = rating.Rank;
+                            ratingText[link] = rating.Label;
+                        }
+                    ratings = all;
+                    SeedingNotes(settings.Seeding, standings, notes);
+                    if (groups.Any(g => !g.IsIndividual))
+                        notes.Add("Team / rogaine / relay groups are drawn only (no seeding).");
+                }
                 var lanes = settings.Lanes.Count > 0
                     ? DrawLanes.Restore(groups, settings.Lanes)
                     : DrawLanes.Distribute(groups, Math.Clamp(settings.AutoGroupCount, 1, 50));
@@ -420,40 +493,229 @@ public sealed class OperationsTools(McpContext ctx) : IMcpToolHandler
                 var interval = Clock(settings.Interval, "interval");
                 var gap = (int)Math.Round(Clock(settings.GroupGap, "group_gap").TotalSeconds / Math.Max(1, interval.TotalSeconds));
                 assignments = draw.Draw(lanes.Select(l => (IReadOnlyList<DrawGroup>)l).ToList(), start, interval, settings.Separation, gap, seed,
-                    settings.ConsiderPreviousDays);
+                    settings.ConsiderPreviousDays, ratings, ratings is null ? null : settings.Seeding.Count);
                 arrangement = new
                 {
                     global_start = settings.GlobalStart, interval = settings.Interval, separation = settings.Separation.ToString().ToLowerInvariant(),
                     lanes = lanes.Select(l => l.Select(g => g.Name).ToList()).ToList(),
+                    seeding = settings.SeedingEnabled ? SeedingShown(settings.Seeding, allDays) : null,
                 };
             }
             else
             {
                 var rows = settings.Rows.Where(r => r.Selected).ToDictionary(r => r.GroupId);
-                var classic = groups.Where(g => rows.ContainsKey(g.GroupId))
-                    .Select(g => new ClassicDrawGroup(g, Clock(rows[g.GroupId].Start, "start"), Clock(rows[g.GroupId].Interval, "interval")))
-                    .ToList();
+                var picked = groups.Where(g => rows.ContainsKey(g.GroupId)).ToList();
+                var methodOf = picked.ToDictionary(g => g.GroupId, g =>
+                {
+                    var m = methods.TryGetValue(g.GroupId, out var over) ? over : rows[g.GroupId].Method;
+                    if (m != DrawMethod.Draw && !g.IsIndividual)
+                    {
+                        if (methods.ContainsKey(g.GroupId))
+                            throw new McpToolException($"Group {g.Name} is a team / rogaine / relay group: only the draw (Жереб) applies to it, not {m.ToString().ToLowerInvariant()}.");
+                        notes.Add($"{g.Name}: a team / rogaine / relay group is drawn only.");
+                        return DrawMethod.Draw;
+                    }
+                    return m;
+                });
+                foreach (var id in methods.Keys)
+                    if (!picked.Any(g => g.GroupId == id))
+                        throw new McpToolException("A group named in 'group_methods' is not in this draw (it needs a selected row with a start and an interval in settings.rows).");
+
+                var needsStandings = methodOf.Values.Any(m => m != DrawMethod.Draw);
+                var standings = needsStandings ? await StandingsAsync(day, settings, t) : DrawStandings.Empty;
+                PursuitOptions? pursuit = null;
+                if (methodOf.Values.Any(m => m == DrawMethod.Pursuit))
+                {
+                    pursuit = PursuitOptionsOf(settings);
+                    if (settings.Seeding.DayIds.Count == 0)
+                        throw new McpToolException("The handicap (Гандикап) is built on earlier days: give seeding.days (day numbers before this one).");
+                    if (pursuit.RestartAfter < pursuit.MaxGap)
+                        notes.Add("restart_after is earlier than max_gap: the runners outside the pursuit would start before its last starter.");
+                }
+                if (methodOf.Values.Any(m => m == DrawMethod.Seeded))
+                    SeedingNotes(settings.Seeding, standings, notes);
+
+                var classic = new List<ClassicDrawGroup>();
+                foreach (var g in picked)
+                {
+                    var row = rows[g.GroupId];
+                    var start = Clock(row.Start, "start");
+                    var interval = Clock(row.Interval, "interval");
+                    switch (methodOf[g.GroupId])
+                    {
+                        case DrawMethod.Seeded:
+                            var ratings = DrawRatings.For(g, standings, settings.Seeding);
+                            foreach (var (link, rating) in ratings)
+                                ratingText[link] = rating.Label;
+                            classic.Add(new ClassicDrawGroup(g, start, interval, DrawMethod.Seeded,
+                                Ratings: ratings.ToDictionary(kv => kv.Key, kv => kv.Value.Rank), SeedCount: settings.Seeding.Count));
+                            break;
+                        case DrawMethod.Pursuit:
+                            var totals = DrawRatings.Totals(g, standings, settings.Seeding.DayIds, pursuit!.Basis);
+                            foreach (var (link, total) in totals)
+                                totalText[link] = total.Time is { } tt ? ShownTime.Result(tt) : (total.Points ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                            classic.Add(new ClassicDrawGroup(g, start, interval, DrawMethod.Pursuit, Totals: totals, Pursuit: pursuit));
+                            break;
+                        default:
+                            classic.Add(new ClassicDrawGroup(g, start, interval));
+                            break;
+                    }
+                }
                 if (classic.Count == 0)
                     throw new McpToolException("The classic draw needs a start and an interval per group: patch settings.rows " +
                         "([{group_id, selected: true, start: \"11:00:00\", interval: \"00:02:00\"}]) — see get_settings draw_classic.");
                 assignments = draw.DrawClassic(classic, settings.Separation, seed, settings.ConsiderPreviousDays);
-                arrangement = classic.Select(c => new { group = c.Group.Name, start = McpTime.Clock(c.Start), interval = McpTime.Clock(c.Interval) }).ToList();
+                arrangement = classic.Select(c => new
+                {
+                    group = c.Group.Name, start = McpTime.Clock(c.Start), interval = McpTime.Clock(c.Interval),
+                    method = c.Method == DrawMethod.Draw ? null : c.Method.ToString().ToLowerInvariant(),
+                }).ToList();
             }
 
             var who = groups.SelectMany(g => g.Members.Select(m => (Group: g.Name, Member: m))).ToDictionary(x => x.Member.LinkId);
             var list = assignments.Where(a => who.ContainsKey(a.LinkId)).OrderBy(a => a.StartTime)
-                .Select(a => new { start = McpTime.Clock(a.StartTime), group = who[a.LinkId].Group, bib = who[a.LinkId].Member.Number, name = who[a.LinkId].Member.FullName })
+                .Select(a => new
+                {
+                    start = McpTime.Clock(a.StartTime), group = who[a.LinkId].Group, bib = who[a.LinkId].Member.Number, name = who[a.LinkId].Member.FullName,
+                    rating = ratingText.GetValueOrDefault(a.LinkId),
+                    total = totalText.GetValueOrDefault(a.LinkId),
+                    gap = a.HandicapGap is { } hg ? "+" + ShownTime.Span(hg) : null,
+                    gap_s = a.HandicapGap?.TotalSeconds,
+                })
                 .ToList();
-            var preview = new { method, day = day.Number, arrangement, starts = list.Count, first = list.FirstOrDefault()?.start, last = list.LastOrDefault()?.start, start_list = list.Take(300).ToList() };
+            var preview = new
+            {
+                method, day = day.Number, arrangement, starts = list.Count, first = list.FirstOrDefault()?.start, last = list.LastOrDefault()?.start,
+                notes = notes.Count > 0 ? notes : null, start_list = list.Take(300).ToList(),
+            };
             var drawnGroups = list.Select(x => x.group).Distinct().Count();
             var summary = ChangeSummary.Of("Mcp.Change.Draw", $"Draw start times of {list.Count} runners in {drawnGroups} group(s) (day {day.Number})",
                     list.Count.ToString(), drawnGroups.ToString(), day.Number.ToString())
-                .WithRows(list.Select(x => new ChangeRow(x.name, "start", null, $"{x.start} ({x.group})")));
+                .WithRows(list.Select(x => new ChangeRow(x.name, "start", null, $"{x.start} ({x.group})" + (x.gap is null ? "" : " " + x.gap))));
             var chosen = assignments.ToList();
             // A draw is random: the fingerprint is the fixed inputs, so a rebuilt plan keeps the drawn list it showed.
-            return new McpPlanDraft(preview, Fingerprint(new { method, arrangement, groups = groups.Select(g => (g.GroupId, g.Members.Count)).ToList() }), summary,
+            return new McpPlanDraft(preview, Fingerprint(new
+            {
+                method, arrangement, groups = groups.Select(g => (g.GroupId, g.Members.Count)).ToList(),
+                seeding = settings.SeedingEnabled || settings.Rows.Any(r => r.Method != DrawMethod.Draw) || methods.Count > 0 ? (object)new { settings.Seeding, settings.Pursuit, settings.SeedingEnabled } : null,
+            }), summary,
                 async a => new { saved = await ctx.Editor.SaveDrawStartTimesAsync(chosen, a) });
         }, call, cancellationToken);
+    }
+
+    private async Task<DrawStandings> StandingsAsync(EventDay day, DrawSettings settings, CancellationToken ct)
+    {
+        if (settings.Seeding.Source == SeedSource.Field && string.IsNullOrWhiteSpace(settings.Seeding.FieldKey))
+            throw new McpToolException("Seeding by a field needs seeding.field (the key of a number field, see describe_data custom_fields).");
+        return await ctx.Editor.GetDrawStandingsAsync(day.Id, settings.Seeding.DayIds, settings.Seeding.FieldKey, ct);
+    }
+
+    private static void SeedingNotes(SeedingSettings seeding, DrawStandings standings, List<string> notes)
+    {
+        if (seeding.Source is SeedSource.DaysPlace or SeedSource.PointsSum && seeding.DayIds.Count == 0)
+            notes.Add("This seeding source needs earlier days (seeding.days); nobody is rated, so the draw is the ordinary one.");
+        if (seeding.Source == SeedSource.PreviousDayPlace && standings.PreviousDayId is null)
+            notes.Add("There is no earlier day to take places from; nobody is rated.");
+        if (seeding.Source == SeedSource.Field && standings.Fields.Count == 0)
+            notes.Add("The field has no number values; nobody is rated.");
+    }
+
+    private static object SeedingShown(SeedingSettings s, IReadOnlyList<EventDay> days) => new
+    {
+        source = Snake(s.Source.ToString()),
+        days = s.DayIds.Select(id => days.FirstOrDefault(d => d.Id == id)?.Number).Where(n => n is not null).OrderBy(n => n).ToList(),
+        basis = Snake(s.Basis.ToString()),
+        field = string.IsNullOrWhiteSpace(s.FieldKey) ? null : s.FieldKey,
+        higher_is_stronger = s.Source == SeedSource.Field ? s.HigherIsStronger : (bool?)null,
+        count = s.Count,
+    };
+
+    private static string Snake(string name) => System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
+
+    private static PursuitOptions PursuitOptionsOf(DrawSettings settings)
+    {
+        var p = settings.Pursuit;
+        if (!McpTime.TryParse(p.MaxGap, out var max) || !McpTime.TryParse(p.RestartAfter, out var restart) || p.PointSeconds <= 0)
+            throw new McpToolException("pursuit: max_gap and restart_after must be times (HH:mm:ss) and point_seconds a positive number.");
+        return new PursuitOptions(settings.Seeding.Basis, p.PointSeconds, max, restart, p.Rest);
+    }
+
+    /// <summary>Puts the call's seeding / pursuit / group_methods arguments onto the page's settings (this call only); returns the per-group methods.</summary>
+    private static Dictionary<string, DrawMethod> ApplySeedingArguments(
+        McpArgs args, DrawSettings settings, EventDay day, IReadOnlyList<EventDay> days, string method)
+    {
+        var seeding = args.Object("seeding");
+        var pursuit = args.Object("pursuit");
+        var byName = args.Object("group_methods");
+        if (method == "lanes" && (pursuit is not null || byName is not null))
+            throw new McpToolException("The handicap (pursuit) and group_methods belong to method=classic; the lanes draw has only the page-level seeding.");
+
+        if (seeding is not null)
+        {
+            var s = settings.Seeding;
+            if (seeding.Bool("enabled") is { } enabled)
+                settings.SeedingEnabled = enabled;
+            if (seeding.Str("source") is { } source)
+                s.Source = EnumOf<SeedSource>(source, "seeding.source");
+            if (seeding.Str("field") is { } field)
+                s.FieldKey = field.Trim();
+            if (seeding.Bool("higher_is_stronger") is { } higher)
+                s.HigherIsStronger = higher;
+            if (seeding.Has("count"))
+                s.Count = seeding.Int("count") is { } n && n > 0 ? n : null;
+        }
+        // The chosen earlier days and the basis are shared by the seeding and the pursuit.
+        foreach (var holder in new[] { seeding, pursuit })
+        {
+            if (holder is null)
+                continue;
+            if (holder.Get("days") is not null)
+                settings.Seeding.DayIds = DayIds(holder.Strings("days"), day, days);
+            if (holder.Str("basis") is { } basis)
+                settings.Seeding.Basis = EnumOf<DrawBasis>(basis, "basis");
+        }
+        if (pursuit is not null)
+        {
+            var p = settings.Pursuit;
+            if (pursuit.Str("max_gap") is { } max)
+                p.MaxGap = Clock(max, "pursuit.max_gap").ToString("c");
+            if (pursuit.Str("restart_after") is { } restart)
+                p.RestartAfter = Clock(restart, "pursuit.restart_after").ToString("c");
+            if (pursuit.Dec("point_seconds") is { } seconds)
+                p.PointSeconds = seconds;
+            if (pursuit.Str("rest") is { } rest)
+                p.Rest = EnumOf<PursuitRestMode>(rest, "pursuit.rest");
+        }
+
+        var result = new Dictionary<string, DrawMethod>();
+        if (byName is not null)
+            foreach (var name in byName.Names)
+                result[name] = EnumOf<DrawMethod>(byName.Str(name) ?? string.Empty, "group_methods." + name);
+        return result;
+    }
+
+    private static List<Guid> DayIds(IReadOnlyList<string> numbers, EventDay day, IReadOnlyList<EventDay> days)
+    {
+        var ids = new List<Guid>();
+        foreach (var text in numbers)
+        {
+            if (!int.TryParse(text.Trim(), out var n))
+                throw new McpToolException($"seeding.days: '{text}' is not a day number.");
+            var d = days.FirstOrDefault(x => x.Number == n) ?? throw new McpToolException($"seeding.days: there is no day {n}.");
+            if (d.Number >= day.Number)
+                throw new McpToolException($"seeding.days: day {n} is not before the drawn day {day.Number}; only earlier days count.");
+            ids.Add(d.Id);
+        }
+        return ids;
+    }
+
+    private static T EnumOf<T>(string text, string name) where T : struct, Enum
+    {
+        var key = text.Trim().Replace("_", string.Empty).Replace("-", string.Empty);
+        foreach (var value in Enum.GetValues<T>())
+            if (string.Equals(value.ToString(), key, StringComparison.OrdinalIgnoreCase))
+                return value;
+        throw new McpToolException($"'{name}' must be one of: {string.Join(", ", Enum.GetNames<T>().Select(n => System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(n)))}.");
     }
 
     private static TimeSpan Clock(string text, string field) =>

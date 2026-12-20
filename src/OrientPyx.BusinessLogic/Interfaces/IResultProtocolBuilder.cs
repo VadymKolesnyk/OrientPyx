@@ -53,4 +53,10 @@ public sealed record ProtocolLabels(
     string RelayNoCourseMark = "",
     /// <summary>Resolves a localization key: the header of an extra column (§10.2) and a discipline's unranked
     /// note (Р-48). Null ⇒ the key is shown as is.</summary>
-    Func<string, string>? Translate = null);
+    Func<string, string>? Translate = null,
+    /// <summary>Caption before the group's «зняті перегони» ("Зняті перегони (час не враховується)"). Blank ⇒ not printed.</summary>
+    string NeutralLegsLabel = "",
+    /// <summary>The start in a leg's text («С→31»).</summary>
+    string StartMark = "",
+    /// <summary>The finish in a leg's text («61→Ф»).</summary>
+    string FinishMark = "");

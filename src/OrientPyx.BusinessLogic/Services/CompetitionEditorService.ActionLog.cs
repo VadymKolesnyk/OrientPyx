@@ -131,9 +131,9 @@ public sealed partial class CompetitionEditorService
             nameof(GroupDaySettings) => Ref(nameof(GroupDaySettings.GroupId)) ?? string.Empty,
             nameof(GroupCourseVariant) => Join(
                 Ref(nameof(GroupCourseVariant.GroupId)), Value(change, nameof(GroupCourseVariant.Code)), " · "),
-            nameof(RelayTeam) => Join(
-                Ref(nameof(RelayTeam.GroupId)),
-                Join(Value(change, nameof(RelayTeam.Number)), Value(change, nameof(RelayTeam.Name))), " · "),
+            nameof(Team) => Join(
+                Ref(nameof(Team.GroupId)),
+                Join(Value(change, nameof(Team.Number)), Value(change, nameof(Team.Name))), " · "),
             nameof(LegCourseAssignment) => Join(
                 Ref(nameof(LegCourseAssignment.GroupId)),
                 Join(Value(change, nameof(LegCourseAssignment.TeamNumber)), Value(change, nameof(LegCourseAssignment.Leg)), "."),

@@ -64,7 +64,6 @@ public sealed partial class CompetitionEditorService
             IsFsouMember = keep.IsFsouMember || merge.IsFsouMember,
             Payment = Fill(keep.Payment, merge.Payment, "payment"),
             Note = Fill(keep.Note, merge.Note, "note"),
-            Team = Fill(keep.Team, merge.Team, "team"),
         };
         if (merge.IsFsouMember && !keep.IsFsouMember)
             filled.Add("fsou_member");
@@ -87,7 +86,7 @@ public sealed partial class CompetitionEditorService
                 OutOfCompetition = link.OutOfCompetition,
                 Bonus = link.Bonus,
                 ResultStatusOverride = link.ResultStatusOverride,
-                RelayTeamId = link.RelayTeamId,
+                TeamId = link.TeamId,
                 Leg = link.Leg,
                 CreatedAt = link.CreatedAt,
             }, cancellationToken);

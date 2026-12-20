@@ -52,6 +52,10 @@ public static class Wire
     public const string VersionPath = "/version";
     public const string JobsPathPrefix = "/jobs";
     public const string ArchiveDownloadPath = "/files/archive";
+
+    /// <summary>`?content=data` on the archive download: only the app's own data (the automatic backups). An older host ignores it.</summary>
+    public const string ArchiveContentQuery = "content";
+    public const string ArchiveContentData = "data";
     public const string ArchiveUploadPath = "/files/import";
     public const string ArchivePreviewPath = "/files/preview";
     public const string LogPath = "/log";

@@ -68,7 +68,7 @@ language change and when the visible column set changes. The roster uses the two
 
 ## 6 — Build clean
 
-Run `/build` (or `dotnet build OrientPyx.sln`). It must succeed with **0 warnings and
+Run `/build` (or `dotnet build OrientPyx.slnx`). It must succeed with **0 warnings and
 0 errors**. Fix everything before finishing.
 
 ## 7 — Verify + wrap up

@@ -74,6 +74,19 @@ public sealed class MixedStrategy : DisciplineStrategyBase
     }
 
     /// <summary>
+    /// A plain order is its own codes; a pattern resolves to the options this run took — the concrete order its splits
+    /// list — with the disabled controls (and the order's start/finish boxes) in place.
+    /// </summary>
+    public override IReadOnlyList<string>? JudgedCourse(FinishContext context)
+    {
+        if (!CourseVariantData.IsPatternText(context.CourseOrderText))
+            return PlainCourse(context);
+        var pattern = CoursePattern.Parse(context.CourseOrderText);
+        pattern.Match(context.PunchedControls, IgnoredCodes(context.ExpectedControls, pattern), out _, out _, out var resolved);
+        return resolved.Select(c => c.Code).ToList();
+    }
+
+    /// <summary>
     /// Ordered (set-course-style) splits driven by the pattern. The <b>passage</b> keeps every punch in chip
     /// order; a punch is flagged <see cref="PassagePunch.OnCourse"/> when the pattern consumed it (a required
     /// control taken where the order allows). Every row carries a <b>display</b> leg/distance/pace measured

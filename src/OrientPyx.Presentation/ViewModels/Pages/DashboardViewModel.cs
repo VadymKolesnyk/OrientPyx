@@ -135,6 +135,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
             OnPropertyChanged(nameof(OnCourseLastStartLabel));
             OnPropertyChanged(nameof(ReadinessText));
             OnPropertyChanged(nameof(ReadinessDetail));
+        OnPropertyChanged(nameof(HasReadinessDetail));
         };
 
         // Ticks only while the dashboard is the shown page (see Start/StopAutoRefresh). A short
@@ -263,6 +264,27 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     /// <summary>Nothing to fix.</summary>
     public bool ReadinessIsClean => Info.ReadinessErrors == 0 && Info.ReadinessWarnings == 0;
 
+    /// <summary>Reminders (not problems): a small line under «Усе готово».</summary>
+    public string ReadinessReminderText
+    {
+        get
+        {
+            var n = Info.ReadinessInfos;
+            if (n == 0)
+                return string.Empty;
+            var mod10 = n % 10;
+            var mod100 = n % 100;
+            var form = mod10 == 1 && mod100 != 11 ? "One"
+                : mod10 is >= 2 and <= 4 && mod100 is < 12 or > 14 ? "Few"
+                : "Many";
+            return string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                Localization.Get("Dashboard.Stat.Readiness.Reminders." + form), n);
+        }
+    }
+
+    /// <summary>The tile's second line is shown (problem counts, or the reminders when all is ready).</summary>
+    public bool HasReadinessDetail => ReadinessDetail.Length != 0;
+
     /// <summary>The tile's big text: the problem count, or «Усе готово».</summary>
     public string ReadinessText => ReadinessIsClean
         ? Localization.Get("Dashboard.Stat.Readiness.None")
@@ -270,7 +292,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
 
     /// <summary>«помилок X · попереджень Y»; empty with none.</summary>
     public string ReadinessDetail => ReadinessIsClean
-        ? string.Empty
+        ? ReadinessReminderText
         : string.Format(Localization.Get("Dashboard.Stat.Readiness.Detail"), Info.ReadinessErrors, Info.ReadinessWarnings);
 
     /// <inheritdoc />
@@ -361,6 +383,7 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ReadinessIsClean));
         OnPropertyChanged(nameof(ReadinessText));
         OnPropertyChanged(nameof(ReadinessDetail));
+        OnPropertyChanged(nameof(HasReadinessDetail));
 
         FinishedBadges.Clear();
         foreach (var s in value.FinishedByStatus)

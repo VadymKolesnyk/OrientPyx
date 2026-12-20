@@ -48,5 +48,8 @@ public enum StartProtocolColumn
     Team,
 
     /// <summary>A blank «Прим.» (note) column for the judge to write in on the printed sheet — always empty.</summary>
-    Note
+    Note,
+
+    /// <summary>The handicap lag behind the leader («Відставання», "+3:20"); blank when the runner has none.</summary>
+    HandicapGap
 }

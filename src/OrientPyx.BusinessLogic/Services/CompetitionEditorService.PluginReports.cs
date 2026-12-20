@@ -65,12 +65,19 @@ public sealed partial class CompetitionEditorService
 
         var info = await _eventStore.GetCompetitionInfoAsync(folder, cancellationToken);
         var participants = await _eventStore.GetParticipantsAsync(folder, cancellationToken);
+        var coveredIds = covered.Select(d => d.Id).ToHashSet();
+        var coveredTeams = new List<Team>();
+        foreach (var coveredDay in covered)
+            coveredTeams.AddRange(await _eventStore.GetTeamsAsync(folder, coveredDay.Id, cancellationToken));
+        var coveredLinks = (await _eventStore.GetAllParticipantDaysAsync(folder, cancellationToken))
+            .Where(l => coveredIds.Contains(l.EventDayId));
         var views = new ParticipantViews(
             participants,
             await _eventStore.GetRegionsAsync(folder, cancellationToken),
             await _eventStore.GetClubsAsync(folder, cancellationToken),
             await _eventStore.GetDusshesAsync(folder, cancellationToken),
-            await _eventStore.GetParticipantFieldValuesAsync(folder, cancellationToken));
+            await _eventStore.GetParticipantFieldValuesAsync(folder, cancellationToken),
+            ParticipantViews.TeamNames(coveredLinks, coveredTeams));
 
         var settingRows = await _eventStore.GetDisciplineSettingsAsync(folder, cancellationToken);
         var reportDays = new List<ReportDay>(covered.Count);
@@ -161,7 +168,7 @@ public sealed partial class CompetitionEditorService
             var teams = (group.RelayTeams ?? [])
                 .OrderBy(t => t.Result?.Place is null)
                 .ThenBy(t => t.Result?.Place)
-                .ThenBy(t => RelayTeamNumbers.SortKey(t.Number))
+                .ThenBy(t => TeamNumbers.SortKey(t.Number))
                 .Select(t => new ReportTeam
                 {
                     Number = t.Number ?? 0,

@@ -6,7 +6,7 @@
 *.axaml     text
 *.xaml      text
 *.csproj    text
-*.sln       text -crlf
+*.slnx      text
 *.json      text
 *.md        text
 *.manifest  text

@@ -202,7 +202,7 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
         }
 
         // Course sub-caption: length · control count · time limit — only the parts that are known.
-        var parts = new[] { section.DistanceText, section.ControlCountText, section.TimeLimitText }
+        var parts = new[] { section.DistanceText, section.ControlCountText, section.TimeLimitText, section.NeutralLegsText }
             .Where(s => s.Length > 0);
         var sub = string.Join("    ", parts);
         if (sub.Length > 0)

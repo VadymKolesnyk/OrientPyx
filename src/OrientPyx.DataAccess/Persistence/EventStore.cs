@@ -211,7 +211,7 @@ public sealed partial class EventStore : IEventStore
         await db.ControlPoints.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.GroupDaySettings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.GroupCourseVariants.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
-        await db.RelayTeams.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
+        await db.Teams.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.LegCourseAssignments.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.ResultProtocolSettings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.StartProtocolSettings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
@@ -427,7 +427,7 @@ public sealed partial class EventStore : IEventStore
         }
 
         // Relay teams of the merged group move with their runners.
-        foreach (var team in await db.RelayTeams.Where(t => t.GroupId == sourceGroupId).ToListAsync(cancellationToken))
+        foreach (var team in await db.Teams.Where(t => t.GroupId == sourceGroupId).ToListAsync(cancellationToken))
             team.GroupId = targetGroupId;
         await db.SaveChangesAsync(cancellationToken);
 
@@ -525,6 +525,48 @@ public sealed partial class EventStore : IEventStore
         existing.RankLevel = settings.RankLevel;
         existing.MasterCount = settings.MasterCount;
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetClockOffsetsAsync(
+        string eventFolderPath, Guid dayId, string json, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var day = await db.Days.FirstOrDefaultAsync(d => d.Id == dayId, cancellationToken);
+        if (day is null)
+            return;
+        json = (json ?? string.Empty).Trim();
+        if (day.ClockOffsetsJson == json)
+            return;
+        day.ClockOffsetsJson = json;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<int> SetNeutralLegsAsync(
+        string eventFolderPath, Guid dayId, IReadOnlyDictionary<Guid, string> legsByGroup,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var rows = await db.GroupDaySettings
+            .Where(s => s.EventDayId == dayId)
+            .ToListAsync(cancellationToken);
+
+        var changed = 0;
+        foreach (var row in rows)
+        {
+            if (!legsByGroup.TryGetValue(row.GroupId, out var legs))
+                continue;
+            legs = (legs ?? string.Empty).Trim();
+            if (row.NeutralLegs == legs)
+                continue;
+            row.NeutralLegs = legs;
+            changed++;
+        }
+
+        if (changed > 0)
+            await db.SaveChangesAsync(cancellationToken);
+        return changed;
     }
 
     public async Task ReorderGroupDaySettingsAsync(string eventFolderPath, Guid dayId, IReadOnlyList<Guid> groupIdsInOrder, CancellationToken cancellationToken = default)
@@ -839,7 +881,6 @@ public sealed partial class EventStore : IEventStore
         existing.IsFsouMember = participant.IsFsouMember;
         existing.Payment = participant.Payment;
         existing.Note = participant.Note;
-        existing.Team = participant.Team;
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -879,7 +920,7 @@ public sealed partial class EventStore : IEventStore
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         // Drop the per-day links (and the relay teams they form) and discount links first, then the participants.
         await db.ParticipantDays.ExecuteDeleteAsync(cancellationToken);
-        await db.RelayTeams.ExecuteDeleteAsync(cancellationToken);
+        await db.Teams.ExecuteDeleteAsync(cancellationToken);
         await db.ParticipantDiscounts.ExecuteDeleteAsync(cancellationToken);
         await db.ParticipantFieldValues.ExecuteDeleteAsync(cancellationToken);
         return await db.Participants.ExecuteDeleteAsync(cancellationToken);
@@ -1038,7 +1079,7 @@ public sealed partial class EventStore : IEventStore
         // from the participants themselves).
         var fieldValues = SystemFieldValues.With(
             await db.ParticipantFieldValues.AsNoTracking().ToListAsync(cancellationToken), participants);
-        var relayTeams = OrderTeams(await db.RelayTeams.AsNoTracking()
+        var relayTeams = OrderTeams(await db.Teams.AsNoTracking()
             .Where(t => t.EventDayId == dayId).ToListAsync(cancellationToken));
         var legCourses = await db.LegCourseAssignments.AsNoTracking()
             .Where(a => a.EventDayId == dayId).ToListAsync(cancellationToken);
@@ -1049,7 +1090,7 @@ public sealed partial class EventStore : IEventStore
             CourseVariants = scatterVariants,
             DisciplineSettings = disciplineSettings,
             FieldValues = fieldValues,
-            RelayTeams = relayTeams,
+            Teams = relayTeams,
             LegCourseAssignments = legCourses,
             Links = links,
             Participants = participants,
@@ -1384,7 +1425,7 @@ public sealed partial class EventStore : IEventStore
 
     public async Task<int> SetParticipantDayStartTimesBatchAsync(
         string eventFolderPath,
-        IReadOnlyList<(Guid LinkId, TimeSpan StartTime)> assignments,
+        IReadOnlyList<DrawStartAssignment> assignments,
         CancellationToken cancellationToken = default)
     {
         if (assignments.Count == 0)
@@ -1401,11 +1442,13 @@ public sealed partial class EventStore : IEventStore
         var byId = links.ToDictionary(l => l.Id);
 
         var updated = 0;
-        foreach (var (linkId, startTime) in assignments)
+        foreach (var a in assignments)
         {
-            if (!byId.TryGetValue(linkId, out var link))
+            if (!byId.TryGetValue(a.LinkId, out var link))
                 continue;
-            link.StartTime = startTime;
+            link.StartTime = a.StartTime;
+            if (!a.KeepGap)
+                link.HandicapGap = a.HandicapGap;
             updated++;
         }
 
@@ -2178,7 +2221,8 @@ public sealed partial class EventStore : IEventStore
         IProgress<ImportProgress>? progress,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<int>? relayDayNumbers = null,
-        IReadOnlyCollection<RelayGroupDay>? relayGroupsToMark = null)
+        IReadOnlyCollection<RelayGroupDay>? relayGroupsToMark = null,
+        IReadOnlyCollection<RelayGroupDay>? teamGroupDays = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(scope);
@@ -2216,13 +2260,13 @@ public sealed partial class EventStore : IEventStore
                 if (targetDay is { } id)
                 {
                     await db.ParticipantDays.Where(l => l.EventDayId == id).ExecuteDeleteAsync(cancellationToken);
-                    await db.RelayTeams.Where(t => t.EventDayId == id).ExecuteDeleteAsync(cancellationToken);
+                    await db.Teams.Where(t => t.EventDayId == id).ExecuteDeleteAsync(cancellationToken);
                 }
             }
             else
             {
                 await db.ParticipantDays.ExecuteDeleteAsync(cancellationToken);
-                await db.RelayTeams.ExecuteDeleteAsync(cancellationToken);
+                await db.Teams.ExecuteDeleteAsync(cancellationToken);
                 await db.ParticipantDiscounts.ExecuteDeleteAsync(cancellationToken);
                 await db.ParticipantFieldValues.ExecuteDeleteAsync(cancellationToken);
                 await db.Participants.ExecuteDeleteAsync(cancellationToken);
@@ -2334,6 +2378,9 @@ public sealed partial class EventStore : IEventStore
         var processed = 0;
         var total = data.Participants.Count;
         var relayDays = relayDayNumbers is null ? new HashSet<int>() : new HashSet<int>(relayDayNumbers);
+        // The rogaine group-days (by day number + the group's name key): a row's «Команда» is its team of the day there.
+        var rogaineGroupDays = (teamGroupDays ?? []).Select(t => (t.DayNumber, TextKey.Of(t.GroupName))).ToHashSet();
+        var rogaineRows = new List<RogaineImportRow>();
         var relayRows = new List<RelayImportRow>();
         var relayWithoutTeam = 0;
 
@@ -2392,7 +2439,6 @@ public sealed partial class EventStore : IEventStore
                 {
                     FullName = src.FullName,
                     Number = ImportedNumber(src.Number) ?? string.Empty,
-                    Team = src.Team,
                     Rank = src.Rank,
                     Coach = src.Coach,
                     BirthDate = src.BirthDate,
@@ -2437,12 +2483,10 @@ public sealed partial class EventStore : IEventStore
 
                 if (Update(ParticipantUpdateFields.FullName))
                     participant.FullName = src.FullName;
-                // Number and Team are absent in UOF files; only overwrite when the source supplies one,
-                // so re-importing UOF data over a CSV-set number/team doesn't wipe it.
+                // A number is absent in UOF files; only overwrite when the source supplies one, so re-importing UOF
+                // data over a CSV-set number doesn't wipe it. (A rogaine «Команда» is the team of the day — below.)
                 if (Update(ParticipantUpdateFields.Number) && ImportedNumber(src.Number) is { } number)
                     participant.Number = number;
-                if (Update(ParticipantUpdateFields.Team) && src.Team.Length > 0)
-                    participant.Team = src.Team;
                 if (Update(ParticipantUpdateFields.Rank) && src.Rank.Length > 0)
                     participant.Rank = src.Rank;
                 if (Update(ParticipantUpdateFields.Coach) && src.Coach.Length > 0)
@@ -2568,7 +2612,7 @@ public sealed partial class EventStore : IEventStore
                 {
                     // On a relay day a runner already on a team keeps the team's group (Р-22); the relay pass below
                     // moves them when the file names a team.
-                    if (!(onRelayDay && link.RelayTeamId is not null))
+                    if (!(onRelayDay && link.TeamId is not null))
                         link.GroupId = group?.Id;
                     // A blank (or "0") chip in the file is "no information": the chip handed out at the desk
                     // must survive a re-import of the entries.
@@ -2593,13 +2637,21 @@ public sealed partial class EventStore : IEventStore
                     var teamName = src.RelayTeamName.Trim();
                     if (teamName.Length > 0 && group is not null)
                         relayRows.Add(new RelayImportRow(dayLink, day.Id, group.Id, src.RelayTeamNumber, teamName, src.RelayLeg));
-                    else if (dayLink.RelayTeamId is null)
+                    else if (dayLink.TeamId is null)
                         relayWithoutTeam++;
                 }
                 else if (src.RelayTeamNumber is { } teamNumber && relayDays.Contains(dayNumber))
                 {
                     relayRows.Add(new RelayImportRow(
                         dayLink, day.Id, group?.Id, teamNumber, src.RelayTeamName.Trim(), src.RelayLeg));
+                }
+                else if (group is not null && src.Team.Trim() is { Length: > 0 } rogaineTeam
+                         && rogaineGroupDays.Contains((dayNumber, TextKey.Of(group.Name))))
+                {
+                    // A rogaine group of the day: the row's «Команда» is the runner's team there. A runner already on a
+                    // team keeps it in a day-scoped import unless «Команда» is ticked (or they are new).
+                    var rewrites = !currentDayOnly || isNewParticipant || scope.UpdateFields.HasFlag(ParticipantUpdateFields.Team);
+                    rogaineRows.Add(new RogaineImportRow(dayLink, day.Id, group.Id, rogaineTeam, rewrites));
                 }
             }
 
@@ -2616,6 +2668,8 @@ public sealed partial class EventStore : IEventStore
         var relay = relayRows.Count > 0
             ? await ImportRelayLegsAsync(db, relayRows, cancellationToken)
             : default;
+        if (rogaineRows.Count > 0)
+            await ImportRogaineTeamsAsync(db, rogaineRows, cancellationToken);
         var usedRegions = (await db.Participants.Where(p => p.RegionId != null).Select(p => p.RegionId!.Value)
             .Distinct().ToListAsync(cancellationToken)).ToHashSet();
         await tx.CommitAsync(cancellationToken);
@@ -2624,6 +2678,32 @@ public sealed partial class EventStore : IEventStore
         return new ParticipantImportResult(Added: added, Updated: updated, DaysCreated: daysCreated,
             RelayTeamsCreated: relay.TeamsCreated, RelayUnplaced: relay.Unplaced, RelayWithoutTeam: relayWithoutTeam,
             EmptyTeamRegions: EmptyTeamRegions(regions, usedRegions));
+    }
+
+    // A row's rogaine team on one day: the team named so in the group (TextKey), made without a number when missing.
+    private sealed record RogaineImportRow(ParticipantDay Link, Guid DayId, Guid GroupId, string TeamName, bool Rewrites);
+
+    private static async Task ImportRogaineTeamsAsync(
+        EventDbContext db, IReadOnlyList<RogaineImportRow> rows, CancellationToken cancellationToken)
+    {
+        var dayIds = rows.Select(r => r.DayId).ToHashSet();
+        var teams = await db.Teams.Where(t => dayIds.Contains(t.EventDayId)).ToListAsync(cancellationToken);
+        foreach (var row in rows)
+        {
+            if (row.Link.TeamId is not null && !row.Rewrites)
+                continue;
+            var team = teams.FirstOrDefault(t => t.EventDayId == row.DayId && t.GroupId == row.GroupId
+                && TextKey.Same(t.Name.Trim(), row.TeamName));
+            if (team is null)
+            {
+                team = new Team { EventDayId = row.DayId, GroupId = row.GroupId, Name = row.TeamName };
+                db.Teams.Add(team);
+                teams.Add(team);
+            }
+            row.Link.TeamId = team.Id;
+            row.Link.Leg = null;
+        }
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     // Regions nobody is in whose name is another region's plus a number («м.Київ8» beside «м.Київ», «Чернівецька 2»
@@ -2694,17 +2774,17 @@ public sealed partial class EventStore : IEventStore
         EventDbContext db, List<RelayImportRow> rows, CancellationToken cancellationToken)
     {
         var dayIds = rows.Select(r => r.DayId).ToHashSet();
-        var teams = OrderTeams(await db.RelayTeams.Where(t => dayIds.Contains(t.EventDayId)).ToListAsync(cancellationToken));
+        var teams = OrderTeams(await db.Teams.Where(t => dayIds.Contains(t.EventDayId)).ToListAsync(cancellationToken));
         var byNumber = teams.Where(t => t.Number is not null).ToDictionary(t => (t.EventDayId, t.Number!.Value));
         var byName = teams.GroupBy(t => (t.EventDayId, t.GroupId, Name: t.Name.Trim()))
             .ToDictionary(g => g.Key, g => g.ToList());
         var created = 0;
 
         // 1. Teams (a team needs a group — a row without one is skipped).
-        var resolved = new List<(RelayImportRow Row, RelayTeam Team)>(rows.Count);
+        var resolved = new List<(RelayImportRow Row, Team Team)>(rows.Count);
         foreach (var row in rows)
         {
-            RelayTeam? team;
+            Team? team;
             if (row.TeamNumber is { } number)
             {
                 if (number <= 0)
@@ -2713,8 +2793,8 @@ public sealed partial class EventStore : IEventStore
                 {
                     if (row.GroupId is not { } gid)
                         continue;
-                    team = new RelayTeam { EventDayId = row.DayId, GroupId = gid, Number = number, Name = row.TeamName };
-                    db.RelayTeams.Add(team);
+                    team = new Team { EventDayId = row.DayId, GroupId = gid, Number = number, Name = row.TeamName };
+                    db.Teams.Add(team);
                     byNumber[(row.DayId, number)] = team;
                     created++;
                 }
@@ -2729,11 +2809,11 @@ public sealed partial class EventStore : IEventStore
                     continue;
                 var key = (row.DayId, gid, row.TeamName);
                 var named = byName.TryGetValue(key, out var list) ? list : null;
-                team = named?.FirstOrDefault(t => t.Id == row.Link.RelayTeamId) ?? named?.FirstOrDefault();
+                team = named?.FirstOrDefault(t => t.Id == row.Link.TeamId) ?? named?.FirstOrDefault();
                 if (team is null)
                 {
-                    team = new RelayTeam { EventDayId = row.DayId, GroupId = gid, Number = null, Name = row.TeamName };
-                    db.RelayTeams.Add(team);
+                    team = new Team { EventDayId = row.DayId, GroupId = gid, Number = null, Name = row.TeamName };
+                    db.Teams.Add(team);
                     byName[key] = [team];
                     created++;
                 }
@@ -2757,7 +2837,7 @@ public sealed partial class EventStore : IEventStore
             var highest = mine.Max(r => r.Row.Leg ?? 0);
             gs.LegCount = Math.Max(1, highest > 0 ? highest : mine.GroupBy(r => r.Team.Id).Max(g => g.Count()));
         }
-        int LegCountOf(RelayTeam team) =>
+        int LegCountOf(Team team) =>
             settings.TryGetValue((team.EventDayId, team.GroupId), out var gs) ? Math.Max(1, gs.LegCount ?? 1) : 1;
 
         // 3. Legs, in file order: an explicit leg in range wins (the first row naming it, over whoever held it); the
@@ -2765,7 +2845,7 @@ public sealed partial class EventStore : IEventStore
         var importedLinks = resolved.Select(r => r.Row.Link.Id).ToHashSet();
         var teamIds = resolved.Select(r => r.Team.Id).ToHashSet();
         var holders = await db.ParticipantDays
-            .Where(l => l.RelayTeamId != null && teamIds.Contains(l.RelayTeamId!.Value))
+            .Where(l => l.TeamId != null && teamIds.Contains(l.TeamId!.Value))
             .ToListAsync(cancellationToken);
         var claimed = teamIds.ToDictionary(t => t, _ => new HashSet<int>());
         var target = new Dictionary<Guid, (Guid TeamId, int? Leg)>();
@@ -2777,7 +2857,7 @@ public sealed partial class EventStore : IEventStore
                 target[row.Link.Id] = (team.Id, leg);
         }
         var kept = teamIds.ToDictionary(t => t, t => holders
-            .Where(h => h.RelayTeamId == t && h.Leg is { } l && !importedLinks.Contains(h.Id) && !claimed[t].Contains(l))
+            .Where(h => h.TeamId == t && h.Leg is { } l && !importedLinks.Contains(h.Id) && !claimed[t].Contains(l))
             .Select(h => h.Leg!.Value)
             .ToHashSet());
         var placedRows = new HashSet<Guid>(target.Keys);
@@ -2795,15 +2875,15 @@ public sealed partial class EventStore : IEventStore
 
         // 4. Free every leg about to be (re)assigned and every imported runner's old place, then assign — two saves.
         var wanted = target.Values.Where(v => v.Leg is not null).Select(v => (v.TeamId, v.Leg!.Value)).ToHashSet();
-        foreach (var holder in holders.Where(h => h.Leg is { } l && wanted.Contains((h.RelayTeamId!.Value, l))))
+        foreach (var holder in holders.Where(h => h.Leg is { } l && wanted.Contains((h.TeamId!.Value, l))))
         {
-            holder.RelayTeamId = null;
+            holder.TeamId = null;
             holder.Leg = null;
         }
         var linkById = resolved.Select(r => r.Row.Link).DistinctBy(l => l.Id).ToDictionary(l => l.Id);
         foreach (var link in linkById.Values)
         {
-            link.RelayTeamId = null;
+            link.TeamId = null;
             link.Leg = null;
         }
         await db.SaveChangesAsync(cancellationToken);
@@ -2812,7 +2892,7 @@ public sealed partial class EventStore : IEventStore
         foreach (var (linkId, (teamId, leg)) in target)
         {
             var link = linkById[linkId];
-            link.RelayTeamId = teamId;
+            link.TeamId = teamId;
             link.Leg = leg;
             link.GroupId = groupByTeam[teamId];   // Р-22
         }

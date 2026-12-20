@@ -59,7 +59,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
         private readonly Dictionary<Guid, Participant> _participants;
         // The day's links of existing participants, one per participant (as every other per-day read).
         private readonly List<ParticipantDay> _links;
-        private readonly Dictionary<Guid, RelayTeam> _teams;
+        private readonly Dictionary<Guid, Team> _teams;
         private readonly HashSet<Guid> _groupsWithMembers;
         private readonly Dictionary<Guid, (int Count, int MaxControls)> _variantStats;
         private readonly ILookup<Guid, GroupCourseVariant> _variants;
@@ -84,7 +84,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
             _links = _snapshot.Links
                 .Where(l => l.EventDayId == _day.Id && _participants.ContainsKey(l.ParticipantId) && seen.Add(l.ParticipantId))
                 .ToList();
-            _teams = _snapshot.RelayTeams.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First());
+            _teams = _snapshot.Teams.GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First());
             _groupsWithMembers = _links.Where(l => l.GroupId is not null).Select(l => l.GroupId!.Value)
                 .Concat(_teams.Values.Select(t => t.GroupId))
                 .ToHashSet();
@@ -96,6 +96,8 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
         {
             CheckDay();
             CheckGroups();
+            CheckNeutralLegs();
+            CheckClockOffsets();
             CheckParticipants();
             CheckStarts();
             CheckRelay();
@@ -178,7 +180,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
             };
         }
 
-        private void CheckComposition(RelayTeam team, List<ParticipantDay> members)
+        private void CheckComposition(Team team, List<ParticipantDay> members)
         {
             if (!_groups.TryGetValue(team.GroupId, out var group))
                 return;
@@ -196,19 +198,19 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 Add(ForTeam(ReadinessKind.RelayWithoutWoman, team, "Readiness.Issue.RelayWithoutWoman", GroupName(team.GroupId)));
         }
 
-        private ReadinessIssue ForTeam(ReadinessKind kind, RelayTeam team, string key, params string[] args)
+        private ReadinessIssue ForTeam(ReadinessKind kind, Team team, string key, params string[] args)
         {
             var gs = _settings.GetValueOrDefault(team.GroupId);
             return new ReadinessIssue(kind, ReadinessTarget.RelayTeam, key, args)
             {
-                Subject = RelayTeamNumbers.Label(team.Number, team.Name.Trim()),
-                Number = RelayTeamNumbers.Text(team.Number),
+                Subject = TeamNumbers.Label(team.Number, team.Name.Trim()),
+                Number = TeamNumbers.Text(team.Number),
                 GroupName = GroupName(team.GroupId),
                 GroupOrder = gs?.Order ?? int.MaxValue,
                 DayId = _day.Id,
                 GroupId = team.GroupId,
                 GroupSettingsId = gs?.Id,
-                RelayTeamId = team.Id
+                TeamId = team.Id
             };
         }
 
@@ -282,6 +284,50 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                         Add(ForGroup(ReadinessKind.RelayLegWithoutVariant, gs, "Readiness.Issue.RelayLegWithoutVariant",
                             string.Join(", ", missing.Select(Num))));
                 }
+            }
+        }
+
+        // «Поправка часу станцій»: only lists what was entered (the results are judged with it), never looks for a wrong clock.
+        private void CheckClockOffsets()
+        {
+            var offsets = ClockOffsets.Parse(_day.ClockOffsetsJson);
+            if (offsets.IsEmpty)
+                return;
+            var none = "—";
+            var controls = string.Join(", ", offsets.Entries
+                .Where(e => e.Kind == ClockOffsetKind.Control)
+                .Select(e => $"{e.Code} {ClockOffsets.FormatText(e.Offset)}"));
+            Add(ForDay(ReadinessKind.ClockOffsetsActive, ReadinessTarget.Day, "Readiness.Issue.ClockOffsets",
+                offsets.Start == TimeSpan.Zero ? none : ClockOffsets.FormatText(offsets.Start),
+                offsets.Finish == TimeSpan.Zero ? none : ClockOffsets.FormatText(offsets.Finish),
+                controls.Length == 0 ? none : controls));
+        }
+
+        // «Зняті перегони» a group's course does not have (the course changed after they were set): they take nothing off.
+        // A course with any-of blocks has no fixed legs, so it is not checked.
+        private void CheckNeutralLegs()
+        {
+            var startFinish = _snapshot.ControlPoints
+                .Where(c => c.Type is ControlPointType.Start or ControlPointType.Finish)
+                .Select(c => c.Code.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var gs in _settings.Values.OrderBy(s => s.Order))
+            {
+                var removed = NeutralLegList.Parse(gs.NeutralLegs);
+                if (removed.Count == 0 || !_groupsWithMembers.Contains(gs.GroupId))
+                    continue;
+                var strategy = StrategyOf(gs);
+                var named = GroupCourseChecks.HasSeveralCourses(strategy, gs.CourseAssignmentMode)
+                    ? _variants[gs.GroupId].Where(v => v.CourseOrder.Trim().Length > 0).OrderBy(v => v.Order)
+                        .Select(v => (v.Code, v.CourseOrder)).ToList()
+                    : [];
+                if (named.Count == 0 ? CourseVariantData.IsPatternText(gs.CourseOrder) : named.Any(v => CourseVariantData.IsPatternText(v.CourseOrder)))
+                    continue;
+                var legs = NeutralLegList.GroupLegs(gs.CourseOrder, named, startFinish);
+                var missing = removed.Where(r => !legs.Any(l => r.Is(l.From, l.To))).ToList();
+                if (missing.Count > 0)
+                    Add(ForGroup(ReadinessKind.NeutralLegNotOnCourse, gs, "Readiness.Issue.NeutralLegNotOnCourse",
+                        GroupName(gs.GroupId), string.Join(", ", missing.Select(l => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, []), "S", "F")))));
             }
         }
 
@@ -405,7 +451,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 TimeSpan? start;
                 if (IsRelay(StrategyOf(gs)))
                 {
-                    if (link.RelayTeamId is not { } teamId || !_teams.ContainsKey(teamId) || link.Leg != 1)
+                    if (link.TeamId is not { } teamId || !_teams.ContainsKey(teamId) || link.Leg != 1)
                         continue;
                     start = link.StartTime ?? gs.MassStartTime;
                 }
@@ -456,7 +502,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 return;
             var byBib = LegCourseCheck.ByBibGroups(_day, _settings.Values, IsRelay);
             var legCourses = LegCourseCheck.For(byBib, _snapshot.LegCourseAssignments, _snapshot.CourseVariants, _groups.Values);
-            var places = RelayPlacements.Build(_day, _links, _teams.Values.ToList(), _settings.Values, legCourses);
+            var places = TeamPlacements.Build(_day, _links, _teams.Values.ToList(), _settings.Values, legCourses, IsRelay);
 
             // №17: a leg number «за номером етапу» with no course the results can use — the participant's red group cell
             // (which shows «без групи» instead when the participant has no group of the day).
@@ -470,9 +516,9 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                     issue.GroupName, issue.Bib, issue.Detail) with { Number = place.Bib });
             }
 
-            var legCounts = RelayPlacements.LegCounts(_settings.Values);
-            var membersByTeam = _links.Where(l => l.RelayTeamId is not null)
-                .GroupBy(l => l.RelayTeamId!.Value)
+            var legCounts = TeamPlacements.LegCounts(_day, _settings.Values, IsRelay);
+            var membersByTeam = _links.Where(l => l.TeamId is not null)
+                .GroupBy(l => l.TeamId!.Value)
                 .ToDictionary(g => g.Key, g => g.ToList());
             foreach (var team in _teams.Values)
             {
@@ -498,7 +544,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 // №18: on the team but on no leg — evaluated alone, never placed.
                 foreach (var m in members.Where(m => m.Leg is null))
                     Add(ForTeam(ReadinessKind.RelayRunnerWithoutLeg, team, "Readiness.Issue.RelayRunnerWithoutLeg",
-                        RelayTeamNumbers.Label(team.Number, team.Name.Trim())) with
+                        TeamNumbers.Label(team.Number, team.Name.Trim())) with
                     {
                         Subject = _participants[m.ParticipantId].FullName.Trim(),
                         LinkId = m.Id,
@@ -539,21 +585,22 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                     {
                         if (!_settings.TryGetValue(team.GroupId, out var gs) || !IsRelay(StrategyOf(gs)))
                             continue;
-                        var keys = _links.Where(l => l.RelayTeamId == team.Id).Select(l => KeyOf(l.ParticipantId, standing)).ToList();
+                        var keys = _links.Where(l => l.TeamId == team.Id).Select(l => KeyOf(l.ParticipantId, standing)).ToList();
                         if (keys.Count > 0 && (keys.Any(k => k is null) || keys.Distinct().Count() > 1))
                             Add(ForTeam(ReadinessKind.MixedScoringTeam, team, "Readiness.Issue.MixedScoringTeam",
-                                team.Name.Trim().Length > 0 ? team.Name.Trim() : RelayTeamNumbers.Label(team.Number, string.Empty),
+                                team.Name.Trim().Length > 0 ? team.Name.Trim() : TeamNumbers.Label(team.Number, string.Empty),
                                 name, Labels(keys)));
                     }
                     foreach (var gs in _settings.Values.Where(s => groups.Contains(s.GroupId) && StrategyOf(s).Competitors == CompetitorModel.Team))
                         foreach (var team in _links
-                                     .Where(l => l.GroupId == gs.GroupId && _participants[l.ParticipantId].Team.Trim().Length > 0)
-                                     .GroupBy(l => TextKey.Of(_participants[l.ParticipantId].Team)))
+                                     .Where(l => l.GroupId == gs.GroupId && l.TeamId is { } tid && _teams.ContainsKey(tid))
+                                     .GroupBy(l => l.TeamId!.Value))
                         {
                             var keys = team.Select(l => KeyOf(l.ParticipantId, standing)).ToList();
                             if (keys.Any(k => k is null) || keys.Distinct().Count() > 1)
                             {
-                                var teamName = _participants[team.First().ParticipantId].Team.Trim();
+                                var entity = _teams[team.Key];
+                                var teamName = entity.Name.Trim().Length > 0 ? entity.Name.Trim() : TeamNumbers.Label(entity.Number, string.Empty);
                                 Add(ForParticipant(ReadinessKind.MixedScoringTeam, team.First(), ReadinessField.None,
                                     "Readiness.Issue.MixedScoringTeam", teamName, name, Labels(keys)));
                             }

@@ -43,6 +43,9 @@ public sealed class RelayStrategy : DisciplineStrategyBase
 
     public override SplitsView BuildSplits(SplitsContext context) => _leg.BuildSplits(context);
 
+    /// <summary>The leg's course, judged like a mixed one.</summary>
+    public override IReadOnlyList<string>? JudgedCourse(FinishContext context) => _leg.JudgedCourse(context);
+
     /// <summary>
     /// Р-35: only OK, in-competition, ranked teams are placed, by team time; equal times share a place.
     /// <see cref="RelayRestartRanking.AfterClean"/> places restarted teams after every clean one,

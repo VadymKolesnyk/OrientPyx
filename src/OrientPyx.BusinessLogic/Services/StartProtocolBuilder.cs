@@ -154,8 +154,8 @@ public sealed class StartProtocolBuilder : IStartProtocolBuilder
     {
         StartProtocolColumn.StartTime => team.StartTime is { } t ? t.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture) : string.Empty,
         StartProtocolColumn.Sequence => seq.ToString(CultureInfo.InvariantCulture),
-        StartProtocolColumn.Number => RelayTeamNumbers.Text(team.Number),
-        StartProtocolColumn.FullName => team.Name.Length > 0 ? team.Name : RelayTeamNumbers.Text(team.Number),
+        StartProtocolColumn.Number => TeamNumbers.Text(team.Number),
+        StartProtocolColumn.FullName => team.Name.Length > 0 ? team.Name : TeamNumbers.Text(team.Number),
         StartProtocolColumn.Club => team.ClubName,
         StartProtocolColumn.Region => team.RegionName,
         StartProtocolColumn.Group => groupName,
@@ -167,7 +167,7 @@ public sealed class StartProtocolBuilder : IStartProtocolBuilder
     private static string LegCell(StartProtocolColumn column, StartProtocolTeam team, StartProtocolLeg leg,
         StartProtocolLabels labels) => column switch
     {
-        StartProtocolColumn.Number => RelayTeamNumbers.Bib(team.Number, leg.Leg),
+        StartProtocolColumn.Number => TeamNumbers.Bib(team.Number, leg.Leg),
         StartProtocolColumn.FullName => leg.Runner?.FullName ?? labels.RelayVacantLeg,
         StartProtocolColumn.StartTime or StartProtocolColumn.Sequence or StartProtocolColumn.Group
             or StartProtocolColumn.Team => string.Empty,
@@ -206,6 +206,7 @@ public sealed class StartProtocolBuilder : IStartProtocolBuilder
         StartProtocolColumn.Chip => 2,
         StartProtocolColumn.Region => 3,
         StartProtocolColumn.Note => 3,
+        StartProtocolColumn.HandicapGap => 2,
         StartProtocolColumn.Dussh => 4,
         StartProtocolColumn.Coach => 4,
         StartProtocolColumn.Rank => 4,
@@ -310,6 +311,8 @@ public sealed class StartProtocolBuilder : IStartProtocolBuilder
         StartProtocolColumn.Team => row.Team,
         // A blank note column for the judge to write in on the printed sheet.
         StartProtocolColumn.Note => string.Empty,
+        // «+3:20»; blank without a handicap (the text only drops the fraction, the stored lag is exact).
+        StartProtocolColumn.HandicapGap => row.HandicapGap is { } gap ? "+" + ShownTime.Span(gap) : string.Empty,
         _ => string.Empty
     };
 }

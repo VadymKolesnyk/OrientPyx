@@ -2,10 +2,10 @@ namespace OrientPyx.BusinessLogic.Entities;
 
 /// <summary>
 /// A relay team on one day (Р-20): belongs to one day and one group; its number (when it has one) is unique within the day. The
-/// team's runners are the day's <see cref="ParticipantDay"/> links pointing here (<see cref="ParticipantDay.RelayTeamId"/>),
+/// team's runners are the day's <see cref="ParticipantDay"/> links pointing here (<see cref="ParticipantDay.TeamId"/>),
 /// one per leg (<see cref="ParticipantDay.Leg"/>).
 /// </summary>
-public class RelayTeam
+public class Team
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 

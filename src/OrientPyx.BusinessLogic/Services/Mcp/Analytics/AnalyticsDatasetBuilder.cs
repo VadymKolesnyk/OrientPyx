@@ -172,7 +172,7 @@ public sealed class AnalyticsDatasetBuilder
             var data = await DayDataAsync(day, cancellationToken);
             rows.Add(("day", day.Number), ("day_id", day.Id), ("date", Date(day.Date)), ("venue", day.Venue),
                 ("discipline", day.DefaultDiscipline.Value), ("locked", day.IsLocked),
-                ("participants", data?.Snapshot.Links.Count ?? 0));
+                ("participants", data?.Snapshot.Links.Count ?? 0), ("clock_offsets", ClockOffsetsText(day)));
         }
     }
 
@@ -190,8 +190,23 @@ public sealed class AnalyticsDatasetBuilder
                 ("max_late_s", gs.MaxLateSeconds), ("penalty_per_min", gs.PenaltyPerMinute), ("min_birth_year", g?.MinBirthYear),
                 ("max_birth_year", g?.MaxBirthYear), ("min_age_sum", g?.MinAgeSum), ("points_rule_id", PointsRuleText(gs.PointsRuleId)), ("rank_level", Lower(gs.RankLevel)),
                 ("master_count", gs.MasterCount), ("leg_count", gs.LegCount), ("course_mode", Snake(gs.CourseAssignmentMode.ToString())),
-                ("course_setter", gs.CourseSetter), ("entry_fee", g?.EntryFee), ("participants", counts.GetValueOrDefault(gs.GroupId)));
+                ("course_setter", gs.CourseSetter), ("entry_fee", g?.EntryFee), ("participants", counts.GetValueOrDefault(gs.GroupId)), ("neutral_legs", NeutralLegsText(gs.NeutralLegs)));
         }
+    }
+
+    private static string? NeutralLegsText(string stored)
+    {
+        var legs = NeutralLegList.Parse(stored);
+        return legs.Count == 0 ? null : string.Join(' ', legs.Select(l => (l.From.Length == 0 ? "S" : l.From) + ">" + (l.To.Length == 0 ? "F" : l.To)));
+    }
+
+    private static string? ClockOffsetsText(EventDay day)
+    {
+        var offsets = ClockOffsets.Parse(day.ClockOffsetsJson);
+        return offsets.IsEmpty
+            ? null
+            : string.Join(", ", offsets.Entries.Select(e =>
+                (e.Kind switch { ClockOffsetKind.Start => "start", ClockOffsetKind.Finish => "finish", _ => e.Code }) + " " + ClockOffsets.FormatText(e.Offset)));
     }
 
     private static void Controls(TableRows rows, AnalyticsDayData data)
@@ -249,7 +264,7 @@ public sealed class AnalyticsDatasetBuilder
                 ("participant_id", p.ParticipantId), ("bib", Blank(p.Number)), ("full_name", p.FullName),
                 ("birth_date", Date(p.BirthDate)), ("birth_year", p.BirthDate?.Year), ("club", Blank(p.ClubName)),
                 ("region", Blank(p.RegionName)), ("dussh", Blank(p.DusshName)), ("rank", Blank(p.Rank)), ("coach", Blank(p.Coach)),
-                ("representative", Blank(p.Representative)), ("team", Blank(p.Team)), ("fsou_code", Blank(p.FsouCode)),
+                ("representative", Blank(p.Representative)), ("fsou_code", Blank(p.FsouCode)),
                 ("fsou_member", p.IsFsouMember), ("note", Blank(p.Note)), ("checked_in", p.CheckedIn),
                 ("pays_raised_fee", p.PaysRaisedFee), ("entry_fee", p.TotalEntryFee), ("payment", Blank(p.Payment)),
                 ("discounts", string.Join(", ", p.SelectedDiscountIds.Select(id => discounts.GetValueOrDefault(id)).Where(n => n is not null))),
@@ -271,18 +286,20 @@ public sealed class AnalyticsDatasetBuilder
         {
             var s = data.Snapshot;
             var groups = s.Groups.ToDictionary(g => g.Id, g => g.Name);
-            var teams = s.RelayTeams.ToDictionary(t => t.Id);
+            var teams = s.Teams.ToDictionary(t => t.Id);
             foreach (var l in s.Links)
             {
-                var team = l.RelayTeamId is { } tid ? teams.GetValueOrDefault(tid) : null;
+                var team = l.TeamId is { } tid ? teams.GetValueOrDefault(tid) : null;
                 r.Add(("day", data.Day.Number), ("participant_id", l.ParticipantId), ("group_id", l.GroupId),
                     ("group_name", l.GroupId is { } gid ? groups.GetValueOrDefault(gid) : null), ("chip", Blank(l.Chip)),
                     ("rental_chip", l.Chip.Trim().Length > 0 && rental.Contains(l.Chip.Trim())),
                     ("start_time_s", l.StartTime?.TotalSeconds), ("start_time_text", l.StartTime is { } st ? McpTime.Clock(st) : null),
+                    ("handicap_gap_s", l.HandicapGap?.TotalSeconds),
                     ("out_of_competition", l.OutOfCompetition),
                     ("status_override", l.ResultStatusOverride is { } so ? McpJson.StatusText(so) : null), ("bonus", l.Bonus),
-                    ("payment", Blank(l.Payment)), ("pays_raised_fee", l.PaysRaisedFee), ("relay_team_id", l.RelayTeamId),
-                    ("relay_team_number", team?.Number), ("leg", l.Leg));
+                    ("payment", Blank(l.Payment)), ("pays_raised_fee", l.PaysRaisedFee), ("relay_team_id", l.TeamId),
+                    ("relay_team_number", team?.Number),
+                    ("team_name", team is null ? null : Blank(TeamNumbers.Name(team.Number, team.Name))), ("leg", l.Leg));
             }
         }, cancellationToken);
     }
@@ -434,13 +451,13 @@ public sealed class AnalyticsDatasetBuilder
     private static void RelayTeams(TableRows rows, AnalyticsDayData data)
     {
         var s = data.Snapshot;
-        if (s.RelayTeams.Count == 0)
+        if (s.Teams.Count == 0)
             return;
         var groups = s.Groups.ToDictionary(g => g.Id, g => g.Name);
         var clubs = s.Clubs.ToDictionary(c => c.Id, c => c.Name);
         var regions = s.Regions.ToDictionary(c => c.Id, c => c.Name);
         var results = TeamResults(data);
-        foreach (var t in s.RelayTeams.OrderBy(t => t.Number ?? int.MaxValue))
+        foreach (var t in s.Teams.OrderBy(t => t.Number ?? int.MaxValue))
         {
             results.TryGetValue(t.Id, out var tr);
             rows.Add(("day", data.Day.Number), ("team_id", t.Id), ("group_name", groups.GetValueOrDefault(t.GroupId)), ("number", t.Number),

@@ -86,9 +86,20 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedTeam))]
+    [NotifyPropertyChangedFor(nameof(SelectedTeamHasLegs))]
+    [NotifyPropertyChangedFor(nameof(SelectedTeamIsLegless))]
     private RelayTeamRowViewModel? _selectedTeam;
 
     public bool HasSelectedTeam => SelectedTeam is not null;
+
+    /// <summary>The selected team runs legs (relay): the panel lists its legs.</summary>
+    public bool SelectedTeamHasLegs => SelectedTeam?.Model.HasLegs != false;
+
+    /// <summary>The selected team has no legs (rogaine): the panel lists its runners.</summary>
+    public bool SelectedTeamIsLegless => SelectedTeam?.Model.HasLegs == false;
+
+    /// <summary>The selected rogaine team's runners.</summary>
+    public ObservableCollection<RelayUnplacedRunner> Members { get; } = [];
 
     /// <summary>The legs of the selected team.</summary>
     public ObservableCollection<RelayLegRowViewModel> Legs { get; } = [];
@@ -109,7 +120,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
     [ObservableProperty]
     private bool _teamsNoticeIsWarning;
 
-    /// <summary>The day's relay groups (the team group combo).</summary>
+    /// <summary>The day's team groups — relay and rogaine (the team group combo).</summary>
     public ObservableCollection<RelayGroupOption> GroupOptions { get; } = [];
 
     public bool HasRelayGroups => GroupOptions.Count > 0;
@@ -191,7 +202,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         var (days, data, clubs, regions) = await _busy.RunAsync(async () =>
         {
             var d = await _editor.GetDaysAsync();
-            var t = hasDay ? await _editor.GetRelayTeamsDataAsync() : new RelayTeamsData([], [], []);
+            var t = hasDay ? await _editor.GetTeamsDataAsync() : new TeamsData([], [], []);
             var c = await _editor.GetClubsAsync();
             var r = await _editor.GetRegionsAsync();
             return (d, t, c, r);
@@ -266,7 +277,12 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         // The same selected team keeps its object, so the selection setter does not re-run: merge its legs here.
         var selected = previous is not null && Teams.Contains(previous) ? previous : Teams.FirstOrDefault();
         if (ReferenceEquals(selected, SelectedTeam))
+        {
             RebuildLegs(merge: true);
+            // A group change may have turned the team into a rogaine one (or back).
+            OnPropertyChanged(nameof(SelectedTeamHasLegs));
+            OnPropertyChanged(nameof(SelectedTeamIsLegless));
+        }
         else
             SelectedTeam = selected;
         RefreshRunnerMatches();
@@ -292,7 +308,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
     // merge: keep the leg rows (matched by leg number) and change only what moved — a live refresh of the team
     // being shown; otherwise the panel is rebuilt for a newly selected team.
     // «Учасників без етапу: N (команд: M)» / «Команд без номера: K».
-    private void RefreshTeamsNotice(IReadOnlyList<RelayTeamRow> teams)
+    private void RefreshTeamsNotice(IReadOnlyList<TeamRow> teams)
     {
         var parts = new List<string>(2);
         var unplaced = teams.Sum(t => t.Unplaced.Count);
@@ -308,6 +324,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
     private void RebuildLegs(bool merge)
     {
         RebuildUnplaced();
+        RebuildMembers();
         if (SelectedTeam is not { } team)
         {
             Legs.Clear();
@@ -322,6 +339,36 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             create: leg => new RelayLegRowViewModel(team.Model, leg, Localization, mode, QueueLegCourseSave),
             update: (row, leg) => row.Apply(team.Model, leg, mode));
     }
+
+    // The selected rogaine team's runners; the list is replaced only when it changed.
+    private void RebuildMembers()
+    {
+        var fresh = SelectedTeam?.Model.Members ?? [];
+        if (fresh.SequenceEqual(Members))
+            return;
+        Members.Clear();
+        foreach (var runner in fresh)
+            Members.Add(runner);
+    }
+
+    /// <summary>«Додати до команди»: the runner picked in the search joins the selected rogaine team (and the day, in the
+    /// team's group, when not on it yet).</summary>
+    [RelayCommand]
+    private async Task AddMemberAsync()
+    {
+        if (SelectedTeam is not { } team || SelectedRunner is not { } runner || _session.CurrentDay is not { } day
+            || !await EnsureDayEditableAsync())
+            return;
+        var step = CaptureUndoAction(StepLabel(Localization.Get("RelayTeams.Members.Add"), runner.FullName));
+        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.PlaceTeamRunnerAsync(
+            new TeamPlacementRequest(runner.ParticipantId, day.Id, team.Model.Number, Leg: null, TeamId: team.Id))));
+        RunnerQuery = string.Empty;
+        await LoadAsync();
+    }
+
+    /// <summary>«Прибрати з команди»: the runner leaves the rogaine team (they stay on the day in their group).</summary>
+    [RelayCommand]
+    private Task RemoveMemberAsync(RelayUnplacedRunner? runner) => ReleaseUnplacedAsync(runner);
 
     // The selected team's runners without a leg; the list is replaced only when it changed.
     private void RebuildUnplaced()
@@ -352,8 +399,8 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         if (runner is null || _session.CurrentDay is not { } day || !await EnsureDayEditableAsync())
             return;
         var step = CaptureUndoAction(StepLabel(Localization.Get("RelayTeams.Unplaced.Release"), runner.FullName));
-        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.PlaceRelayRunnerAsync(
-            new RelayPlacementRequest(runner.ParticipantId, day.Id, TeamNumber: null, Leg: null))));
+        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.PlaceTeamRunnerAsync(
+            new TeamPlacementRequest(runner.ParticipantId, day.Id, TeamNumber: null, Leg: null))));
         await LoadAsync();
     }
 
@@ -419,7 +466,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         await _pendingSaves.WaitAsync();
         var before = Teams.Select(t => t.Id).ToHashSet();
         var next = (Teams.Select(t => t.Model.Number).Max() ?? 0) + 1;
-        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.CreateRelayTeamsAsync(group.GroupId, 1, next)));
+        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.CreateTeamsAsync(group.GroupId, 1, next)));
         await LoadCoreAsync(merge: true);
         if (Teams.FirstOrDefault(t => !before.Contains(t.Id)) is { } created)
             SelectedTeam = created;
@@ -491,7 +538,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         }
 
         var changes = numbers.Where(kv => kv.Value != original[kv.Key])
-            .Select(kv => new RelayTeamNumberChange(kv.Key, kv.Value))
+            .Select(kv => new TeamNumberChange(kv.Key, kv.Value))
             .ToList();
         if (changes.Count == 0)
         {
@@ -503,7 +550,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         var labels = Teams.ToDictionary(t => t.Id, LogLabel);
         // The whole numbering (numbers passed between teams included) is one undo step.
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AssignNumbers"));
-        var saved = await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.SetRelayTeamNumbersAsync(changes)));
+        var saved = await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.SetTeamNumbersAsync(changes)));
         await LoadCoreAsync(merge: true);
         if (!saved)
         {
@@ -563,7 +610,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             TeamUndoName(row.NumberText, row.Name) is { Length: > 0 } name ? name : "—"));
         CancelTimer(row.Id);
         var id = row.Id;
-        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.DeleteRelayTeamAsync(id)));
+        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.DeleteTeamAsync(id)));
         await LoadAsync();
         RequestGridFocus();
     }
@@ -648,9 +695,9 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
                     if (swap)
                     {
                         var swapped = await RunUndoAsync(step, async () =>
-                            await _editor.SetRelayTeamNumbersAsync(
-                                [new RelayTeamNumberChange(row.Id, edit.Number), new RelayTeamNumberChange(holder.Id, row.Model.Number)])
-                            && await _editor.UpdateRelayTeamAsync(edit));
+                            await _editor.SetTeamNumbersAsync(
+                                [new TeamNumberChange(row.Id, edit.Number), new TeamNumberChange(holder.Id, row.Model.Number)])
+                            && await _editor.UpdateTeamAsync(edit));
                         row.NumberError = !swapped;
                         if (swapped && edit.GroupId != row.Model.GroupId)
                             await LoadAsync();
@@ -663,7 +710,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
                         return;
                     edit = kept;
                 }
-                var saved = await RunUndoAsync(step, () => _editor.UpdateRelayTeamAsync(edit, cts.Token));
+                var saved = await RunUndoAsync(step, () => _editor.UpdateTeamAsync(edit, cts.Token));
                 if (!saved)
                     row.NumberError = true;
                 else
@@ -727,7 +774,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             {
                 if (row.ToEdit() is not { } edit)
                     continue;
-                var saved = await RunUndoAsync(step, () => _editor.UpdateRelayTeamAsync(edit));
+                var saved = await RunUndoAsync(step, () => _editor.UpdateTeamAsync(edit));
                 row.NumberError = !saved;
                 moved |= saved && edit.GroupId != row.Model.GroupId;
             }
@@ -794,7 +841,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
     private bool _initialized;
 
     public RelayTeamRowViewModel(
-        RelayTeamRow model, ILocalizationService localization,
+        TeamRow model, ILocalizationService localization,
         IReadOnlyList<RelayGroupOption> groups, IReadOnlyList<ClubOption> clubs, IReadOnlyList<RegionOption> regions,
         Action<RelayTeamRowViewModel, string> requestSave)
     {
@@ -804,7 +851,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
         GroupOptions = groups;
         _clubOptions = clubs;
         _regionOptions = regions;
-        _numberText = RelayTeamNumbers.Text(model.Number);
+        _numberText = TeamNumbers.Text(model.Number);
         _name = model.Name;
         _selectedGroup = groups.FirstOrDefault(g => g.GroupId == model.GroupId) ?? groups.FirstOrDefault();
         _selectedClub = clubs.FirstOrDefault(c => c.Id == model.ClubId) ?? clubs[0];
@@ -816,7 +863,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
         _initialized = true;
     }
 
-    public RelayTeamRow Model { get; private set; }
+    public TeamRow Model { get; private set; }
 
     public ILocalizationService Localization { get; }
 
@@ -840,7 +887,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
     /// Copies a freshly-read team onto this row without triggering a save. Only the cells whose value changed raise
     /// a property change; the shared option lists are swapped only when the page rebuilt them.
     /// </summary>
-    public void Apply(RelayTeamRow model, IReadOnlyList<ClubOption> clubs, IReadOnlyList<RegionOption> regions)
+    public void Apply(TeamRow model, IReadOnlyList<ClubOption> clubs, IReadOnlyList<RegionOption> regions)
     {
         IsApplying = true;
         _initialized = false;
@@ -853,7 +900,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
             if (!ReferenceEquals(RegionOptions, regions))
                 RegionOptions = regions;
 
-            NumberText = RelayTeamNumbers.Text(model.Number);
+            NumberText = TeamNumbers.Text(model.Number);
             Name = model.Name;
             SelectedGroup = GroupOptions.FirstOrDefault(g => g.GroupId == model.GroupId) ?? GroupOptions.FirstOrDefault();
             SelectedClub = ClubOptions.FirstOrDefault(c => c.Id == model.ClubId) ?? ClubOptions[0];
@@ -869,6 +916,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
             SelectedStatus = FinishStatusOptions.Select(StatusOptions, model.StatusOverride);
 
             OnPropertyChanged(nameof(LegsText));
+            OnPropertyChanged(nameof(HasLegs));
             OnPropertyChanged(nameof(HasUnplaced));
             OnPropertyChanged(nameof(CompositionText));
             OnPropertyChanged(nameof(CompositionBroken));
@@ -926,7 +974,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
     private bool _numberError;
 
     /// <summary>Another group is picked while the team's leg numbers hold courses of its stored group
-    /// (<see cref="RelayTeamRow.NumberCourses"/>) — they stop applying there, so the page asks first.</summary>
+    /// (<see cref="TeamRow.NumberCourses"/>) — they stop applying there, so the page asks first.</summary>
     public bool MovesWithNumberCourses =>
         SelectedGroup is { } group && group.GroupId != Model.GroupId && Model.NumberCourses.Count > 0;
 
@@ -952,7 +1000,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
         _initialized = false;
         try
         {
-            NumberText = RelayTeamNumbers.Text(Model.Number);
+            NumberText = TeamNumbers.Text(Model.Number);
             NumberError = false;
         }
         finally
@@ -961,11 +1009,18 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
         }
     }
 
-    /// <summary>«2/3»: assigned legs of the leg count; «4/4 · без етапу: 2» when runners have no leg.</summary>
+    /// <summary>A relay team; false for a rogaine team (no legs, no team «П/К» or status ruling — each member has their
+    /// own).</summary>
+    public bool HasLegs => Model.HasLegs;
+
+    /// <summary>«2/3»: assigned legs of the leg count; «4/4 · без етапу: 2» when runners have no leg; a rogaine team's
+    /// runner count.</summary>
     public string LegsText
     {
         get
         {
+            if (!Model.HasLegs)
+                return Model.Members.Count.ToString(CultureInfo.InvariantCulture);
             var legs = $"{Model.Legs.Count(l => l.LinkId is not null)}/{Model.Legs.Count}";
             return HasUnplaced
                 ? string.Format(Localization.Get("RelayTeams.LegsWithUnplaced"), legs, Model.Unplaced.Count)
@@ -996,7 +1051,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
 
     /// <summary>The row as an edit; null when the typed number is not a number (a blank one leaves the team without a
     /// number — numbers can be given later).</summary>
-    public RelayTeamEdit? ToEdit()
+    public TeamEdit? ToEdit()
     {
         int? number = null;
         var text = (NumberText ?? string.Empty).Trim();
@@ -1008,7 +1063,7 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
         }
         if (SelectedGroup is null)
             return null;
-        return new RelayTeamEdit(Id, SelectedGroup.GroupId, number, Name ?? string.Empty,
+        return new TeamEdit(Id, SelectedGroup.GroupId, number, Name ?? string.Empty,
             SelectedClub.Id, SelectedRegion.Id, OutOfCompetition, SelectedStatus.Status, CourseSetText ?? string.Empty);
     }
 
@@ -1045,12 +1100,12 @@ public sealed partial class RelayLegRowViewModel : ObservableObject
 {
     private readonly ILocalizationService _localization;
     private readonly Action<RelayLegRowViewModel> _saveBibCourse;
-    private RelayTeamRow _team;
+    private TeamRow _team;
     private RelayLegRow _leg;
     private RelayCourseMode _courseMode;
 
     public RelayLegRowViewModel(
-        RelayTeamRow team, RelayLegRow leg, ILocalizationService localization, RelayCourseMode courseMode,
+        TeamRow team, RelayLegRow leg, ILocalizationService localization, RelayCourseMode courseMode,
         Action<RelayLegRowViewModel> saveBibCourse)
     {
         _team = team;
@@ -1118,7 +1173,7 @@ public sealed partial class RelayLegRowViewModel : ObservableObject
     /// Replaces the wrapped leg (same leg number) and re-raises the display properties that changed, without
     /// triggering the course save. A leg whose data is unchanged raises nothing.
     /// </summary>
-    public void Apply(RelayTeamRow team, RelayLegRow leg, RelayCourseMode courseMode)
+    public void Apply(TeamRow team, RelayLegRow leg, RelayCourseMode courseMode)
     {
         if (ReferenceEquals(_team, team) && _leg == leg && _courseMode == courseMode)
             return;

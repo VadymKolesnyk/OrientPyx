@@ -71,6 +71,16 @@ public sealed class ScatterStrategy : DisciplineStrategyBase
         return FinishStatusResult.Of(FinishStatus.Ok);
     }
 
+    /// <summary>The variant the punches matched — the one <see cref="EvaluateFinish"/> judges against.</summary>
+    public override IReadOnlyList<string>? JudgedCourse(FinishContext context)
+    {
+        if (context.CourseVariants.Count == 0)
+            return PlainCourse(context);
+        var best = VariantMatcher.Best(context.CourseVariants, context.PunchedControls).Variant;
+        var variant = context with { CourseOrderText = best.CourseOrderText, ExpectedControls = best.Controls };
+        return best.IsPattern ? _pattern.JudgedCourse(variant) : PlainCourse(variant);
+    }
+
     /// <summary>
     /// Ordered splits against the auto-detected variant, reusing the shared set-course passage/leg machinery
     /// (<see cref="DisciplineStrategyBase.BuildOrderedSplits"/>). The chosen variant's controls become the

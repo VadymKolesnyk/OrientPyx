@@ -240,7 +240,7 @@ public sealed class RelayTests
         await c.AddRelayTeamAsync("R", 301, "Slow", 1, ("Slow-1", 1), ("Slow-2", 2));
         var dsq = await c.AddRelayTeamAsync("R", 302, "Dsq", 1, ("Dsq-1", 1), ("Dsq-2", 2));
         dsq.StatusOverride = FinishStatus.Dsq;
-        await Sp.GetRequiredService<IEventStore>().UpdateRelayTeamAsync(c.Folder, dsq);
+        await Sp.GetRequiredService<IEventStore>().UpdateTeamAsync(c.Folder, dsq);
         await c.AddReadoutAsync(1, "3011", "31", null, T(10, 20));
         await c.AddReadoutAsync(1, "3012", "31", null, T(10, 30, 1));
         await c.AddReadoutAsync(1, "3021", "31", null, T(10, 10));
@@ -398,7 +398,7 @@ public sealed class RelayTests
         Assert.Equal(T(1, 5), onlineWinner.Legs[2].Cumulative);
         Assert.True(online.Teams.Single(t => t.Number == 105).OutOfCompetition);
 
-        var page = await editor.GetRelayTeamsDataAsync();
+        var page = await editor.GetTeamsDataAsync();
         Assert.Single(page.Groups);
         Assert.Equal(3, page.Groups[0].LegCount);
         Assert.Equal(6, page.Teams.Count);
@@ -516,20 +516,20 @@ public sealed class RelayTests
         var c = await BuildBasicAsync();
         var store = Sp.GetRequiredService<IEventStore>();
         var day = c.Day(1).Id;
-        var teams = (await store.GetRelayTeamsAsync(c.Folder, day)).ToDictionary(t => t.Number!.Value);
+        var teams = (await store.GetTeamsAsync(c.Folder, day)).ToDictionary(t => t.Number!.Value);
 
         // 101 ↔ 102 swap and 103 loses its number — one write, past the (day, number) unique index.
-        Assert.True(await store.SetRelayTeamNumbersAsync(c.Folder, day,
+        Assert.True(await store.SetTeamNumbersAsync(c.Folder, day,
             [new(teams[101].Id, 102), new(teams[102].Id, 101), new(teams[103].Id, null)]));
-        var after = (await store.GetRelayTeamsAsync(c.Folder, day)).ToDictionary(t => t.Id, t => t.Number);
+        var after = (await store.GetTeamsAsync(c.Folder, day)).ToDictionary(t => t.Id, t => t.Number);
         Assert.Equal(102, after[teams[101].Id]);
         Assert.Equal(101, after[teams[102].Id]);
         Assert.Null(after[teams[103].Id]);
 
         // A number another team keeps is refused (Р-20), and nothing of the set is written.
-        Assert.False(await store.SetRelayTeamNumbersAsync(c.Folder, day,
+        Assert.False(await store.SetTeamNumbersAsync(c.Folder, day,
             [new(teams[103].Id, 105), new(teams[106].Id, 200)]));
-        var unchanged = (await store.GetRelayTeamsAsync(c.Folder, day)).ToDictionary(t => t.Id, t => t.Number);
+        var unchanged = (await store.GetTeamsAsync(c.Folder, day)).ToDictionary(t => t.Id, t => t.Number);
         Assert.Null(unchanged[teams[103].Id]);
         Assert.Equal(106, unchanged[teams[106].Id]);
     }

@@ -46,10 +46,6 @@ public sealed class RosterColumnBuilder
         (SheetCellKind.IdentityText, "Participants.Col.Note",          nameof(ParticipantRosterRowViewModel.Note),          180),
     ];
 
-    /// <summary>The team column, appended to the identity set only for team disciplines (rogaine).</summary>
-    private static readonly (SheetCellKind Kind, string HeaderKey, string Path, double? FixedWidth) TeamColumn =
-        (SheetCellKind.IdentityText, "Participants.Col.Team", nameof(ParticipantRosterRowViewModel.Team), 150);
-
     /// <summary>
     /// Builds the bands (and, via them, the flat column list) for the given days and blocks. Existing
     /// <paramref name="previous"/> columns are reused by identity to preserve user-set widths across
@@ -60,7 +56,6 @@ public sealed class RosterColumnBuilder
         IReadOnlyList<RosterFieldBlockViewModel> blocks,
         IReadOnlyList<EntryFeeDiscount> discounts,
         bool raisedFeeEnabled,
-        bool showTeam,
         bool showScore,
         bool paymentPerDay,
         IReadOnlyList<SheetBand>? previous,
@@ -68,12 +63,8 @@ public sealed class RosterColumnBuilder
     {
         var bands = new List<SheetBand>(Identity.Length + blocks.Count + 2);
 
-        // Identity columns, plus the team column when a team discipline is in play (rogaine). Team is
-        // competition-level (one value per participant, shared across days), so it is a plain identity
-        // column like Representative — not a per-day block.
-        var identity = showTeam
-            ? [.. Identity, TeamColumn]
-            : Identity;
+        // Identity columns (a team is a team of the day — the «Команда» blocks below, rogaine and relay alike).
+        var identity = Identity;
 
         // Per-day payment mode replaces the single competition-level «Оплата» identity column with a
         // collapsible per-day block (built below, like «Чіпи»), so drop it from the identity set here.
@@ -126,9 +117,9 @@ public sealed class RosterColumnBuilder
             bands.Add(new SheetBand(SheetBand.BandKind.Identity, [col]) { Header = col.Header });
         }
 
-        // Relay: the leg number «100.2» (Р-23, read-only) right beside the runner's own «Номер» — they are different
-        // numbers — and «Команда» / «Номер команди» / «Етап» after the identity columns, where a rogaine «Команда» sits.
-        // Only the days that run a relay get columns; none ⇒ no relay column at all.
+        // Teams: the relay leg number «100.2» (Р-23, read-only) right beside the runner's own «Номер» — they are
+        // different numbers — and «Команда» / «Номер команди» (every day with teams, rogaine too) / «Етап» (relay days)
+        // after the identity columns. Only the days in a block's DayIds get columns; none ⇒ no column at all.
         if (blocks.FirstOrDefault(b => b.Field == RosterField.Relay) is { } bibBlock
             && BuildRelayBand(days, bibBlock) is { } bibBand)
             bands.Insert(Math.Min(1, bands.Count), bibBand);

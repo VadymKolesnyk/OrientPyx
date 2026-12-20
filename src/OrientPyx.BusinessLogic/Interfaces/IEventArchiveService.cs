@@ -14,7 +14,11 @@ public interface IEventArchiveService
     /// <paramref name="destinationArchivePath"/> (overwriting it). Throws if the competition doesn't
     /// exist.
     /// </summary>
-    Task ExportAsync(string identifier, string destinationArchivePath, CancellationToken cancellationToken = default);
+    /// <remarks>
+    /// <paramref name="content"/> <see cref="ArchiveContent.Data"/> packs only the app's own data (a small archive for the
+    /// automatic backups). A station asks its host for it; an older host answers with a full archive.
+    /// </remarks>
+    Task ExportAsync(string identifier, string destinationArchivePath, ArchiveContent content = ArchiveContent.Full, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the archive at <paramref name="archivePath"/> and returns the identifier (folder name) it

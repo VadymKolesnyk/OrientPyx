@@ -128,6 +128,10 @@ public sealed class ResultProtocolSection
     /// <summary>Time-limit text ("Контрольний час: 24:00:00"), blank when none — part of the section sub-caption.</summary>
     public string TimeLimitText { get; init; } = string.Empty;
 
+    /// <summary>«Зняті перегони» text ("Зняті перегони (час не враховується): 3→4 (45→52)"), blank when none — the last
+    /// part of the section sub-caption.</summary>
+    public string NeutralLegsText { get; init; } = string.Empty;
+
     /// <summary>Course-setter text ("Начальник дистанції: Рачук Тарас"), blank when none — printed next to the
     /// group caption. The group's per-day override wins over the competition default (see the builder).</summary>
     public string CourseSetterText { get; init; } = string.Empty;

@@ -108,6 +108,9 @@ public sealed class PluginDisciplineStrategy : IDisciplineStrategy
         Guard(nameof(Discipline.BuildSplits), () => _discipline.BuildSplits(context),
             () => _basedOn.BuildSplits(context));
 
+    /// <summary>The built-in's course: a plugin judges the same legs as the discipline it is based on.</summary>
+    public IReadOnlyList<string>? JudgedCourse(FinishContext context) => _basedOn.JudgedCourse(context);
+
     public DateTimeOffset? ResolveStart(StartContext context) =>
         Guard(nameof(Discipline.ResolveStart), () => _discipline.ResolveStart(context),
             () => _basedOn.ResolveStart(context));

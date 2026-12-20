@@ -287,7 +287,13 @@ public sealed partial class SplitsExportViewModel : PageViewModelBase
         SplitDetailGap: Localization.Get("Splits.Detail.Gap"),
         SplitDetailLeader: Localization.Get("Splits.Detail.Leader"),
         SplitDetailClose: Localization.Get("Splits.Detail.Close"),
-        ShowExtraControls: Localization.Get("Splits.ShowExtraControls"));
+        ShowExtraControls: Localization.Get("Splits.ShowExtraControls"),
+        // «Зняті перегони» — the same words as the result protocol and the read-out panel.
+        NeutralLegsLabel: Localization.Get("Protocols.Section.NeutralLegs"),
+        NeutralLegTip: Localization.Get("FinishRead.Splits.NeutralLeg"),
+        NeutralTooltip: Localization.Get("FinishRead.Splits.Neutral"),
+        StartMark: Localization.Get("NeutralLegs.StartMark"),
+        FinishMark: Localization.Get("NeutralLegs.FinishMark"));
 
     // "Спліти - <competition> - [День N - ]<day date>.html" (see ExportFileName).
     private string SuggestedFileName(EventDay day) => ExportFileName.Build(

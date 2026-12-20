@@ -14,12 +14,12 @@ public sealed class ParticipantTools(McpContext ctx) : IMcpToolHandler
 {
     private static readonly HashSet<string> IdentityKeys =
     [
-        "full_name", "bib", "number", "birth_date", "club", "region", "dussh", "rank", "coach", "representative", "team",
+        "full_name", "bib", "number", "birth_date", "club", "region", "dussh", "rank", "coach", "representative",
         "fsou_code", "fsou_member", "note", "payment", "checked_in", "pays_raised_fee",
     ];
 
     private static readonly HashSet<string> DayKeys =
-        ["in_day", "group", "chip", "start_time", "out_of_competition", "status", "bonus", "raised_fee"];
+        ["in_day", "group", "team", "chip", "start_time", "out_of_competition", "status", "bonus", "raised_fee"];
 
     public IReadOnlyCollection<string> Tools { get; } = ["add_participants", "update_participants", "remove_participants"];
 
@@ -278,7 +278,7 @@ public sealed class ParticipantTools(McpContext ctx) : IMcpToolHandler
         {
             var standIn = new ParticipantRosterRow(Guid.Empty, string.Empty, string.Empty, string.Empty, string.Empty, null, null,
                 string.Empty, null, string.Empty, null, string.Empty, string.Empty, string.Empty, false, string.Empty, false,
-                string.Empty, string.Empty, false, [], 0, []);
+                string.Empty, false, [], 0, []);
             var probe = new Planner(_ctx)
             {
                 Roster = Roster, PaymentPerDay = PaymentPerDay, CustomFields = CustomFields, Discounts = Discounts,
@@ -475,7 +475,6 @@ public sealed class ParticipantTools(McpContext ctx) : IMcpToolHandler
                 "rank" => (person.Rank, r => r with { Rank = text }),
                 "coach" => (person.Coach, r => r with { Coach = text }),
                 "representative" => (person.Representative, r => r with { Representative = text }),
-                "team" => (person.Team, r => r with { Team = text }),
                 "fsou_code" => (person.FsouCode, r => r with { FsouCode = text }),
                 "note" => (person.Note, r => r with { Note = text }),
                 "payment" => (person.Payment, r => r with { Payment = text }),
@@ -581,6 +580,24 @@ public sealed class ParticipantTools(McpContext ctx) : IMcpToolHandler
                     var bonus = McpValues.Int(value, key);
                     Rows.Add(new ChangeRow(name, label, McpValues.Show(cell?.Bonus), McpValues.Show(bonus)));
                     _ops.Add(async t => await _ctx.Editor.SetParticipantDayBonusAsync(await Resolve(pid), dayId, bonus, t));
+                    return;
+                }
+                case "team":
+                {
+                    // The runner's team of the day (rogaine or relay) by name: joins the team of that name in their
+                    // group, a new name makes a team, "" takes them off it.
+                    var text = McpValues.Text(value)?.Trim() ?? string.Empty;
+                    Rows.Add(new ChangeRow(name, label,
+                        cell?.Relay is { } place ? TeamNumbers.Name(place.TeamNumber, place.TeamName) : string.Empty, text));
+                    _ops.Add(async t =>
+                    {
+                        var outcome = await _ctx.Editor.EditRunnerTeamAsync(
+                            new TeamCellEdit(await Resolve(pid), dayId, TeamField.Name, text, TeamChoice.MoveRunner), t);
+                        if (outcome.Status is TeamPlacementStatus.NoRelayGroup or TeamPlacementStatus.AmbiguousGroup
+                            or TeamPlacementStatus.AmbiguousTeam)
+                            throw new McpToolException(
+                                $"Team '{text}' on day {day.Number}: {outcome.Status} — put the runner into a rogaine/relay group first.");
+                    });
                     return;
                 }
                 case "raised_fee":

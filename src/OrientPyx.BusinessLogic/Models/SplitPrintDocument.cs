@@ -52,6 +52,10 @@ public sealed class SplitPrintDocument
     /// <summary>Status code (OK / MP / …); blank for an unknown chip.</summary>
     public string StatusText { get; init; } = string.Empty;
 
+    /// <summary>The time the group's «зняті перегони» took off (already out of <see cref="ResultText"/>), "2:15"; blank
+    /// when nothing. Printed on its own line under the result.</summary>
+    public string NeutralText { get; init; } = string.Empty;
+
     /// <summary>Status detail value (e.g. the first missing/out-of-order control for MP); blank when none.
     /// The renderer appends the localized explanation after the status code.</summary>
     public string StatusDetail { get; init; } = string.Empty;
@@ -159,7 +163,9 @@ public sealed record SplitPrintLabels(
     string ColPoints,
     string CorrectOrderTitle,
     string NoCourseDetailLabel = "",
-    string PlaceLabel = "");
+    string PlaceLabel = "",
+    /// <summary>Caption of the «зняті перегони» line ("Зняті перегони"); blank = the line is not printed.</summary>
+    string NeutralLabel = "");
 
 /// <summary>
 /// One printed passage row: the 1-based index (blank for start/finish markers), the control code, the

@@ -156,6 +156,11 @@ public partial class GroupsView : UserControl
                      editPath: nameof(GroupDayRowViewModel.TimeLimitText), minWidth: 100,
                      placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time);
 
+        // «Зняті перегони» (read-only; set on «Зчитка на фініші → Дистанція ▾»), when some group has them.
+        if (_vm.ShowNeutralLegsColumn)
+            builder.Text("Groups.Col.NeutralLegs", nameof(GroupDayRowViewModel.NeutralLegsText), minWidth: 120,
+                         placeholder: null);
+
         // «Макс. запізнення» (rogaine, score-by-time): how long after the time limit a finish still counts; later = OVT.
         if (_vm.ShowMaxLateColumn)
             builder.Text("Groups.Col.MaxLate", nameof(GroupDayRowViewModel.MaxLateText),

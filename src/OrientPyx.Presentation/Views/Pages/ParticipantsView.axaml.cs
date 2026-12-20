@@ -787,7 +787,6 @@ public partial class ParticipantsView : UserControl
                     nameof(ParticipantDayRowViewModel.Representative) => "Representative",
                     nameof(ParticipantDayRowViewModel.FsouCode) => "FsouCode",
                     nameof(ParticipantDayRowViewModel.Note) => "Note",
-                    nameof(ParticipantDayRowViewModel.Team) => "Team",
                     _ => null,
                 };
             case SheetCellKind.IdentityBool:

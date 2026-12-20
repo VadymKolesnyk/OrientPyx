@@ -523,16 +523,16 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
         var competition = ctx.RequireCompetition(args);
         var day = await ctx.DayAsync(competition, args, cancellationToken);
         var action = args.ReqStr("action").Trim().ToLowerInvariant();
-        RelayTeamsData data;
+        TeamsData data;
         IReadOnlyList<GroupDayRow> groups;
         using (McpContext.Pin(competition, day))
         {
-            data = await ctx.Editor.GetRelayTeamsDataAsync(cancellationToken);
+            data = await ctx.Editor.GetTeamsDataAsync(cancellationToken);
             groups = await ctx.Editor.GetGroupDayRowsAsync(cancellationToken);
         }
 
         GroupDayRow Group() => McpContext.ResolveGroup(groups, args.ReqStr("group"));
-        RelayTeamRow Team()
+        TeamRow Team()
         {
             var t = args.ReqStr("team").Trim();
             return (Guid.TryParse(t, out var id)
@@ -542,7 +542,7 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
                             .Where(x => !args.Has("group") || x.GroupId == Group().GroupId)
                             .Take(2).ToList() switch { [var only] => only, [] => null, _ => throw new McpToolException($"Several teams have number {n}; give 'group' or the team id.") }
                         : data.Teams.FirstOrDefault(x => TextKey.Same(x.Name, t)))
-                ?? throw new McpToolException($"No relay team '{t}' on day {day.Number}.");
+                ?? throw new McpToolException($"No team '{t}' on day {day.Number}.");
         }
 
         ChangeSummary summary;
@@ -558,7 +558,7 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
                 var first = args.Int("first_number") ?? (data.Teams.Max(t => t.Number) ?? 0) + 1;
                 summary = ChangeSummary.Of("Mcp.Change.RelayTeams", $"Create {count} relay team(s) in {group.Name} from number {first}",
                     count.ToString(), group.Name, first.ToString());
-                body = async t => new { created = await ctx.Editor.CreateRelayTeamsAsync(group.GroupId, count, first, t), group = group.Name };
+                body = async t => new { created = await ctx.Editor.CreateTeamsAsync(group.GroupId, count, first, t), group = group.Name };
                 break;
             }
             case "update_team":
@@ -566,13 +566,13 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
                 var team = Team();
                 var clubId = args.Has("club") ? await ExistingDirectoryAsync("club", args.Str("club"), cancellationToken) : team.ClubId;
                 var regionId = args.Has("region") ? await ExistingDirectoryAsync("region", args.Str("region"), cancellationToken) : team.RegionId;
-                var edit = new RelayTeamEdit(team.Id, team.GroupId, args.Int("number") ?? team.Number, args.Str("name")?.Trim() ?? team.Name,
+                var edit = new TeamEdit(team.Id, team.GroupId, args.Int("number") ?? team.Number, args.Str("name")?.Trim() ?? team.Name,
                     clubId, regionId, team.OutOfCompetition, team.StatusOverride, team.CourseSet);
-                summary = ChangeSummary.Of("Mcp.Change.RelayTeam", $"Relay team {RelayTeamNumbers.Label(team.Number, team.Name)}: change",
-                        RelayTeamNumbers.Label(team.Number, team.Name))
-                    .WithRows([new ChangeRow(RelayTeamNumbers.Label(team.Number, team.Name), "team",
+                summary = ChangeSummary.Of("Mcp.Change.RelayTeam", $"Relay team {TeamNumbers.Label(team.Number, team.Name)}: change",
+                        TeamNumbers.Label(team.Number, team.Name))
+                    .WithRows([new ChangeRow(TeamNumbers.Label(team.Number, team.Name), "team",
                         $"{team.Number} {team.Name}".Trim(), $"{edit.Number} {edit.Name}".Trim())]);
-                body = async t => new { updated = await ctx.Editor.UpdateRelayTeamAsync(edit, t) };
+                body = async t => new { updated = await ctx.Editor.UpdateTeamAsync(edit, t) };
                 break;
             }
             case "place_runner":
@@ -581,29 +581,31 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
                 using (McpContext.Pin(competition, day))
                     person = McpContext.ResolveParticipant(await ctx.Editor.GetParticipantRosterAsync(cancellationToken), args.ReqStr("participant"), day.Id);
                 var team = Team();
-                var leg = args.ReqInt("leg");
-                var request = new RelayPlacementRequest(person.ParticipantId, day.Id, team.Number, leg, ReplaceOccupant: args.Flag("replace"), TeamId: team.Id);
-                summary = ChangeSummary.Of("Mcp.Change.RelayPlace", $"{person.FullName} → team {RelayTeamNumbers.Label(team.Number, team.Name)}, leg {leg}",
-                    person.FullName, RelayTeamNumbers.Label(team.Number, team.Name), leg.ToString());
-                var teamLabel = RelayTeamNumbers.Label(team.Number, team.Name);
+                var leg = args.Int("leg");
+                var request = new TeamPlacementRequest(person.ParticipantId, day.Id, team.Number, leg, ReplaceOccupant: args.Flag("replace"), TeamId: team.Id);
+                summary = ChangeSummary.Of("Mcp.Change.RelayPlace", $"{person.FullName} → team {TeamNumbers.Label(team.Number, team.Name)}, leg {leg?.ToString() ?? "—"}",
+                    person.FullName, TeamNumbers.Label(team.Number, team.Name), leg?.ToString() ?? "—");
+                var teamLabel = TeamNumbers.Label(team.Number, team.Name);
                 var legCount = data.Groups.FirstOrDefault(g => g.GroupId == team.GroupId)?.LegCount;
-                if (legCount is { } legs && (leg < 1 || leg > legs))
-                    throw new McpToolException($"Team {teamLabel} runs {legs} leg(s); leg {leg} does not exist. Nothing was changed.");
+                if (legCount is { } legs && leg is { } l && (l < 1 || l > legs))
+                    throw new McpToolException($"Team {teamLabel} runs {legs} leg(s); leg {l} does not exist. Nothing was changed.");
                 body = async t =>
                 {
-                    var outcome = await ctx.Editor.PlaceRelayRunnerAsync(request, t);
+                    var outcome = await ctx.Editor.PlaceTeamRunnerAsync(request, t);
                     // A placement that did not happen is a refusal, not a «done» with an empty undo step.
                     switch (outcome.Status)
                     {
-                        case RelayPlacementStatus.Placed or RelayPlacementStatus.Swapped or RelayPlacementStatus.Released
-                            or RelayPlacementStatus.TeamChanged or RelayPlacementStatus.Unchanged:
+                        case TeamPlacementStatus.Placed or TeamPlacementStatus.Swapped or TeamPlacementStatus.Released
+                            or TeamPlacementStatus.TeamChanged or TeamPlacementStatus.Unchanged:
                             return new { status = outcome.Status.ToString(), team = outcome.TeamLabel, leg = outcome.Leg, other_runner = Blank(outcome.OtherRunner) };
-                        case RelayPlacementStatus.LegTaken:
+                        case TeamPlacementStatus.LegTaken:
                             throw new McpToolException($"Leg {leg} of team {teamLabel} is held by {Blank(outcome.OtherRunner) ?? "another runner"}; nothing was changed. " +
                                 "Ask the user, then repeat with replace=true to put this runner there (the other one stays on the day without a leg).");
-                        case RelayPlacementStatus.LegOutOfRange:
-                            throw new McpToolException($"Leg {leg} is outside the legs of team {teamLabel}; nothing was changed.");
-                        case RelayPlacementStatus.TeamFull:
+                        case TeamPlacementStatus.LegOutOfRange:
+                            throw new McpToolException(leg is null
+                                ? $"Team {teamLabel} has no free leg; name the leg (and replace=true). Nothing was changed."
+                                : $"Leg {leg} is outside the legs of team {teamLabel} (a rogaine team has none — omit 'leg'); nothing was changed.");
+                        case TeamPlacementStatus.TeamFull:
                             throw new McpToolException($"Team {teamLabel} has a runner on every leg; name the leg (and replace=true). Nothing was changed.");
                         default:
                             throw new McpToolException($"{person.FullName} was not placed ({outcome.Status}); nothing was changed.");
@@ -614,14 +616,14 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
             case "delete_team":
             {
                 var team = Team();
-                var label = RelayTeamNumbers.Label(team.Number, team.Name);
+                var label = TeamNumbers.Label(team.Number, team.Name);
                 var runners = team.Legs.Count(l => l.ParticipantId is not null) + team.Unplaced.Count;
                 summary = ChangeSummary.Of("Mcp.Change.RelayDeleteTeam", $"Delete relay team {label} (its {runners} runner(s) stay on the day without a team)",
                         label, runners.ToString())
                     .WithRows([new ChangeRow(label, "team", label, "delete")]);
                 body = async t =>
                 {
-                    await ctx.Editor.DeleteRelayTeamAsync(team.Id, t);
+                    await ctx.Editor.DeleteTeamAsync(team.Id, t);
                     return new { deleted = label, runners_released = runners, note = "The runners stay on the day in their group, without a team." };
                 };
                 break;
@@ -633,14 +635,14 @@ public sealed class ManageTools(McpContext ctx) : IMcpToolHandler
                     person = McpContext.ResolveParticipant(await ctx.Editor.GetParticipantRosterAsync(cancellationToken), args.ReqStr("participant"), day.Id);
                 var relay = person.Days.FirstOrDefault(d => d.DayId == day.Id && d.IsMember)?.Relay;
                 if (relay is null)
-                    throw new McpToolException($"{person.FullName} is on no relay team on day {day.Number}; nothing to do.");
+                    throw new McpToolException($"{person.FullName} is on no team on day {day.Number}; nothing to do.");
                 var teamRow = data.Teams.FirstOrDefault(x => x.Id == relay.TeamId);
-                var label = RelayTeamNumbers.Label(teamRow?.Number, teamRow?.Name ?? string.Empty);
+                var label = TeamNumbers.Label(teamRow?.Number, teamRow?.Name ?? string.Empty);
                 summary = ChangeSummary.Of("Mcp.Change.RelayRelease", $"Take {person.FullName} off relay team {label}", person.FullName, label)
                     .WithRows([new ChangeRow(person.FullName, "team", $"{label}, leg {relay.Leg?.ToString() ?? "—"}", "—")]);
                 body = async t =>
                 {
-                    var released = await ctx.Editor.ReleaseRelayRunnerAsync(person.ParticipantId, t);
+                    var released = await ctx.Editor.ReleaseTeamRunnerAsync(person.ParticipantId, t);
                     return released
                         ? new { released = person.FullName, team = label, note = "They stay on the day in their group, without a team." }
                         : throw new McpToolException($"{person.FullName} was not on a team; nothing was changed.");

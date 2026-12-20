@@ -79,8 +79,8 @@ public sealed class IofXmlExportTests
         await c.AddRunnerAsync("Без Зчитки", "7", "107", "Ч21", T(10, 30));
         await c.AddRunnerAsync("Мороз Ганна", "21", "201", "Ж21", T(10, 0));
         await c.AddRunnerAsync("Бондар Ольга", "22", "202", "Ж21", T(10, 1));
-        await c.AddRunnerAsync("Ткач Марко", "31", "301", "Рогейн", T(10, 0), p => p.Team = "Сокіл");
-        await c.AddRunnerAsync("Ткач Лев", "32", "302", "Рогейн", T(10, 0), p => p.Team = "Сокіл");
+        await c.AddRunnerAsync("Ткач Марко", "31", "301", "Рогейн", T(10, 0), team: "Сокіл");
+        await c.AddRunnerAsync("Ткач Лев", "32", "302", "Рогейн", T(10, 0), team: "Сокіл");
         await c.AddRunnerAsync("Олійник Ліна", "33", "303", "Рогейн", T(10, 0));
         foreach (var (name, chip) in new[] { ("Гончар Іра", "401"), ("Гончар Оля", "402"), ("Литвин Ян", "411"), ("Литвин Ада", "412") })
             await c.AddRunnerAsync(name, "", chip, "Естафета", days: [1]);

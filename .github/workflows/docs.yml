@@ -57,7 +57,7 @@ jobs:
           ORIENTPYX_DOCSHOTS: ${{ github.workspace }}\website\content
           # No real competitions on the screenshots: the fixtures folder is git-ignored anyway, point it nowhere.
           ORIENTPYX_TEST_FIXTURES: ${{ runner.temp }}\no-fixtures
-        run: dotnet test "${{ steps.app.outputs.dir }}\tests\OrientPyx.Tests.sln" --filter "Category=DocShots" --nologo
+        run: dotnet test "${{ steps.app.outputs.dir }}\tests\OrientPyx.Tests.slnx" --filter "Category=DocShots" --nologo
 
       - uses: actions/setup-python@v5
         with:

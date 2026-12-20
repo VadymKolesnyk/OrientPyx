@@ -60,6 +60,9 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<McpSettingsViewModel>();
         // «API для табло» (the MeOS-style API): on / off by this computer's settings and the window's role.
         services.AddSingleton<MeosApiController>();
+        // «Файл → Резервні копії»: automatic .opyx copies of the open competitions into this computer's folder.
+        services.AddSingleton<AutoBackupService>();
+        services.AddSingleton<BackupsViewModel>();
 
         // Root + gating view models
         services.AddSingleton<MainWindowViewModel>();

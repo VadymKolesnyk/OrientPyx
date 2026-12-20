@@ -126,9 +126,6 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
     private string _chip;
 
     [ObservableProperty]
-    private string _team;
-
-    [ObservableProperty]
     private TimeSpan? _startTime;
 
     [ObservableProperty]
@@ -171,8 +168,8 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         Action<ParticipantDayRowViewModel> requestResultStatusChange,
         Action<ParticipantDayRowViewModel> requestBonusChange,
         Action<ParticipantDayRowViewModel> requestDayPaymentChange,
-        Action<RelayCellsViewModel, RelayPlacementRequest> requestRelayPlace,
-        Action<RelayCellsViewModel, RelayTeamField, string> requestRelayTeamEdit,
+        Action<TeamCellsViewModel, TeamPlacementRequest> requestRelayPlace,
+        Action<TeamCellsViewModel, TeamField, string> requestRelayTeamEdit,
         Action<ParticipantDayRowViewModel, GroupOption> requestRelayGroupChange,
         Action<ParticipantDayRowViewModel, GroupOption> requestRelayBulkGroup)
     {
@@ -227,7 +224,6 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         _dayPayment = row.DayPayment;
         _chip = row.Chip;
         _committedChip = row.Chip;
-        _team = row.Team;
         _startTime = row.StartTime;
         _outOfCompetition = row.OutOfCompetition;
         _bonus = row.Bonus;
@@ -262,17 +258,17 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         _totalEntryFee = row.TotalEntryFee;
 
         // The relay cells (team / leg / «100.2» / team name) edit the stored place through their own page callbacks.
-        Relay = new RelayCellsViewModel(row.ParticipantId, row.DayId, row.Relay, localization, requestRelayPlace, requestRelayTeamEdit);
+        Relay = new TeamCellsViewModel(row.ParticipantId, row.DayId, row.Relay, localization, requestRelayPlace, requestRelayTeamEdit);
         Relay.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(RelayCellsViewModel.HasTeam))
+            if (e.PropertyName == nameof(TeamCellsViewModel.HasTeam))
                 OnPropertyChanged(nameof(GroupFollowsTeam));
-            else if (e.PropertyName is nameof(RelayCellsViewModel.HasCourseIssue) or nameof(RelayCellsViewModel.CourseIssueTooltip))
+            else if (e.PropertyName is nameof(TeamCellsViewModel.HasCourseIssue) or nameof(TeamCellsViewModel.CourseIssueTooltip))
             {
                 OnPropertyChanged(nameof(GroupTint));
                 OnPropertyChanged(nameof(GroupTooltip));
             }
-            else if (e.PropertyName == nameof(RelayCellsViewModel.BibText))
+            else if (e.PropertyName == nameof(TeamCellsViewModel.BibText))
                 OnPropertyChanged(nameof(SelectionCaption));
         };
 
@@ -617,7 +613,6 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
             DayPayment = row.DayPayment;
             Chip = row.Chip;
             _committedChip = row.Chip;
-            Team = row.Team;
             StartTime = row.StartTime;
             OutOfCompetition = row.OutOfCompetition;
             PaysRaisedFee = row.PaysRaisedFee;
@@ -731,7 +726,7 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
 
     // ── Relay (Р-21…Р-23): the runner's team, leg, leg number «100.2» and team name, as stored — editable here.
     /// <summary>The relay cells of this runner on the day (blank outside a relay).</summary>
-    public RelayCellsViewModel Relay { get; }
+    public TeamCellsViewModel Relay { get; }
 
     /// <summary>True for a relay runner: their group on the day is the team's (Р-22) and follows it — picking another
     /// one is asked by the page (see <see cref="ComboGroup"/>), a paste or bulk edit leaves it.</summary>
@@ -802,7 +797,6 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         GroupId: HasNoGroup ? _unlistedGroupId : SelectedGroup.Id,
         GroupName: SelectedGroup.Label,
         Chip: (Chip ?? string.Empty).Trim(),
-        Team: (Team ?? string.Empty).Trim(),
         StartTime: StartTime,
         OutOfCompetition: OutOfCompetition,
         Bonus: _bonus,
@@ -909,7 +903,7 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
     public string? NoGroupTooltip => HasNoGroup ? Localization.Get("Participants.Group.Missing.Tooltip") : null;
 
     /// <summary>The group cell's tint: amber «без групи», else red when the relay leg number has no course the results
-    /// can use (<see cref="RelayCellsViewModel.HasCourseIssue"/>).</summary>
+    /// can use (<see cref="TeamCellsViewModel.HasCourseIssue"/>).</summary>
     public GroupCellTint GroupTint => HasNoGroup ? GroupCellTint.NoGroup
         : Relay.HasCourseIssue ? GroupCellTint.RelayCourse
         : GroupCellTint.None;
@@ -1027,7 +1021,6 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
             RecomputeTotal();
         }
     }
-    partial void OnTeamChanged(string value) => QueueSave("Participants.Col.Team");
 
     // Region is competition-level and NOT part of the debounced row save: picking "+ new" has a modal
     // side effect, so the page owns it. Picking a real region / "(none)" persists via its own callback.

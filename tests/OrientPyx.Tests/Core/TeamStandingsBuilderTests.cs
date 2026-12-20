@@ -40,7 +40,7 @@ public sealed class TeamStandingsBuilderTests
     private static TeamStandingsSection Relays(Guid group, string name, params TeamStandingsTeamEntry[] teams) =>
         new(group, name, CompetitorModel.TeamWithLegs, HasPointsRule: true, [], teams);
 
-    private static TeamStandingsTeamEntry RelayTeam(string name, int place, decimal points, params Guid[] members) =>
+    private static TeamStandingsTeamEntry Team(string name, int place, decimal points, params Guid[] members) =>
         new(name, null, place, points, FinishStatus.Ok, false, members);
 
     private TeamStandingsData Data(params TeamStandingsDayData[] days) =>
@@ -109,10 +109,10 @@ public sealed class TeamStandingsBuilderTests
         var data = Data(new TeamStandingsDayData(Day1, 1, null,
         [
             Relays(Relay, "Ч21",
-                RelayTeam("Київ-1", 1, 300, k1, k2),
-                RelayTeam("Київ-2", 3, 200, k3, k4),
-                RelayTeam("Збірна", 2, 250, k1, o1),      // two regions: gives nothing
-                RelayTeam("Одеса", 4, 150, o1, o2)),
+                Team("Київ-1", 1, 300, k1, k2),
+                Team("Київ-2", 3, 200, k3, k4),
+                Team("Збірна", 2, 250, k1, o1),      // two regions: gives nothing
+                Team("Одеса", 4, 150, o1, o2)),
         ]));
 
         var result = new TeamStandingsBuilder().Build(Standing(team: 1), data);
@@ -163,7 +163,7 @@ public sealed class TeamStandingsBuilderTests
             Individual(M21, "Ч21Е", Ok(k1, 1, 60), Ok(o1, 2, 50), Ok(k2, 3, 40)),
             Individual(W21, "Ж21Е", Ok(o2, 2, 50)),
             // Odesa wins a relay, Kyiv is 2nd (same points: a rule giving both 30).
-            Relays(Relay, "Ч21", RelayTeam("Одеса", 1, 30, o1, o2), RelayTeam("Київ", 2, 30, k1, k2)),
+            Relays(Relay, "Ч21", Team("Одеса", 1, 30, o1, o2), Team("Київ", 2, 30, k1, k2)),
         ]));
 
         var byPlaces = new TeamStandingsBuilder().Build(Standing(team: 1, tie: TeamTieBreak.PlacesSequence), data);
@@ -236,9 +236,9 @@ public sealed class TeamStandingsBuilderTests
         var data = Data(new TeamStandingsDayData(Day1, 1, null,
         [
             Relays(Relay, "Ч21",
-                RelayTeam("Київ-1", 1, 100, k1, k2, k3),
-                RelayTeam("Збірна", 2, 60, k4, o1),       // two regions: no points for anybody
-                RelayTeam("Київ-2", 3, 40, k5)),          // the second Kyiv team: shown, not counted
+                Team("Київ-1", 1, 100, k1, k2, k3),
+                Team("Збірна", 2, 60, k4, o1),       // two regions: no points for anybody
+                Team("Київ-2", 3, 40, k5)),          // the second Kyiv team: shown, not counted
         ]));
 
         var result = new TeamStandingsBuilder().Build(Standing(team: 1), data);

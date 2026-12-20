@@ -47,7 +47,7 @@ public class EventDbContext : DbContext
     public DbSet<CustomFieldDef> CustomFields => Set<CustomFieldDef>();
     public DbSet<ParticipantFieldValue> ParticipantFieldValues => Set<ParticipantFieldValue>();
     public DbSet<ImportMappingRow> ImportMappings => Set<ImportMappingRow>();
-    public DbSet<RelayTeam> RelayTeams => Set<RelayTeam>();
+    public DbSet<Team> Teams => Set<Team>();
     public DbSet<LegCourseAssignment> LegCourseAssignments => Set<LegCourseAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -69,6 +69,7 @@ public class EventDbContext : DbContext
         modelBuilder.Entity<GroupDaySettings>()
             .Property(g => g.DisciplineOverride)
             .HasConversion(disciplineId);
+
 
         // «Стать» persists as its name («Male» / «Female»), null = not given.
         modelBuilder.Entity<Participant>()
@@ -183,17 +184,18 @@ public class EventDbContext : DbContext
         modelBuilder.Entity<ParticipantFieldValue>().HasKey(v => new { v.ParticipantId, v.Key });
         modelBuilder.Entity<ParticipantFieldValue>().HasIndex(v => v.Key);
 
-        // Relay (Р-20, Р-21): a team number is unique within the day; a leg of a team holds at most one runner.
-        modelBuilder.Entity<RelayTeam>()
+        // Teams of a day — relay (Р-20, Р-21) and rogaine: a team number is unique within the day; a leg of a relay team
+        // holds at most one runner (a rogaine member has no leg: NULLs never collide in a SQLite unique index).
+        modelBuilder.Entity<Team>()
             .HasIndex(t => new { t.EventDayId, t.Number })
             .IsUnique();
 
-        modelBuilder.Entity<RelayTeam>()
+        modelBuilder.Entity<Team>()
             .Property(t => t.StatusOverride)
             .HasConversion<string>();
 
         modelBuilder.Entity<ParticipantDay>()
-            .HasIndex(p => new { p.RelayTeamId, p.Leg })
+            .HasIndex(p => new { p.TeamId, p.Leg })
             .IsUnique();
 
         modelBuilder.Entity<GroupDaySettings>()

@@ -181,6 +181,11 @@ public class AppSettingsRow
     /// <summary>The <c>AutoExportSettings</c> of this computer (folder, files, interval, command) as JSON; blank = never saved.</summary>
     public string AutoExportJson { get; set; } = string.Empty;
 
+    // --- «Файл → Резервні копії» (automatic backups into a folder), per computer
+
+    /// <summary>The <c>AutoBackupSettings</c> of this computer (on/off, folder, interval, retention) as JSON; blank = never saved.</summary>
+    public string AutoBackupJson { get; set; } = string.Empty;
+
     // --- «API для табло» (the MeOS-style HTTP API), per computer
 
     /// <summary>The <c>MeosApiSettings</c> of this computer (on/off, port, LAN, password) as JSON; blank = never saved.</summary>

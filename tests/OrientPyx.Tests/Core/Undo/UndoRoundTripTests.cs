@@ -162,11 +162,11 @@ public sealed class UndoRoundTripTests
         var day = c.Day(1).Id;
         Guid R(string name) => c.Runners[name].Id;
         async Task<Guid> TeamAsync(int number)
-            => (await Store.GetRelayTeamsAsync(c.Folder, day)).Single(t => t.Number == number).Id;
-        Task<RelayPlacementOutcome> Place(string runner, int? team, int? leg, bool replace = false)
-            => Editor.PlaceRelayRunnerAsync(new RelayPlacementRequest(R(runner), day, team, leg, replace));
-        Task<RelayPlacementOutcome> TeamCell(string runner, RelayTeamField field, string value, RelayTeamChoice choice)
-            => Editor.EditRunnerRelayTeamAsync(new RelayTeamCellEdit(R(runner), day, field, value, choice));
+            => (await Store.GetTeamsAsync(c.Folder, day)).Single(t => t.Number == number).Id;
+        Task<TeamPlacementOutcome> Place(string runner, int? team, int? leg, bool replace = false)
+            => Editor.PlaceTeamRunnerAsync(new TeamPlacementRequest(R(runner), day, team, leg, replace));
+        Task<TeamPlacementOutcome> TeamCell(string runner, TeamField field, string value, TeamChoice choice)
+            => Editor.EditRunnerTeamAsync(new TeamCellEdit(R(runner), day, field, value, choice));
 
         await WarmUpAsync();
         var initial = await EventDbDump.TakeAsync(c.Folder);
@@ -174,43 +174,43 @@ public sealed class UndoRoundTripTests
 
         var steps = new List<Done>();
         async Task Do(string label, Func<Task> action) => steps.Add(new Done(label, await StepAsync(action)));
-        async Task DoPlaced(string label, Func<Task<RelayPlacementOutcome>> action, RelayPlacementStatus expected)
+        async Task DoPlaced(string label, Func<Task<TeamPlacementOutcome>> action, TeamPlacementStatus expected)
             => await Do(label, async () => Assert.Equal(expected, (await action()).Status));
 
-        await DoPlaced("place on a free leg", () => Place("D", 101, 3), RelayPlacementStatus.Placed);
-        await DoPlaced("«Замінити» the leg's holder", () => Place("E", 101, 1, replace: true), RelayPlacementStatus.Placed);
-        await DoPlaced("team number for all", () => TeamCell("B", RelayTeamField.Number, "105", RelayTeamChoice.ChangeTeam),
-            RelayPlacementStatus.TeamChanged);
-        await DoPlaced("move one runner to a new number", () => TeamCell("C", RelayTeamField.Number, "107", RelayTeamChoice.MoveRunner),
-            RelayPlacementStatus.Placed);
+        await DoPlaced("place on a free leg", () => Place("D", 101, 3), TeamPlacementStatus.Placed);
+        await DoPlaced("«Замінити» the leg's holder", () => Place("E", 101, 1, replace: true), TeamPlacementStatus.Placed);
+        await DoPlaced("team number for all", () => TeamCell("B", TeamField.Number, "105", TeamChoice.ChangeTeam),
+            TeamPlacementStatus.TeamChanged);
+        await DoPlaced("move one runner to a new number", () => TeamCell("C", TeamField.Number, "107", TeamChoice.MoveRunner),
+            TeamPlacementStatus.Placed);
         await Do("swap two teams' numbers", async () =>
         {
             var t105 = await TeamAsync(105);
             var t103 = await TeamAsync(103);
-            Assert.True(await Editor.SetRelayTeamNumbersAsync([new RelayTeamNumberChange(t105, 103), new RelayTeamNumberChange(t103, 105)]));
+            Assert.True(await Editor.SetTeamNumbersAsync([new TeamNumberChange(t105, 103), new TeamNumberChange(t103, 105)]));
         });
-        await DoPlaced("swap legs with a teammate", () => Place("E", 103, 2), RelayPlacementStatus.Swapped);
-        await DoPlaced("rename a team from its runner's cell", () => TeamCell("F", RelayTeamField.Name, "Беркут", RelayTeamChoice.ChangeTeam),
-            RelayPlacementStatus.TeamChanged);
-        await Do("delete a team with a runner", async () => await Editor.DeleteRelayTeamAsync(await TeamAsync(107)));
-        await Do("create teams", () => Editor.CreateRelayTeamsAsync(c.Groups["R"].Id, 2, 200));
+        await DoPlaced("swap legs with a teammate", () => Place("E", 103, 2), TeamPlacementStatus.Swapped);
+        await DoPlaced("rename a team from its runner's cell", () => TeamCell("F", TeamField.Name, "Беркут", TeamChoice.ChangeTeam),
+            TeamPlacementStatus.TeamChanged);
+        await Do("delete a team with a runner", async () => await Editor.DeleteTeamAsync(await TeamAsync(107)));
+        await Do("create teams", () => Editor.CreateTeamsAsync(c.Groups["R"].Id, 2, 200));
         await Do("edit a team", async () =>
         {
-            var team = (await Store.GetRelayTeamsAsync(c.Folder, day)).Single(t => t.Number == 200);
-            Assert.True(await Editor.UpdateRelayTeamAsync(new RelayTeamEdit(team.Id, team.GroupId, 210, "Нова", null, null, true, null)));
+            var team = (await Store.GetTeamsAsync(c.Folder, day)).Single(t => t.Number == 200);
+            Assert.True(await Editor.UpdateTeamAsync(new TeamEdit(team.Id, team.GroupId, 210, "Нова", null, null, true, null)));
         });
         await Do("assign a leg", async () => Assert.True(await Editor.AssignRelayLegAsync(await TeamAsync(210), 1, R("A"))));
         await DoPlaced("the whole team into another group",
-            () => Editor.ChangeRelayRunnerGroupAsync(new RelayGroupEdit(R("A"), day, c.Groups["R2"].Id, RelayTeamChoice.ChangeTeam)),
-            RelayPlacementStatus.TeamChanged);
+            () => Editor.ChangeTeamRunnerGroupAsync(new TeamGroupEdit(R("A"), day, c.Groups["R2"].Id, TeamChoice.ChangeTeam)),
+            TeamPlacementStatus.TeamChanged);
         await Do("leg courses", () => Editor.SetLegCoursesAsync([new LegCourseEntry(103, 1, "A"), new LegCourseEntry(103, 2, "B")]));
         await Do("leg courses replaced for the group", () => Store.ReplaceGroupLegCourseAssignmentsAsync(c.Folder, day, c.Groups["R"].Id,
         [
             new LegCourseAssignment { EventDayId = day, GroupId = c.Groups["R"].Id, TeamNumber = 103, Leg = 1, CourseKey = "B" },
             new LegCourseAssignment { EventDayId = day, GroupId = c.Groups["R"].Id, TeamNumber = 103, Leg = 2, CourseKey = "A" },
         ]));
-        await DoPlaced("take a runner off the team", () => Place("D", null, null), RelayPlacementStatus.Released);
-        await DoPlaced("a new team by a runner's number cell", () => Place("G", 301, 2), RelayPlacementStatus.Placed);
+        await DoPlaced("take a runner off the team", () => Place("D", null, null), TeamPlacementStatus.Released);
+        await DoPlaced("a new team by a runner's number cell", () => Place("G", 301, 2), TeamPlacementStatus.Placed);
         await Do("delete a runner who holds a leg", () => Editor.DeleteParticipantAsync(R("B")));
 
         var final = await EventDbDump.TakeAsync(c.Folder);
@@ -237,6 +237,6 @@ public sealed class UndoRoundTripTests
         await Editor.GetEntryFeeDiscountsAsync();
         await Editor.GetCustomFieldsAsync();
         await Editor.GetGroupDayRowsAsync();
-        await Editor.GetRelayTeamsDataAsync();
+        await Editor.GetTeamsDataAsync();
     }
 }

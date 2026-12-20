@@ -8,35 +8,35 @@ namespace OrientPyx.DataAccess.Persistence;
 /// <summary>Relay teams (Р-20…Р-22): teams of a day and the runners on their legs.</summary>
 public sealed partial class EventStore
 {
-    public async Task<IReadOnlyList<RelayTeam>> GetRelayTeamsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Team>> GetTeamsAsync(string eventFolderPath, Guid dayId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
-        return OrderTeams(await db.RelayTeams.AsNoTracking()
+        return OrderTeams(await db.Teams.AsNoTracking()
             .Where(t => t.EventDayId == dayId)
             .ToListAsync(cancellationToken));
     }
 
     // Numbered teams by number, then the teams without a number in the order they were made (an import's file order);
     // in memory, because SQLite sorts NULL first and cannot order by DateTimeOffset.
-    private static List<RelayTeam> OrderTeams(List<RelayTeam> teams) => teams
+    private static List<Team> OrderTeams(List<Team> teams) => teams
         .OrderBy(t => t.Number is null)
         .ThenBy(t => t.Number)
         .ThenBy(t => t.CreatedAt)
         .ToList();
 
-    public async Task AddRelayTeamsAsync(string eventFolderPath, IReadOnlyList<RelayTeam> teams, CancellationToken cancellationToken = default)
+    public async Task AddTeamsAsync(string eventFolderPath, IReadOnlyList<Team> teams, CancellationToken cancellationToken = default)
     {
         if (teams.Count == 0)
             return;
         await using var db = EventDbContextFactory.Create(eventFolderPath);
-        db.RelayTeams.AddRange(teams);
+        db.Teams.AddRange(teams);
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateRelayTeamAsync(string eventFolderPath, RelayTeam team, CancellationToken cancellationToken = default)
+    public async Task UpdateTeamAsync(string eventFolderPath, Team team, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
-        var existing = await db.RelayTeams.FirstOrDefaultAsync(t => t.Id == team.Id, cancellationToken);
+        var existing = await db.Teams.FirstOrDefaultAsync(t => t.Id == team.Id, cancellationToken);
         if (existing is null)
             return;
 
@@ -52,7 +52,7 @@ public sealed partial class EventStore
         {
             existing.GroupId = team.GroupId;
             // Р-22: the runners' group on the day follows the team's.
-            var members = await db.ParticipantDays.Where(p => p.RelayTeamId == team.Id).ToListAsync(cancellationToken);
+            var members = await db.ParticipantDays.Where(p => p.TeamId == team.Id).ToListAsync(cancellationToken);
             foreach (var member in members)
             {
                 member.GroupId = team.GroupId;
@@ -63,13 +63,13 @@ public sealed partial class EventStore
         await tx.CommitAsync(cancellationToken);
     }
 
-    public async Task<bool> SetRelayTeamNumbersAsync(
-        string eventFolderPath, Guid dayId, IReadOnlyList<RelayTeamNumberChange> numbers, CancellationToken cancellationToken = default)
+    public async Task<bool> SetTeamNumbersAsync(
+        string eventFolderPath, Guid dayId, IReadOnlyList<TeamNumberChange> numbers, CancellationToken cancellationToken = default)
     {
         if (numbers.Count == 0)
             return true;
         await using var db = EventDbContextFactory.Create(eventFolderPath);
-        var teams = await db.RelayTeams.Where(t => t.EventDayId == dayId).ToListAsync(cancellationToken);
+        var teams = await db.Teams.Where(t => t.EventDayId == dayId).ToListAsync(cancellationToken);
         var byId = teams.ToDictionary(t => t.Id);
         var wanted = new Dictionary<Guid, int?>();
         foreach (var change in numbers)
@@ -94,13 +94,13 @@ public sealed partial class EventStore
         return true;
     }
 
-    public async Task DeleteRelayTeamAsync(string eventFolderPath, Guid teamId, CancellationToken cancellationToken = default)
+    public async Task DeleteTeamAsync(string eventFolderPath, Guid teamId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-        await ReleaseLegsAsync(db, p => p.RelayTeamId == teamId, cancellationToken);
+        await ReleaseLegsAsync(db, p => p.TeamId == teamId, cancellationToken);
         // Tracked delete (not ExecuteDelete), so the undo journal sees the team.
-        db.RelayTeams.RemoveRange(await db.RelayTeams.Where(t => t.Id == teamId).ToListAsync(cancellationToken));
+        db.Teams.RemoveRange(await db.Teams.Where(t => t.Id == teamId).ToListAsync(cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
     }
@@ -188,16 +188,16 @@ public sealed partial class EventStore
         }
     }
 
-    public async Task DeleteRelayTeamsForGroupDayAsync(string eventFolderPath, Guid dayId, Guid groupId, CancellationToken cancellationToken = default)
+    public async Task DeleteTeamsForGroupDayAsync(string eventFolderPath, Guid dayId, Guid groupId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-        var ids = await db.RelayTeams.Where(t => t.EventDayId == dayId && t.GroupId == groupId)
+        var ids = await db.Teams.Where(t => t.EventDayId == dayId && t.GroupId == groupId)
             .Select(t => t.Id).ToListAsync(cancellationToken);
         if (ids.Count > 0)
         {
-            await ReleaseLegsAsync(db, p => p.RelayTeamId != null && ids.Contains(p.RelayTeamId.Value), cancellationToken);
-            db.RelayTeams.RemoveRange(await db.RelayTeams.Where(t => ids.Contains(t.Id)).ToListAsync(cancellationToken));
+            await ReleaseLegsAsync(db, p => p.TeamId != null && ids.Contains(p.TeamId.Value), cancellationToken);
+            db.Teams.RemoveRange(await db.Teams.Where(t => ids.Contains(t.Id)).ToListAsync(cancellationToken));
             await db.SaveChangesAsync(cancellationToken);
         }
         await tx.CommitAsync(cancellationToken);
@@ -207,24 +207,24 @@ public sealed partial class EventStore
         string eventFolderPath, Guid teamId, int leg, Guid? linkId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
-        var team = await db.RelayTeams.AsNoTracking().FirstOrDefaultAsync(t => t.Id == teamId, cancellationToken);
+        var team = await db.Teams.AsNoTracking().FirstOrDefaultAsync(t => t.Id == teamId, cancellationToken);
         if (team is null)
             return false;
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
         // Free the leg first (one runner per leg, Р-21), then the runner's previous leg anywhere on the day —
         // separate saves so the unique (team, leg) index never sees a transient duplicate.
-        await ReleaseLegsAsync(db, p => p.RelayTeamId == teamId && p.Leg == leg, cancellationToken);
+        await ReleaseLegsAsync(db, p => p.TeamId == teamId && p.Leg == leg, cancellationToken);
         if (linkId is { } id)
         {
             var link = await db.ParticipantDays.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
             if (link is null || link.EventDayId != team.EventDayId)
                 return false;
-            link.RelayTeamId = null;
+            link.TeamId = null;
             link.Leg = null;
             await db.SaveChangesAsync(cancellationToken);
 
-            link.RelayTeamId = teamId;
+            link.TeamId = teamId;
             link.Leg = leg;
             if (link.GroupId != team.GroupId)
                 await FillSexFromGroupAsync(db, link.ParticipantId, team.GroupId, cancellationToken);
@@ -235,15 +235,32 @@ public sealed partial class EventStore
         return true;
     }
 
-    public async Task<bool> ReleaseRelayRunnerAsync(string eventFolderPath, Guid linkId, CancellationToken cancellationToken = default)
+    public async Task<bool> AssignTeamMemberAsync(
+        string eventFolderPath, Guid teamId, Guid linkId, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+        var team = await db.Teams.AsNoTracking().FirstOrDefaultAsync(t => t.Id == teamId, cancellationToken);
+        var link = await db.ParticipantDays.FirstOrDefaultAsync(p => p.Id == linkId, cancellationToken);
+        if (team is null || link is null || link.EventDayId != team.EventDayId)
+            return false;
+        if (link.GroupId != team.GroupId)
+            await FillSexFromGroupAsync(db, link.ParticipantId, team.GroupId, cancellationToken);
+        link.TeamId = teamId;
+        link.Leg = null;
+        link.GroupId = team.GroupId;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> ReleaseTeamRunnerAsync(string eventFolderPath, Guid linkId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
         var link = await db.ParticipantDays.FirstOrDefaultAsync(p => p.Id == linkId, cancellationToken);
         if (link is null)
             return false;
-        if (link.RelayTeamId is null && link.Leg is null)
+        if (link.TeamId is null && link.Leg is null)
             return true;
-        link.RelayTeamId = null;
+        link.TeamId = null;
         link.Leg = null;
         await db.SaveChangesAsync(cancellationToken);
         return true;
@@ -283,7 +300,7 @@ public sealed partial class EventStore
         var links = await db.ParticipantDays.Where(which).ToListAsync(cancellationToken);
         foreach (var link in links)
         {
-            link.RelayTeamId = null;
+            link.TeamId = null;
             link.Leg = null;
         }
         if (links.Count > 0)

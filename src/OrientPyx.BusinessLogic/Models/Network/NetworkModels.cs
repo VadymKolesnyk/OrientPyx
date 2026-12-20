@@ -14,7 +14,13 @@ public static class NetworkProtocol
     // 17: the competition on a MOP server (IEventStore.Get/SaveMopJsonAsync).
     // 18: a chip, a payment and a late fee per day in the import (UofParticipant.Chips / Payments / PaysRaisedFee /
     // RaisedFeeDays, IOF StartList / ResultList / EntryList).
-    public const int Version = 18;
+    // 19: IEventStore.SetNeutralLegsAsync («Зняті перегони», GroupDaySettings.NeutralLegs).
+    // 20: one team entity for relays and rogaine (RelayTeam → Team, ParticipantDay.TeamId, IEventStore.GetTeamsAsync …,
+    // Participant.Team gone — a rogaine team is a team of the day).
+    // 21: «data only» archives for the auto-backup (IEventArchiveService.ExportAsync content, GET /files/archive?content=data),
+    // station clock offsets (IEventStore.SetClockOffsetsAsync, EventDay.ClockOffsetsJson), the pursuit gap
+    // (ParticipantDay.HandicapGap; SetParticipantDayStartTimesBatchAsync takes DrawStartAssignment).
+    public const int Version = 21;
 
     /// <summary>UDP port of the host discovery broadcast (the same on every machine).</summary>
     public const int DiscoveryPort = 47831;

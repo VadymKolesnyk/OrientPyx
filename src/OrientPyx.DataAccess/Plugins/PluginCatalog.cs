@@ -145,7 +145,7 @@ internal sealed class PluginCatalog : IPluginCatalog
     private static string? FindRepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "OrientPyx.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "OrientPyx.slnx")))
                 return dir.FullName;
         return null;
     }

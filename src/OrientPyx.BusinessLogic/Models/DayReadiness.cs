@@ -1,10 +1,13 @@
 namespace OrientPyx.BusinessLogic.Models;
 
-/// <summary>How bad a readiness problem is: an error makes a result wrong (or there is none), a warning may be fine.</summary>
+/// <summary>How bad a readiness problem is: an error makes a result wrong (or there is none), a warning may be fine, a
+/// reminder is no problem at all (something set by hand that is worth remembering).</summary>
 public enum ReadinessSeverity
 {
     Error,
-    Warning
+    Warning,
+    /// <summary>A reminder — nothing is wrong; it does not count as a problem anywhere.</summary>
+    Info
 }
 
 /// <summary>What a readiness check found (one value per check; <see cref="ReadinessRules.SeverityOf"/> gives its level).</summary>
@@ -46,7 +49,13 @@ public enum ReadinessKind
     RelayAgeSumTooLow,
 
     /// <summary>A mixed relay team («МІКС») with no woman on its legs.</summary>
-    RelayWithoutWoman
+    RelayWithoutWoman,
+
+    /// <summary>A «знятий перегін» of a group that its course(s) no longer have: it takes nothing off.</summary>
+    NeutralLegNotOnCourse,
+
+    /// <summary>The day has «поправка часу станцій»: a reminder of what is entered (nothing is detected).</summary>
+    ClockOffsetsActive
 }
 
 /// <summary>Where a problem is fixed — the page «Перейти» opens. Declared in the order the list shows them.</summary>
@@ -103,7 +112,7 @@ public sealed record ReadinessIssue(ReadinessKind Kind, ReadinessTarget Target, 
     public Guid? ParticipantId { get; init; }
     public Guid? GroupId { get; init; }
     public Guid? GroupSettingsId { get; init; }
-    public Guid? RelayTeamId { get; init; }
+    public Guid? TeamId { get; init; }
 
     /// <summary>«Варіанти за номерами»: the row's number and leg.</summary>
     public int? TeamNumber { get; init; }
@@ -115,10 +124,11 @@ public sealed record ReadinessIssue(ReadinessKind Kind, ReadinessTarget Target, 
     public string FieldKey { get; init; } = string.Empty;
 
     /// <summary>A key stable across reloads (the list keeps its selection by it).</summary>
-    public string Key => string.Join('|', Kind, LinkId ?? GroupSettingsId ?? RelayTeamId ?? DayId, FieldKey, TeamNumber, Leg, Subject);
+    public string Key => string.Join('|', Kind, LinkId ?? GroupSettingsId ?? TeamId ?? DayId, FieldKey, TeamNumber, Leg, Subject);
 }
 
-/// <summary>Every problem of one day, errors first (<see cref="Errors"/> / <see cref="Warnings"/> count them).</summary>
+/// <summary>Every problem of one day, errors first, reminders last (<see cref="Errors"/> / <see cref="Warnings"/> /
+/// <see cref="Infos"/> count them; reminders are not problems).</summary>
 public sealed record DayReadiness(Guid DayId, int DayNumber, IReadOnlyList<ReadinessIssue> Issues)
 {
     public static DayReadiness Empty { get; } = new(Guid.Empty, 0, []);
@@ -126,6 +136,8 @@ public sealed record DayReadiness(Guid DayId, int DayNumber, IReadOnlyList<Readi
     public int Errors => Issues.Count(i => i.Severity == ReadinessSeverity.Error);
 
     public int Warnings => Issues.Count(i => i.Severity == ReadinessSeverity.Warning);
+
+    public int Infos => Issues.Count(i => i.Severity == ReadinessSeverity.Info);
 }
 
 /// <summary>The level of each check, in one place.</summary>
@@ -143,6 +155,7 @@ public static class ReadinessRules
             or ReadinessKind.UnknownDiscipline
             or ReadinessKind.RelayLegCourse
             or ReadinessKind.RelayRunnerWithoutLeg => ReadinessSeverity.Error,
+        ReadinessKind.ClockOffsetsActive => ReadinessSeverity.Info,
         _ => ReadinessSeverity.Warning
     };
 }

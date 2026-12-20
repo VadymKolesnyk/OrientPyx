@@ -23,7 +23,9 @@ public sealed class StartDrawService : IStartDrawService
         DrawSeparationField separation,
         int groupGap = 0,
         int? seed = null,
-        bool considerPreviousDays = false)
+        bool considerPreviousDays = false,
+        IReadOnlyDictionary<Guid, double>? ratings = null,
+        int? seedCount = null)
     {
         ArgumentNullException.ThrowIfNull(startGroups);
 
@@ -39,7 +41,9 @@ public sealed class StartDrawService : IStartDrawService
             for (var gi = 0; gi < startGroup.Count; gi++)
             {
                 var group = startGroup[gi];
-                var ordered = DrawGroupOrder(group.Members, separation, random, considerPreviousDays);
+                var ordered = ratings is not null && group.IsIndividual
+                    ? SeedOrder.Arrange(group.Members, ratings, seedCount, separation, random, considerPreviousDays)
+                    : DrawGroupOrder(group.Members, separation, random, considerPreviousDays);
                 foreach (var member in ordered)
                 {
                     var startTime = globalStart + TimeSpan.FromTicks(interval.Ticks * offset);
@@ -70,7 +74,18 @@ public sealed class StartDrawService : IStartDrawService
         // Each group is independent: drawn from its own start with its own interval.
         foreach (var g in groups)
         {
-            var ordered = DrawGroupOrder(g.Group.Members, separation, random, considerPreviousDays);
+            var method = g.Group.IsIndividual ? g.Method : DrawMethod.Draw;
+            if (method == DrawMethod.Pursuit && g.Pursuit is { } pursuit)
+            {
+                foreach (var a in PursuitDraw.Assign(g.Group.Members, g.Totals ?? new Dictionary<Guid, DrawTotal>(),
+                             pursuit, g.Start, g.Interval, random, separation, considerPreviousDays))
+                    result.Add(new DrawStartAssignment(a.LinkId, a.Start, a.Gap));
+                continue;
+            }
+
+            var ordered = method == DrawMethod.Seeded && g.Ratings is not null
+                ? SeedOrder.Arrange(g.Group.Members, g.Ratings, g.SeedCount, separation, random, considerPreviousDays)
+                : DrawGroupOrder(g.Group.Members, separation, random, considerPreviousDays);
             var slot = 0;
             foreach (var member in ordered)
             {
@@ -90,7 +105,7 @@ public sealed class StartDrawService : IStartDrawService
     /// the lowest-scoring candidate wins (the first of equals, so equally good orders stay random). Without
     /// history the result is exactly the single-pass draw — the same seed gives the same order as before.
     /// </summary>
-    private static IReadOnlyList<DrawParticipant> DrawGroupOrder(
+    internal static IReadOnlyList<DrawParticipant> DrawGroupOrder(
         IReadOnlyList<DrawParticipant> members,
         DrawSeparationField separation,
         Random random,

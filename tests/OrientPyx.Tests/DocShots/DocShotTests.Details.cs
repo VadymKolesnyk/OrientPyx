@@ -106,6 +106,28 @@ public sealed partial class DocShotTests
         await _s.ShotAsync("finish-alerts", "«Налаштування сповіщень»: прокатний і невідомий чіп — сповіщення, звук, блимання на панелі задач.");
         await _s.DismissDialogAsync();
 
+        // «Дистанція ▾ → Зняті перегони»: Ч21 with one leg ticked (shown only — the window is cancelled, nothing is saved).
+        _ = _s.OnUiAsync(() => finish.OpenNeutralLegsCommand.ExecuteAsync(null));
+        await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is NeutralLegsViewModel, "neutral legs open");
+        await _s.OnUiAsync(() =>
+        {
+            var legs = (NeutralLegsViewModel)_s.Vm.Dialogs.Current!;
+            var group = legs.Groups.FirstOrDefault(g => g.Name == "Ч21" && g.HasLegs) ?? legs.Groups.First(g => g.HasLegs);
+            legs.SelectedGroup = group;
+            group.Legs[Math.Min(3, group.Legs.Count - 1)].IsRemoved = true;
+        });
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("neutral-legs", "«Зняті перегони»: у групі Ч21 позначено перегін, час якого не входить у результат.");
+        await _s.DismissDialogAsync();
+
+        // «Дистанція ▾ → Поправка часу станцій»: the finish station half a minute behind (shown only, cancelled).
+        _ = _s.OnUiAsync(() => finish.OpenClockOffsetsCommand.ExecuteAsync(null));
+        await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is ClockOffsetsViewModel, "clock offsets open");
+        await _s.OnUiAsync(() => ((ClockOffsetsViewModel)_s.Vm.Dialogs.Current!).Finish.Text = "+0:00:30");
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("clock-offsets", "«Поправка часу станцій»: поправка фінішної станції +0:00:30.");
+        await _s.DismissDialogAsync();
+
         // The result protocol's live preview, alone.
         await ProtocolPreviewShotAsync("protocols-preview", "Попередній перегляд протоколу результатів (день 1).");
 

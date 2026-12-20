@@ -18,7 +18,7 @@ public sealed partial class CompetitionEditorService
         if (day is null)
             return DayReadiness.Empty;
 
-        var snapshot = await _eventStore.GetDaySnapshotAsync(folder, day.Id, cancellationToken);
+        var snapshot = await ReadJudgedSnapshotAsync(folder, day.Id, cancellationToken);
         return await BuildReadinessAsync(folder, day, snapshot, cancellationToken);
     }
 

@@ -79,4 +79,11 @@ public sealed record StartProtocolRow(
 {
     /// <summary>The participant this row is — the IOF start list finds the runner's extras by it.</summary>
     public Guid ParticipantId { get; init; }
+
+    /// <summary>The runner's team of the day (rogaine or relay); null when none. The IOF start list makes a patrol of
+    /// the rows sharing it.</summary>
+    public Guid? TeamId { get; init; }
+
+    /// <summary>The handicap lag behind the leader (full precision); null when none.</summary>
+    public TimeSpan? HandicapGap { get; init; }
 }

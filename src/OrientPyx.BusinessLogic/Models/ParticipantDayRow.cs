@@ -8,7 +8,7 @@ namespace OrientPyx.BusinessLogic.Models;
 /// shared across days) with its <c>ParticipantDay</c> link (this day's group and chip) so the UI
 /// handles a single row per competitor on the day. <see cref="GroupId"/> null means "no group yet";
 /// <see cref="GroupName"/> carries the resolved name for display. <see cref="DayDefaultDiscipline"/>
-/// lets the row decide whether the discipline-specific Team column is relevant.
+/// lets the row decide which discipline-specific columns are relevant.
 /// </summary>
 public sealed record ParticipantDayRow(
     Guid LinkId,
@@ -48,7 +48,6 @@ public sealed record ParticipantDayRow(
     Guid? GroupId,
     string GroupName,
     string Chip,
-    string Team,
     TimeSpan? StartTime,
     bool OutOfCompetition,
     // The judge's points correction («бонус») for this day; null = none. Editable on point-scoring days,
@@ -63,9 +62,9 @@ public sealed record ParticipantDayRow(
     /// edits go through <c>ICompetitionEditorService.SetParticipantFieldAsync</c>.</summary>
     public IReadOnlyDictionary<string, string> Fields { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>The runner's relay team and leg on this day, as stored (null when not on a team). Edited through
-    /// <c>ICompetitionEditorService.PlaceRelayRunnerAsync</c>, never by the row save.</summary>
-    public RelayPlacement? Relay { get; init; }
+    /// <summary>The runner's team (relay or rogaine) and leg on this day, as stored (null when not on a team). Edited through
+    /// <c>ICompetitionEditorService.PlaceTeamRunnerAsync</c>, never by the row save.</summary>
+    public TeamPlacement? Relay { get; init; }
 }
 
 /// <summary>One participating day's fee inputs: which day it is, the group assigned (null = none), the

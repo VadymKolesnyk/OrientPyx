@@ -49,7 +49,15 @@ public partial class ClassicDrawView : UserControl
             .Custom("ClassicDraw.Col.Selected",
                     () => CheckBoxCell(nameof(ClassicDrawGroupRowViewModel.Selected)),
                     width: 60)
-            .Text("Draw.Col.Group", nameof(ClassicDrawGroupRowViewModel.Name), minWidth: 160)
+            .Text("Draw.Col.Group", nameof(ClassicDrawGroupRowViewModel.Name), minWidth: 160,
+                  toolTipPath: nameof(ClassicDrawGroupRowViewModel.MethodTip))
+            // «Спосіб»: Жереб / Посів / Гандикап; closed for a team / rogaine / relay group (the tooltip on its name says why).
+            .Combo("ClassicDraw.Col.Method",
+                   nameof(ClassicDrawGroupRowViewModel.MethodOptions),
+                   nameof(ClassicDrawGroupRowViewModel.SelectedMethod),
+                   nameof(LabeledOption.Label),
+                   minWidth: 120,
+                   enabledPath: nameof(ClassicDrawGroupRowViewModel.CanChooseMethod))
             .Text("ClassicDraw.Col.Control", nameof(ClassicDrawGroupRowViewModel.FirstControlLabel),
                   minWidth: 90, placeholder: string.Empty)
             .Text("ClassicDraw.Col.Count", nameof(ClassicDrawGroupRowViewModel.CountLabel), minWidth: 70)
@@ -70,6 +78,9 @@ public partial class ClassicDrawView : UserControl
             .Text("Draw.Col.Separation", nameof(DrawResultRowViewModel.SeparationValue),
                   minWidth: 150, placeholder: string.Empty)
             .Text("Draw.Col.PreviousDays", nameof(DrawResultRowViewModel.HistoryLabel), minWidth: 110)
+            .Text("Draw.Col.Rating", nameof(DrawResultRowViewModel.RatingLabel), minWidth: 100, placeholder: string.Empty)
+            .Text("Draw.Col.Total", nameof(DrawResultRowViewModel.TotalLabel), minWidth: 100, placeholder: string.Empty)
+            .Text("Draw.Col.Gap", nameof(DrawResultRowViewModel.GapLabel), minWidth: 100, placeholder: string.Empty)
             .Text("Draw.Col.Group", nameof(DrawResultRowViewModel.GroupName), minWidth: 120)
             .Bands;
     }

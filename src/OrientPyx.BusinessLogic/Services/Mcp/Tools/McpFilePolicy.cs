@@ -15,6 +15,8 @@ internal static class McpFilePolicy
     {
         ["iof_courses"] = [".xml"],
         ["iof_entries"] = [".xml"],
+        ["iof_classes"] = [".xml"],
+        ["iof_organisations"] = [".xml"],
         ["uof"] = [".xml"],
         ["participants_table"] = [".csv", ".txt", ".xlsx"],
         ["rental_chips"] = [".csv", ".txt"],

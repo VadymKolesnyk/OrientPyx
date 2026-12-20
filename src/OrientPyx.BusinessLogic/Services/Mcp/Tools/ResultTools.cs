@@ -85,7 +85,7 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
                 extra = r.Result.Extra.Count == 0 ? null : r.Result.Extra,
             }).ToList(),
             // Teams in the protocol's standing order, cut by the same limit as the rows.
-            relay_teams = g.RelayTeams is null ? null : RelayTeamOrder.Sort(g.RelayTeams, t => t.Result, t => t.Number)
+            relay_teams = g.RelayTeams is null ? null : TeamOrder.Sort(g.RelayTeams, t => t.Result, t => t.Number)
                 .Take(limit is > 0 ? limit.Value : int.MaxValue).Select(t => new
             {
                 number = t.Number,
@@ -120,7 +120,7 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
             "map_counts" => await editor.GetMapCountsAsync(cancellationToken),
             "summary" => await SummaryAsync(competition, cancellationToken),
             "finish_log" => await editor.GetFinishReadoutLogAsync(cancellationToken, day.Id),
-            "relay_teams" => await editor.GetRelayTeamsDataAsync(cancellationToken),
+            "relay_teams" => await editor.GetTeamsDataAsync(cancellationToken),
             "number_variants" => await editor.GetNumberVariantsAsync(cancellationToken),
             "entry_fees" => await EntryFeesAsync(cancellationToken),
             "start_list" => await editor.GetStartProtocolDataAsync(day.Id, cancellationToken),
@@ -152,6 +152,7 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
                 }
                 break;
             case "dashboard" when node is JsonObject dashboard:
+                dashboard["readiness_problems"] = (Int(dashboard["readiness_errors"]) ?? 0) + (Int(dashboard["readiness_warnings"]) ?? 0);
                 foreach (var key in new[] { "first_start", "last_start", "last_on_course_start" })
                     if (Seconds(dashboard[key]) is { } s)
                         dashboard[key + "_text"] = McpTime.Clock(TimeSpan.FromSeconds(s));
@@ -175,6 +176,12 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
                 }).ToArray());
                 break;
             case "readiness":
+                if (node is JsonObject readiness)
+                {
+                    // severity "info" = a reminder (e.g. station clock offsets are on), not a problem: only errors + warnings are problems.
+                    readiness["problems"] = (Int(readiness["errors"]) ?? 0) + (Int(readiness["warnings"]) ?? 0);
+                    readiness["note"] = "Issues with severity \"info\" are reminders, not problems: they are counted in 'infos' only, never in 'errors', 'warnings' or 'problems'.";
+                }
                 foreach (var issue in Items(node?["issues"]))
                 {
                     if (issue["message_key"]?.GetValue<string>() is not { Length: > 0 } key)

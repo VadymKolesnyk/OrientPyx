@@ -302,7 +302,10 @@ internal sealed class HostEndpoints
         var temp = TempFile(".opyx");
         try
         {
-            await LocalArchive.ExportAsync(identifier, temp, cancellationToken);
+            var content = string.Equals(context.Request.Query[Wire.ArchiveContentQuery].ToString(), Wire.ArchiveContentData, StringComparison.OrdinalIgnoreCase)
+                ? ArchiveContent.Data
+                : ArchiveContent.Full;
+            await LocalArchive.ExportAsync(identifier, temp, content, cancellationToken);
             _stations.Touch(station.Token, identifier);
             context.Response.StatusCode = 200;
             context.Response.ContentType = Wire.ZipContentType;

@@ -105,7 +105,7 @@ from <папка>`), а також коли плагін вмикають і в�
 Найзручніше розробляти плагін, запускаючи саму програму з того самого репозиторію:
 
 ```bash
-dotnet build plugins/OrientPyx.Plugins.sln
+dotnet build plugins/OrientPyx.Plugins.slnx
 dotnet run --project src/OrientPyx.Presentation
 ```
 
@@ -125,7 +125,7 @@ dotnet run --project src/OrientPyx.Presentation
 
 ## Налагоджувач {#debugger}
 
-**Програма з вихідного коду.** Відкрийте `OrientPyx.sln` у Visual Studio або Rider, зробіть
+**Програма з вихідного коду.** Відкрийте `OrientPyx.slnx` у Visual Studio або Rider, зробіть
 `OrientPyx.Presentation` проєктом запуску і запустіть налагодження. Відкрийте файл свого плагіна (він в іншому
 рішенні — просто відкрийте `.cs`) і поставте точки зупину: `.pdb` скопійовано разом із DLL, тож налагоджувач їх
 прив'яже.

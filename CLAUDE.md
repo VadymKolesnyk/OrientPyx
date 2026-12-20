@@ -204,10 +204,10 @@ row otherwise). Full conventions — roster banded header, selection and row act
 
 ## Build, test, run
 
-- Build: `dotnet build`. Plugins are a separate solution: `dotnet build plugins/OrientPyx.Plugins.sln`. Run
+- Build: `dotnet build`. Plugins are a separate solution: `dotnet build plugins/OrientPyx.Plugins.slnx`. Run
   `scripts/locked-build.ps1` when several terminals/agents build the same checkout.
 - Run: `dotnet run --project src/OrientPyx.Presentation`.
-- Test: `dotnet test tests/OrientPyx.Tests.sln` — a separate solution (xunit; guide in `tests/README.md`) so the app
+- Test: `dotnet test tests/OrientPyx.Tests.slnx` — a separate solution (xunit; guide in `tests/README.md`) so the app
   solution stays test-free. The snapshot format equals the Debug «Знімок результатів»
   (`scripts/diff-results.ps1`). Run the suite before a release and after any change to results, protocols or
   plugin loading; when a results change is intended, replace the golden with the written `.actual.json`.
@@ -252,7 +252,7 @@ online-results data contract, code signing). Nothing in git (code, tests, the we
 
 Do not add: Clean Architecture / CQRS / MediatR, Docker, or authentication.
 Keep the app lightweight and the four layers + plugin SDK structure above intact (no new projects in
-`OrientPyx.sln`; plugins live under `plugins/` and reference only the SDK; tests live under `tests/`). (The Supabase online-results
+`OrientPyx.slnx`; plugins live under `plugins/` and reference only the SDK; tests live under `tests/`). (The Supabase online-results
 publisher (`.claude/rules/outputs.md`) is the one exception to "no cloud sync" — it is publish-only and stays confined to
 DataAccess.)
 
@@ -284,6 +284,8 @@ These load automatically when you work with matching files; read the one that fi
   step, `·mcp` origin), the SQL sandbox, the stdio bridge, the window's side
 - `team-standings.md` — «Загальнокомандний залік» (settings, builder, documents, online), `GroupName`, the system fields
   «Стать» / «№ команди», veteran relay composition
+- `backups.md` — automatic backups («Файл → Резервні копії»): «data only» archive content, `AutoBackupSettings`, `AutoBackupEngine` /
+  `AutoBackupService`, retention and marked copies, the page
 - `live-outputs.md` — MeOS-parity live outputs: `IIofExportService`, `OutputRunner` / `OutputActivity`, `MopIds`,
   `HttpOutput`, `LocalPortBinder`, the auto-export «Фініш → Автоекспорт» (`AutoExport*`; MOP and the API as they land)
 

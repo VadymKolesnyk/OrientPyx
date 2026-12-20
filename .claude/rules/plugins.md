@@ -85,5 +85,5 @@ the format's structure comes from it, the plugin overrides rules: `EvaluateFinis
   opening and from `EnsurePluginFieldsAsync`; own writer `SetPluginsJsonAsync`, never journalled), else a loaded but
   switched-off plugin, else the raw id. `.opyx` export writes `plugins.json` (required plugins, with `Name`); import
   warns about missing ones but proceeds.
-- **Release**: `build/publish.ps1` builds `plugins/OrientPyx.Plugins.sln` and copies `artifacts/plugins/*` into the
-  package's `plugins\` folder. Build plugins locally with `dotnet build plugins/OrientPyx.Plugins.sln`.
+- **Release**: `build/publish.ps1` builds `plugins/OrientPyx.Plugins.slnx` and copies `artifacts/plugins/*` into the
+  package's `plugins\` folder. Build plugins locally with `dotnet build plugins/OrientPyx.Plugins.slnx`.

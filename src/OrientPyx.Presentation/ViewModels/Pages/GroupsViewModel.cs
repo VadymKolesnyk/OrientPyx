@@ -525,6 +525,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
     public bool ShowPenaltyColumn => Groups.Any(r => r.UsesPenalty);
     public bool ShowMaxLateColumn => Groups.Any(r => r.UsesMaxLate);
     public bool ShowLegCountColumn => Groups.Any(r => r.IsRelay);
+    public bool ShowNeutralLegsColumn => Groups.Any(r => r.HasNeutralLegs);
 
     /// <summary>Raised when the set of visible type-specific columns may have changed; the view
     /// re-applies column visibility in response (columns live outside the visual tree).</summary>
@@ -684,6 +685,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         var showPenalty = ShowPenaltyColumn;
         var showMaxLate = ShowMaxLateColumn;
         var showLegs = ShowLegCountColumn;
+        var showNeutral = ShowNeutralLegsColumn;
         var courseSetter = (DefaultCourseSetter ?? string.Empty).Trim();
         var courseSetterCategory = (DefaultCourseSetterCategory ?? string.Empty).Trim();
         RowSync.Sync(Groups, rows,
@@ -697,7 +699,8 @@ public sealed partial class GroupsViewModel : PageViewModelBase
 
         // A column rebuild repaints the whole grid, so a merge raises it only when the visible set moved.
         if (!merge || showRequired != ShowRequiredCountColumn || showPenalty != ShowPenaltyColumn
-            || showMaxLate != ShowMaxLateColumn || showLegs != ShowLegCountColumn)
+            || showMaxLate != ShowMaxLateColumn || showLegs != ShowLegCountColumn
+            || showNeutral != ShowNeutralLegsColumn)
             RaiseColumnVisibility();
     }
 
@@ -895,6 +898,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ShowPenaltyColumn));
         OnPropertyChanged(nameof(ShowMaxLateColumn));
         OnPropertyChanged(nameof(ShowLegCountColumn));
+        OnPropertyChanged(nameof(ShowNeutralLegsColumn));
         ColumnsChanged?.Invoke(this, EventArgs.Empty);
     }
 

@@ -513,7 +513,6 @@ public sealed class UndoTests : IAsyncLifetime
             ["id:Participants.Col.Chip"] = (A, r => r.Chip, r => r.Chip = "777"),
             ["id:Participants.Col.StartTime"] = (A, r => r.StartTime, r => r.StartTimeText = "10:00:00"),
             ["id:Participants.Col.OutOfCompetition"] = (A, r => r.OutOfCompetition, r => r.OutOfCompetition = !r.OutOfCompetition),
-            ["id:Participants.Col.Team"] = (A, r => r.Team, r => r.Team = "Команда"),
             ["id:Participants.Col.ResultStatus"] = (A, r => r.ResultStatusOverride, r => r.SelectedStatus = r.StatusOptions.First(o => o.Status == FinishStatus.Dnf)),
             ["id:Participants.Col.Bonus"] = (A, r => r.Bonus, r => r.BonusText = "5"),
             ["fee:raised"] = (A, r => r.PaysRaisedFee, r => r.PaysRaisedFee = !r.PaysRaisedFee),
@@ -533,7 +532,7 @@ public sealed class UndoTests : IAsyncLifetime
         var editable = columns.Where(col => col.Kind is not (SheetCellKind.RowResultText or SheetCellKind.TotalFee or SheetCellKind.Actions)).ToList();
         var missing = editable.Where(col => !edits.ContainsKey(col.Key)).Select(col => $"{col.Key} ({col.Kind})").ToList();
         Assert.True(missing.Count == 0, "day columns with no undo coverage: " + string.Join(", ", missing));
-        foreach (var expected in new[] { "id:Participants.Col.Team", "id:Participants.Col.Bonus", "id:Participants.Col.RelayLeg", "fee:raised", "field.flag" })
+        foreach (var expected in new[] { "id:Participants.Col.RelayTeamName", "id:Participants.Col.Bonus", "id:Participants.Col.RelayLeg", "fee:raised", "field.flag" })
             Assert.Contains(editable, col => col.Key == expected);   // the set-up shows what it means to
 
         foreach (var column in editable)
@@ -587,7 +586,6 @@ public sealed class UndoTests : IAsyncLifetime
             ["id:Participants.Col.IsFsouMember"] = new(A, r => r.IsFsouMember, r => r.IsFsouMember = !r.IsFsouMember),
             ["id:Participants.Col.Payment"] = new(A, r => r.Payment, r => r.Payment = "100"),
             ["id:Participants.Col.Note"] = new(A, r => r.Note, r => r.Note = "примітка"),
-            ["id:Participants.Col.Team"] = new(A, r => r.Team, r => r.Team = "Команда"),
             ["fee:raised"] = new(A, r => r.PaysRaisedFee, r => r.PaysRaisedFee = !r.PaysRaisedFee),
             [$"fee:discount:{discount.Id}"] = new(A, r => r.DiscountFlags.Single(f => f.DiscountId == discount.Id).IsSelected,
                 r => r.DiscountFlags.Single(f => f.DiscountId == discount.Id).IsSelected = true),

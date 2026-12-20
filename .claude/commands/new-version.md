@@ -29,7 +29,7 @@ finished (Step 6) — that is where the packages are built, signed and uploaded.
    with PowerShell, `run_in_background: true`, and note its task id:
 
    ```powershell
-   ./scripts/locked-build.ps1 test tests/OrientPyx.Tests.sln *>&1 | Out-File -Encoding utf8 <scratchpad>/tests.log
+   ./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx *>&1 | Out-File -Encoding utf8 <scratchpad>/tests.log
    ```
 
    Do not wait for it here — its result is the gate at the start of Step 3. The `<Version>` bump in Step 2 does not
@@ -98,7 +98,7 @@ notes) regenerate by themselves; the hand-written pages do not.
    It takes the same build lock as the test suite of Step 0, so it starts once the suite is done — that wait is
    expected; never start a second suite. If this step changed `Help.*` texts or `website/content/plugins/api.md`
    while the suite was already running, re-run just those checks afterwards:
-   `./scripts/locked-build.ps1 test tests/OrientPyx.Tests.sln --filter "FullyQualifiedName~LocalizationTests|FullyQualifiedName~PluginDocsTests"`.
+   `./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx --filter "FullyQualifiedName~LocalizationTests|FullyQualifiedName~PluginDocsTests"`.
 5. Nothing to change? Say so in the report and move on. Never skip step 4 when a page or a shot changed.
 
 ## Step 3 — Write the changelog / commit

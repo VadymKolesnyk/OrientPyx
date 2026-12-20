@@ -43,6 +43,8 @@ public sealed record DrawPrepData(IReadOnlyList<DrawGroup> Groups);
 /// <param name="FirstControls">The set of opening controls to test for a shared-first-control clash: one entry
 /// for a fixed course, one per variant for scatter (deduplicated). Empty when <see cref="ChecksClash"/> is
 /// false or the course order is blank.</param>
+/// <param name="IsIndividual">True when the group's competitors are individuals (<see cref="CompetitorModel.Individual"/>):
+/// only then it can be seeded or run as a handicap pursuit; team, rogaine and relay groups are drawn only.</param>
 /// <param name="Variants">For a scatter group, each variant's full ordered control sequence (start/finish and
 /// disabled markers stripped), used to flag two scatter groups that run the identical set of variants as a
 /// same-course clash. Empty for non-scatter groups.</param>
@@ -54,7 +56,8 @@ public sealed record DrawGroup(
     IReadOnlyList<DrawParticipant> Members,
     bool ChecksClash = false,
     IReadOnlyList<string>? FirstControls = null,
-    IReadOnlyList<IReadOnlyList<string>>? Variants = null);
+    IReadOnlyList<IReadOnlyList<string>>? Variants = null,
+    bool IsIndividual = true);
 
 /// <summary>
 /// One competitor in the draw, carrying just what the algorithm needs: the participant-day link id (so the
@@ -101,7 +104,12 @@ public sealed record DrawHistoryEntry(int DayNumber, int Position, int GroupSize
 }
 
 /// <summary>One assigned start time, to be written back onto a participant-day link.</summary>
-public readonly record struct DrawStartAssignment(Guid LinkId, TimeSpan StartTime);
+/// <param name="HandicapGap">The pursuit lag behind the leader, full precision; null when none. A draw writes it
+/// together with the start (so a new draw or a mass start clears an old one).</param>
+/// <param name="KeepGap">True for a manual re-ordering of the start minutes: the link's stored
+/// <see cref="HandicapGap"/> is left alone.</param>
+public readonly record struct DrawStartAssignment(
+    Guid LinkId, TimeSpan StartTime, TimeSpan? HandicapGap = null, bool KeepGap = false);
 
 /// <summary>
 /// Data for manually re-ordering the start sequence within a group on one day: every group that runs on
@@ -136,4 +144,17 @@ public sealed record StartOrderMember(
 /// <param name="Group">The group with its members.</param>
 /// <param name="Start">Start time of the group's first competitor.</param>
 /// <param name="Interval">Gap between consecutive competitors within the group.</param>
-public sealed record ClassicDrawGroup(DrawGroup Group, TimeSpan Start, TimeSpan Interval);
+/// <param name="Method">How the group's order is made; <see cref="DrawMethod.Draw"/> unless the page says otherwise.</param>
+/// <param name="Ratings">Seeded: rank per link id (smaller = stronger); members without one are unrated.</param>
+/// <param name="SeedCount">Seeded: how many of the best to seed; null = all rated.</param>
+/// <param name="Totals">Pursuit: each member's total over the chosen days (see <see cref="DrawRatings.Totals"/>).</param>
+/// <param name="Pursuit">Pursuit: the rules.</param>
+public sealed record ClassicDrawGroup(
+    DrawGroup Group,
+    TimeSpan Start,
+    TimeSpan Interval,
+    DrawMethod Method = DrawMethod.Draw,
+    IReadOnlyDictionary<Guid, double>? Ratings = null,
+    int? SeedCount = null,
+    IReadOnlyDictionary<Guid, DrawTotal>? Totals = null,
+    PursuitOptions? Pursuit = null);

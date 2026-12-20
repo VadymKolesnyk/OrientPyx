@@ -113,6 +113,7 @@ nav:
       - race-day/mop.md
       - race-day/scoreboard-api.md
       - race-day/auto-export.md
+      - race-day/backups.md
       - race-day/network.md
   - Гайди за типом змагань:
       - guides/index.md

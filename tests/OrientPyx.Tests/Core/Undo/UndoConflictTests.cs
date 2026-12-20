@@ -49,14 +49,14 @@ public sealed class UndoConflictTests
 
     private static Guid Id(CompetitionBuilder c, string runner) => c.Runners[runner].Id;
 
-    private static Task<RelayPlacementOutcome> Place(CompetitionBuilder c, string runner, int? team, int? leg, bool replace = false)
-        => Editor.PlaceRelayRunnerAsync(new RelayPlacementRequest(Id(c, runner), c.Day(1).Id, team, leg, replace));
+    private static Task<TeamPlacementOutcome> Place(CompetitionBuilder c, string runner, int? team, int? leg, bool replace = false)
+        => Editor.PlaceTeamRunnerAsync(new TeamPlacementRequest(Id(c, runner), c.Day(1).Id, team, leg, replace));
 
     private static async Task<(int? Team, int? Leg)> PlaceOfAsync(CompetitionBuilder c, string runner)
     {
         var link = await c.GetLinkAsync(runner, 1);
-        var team = link.RelayTeamId is { } teamId
-            ? (await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id)).Single(t => t.Id == teamId).Number
+        var team = link.TeamId is { } teamId
+            ? (await Store.GetTeamsAsync(c.Folder, c.Day(1).Id)).Single(t => t.Id == teamId).Number
             : null;
         return (team, link.Leg);
     }
@@ -234,8 +234,8 @@ public sealed class UndoConflictTests
     public async Task ALegTakenAfterTheStepIsAConflict()
     {
         var c = await BuildRelayAsync();
-        var step = await StepAsync(async () => Assert.Equal(RelayPlacementStatus.Released, (await Place(c, "A", null, null)).Status));
-        Assert.Equal(RelayPlacementStatus.Placed, (await Place(c, "D", 101, 1)).Status);
+        var step = await StepAsync(async () => Assert.Equal(TeamPlacementStatus.Released, (await Place(c, "A", null, null)).Status));
+        Assert.Equal(TeamPlacementStatus.Placed, (await Place(c, "D", 101, 1)).Status);
 
         var result = await RevertUnchangedAsync(c, step, UndoRevertStatus.Conflict);
 
@@ -248,15 +248,15 @@ public sealed class UndoConflictTests
     public async Task ATeamNumberTakenAfterTheStepIsAConflict()
     {
         var c = await BuildRelayAsync();
-        var team = (await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id)).Single(t => t.Number == 101);
-        var step = await StepAsync(async () => Assert.True(await Editor.UpdateRelayTeamAsync(
-            new RelayTeamEdit(team.Id, team.GroupId, 105, team.Name, null, null, false, null))));
-        Assert.Equal(1, await Editor.CreateRelayTeamsAsync(c.Groups["R"].Id, 1, 101));
+        var team = (await Store.GetTeamsAsync(c.Folder, c.Day(1).Id)).Single(t => t.Number == 101);
+        var step = await StepAsync(async () => Assert.True(await Editor.UpdateTeamAsync(
+            new TeamEdit(team.Id, team.GroupId, 105, team.Name, null, null, false, null))));
+        Assert.Equal(1, await Editor.CreateTeamsAsync(c.Groups["R"].Id, 1, 101));
 
         var result = await RevertUnchangedAsync(c, step, UndoRevertStatus.Conflict);
 
         Assert.NotEmpty(result.Conflicts);
-        Assert.Contains((await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id)), t => t.Id == team.Id && t.Number == 105);
+        Assert.Contains((await Store.GetTeamsAsync(c.Folder, c.Day(1).Id)), t => t.Id == team.Id && t.Number == 105);
     }
 
     // ── Swaps and replacements: the values the revert frees are free
@@ -287,9 +287,9 @@ public sealed class UndoConflictTests
     public async Task SwappedTeamNumbersRevertAndRedo()
     {
         var c = await BuildRelayAsync();
-        var teams = (await Store.GetRelayTeamsAsync(c.Folder, c.Day(1).Id)).ToDictionary(t => t.Number!.Value, t => t.Id);
-        var step = await StepAsync(async () => Assert.True(await Editor.SetRelayTeamNumbersAsync(
-            [new RelayTeamNumberChange(teams[101], 102), new RelayTeamNumberChange(teams[102], 101)])));
+        var teams = (await Store.GetTeamsAsync(c.Folder, c.Day(1).Id)).ToDictionary(t => t.Number!.Value, t => t.Id);
+        var step = await StepAsync(async () => Assert.True(await Editor.SetTeamNumbersAsync(
+            [new TeamNumberChange(teams[101], 102), new TeamNumberChange(teams[102], 101)])));
         Assert.Equal((102, 1), await PlaceOfAsync(c, "A"));
 
         var redo = await RevertExpectAsync(step, UndoRevertStatus.Done);
@@ -305,7 +305,7 @@ public sealed class UndoConflictTests
     public async Task AReplacedLegHolderComesBackAndRedoReplacesAgain()
     {
         var c = await BuildRelayAsync();
-        var step = await StepAsync(async () => Assert.Equal(RelayPlacementStatus.Placed, (await Place(c, "C", 101, 1, replace: true)).Status));
+        var step = await StepAsync(async () => Assert.Equal(TeamPlacementStatus.Placed, (await Place(c, "C", 101, 1, replace: true)).Status));
         Assert.Equal((101, 1), await PlaceOfAsync(c, "C"));
         Assert.Equal((null, null), await PlaceOfAsync(c, "A"));
 
@@ -406,13 +406,13 @@ public sealed class UndoConflictTests
     {
         var c = await BuildRelayAsync();
         var step = await StepAsync(async () => Assert.True((await Place(c, "D", 205, 1)).TeamCreated));
-        Assert.Equal(RelayPlacementStatus.Placed, (await Place(c, "E", 205, 2)).Status);
+        Assert.Equal(TeamPlacementStatus.Placed, (await Place(c, "E", 205, 2)).Status);
 
         var result = await RevertUnchangedAsync(c, step, UndoRevertStatus.Conflict);
 
         var conflict = Assert.Single(result.Conflicts);
         Assert.Equal(UndoConflictKind.StillReferenced, conflict.Kind);
-        Assert.Equal(nameof(RelayTeam), conflict.Entity);
+        Assert.Equal(nameof(Team), conflict.Entity);
         Assert.Equal("205", conflict.Row);
         Assert.Equal(nameof(ParticipantDay), conflict.Field);
     }

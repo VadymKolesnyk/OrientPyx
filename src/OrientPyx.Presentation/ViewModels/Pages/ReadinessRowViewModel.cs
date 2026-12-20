@@ -31,7 +31,7 @@ public sealed partial class ReadinessRowViewModel : ObservableObject
 
     public bool IsError => _issue.Severity == ReadinessSeverity.Error;
 
-    /// <summary>Errors sort before warnings.</summary>
+    /// <summary>Errors sort before warnings, reminders last.</summary>
     public int SeveritySort => (int)_issue.Severity;
 
     [ObservableProperty]
@@ -72,7 +72,12 @@ public sealed partial class ReadinessRowViewModel : ObservableObject
     /// <summary>Re-formats the texts (after a language switch).</summary>
     public void Refresh(ILocalizationService localization, int dayNumber)
     {
-        SeverityText = localization.Get(IsError ? "DayReadiness.Severity.Error" : "DayReadiness.Severity.Warning");
+        SeverityText = localization.Get(_issue.Severity switch
+        {
+            ReadinessSeverity.Error => "DayReadiness.Severity.Error",
+            ReadinessSeverity.Info => "DayReadiness.Severity.Info",
+            _ => "DayReadiness.Severity.Warning"
+        });
         Subject = _issue.Subject.Length > 0
             ? _issue.Subject
             : string.Format(CultureInfo.CurrentCulture, localization.Get("DayReadiness.Subject.Day"), dayNumber);

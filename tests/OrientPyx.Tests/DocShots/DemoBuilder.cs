@@ -314,7 +314,6 @@ internal sealed class DemoBuilder
             Coach = Rng.Next(3) == 0 ? "" : Coaches[Rng.Next(Coaches.Length)],
             ClubId = club?.Id,
             RegionId = region?.Id,
-            Team = team ?? string.Empty,
         };
         configure?.Invoke(participant);
         await _store.AddParticipantAsync(Folder, participant);
@@ -333,10 +332,28 @@ internal sealed class DemoBuilder
             };
             configureDay?.Invoke(link);
             await _store.AddParticipantDayAsync(Folder, link);
+            if (team is not null)
+            {
+                await _store.AssignTeamMemberAsync(Folder, await TeamOfDayAsync(day.Id, link.GroupId!.Value, team), link.Id);
+                link.TeamId = _teamsOfDay[(day.Id, link.GroupId!.Value, TextKey.Of(team))];
+            }
             links[day.Number] = link;
         }
         _runnerOrder++;
         return new Runner(participant, chip, links);
+    }
+
+    private readonly Dictionary<(Guid Day, Guid Group, string Key), Guid> _teamsOfDay = [];
+
+    // A rogaine team of the day: the team named so in the group, made without a number on first use.
+    private async Task<Guid> TeamOfDayAsync(Guid dayId, Guid groupId, string name)
+    {
+        var key = (dayId, groupId, TextKey.Of(name));
+        if (_teamsOfDay.TryGetValue(key, out var id))
+            return id;
+        var team = new Team { EventDayId = dayId, GroupId = groupId, Name = name.Trim() };
+        await _store.AddTeamsAsync(Folder, [team]);
+        return _teamsOfDay[key] = team.Id;
     }
 
     public async Task UpdateLinkAsync(ParticipantDay link) => await _store.UpdateParticipantDayAsync(Folder, link);

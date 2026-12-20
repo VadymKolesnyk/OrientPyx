@@ -574,7 +574,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
     // Joins a section's non-blank course facts into one " · "-separated sub-caption line for the preview.
     private static string BuildSubcaption(ResultProtocolSection section)
     {
-        var parts = new[] { section.DistanceText, section.ControlCountText, section.TimeLimitText }
+        var parts = new[] { section.DistanceText, section.ControlCountText, section.TimeLimitText, section.NeutralLegsText }
             .Where(p => !string.IsNullOrWhiteSpace(p));
         return string.Join(" · ", parts);
     }
@@ -707,7 +707,10 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
             RelayVacantLeg: Localization.Get("Protocols.Relay.VacantLeg"),
             RelayCourseMark: Localization.Get("Relay.CourseOf"),
             RelayNoCourseMark: Localization.Get("Relay.NoCourse"),
-            Translate: Localization.Get);
+            Translate: Localization.Get,
+            NeutralLegsLabel: Localization.Get("Protocols.Section.NeutralLegs"),
+            StartMark: Localization.Get("NeutralLegs.StartMark"),
+            FinishMark: Localization.Get("NeutralLegs.FinishMark"));
     }
 
     // The short (abbreviated) caption key for a column, or null when the column has no abbreviation (its full

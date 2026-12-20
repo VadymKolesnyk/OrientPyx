@@ -335,18 +335,18 @@ public sealed class DisciplineRulesTests
         await c.AddGroupAsync("Open", "31 42 53 64", s => s.TimeLimitSeconds = 60 * 60);
 
         // Team Alpha: both punched 31 42 53 (12 points); one also 64, which does not count; the slower one is 2:10 late → 3 minutes × 1 = −3.
-        await c.AddRunnerAsync("A1", "1", "1001", "Open", T(10, 0), p => p.Team = "Alpha");
-        await c.AddRunnerAsync("A2", "2", "1002", "Open", T(10, 0), p => p.Team = "Alpha");
+        await c.AddRunnerAsync("A1", "1", "1001", "Open", T(10, 0), team: "Alpha");
+        await c.AddRunnerAsync("A2", "2", "1002", "Open", T(10, 0), team: "Alpha");
         await c.AddReadoutAsync(1, "1001", "31 42 53 64", T(10, 0), T(10, 50));
         await c.AddReadoutAsync(1, "1002", "53 42 31", T(10, 0), T(11, 2, 10));
         // Team Beta: 31 42 (7 points), in time.
-        await c.AddRunnerAsync("B1", "3", "1003", "Open", T(10, 0), p => p.Team = "Beta");
-        await c.AddRunnerAsync("B2", "4", "1004", "Open", T(10, 0), p => p.Team = "Beta");
+        await c.AddRunnerAsync("B1", "3", "1003", "Open", T(10, 0), team: "Beta");
+        await c.AddRunnerAsync("B2", "4", "1004", "Open", T(10, 0), team: "Beta");
         await c.AddReadoutAsync(1, "1003", "31 42", T(10, 0), T(10, 40));
         await c.AddReadoutAsync(1, "1004", "42 31", T(10, 0), T(10, 41));
         // Team Gamma: one member never finished → unplaced.
-        await c.AddRunnerAsync("G1", "5", "1005", "Open", T(10, 0), p => p.Team = "Gamma");
-        await c.AddRunnerAsync("G2", "6", "1006", "Open", T(10, 0), p => p.Team = "Gamma");
+        await c.AddRunnerAsync("G1", "5", "1005", "Open", T(10, 0), team: "Gamma");
+        await c.AddRunnerAsync("G2", "6", "1006", "Open", T(10, 0), team: "Gamma");
         await c.AddReadoutAsync(1, "1005", "31 42 53 64", T(10, 0), T(10, 30));
         // Solo without a team: scored but never placed.
         await c.AddRunnerAsync("Solo", "7", "1007", "Open", T(10, 0));
@@ -378,8 +378,8 @@ public sealed class DisciplineRulesTests
         cps[0].Points = 3;
         await store.UpdateControlPointAsync(c.Folder, cps[0]);
         await c.AddGroupAsync("Open", "31", s => s.TimeLimitSeconds = 10 * 60);
-        await c.AddRunnerAsync("X1", "1", "1001", "Open", T(10, 0), p => p.Team = "X", d => d.Bonus = 5);
-        await c.AddRunnerAsync("X2", "2", "1002", "Open", T(10, 0), p => p.Team = "X", d => d.Bonus = 2);
+        await c.AddRunnerAsync("X1", "1", "1001", "Open", T(10, 0), team: "X", configureDay: d => d.Bonus = 5);
+        await c.AddRunnerAsync("X2", "2", "1002", "Open", T(10, 0), team: "X", configureDay: d => d.Bonus = 2);
         await c.AddReadoutAsync(1, "1001", "31", T(10, 0), T(10, 30)); // 20 minutes late: penalty capped at the gross 3
         await c.AddReadoutAsync(1, "1002", "31", T(10, 0), T(10, 5));
 
@@ -395,13 +395,13 @@ public sealed class DisciplineRulesTests
         await c.AddControlsAsync(1, "31");
         await c.AddGroupAsync("Open", "31", s => s.TimeLimitSeconds = 60 * 60);
         // Team Late: one member 31 min over the limit (default window 30 min) → OVT, the team gets no place.
-        await c.AddRunnerAsync("L1", "1", "1001", "Open", T(10, 0), p => p.Team = "Late");
-        await c.AddRunnerAsync("L2", "2", "1002", "Open", T(10, 0), p => p.Team = "Late");
+        await c.AddRunnerAsync("L1", "1", "1001", "Open", T(10, 0), team: "Late");
+        await c.AddRunnerAsync("L2", "2", "1002", "Open", T(10, 0), team: "Late");
         await c.AddReadoutAsync(1, "1001", "31", T(10, 0), T(10, 50));
         await c.AddReadoutAsync(1, "1002", "31", T(10, 0), T(11, 31));
         // Team Edge: 29 min over — still placed, with the penalty.
-        await c.AddRunnerAsync("E1", "3", "1003", "Open", T(10, 0), p => p.Team = "Edge");
-        await c.AddRunnerAsync("E2", "4", "1004", "Open", T(10, 0), p => p.Team = "Edge");
+        await c.AddRunnerAsync("E1", "3", "1003", "Open", T(10, 0), team: "Edge");
+        await c.AddRunnerAsync("E2", "4", "1004", "Open", T(10, 0), team: "Edge");
         await c.AddReadoutAsync(1, "1003", "31", T(10, 0), T(11, 29));
         await c.AddReadoutAsync(1, "1004", "31", T(10, 0), T(10, 40));
 

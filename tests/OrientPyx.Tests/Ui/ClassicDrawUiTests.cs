@@ -1,0 +1,162 @@
+using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
+using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
+using OrientPyx.Presentation.ViewModels;
+using OrientPyx.Presentation.ViewModels.Dialogs;
+using OrientPyx.Presentation.ViewModels.Pages;
+using OrientPyx.Tests.Support;
+
+namespace OrientPyx.Tests.Ui;
+
+/// <summary>«Класичне жеребкування»: the «Спосіб» column is remembered per day, the «Посів і гандикап» card comes and
+/// goes with the rows' methods, and a handicap row shows the first free minute from the earlier days' results.</summary>
+[Collection(AppCollection.Name)]
+public sealed class ClassicDrawUiTests
+{
+    private readonly HeadlessApp _app;
+
+    public ClassicDrawUiTests(HeadlessApp app) => _app = app;
+
+    private static IServiceProvider Core => TestEnvironment.Instance.Services;
+
+    [Fact]
+    public async Task MethodIsRemembered_CardComesAndGoes_HandicapShowsTheFirstFreeMinute()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_classic"), dayCount: 2);
+        await c.AddControlsAsync(1, "31");
+        await c.AddControlsAsync(2, "31");
+        await c.AddGroupAsync("Ч21", "31");
+        var start = new TimeSpan(10, 0, 0);
+        foreach (var (name, chip, minutes) in new[] { ("A", "901", 30), ("B", "902", 35), ("C", "903", 40) })
+        {
+            await c.AddRunnerAsync(name, chip[^1..], chip, "Ч21");
+            await c.AddReadoutAsync(1, chip, "31", start, start + TimeSpan.FromMinutes(minutes));
+        }
+        await c.SelectAsync(2);
+        await OpenCompetitionAsync(c.Summary.Identifier);
+
+        await _app.OnUiAsync(() => _app.Vm.OpenClassicDrawCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<ClassicDrawViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.Groups.Count == 1, what: "the group row");
+        var row = page.Groups[0];
+        Assert.True(row.CanChooseMethod);
+        Assert.Equal(DrawMethod.Draw, row.Method);
+        Assert.False(page.ShowSeedingCard);
+
+        // Handicap on: the card appears, the earlier day is offered.
+        await _app.OnUiAsync(() => row.SelectedMethod = row.MethodOptions.Single(o => o.Value == DrawMethod.Pursuit));
+        Assert.True(page.ShowSeedingCard);
+        Assert.True(page.Seeding.ShowPursuit);
+        Assert.False(page.Seeding.ShowSeeding);
+        var day1 = Assert.Single(page.Seeding.Days);
+        await _app.OnUiAsync(() =>
+        {
+            row.Start = "10:00:00";
+            row.Interval = "00:01:00";
+            day1.IsChecked = true;
+        });
+
+        // Leader 30:00, lags 0 / 5 / 10 min, all within the 30 min maximum: the last start 10:10, free from 10:11.
+        await _app.WaitUntilAsync(() => row.FreeMinute == "10:11:00", what: "free minute of the handicap");
+
+        // The choice and the checked day are the page's memory for the day.
+        var editor = Core.GetRequiredService<ICompetitionEditorService>();
+        await _app.WaitUntilAsync(() =>
+        {
+            var s = editor.GetDrawSettingsAsync(c.Day(2).Id, DrawSettingsKind.Classic).GetAwaiter().GetResult();
+            return s is { } && s.Rows.Single().Method == DrawMethod.Pursuit && s.Seeding.DayIds.Contains(c.Day(1).Id);
+        }, what: "settings saved");
+
+        // Back to the draw: the card goes.
+        await _app.OnUiAsync(() => row.SelectedMethod = row.MethodOptions.Single(o => o.Value == DrawMethod.Draw));
+        Assert.False(page.ShowSeedingCard);
+    }
+
+    [Fact]
+    public async Task LanesDraw_RatingColumnComesWithSeeding_AndGoesWithout()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_lanes_rating"), dayCount: 2);
+        await c.AddControlsAsync(1, "31");
+        await c.AddControlsAsync(2, "31");
+        await c.AddGroupAsync("Ч21", "31");
+        var start = new TimeSpan(10, 0, 0);
+        foreach (var (name, chip, minutes) in new[] { ("A", "901", 30), ("B", "902", 35), ("C", "903", 40) })
+        {
+            await c.AddRunnerAsync(name, chip[^1..], chip, "Ч21");
+            await c.AddReadoutAsync(1, chip, "31", start, start + TimeSpan.FromMinutes(minutes));
+        }
+        await c.SelectAsync(2);
+        await OpenCompetitionAsync(c.Summary.Identifier);
+
+        await _app.OnUiAsync(() => _app.Vm.OpenDrawCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<DrawViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.StartGroups.Count > 0, what: "the lanes");
+
+        async Task RunAsync()
+        {
+            _ = _app.OnUiAsync(() => page.RunDrawCommand.ExecuteAsync(null));
+            await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is ConfirmDialogViewModel, what: "run confirmation");
+            var dialog = (ConfirmDialogViewModel)_app.Vm.Dialogs.Current!;
+            await _app.OnUiAsync(() => dialog.ConfirmCommand.Execute(null));
+            // The previous run's rows may still be there: wait for the run's own status line.
+            await _app.WaitUntilAsync(() => page.HasResults && page.StatusMessage.Length > 0, what: "the draw result");
+        }
+
+        // Without «Посів»: no column, no labels.
+        await RunAsync();
+        Assert.False(page.ShowRatingColumn);
+        Assert.All(page.Results, r => Assert.False(r.ShowRating));
+
+        // With «Посів» (the earlier day's place): the column and a label for every rated runner.
+        await _app.OnUiAsync(() => page.SeedingEnabled = true);
+        await _app.OnUiAsync(() => page.Seeding.Days.Single().IsChecked = true);
+        await RunAsync();
+        Assert.True(page.ShowRatingColumn);
+        Assert.All(page.Results, r => Assert.True(r.ShowRating));
+        Assert.Contains(page.Results, r => r.RatingLabel.Length > 0);
+
+        // Off again: the column goes with the next run.
+        await _app.OnUiAsync(() => page.SeedingEnabled = false);
+        await RunAsync();
+        Assert.False(page.ShowRatingColumn);
+    }
+
+    private async Task OpenCompetitionAsync(string identifier)
+    {
+        await _app.SettleAsync();
+        if (_app.Vm.IsEventSelected)
+        {
+            await _app.OnUiAsync(() => _app.Vm.ChangeEventCommand.ExecuteAsync(null));
+            await _app.SettleAsync();
+        }
+        else if (_app.Vm.CurrentView is CreateEventViewModel create)
+        {
+            await _app.OnUiAsync(() => create.CancelCommand.Execute(null));
+            await _app.SettleAsync();
+        }
+        await _app.WaitUntilAsync(() => _app.Vm.CurrentView is EventSelectionViewModel, what: "picker shown");
+        var selection = (EventSelectionViewModel)_app.Vm.CurrentView;
+        if (!selection.Events.Any(e => e.Identifier == identifier))
+        {
+            var items = await selection.FetchEventsAsync();
+            await _app.OnUiAsync(() => selection.Populate(items));
+        }
+        await _app.WaitUntilAsync(() => selection.Events.Any(e => e.Identifier == identifier), what: $"{identifier} listed");
+        await _app.OnUiAsync(async () =>
+        {
+            selection.SelectedEvent = selection.Events.Single(e => e.Identifier == identifier);
+            await selection.OpenCommand.ExecuteAsync(null);
+        });
+        await _app.WaitUntilAsync(() => _app.Vm.IsEventSelected, what: $"{identifier} opened");
+        await _app.SettleAsync();
+    }
+
+    private ShellViewModel Shell()
+    {
+        var field = typeof(MainWindowViewModel).GetField("_shell", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        return (ShellViewModel)field.GetValue(_app.Vm)!;
+    }
+}

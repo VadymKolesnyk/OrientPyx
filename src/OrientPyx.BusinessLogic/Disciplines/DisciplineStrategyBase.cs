@@ -1,6 +1,7 @@
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services.Results;
 
 namespace OrientPyx.BusinessLogic.Disciplines;
 
@@ -99,6 +100,18 @@ public abstract class DisciplineStrategyBase : IDisciplineStrategy
     /// get their own rules later. Set-course overrides this.
     /// </summary>
     public virtual FinishStatusResult EvaluateFinish(FinishContext context) => FinishStatusResult.Of(FinishStatus.None);
+
+    /// <summary>No fixed legs by default (the free-order formats); the ordered formats override it.</summary>
+    public virtual IReadOnlyList<string>? JudgedCourse(FinishContext context) => null;
+
+    /// <summary>
+    /// The codes of a plain course order — <see cref="FinishContext.CourseOrderText"/> as written, else the expected
+    /// controls: the set course's <see cref="JudgedCourse"/>.
+    /// </summary>
+    protected static IReadOnlyList<string> PlainCourse(FinishContext context) =>
+        context.CourseOrderText.Trim().Length > 0
+            ? CourseCodes.CourseOrderCodes(context.CourseOrderText)
+            : context.ExpectedControls;
 
     /// <summary>
     /// Every discipline states its own splits shape: the ordered layout (set course, mixed, scatter, rogaine)

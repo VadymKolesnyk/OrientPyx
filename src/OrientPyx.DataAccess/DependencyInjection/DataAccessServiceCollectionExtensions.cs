@@ -134,6 +134,9 @@ public static class DataAccessServiceCollectionExtensions
         // «Фініш → Автоекспорт»: this computer's folder and the program after a write (never routed).
         services.AddSingleton<IAutoExportWriter, AutoExportWriter>();
 
+        // The files of the automatic backups («Файл → Резервні копії»), this computer's own folder.
+        services.AddSingleton<IBackupFolder, BackupFolder>();
+
         // Renders an on-screen results monitor page (self-contained, auto-refresh + auto-scroll HTML).
         services.AddSingleton<IMonitorHtmlWriter, HtmlMonitorWriter>();
 

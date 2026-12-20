@@ -151,12 +151,13 @@ public sealed partial class ControlPointsViewModel : PageViewModelBase
         // Both BD reads run off the UI thread; every collection/property write below happens
         // afterwards on the UI thread (SQLite has no real async I/O, so this can't stay inline).
         var hasDay = _session.CurrentDay is not null;
-        var (days, points, groups) = await _busy.RunAsync(async () =>
+        var (days, points, groups, offsets) = await _busy.RunAsync(async () =>
         {
             var d = await _editor.GetDaysAsync();
             var p = hasDay ? await _editor.GetControlPointsAsync() : (IReadOnlyList<ControlPoint>)[];
             var g = hasDay ? await _editor.GetGroupDayRowsAsync() : (IReadOnlyList<GroupDayRow>)[];
-            return (d, p, g);
+            var o = hasDay ? await _editor.GetClockOffsetsAsync(_session.CurrentDay!.Id) : ClockOffsets.Empty;
+            return (d, p, g, o);
         });
 
         if (!merge)
@@ -202,7 +203,44 @@ public sealed partial class ControlPointsViewModel : PageViewModelBase
             create: point => new ControlPointRowViewModel(point, Localization, RequestRowSave),
             update: (row, point) => row.Apply(point));
 
+        ShowClockOffsets(offsets);
         UpdatePointsColumn(groups, raiseAlways: !merge);
+    }
+
+    // The «Поправка часу» cells: a start / finish row shows the day's start / finish offset, a control its own code's.
+    private void ShowClockOffsets(ClockOffsets offsets)
+    {
+        foreach (var row in Points)
+        {
+            var offset = row.SelectedType.Value switch
+            {
+                OrientPyx.Plugins.Sdk.ControlPointType.Start => offsets.Start,
+                OrientPyx.Plugins.Sdk.ControlPointType.Finish => offsets.Finish,
+                _ => offsets.For(row.Code ?? string.Empty)
+            };
+            row.SetClockOffset(ClockOffsets.FormatText(offset));
+        }
+    }
+
+    // Writes the offset typed in a row into the day's clock offsets (the start / finish row: the day's own). A text
+    // that is not an offset changes nothing; the cells are re-read either way, so every row of the same station agrees.
+    private async Task SaveClockOffsetAsync(ControlPoint point, string text, CancellationToken token)
+    {
+        if (ClockOffsets.TryParseText(text, out var offset))
+        {
+            var current = await _editor.GetClockOffsetsAsync(point.EventDayId, token);
+            var code = point.Code.Trim();
+            var next = point.Type switch
+            {
+                OrientPyx.Plugins.Sdk.ControlPointType.Start => current.WithStartFinish(offset, current.Finish),
+                OrientPyx.Plugins.Sdk.ControlPointType.Finish => current.WithStartFinish(current.Start, offset),
+                _ => code.Length == 0 ? current : current.WithControl(code, offset)
+            };
+            if (next.Serialize() != current.Serialize())
+                await _editor.SetClockOffsetsAsync(point.EventDayId, next, token);
+        }
+        var shown = await _editor.GetClockOffsetsAsync(point.EventDayId, token);
+        Dispatcher.UIThread.Post(() => ShowClockOffsets(shown));
     }
 
     // Points are shown when the day's default discipline scores points, or any group on the day
@@ -355,7 +393,13 @@ public sealed partial class ControlPointsViewModel : PageViewModelBase
             // ToEntity() reads VM state, so snapshot it here (UI thread); the editor proxy offloads the
             // synchronous SQLite write to the pool. Autosave bypasses the busy overlay on purpose.
             var entity = row.ToEntity();
-            await RunUndoAsync(step, () => _editor.UpdateControlPointAsync(entity, token));
+            var offsetEdit = row.TakeClockOffsetEdit();
+            await RunUndoAsync(step, async () =>
+            {
+                await _editor.UpdateControlPointAsync(entity, token);
+                if (offsetEdit is not null)
+                    await SaveClockOffsetAsync(entity, offsetEdit, token);
+            });
         }
         catch (OperationCanceledException)
         {

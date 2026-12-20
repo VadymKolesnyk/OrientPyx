@@ -127,10 +127,6 @@ public sealed class SheetTable : TemplatedControl
     public static readonly StyledProperty<bool> IsEditingProperty =
         AvaloniaProperty.Register<SheetTable, bool>(nameof(IsEditing));
 
-    /// <summary>Roster auto-build only; team disciplines.</summary>
-    public static readonly StyledProperty<bool> ShowTeamProperty =
-        AvaloniaProperty.Register<SheetTable, bool>(nameof(ShowTeam));
-
     /// <summary>Roster auto-build only; the competition's additional participant fields (one column each).</summary>
     public static readonly StyledProperty<IReadOnlyList<BusinessLogic.Models.CustomField>?> CustomFieldsProperty =
         AvaloniaProperty.Register<SheetTable, IReadOnlyList<BusinessLogic.Models.CustomField>?>(nameof(CustomFields));
@@ -412,12 +408,6 @@ public sealed class SheetTable : TemplatedControl
         IsEditing = _openCombo is { IsDropDownOpen: true };
     }
 
-    public bool ShowTeam
-    {
-        get => GetValue(ShowTeamProperty);
-        set => SetValue(ShowTeamProperty, value);
-    }
-
     public IReadOnlyList<BusinessLogic.Models.CustomField>? CustomFields
     {
         get => GetValue(CustomFieldsProperty);
@@ -602,7 +592,7 @@ public sealed class SheetTable : TemplatedControl
             change.Property == BandsProperty || change.Property == RentalChipsProperty ||
             change.Property == ToggleRentalChipCommandProperty ||
             change.Property == DiscountsProperty || change.Property == RaisedFeeEnabledProperty ||
-            change.Property == ShowTeamProperty || change.Property == ShowScoreProperty ||
+            change.Property == ShowScoreProperty ||
             change.Property == PaymentPerDayProperty || change.Property == CustomFieldsProperty)
         {
             Rebuild();
@@ -740,7 +730,7 @@ public sealed class SheetTable : TemplatedControl
             if (Days is null || Blocks is null)
                 return;
             var builder = new RosterColumnBuilder(Localization);
-            _bands = builder.Build(Days, AsList(Blocks), Discounts ?? [], RaisedFeeEnabled, ShowTeam, ShowScore, PaymentPerDay, _bands,
+            _bands = builder.Build(Days, AsList(Blocks), Discounts ?? [], RaisedFeeEnabled, ShowScore, PaymentPerDay, _bands,
                 CustomFields);
         }
 

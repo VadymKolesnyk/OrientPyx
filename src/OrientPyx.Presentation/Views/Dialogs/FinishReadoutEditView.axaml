@@ -192,6 +192,8 @@
 
                     <!-- Start + finish times on one row. Committed on focus loss (not per keystroke), so the
                          lenient parser never rewrites a half-typed "12:3" into 12:03:00 under the caret. -->
+                    <TextBlock Text="{Binding ClockOffsetHint}" Classes="subtitle" TextWrapping="Wrap"
+                               IsVisible="{Binding HasClockOffsetHint}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="{Binding StartLabel}" Classes="label" />

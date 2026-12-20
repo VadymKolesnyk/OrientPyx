@@ -290,11 +290,11 @@ public sealed class DayReadinessTests
         await c.AddRunnerAsync("101-1", "", "8101011", "R");
         await c.AddRunnerAsync("101-2", "", "8101012", "R");
         var team101 = await c.AddRelayTeamAsync("R", 101, "Т101", 1, ("101-1", 1), ("101-2", 2));
-        await c.AddRunnerAsync("101-x", "", "8101019", "R", configureDay: l => { l.RelayTeamId = team101.Id; l.Leg = null; });
+        await c.AddRunnerAsync("101-x", "", "8101019", "R", configureDay: l => { l.TeamId = team101.Id; l.Leg = null; });
         var store = Sp.GetRequiredService<IEventStore>();
         var dayId = c.Day(1).Id;
-        var unnumbered = new RelayTeam { EventDayId = dayId, GroupId = c.Groups["R"].Id, Number = null, Name = "Без номера" };
-        await store.AddRelayTeamsAsync(c.Folder, [unnumbered]);
+        var unnumbered = new Team { EventDayId = dayId, GroupId = c.Groups["R"].Id, Number = null, Name = "Без номера" };
+        await store.AddTeamsAsync(c.Folder, [unnumbered]);
 
         // «N» takes its courses by leg number: 201.1 has one, 201.2 none.
         await c.AddRunnerAsync("201-1", "", "8102011", "N");
@@ -308,12 +308,12 @@ public sealed class DayReadinessTests
         var readiness = await CheckAsync(c);
 
         var incomplete = Of(readiness, ReadinessKind.RelayTeamIncomplete);
-        Assert.Equal(["2", "3"], incomplete.Single(i => i.RelayTeamId == team101.Id).Args);
-        Assert.Contains(incomplete, i => i.RelayTeamId == unnumbered.Id);     // an empty team too
-        Assert.Equal(unnumbered.Id, Assert.Single(Of(readiness, ReadinessKind.RelayTeamWithoutNumber)).RelayTeamId);
+        Assert.Equal(["2", "3"], incomplete.Single(i => i.TeamId == team101.Id).Args);
+        Assert.Contains(incomplete, i => i.TeamId == unnumbered.Id);     // an empty team too
+        Assert.Equal(unnumbered.Id, Assert.Single(Of(readiness, ReadinessKind.RelayTeamWithoutNumber)).TeamId);
         var withoutLeg = Assert.Single(Of(readiness, ReadinessKind.RelayRunnerWithoutLeg));
         Assert.Equal("101-x", withoutLeg.Subject);
-        Assert.Equal(team101.Id, withoutLeg.RelayTeamId);
+        Assert.Equal(team101.Id, withoutLeg.TeamId);
         Assert.Equal(ReadinessSeverity.Error, withoutLeg.Severity);
 
         // №17 is exactly the participant table's red group cell.

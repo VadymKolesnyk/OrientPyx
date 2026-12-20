@@ -11,23 +11,23 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// own number — changing it is asked by the page); «Етап» (<see cref="LegText"/>); and the read-only leg number «100.2»
 /// (<see cref="BibText"/>). An edit shows at once and is handed to the page, which saves it (or asks, or refuses) and
 /// then reloads — a refused edit goes back with <see cref="Revert"/>. The values come from the stored link
-/// (<see cref="RelayPlacement"/>), not the computed result.
+/// (<see cref="TeamPlacement"/>), not the computed result.
 /// </summary>
-public sealed class RelayCellsViewModel : ObservableObject
+public sealed class TeamCellsViewModel : ObservableObject
 {
     private readonly ILocalizationService _localization;
-    private readonly Action<RelayCellsViewModel, RelayPlacementRequest> _requestPlace;
-    private readonly Action<RelayCellsViewModel, RelayTeamField, string> _requestTeamEdit;
-    private RelayPlacement? _stored;
-    private RelayPlacement? _shown;
+    private readonly Action<TeamCellsViewModel, TeamPlacementRequest> _requestPlace;
+    private readonly Action<TeamCellsViewModel, TeamField, string> _requestTeamEdit;
+    private TeamPlacement? _stored;
+    private TeamPlacement? _shown;
 
-    public RelayCellsViewModel(
+    public TeamCellsViewModel(
         Guid participantId,
         Guid dayId,
-        RelayPlacement? stored,
+        TeamPlacement? stored,
         ILocalizationService localization,
-        Action<RelayCellsViewModel, RelayPlacementRequest> requestPlace,
-        Action<RelayCellsViewModel, RelayTeamField, string> requestTeamEdit)
+        Action<TeamCellsViewModel, TeamPlacementRequest> requestPlace,
+        Action<TeamCellsViewModel, TeamField, string> requestTeamEdit)
     {
         ParticipantId = participantId;
         DayId = dayId;
@@ -43,7 +43,7 @@ public sealed class RelayCellsViewModel : ObservableObject
     public Guid DayId { get; }
 
     /// <summary>The place as last read from the store (null = not on a team).</summary>
-    public RelayPlacement? Stored => _stored;
+    public TeamPlacement? Stored => _stored;
 
     /// <summary>The leg number «100.2» (read-only: it follows the team's number and the leg); the bare team number for a
     /// runner without a leg; blank for a team without a number.</summary>
@@ -66,8 +66,8 @@ public sealed class RelayCellsViewModel : ObservableObject
             }
             Show(text.Length == 0 ? null
                 : _shown is { } shown ? shown with { TeamName = text }
-                : new RelayPlacement(Guid.Empty, null, text, null, 0));
-            _requestTeamEdit(this, RelayTeamField.Name, text);
+                : new TeamPlacement(Guid.Empty, null, text, null, 0));
+            _requestTeamEdit(this, TeamField.Name, text);
         }
     }
 
@@ -81,7 +81,7 @@ public sealed class RelayCellsViewModel : ObservableObject
     /// team with that number.</summary>
     public string TeamText
     {
-        get => RelayTeamNumbers.Text(_shown?.TeamNumber);
+        get => TeamNumbers.Text(_shown?.TeamNumber);
         set
         {
             var text = (value ?? string.Empty).Trim();
@@ -100,8 +100,8 @@ public sealed class RelayCellsViewModel : ObservableObject
             // The leg number moves, so its course is known again only once the page reloads the place.
             Show(_shown is { } shown ? shown with { TeamNumber = number, CourseIssue = null }
                 : number is null ? null
-                : new RelayPlacement(Guid.Empty, number, string.Empty, null, 0));
-            _requestTeamEdit(this, RelayTeamField.Number, text);
+                : new TeamPlacement(Guid.Empty, number, string.Empty, null, 0));
+            _requestTeamEdit(this, TeamField.Number, text);
         }
     }
 
@@ -122,7 +122,7 @@ public sealed class RelayCellsViewModel : ObservableObject
             }
             Show(shown with { Leg = leg, CourseIssue = null });
             // By the team's id: it may have no number yet.
-            _requestPlace(this, new RelayPlacementRequest(ParticipantId, DayId, shown.TeamNumber, leg, TeamId: shown.TeamId));
+            _requestPlace(this, new TeamPlacementRequest(ParticipantId, DayId, shown.TeamNumber, leg, TeamId: shown.TeamId));
         }
     }
 
@@ -158,9 +158,9 @@ public sealed class RelayCellsViewModel : ObservableObject
 
     /// <summary>Sorts «100.2» before «100.10» and before team 101; a team without a number after the numbered ones,
     /// a runner on no team last.</summary>
-    public long BibSort => _shown is { } p ? RelayTeamNumbers.SortKey(p.TeamNumber) * 1000L + (p.Leg ?? 0) : long.MaxValue;
+    public long BibSort => _shown is { } p ? TeamNumbers.SortKey(p.TeamNumber) * 1000L + (p.Leg ?? 0) : long.MaxValue;
 
-    public int TeamSort => _shown is { } p ? RelayTeamNumbers.SortKey(p.TeamNumber) : int.MaxValue;
+    public int TeamSort => _shown is { } p ? TeamNumbers.SortKey(p.TeamNumber) : int.MaxValue;
 
     public int LegSort => _shown?.Leg ?? int.MaxValue;
 
@@ -185,7 +185,7 @@ public sealed class RelayCellsViewModel : ObservableObject
 
     /// <summary>Takes a freshly read place (a reload or the saved edit): the cells show what is stored; only a change
     /// repaints.</summary>
-    public void Apply(RelayPlacement? stored)
+    public void Apply(TeamPlacement? stored)
     {
         _stored = stored;
         if (!Equals(_shown, stored))
@@ -196,7 +196,7 @@ public sealed class RelayCellsViewModel : ObservableObject
     public void Revert() => Show(_stored);
 
     // Raises every cell even when the place is the same: an editor may still hold refused text.
-    private void Show(RelayPlacement? place)
+    private void Show(TeamPlacement? place)
     {
         _shown = place;
         OnPropertyChanged(nameof(BibText));

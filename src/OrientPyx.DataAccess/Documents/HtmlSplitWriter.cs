@@ -165,6 +165,9 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             meta.Add($"{cc} {Esc(labels.ControlCountLabel)}");
         if (g.DistanceKm is { } km)
             meta.Add($"{km.ToString("0.000", CultureInfo.InvariantCulture)} {Esc(labels.DistanceLabel)}");
+        // «Зняті перегони»: why the times read net and which columns are struck.
+        if (g.NeutralLegsText.Length > 0)
+            meta.Add(Esc(g.NeutralLegsText));
         if (meta.Count > 0)
             sb.Append("<span class=\"group-meta\">").Append(string.Join(" &middot; ", meta)).Append("</span>");
         // The free-order table's switch: unticked, the greyed punches (not on the runner's course) drop out, so every
@@ -226,10 +229,11 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
 
         sb.Append("<div class=\"table-wrap\">\n<table class=\"splits ordered\">\n<thead>\n<tr>");
         WriteIdentityHeaders(sb, labels, labels.ColumnResult, showVariant);
+        var neutralColumns = NeutralColumns(g, columns);
         for (var i = 0; i < columns.Count; i++)
-            sb.Append("<th class=\"col-cp\">").Append(Esc(labels.ControlPrefix)).Append('-').Append(i + 1)
+            sb.Append(ControlHead(neutralColumns.Contains(i), labels)).Append(Esc(labels.ControlPrefix)).Append('-').Append(i + 1)
               .Append("<span class=\"cp-code\">(").Append(Esc(columns[i])).Append(")</span></th>");
-        sb.Append("<th class=\"col-cp\">").Append(Esc(labels.ColumnFinish)).Append("</th>");
+        sb.Append(ControlHead(neutralColumns.Contains(finishColumn), labels)).Append(Esc(labels.ColumnFinish)).Append("</th>");
         sb.Append("</tr>\n</thead>\n<tbody>\n");
 
         foreach (var runner in runners)
@@ -240,7 +244,7 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             // A relay leg names its team under the runner, like the free-order table does for every row.
             WriteIdentityCells(sb, runner.Row, showTeam: g.IsRelay, showVariant);
             sb.Append("<td class=\"result\" rowspan=\"2\">").Append(ResultCell(runner.Row))
-              .Append(CumulativeLine(runner.Row, labels)).Append("</td>");
+              .Append(NeutralLine(runner.Row)).Append(CumulativeLine(runner.Row, labels)).Append("</td>");
 
             for (var c = 0; c < columns.Count; c++)
                 WriteOrderedCumulativeCell(sb, runner, c, leadCumulative, bestLeg);
@@ -250,8 +254,8 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             // Second (bottom) row: the leg split with its own leg place, fastest legs (top 3) highlighted.
             sb.Append("<tr class=\"").Append(rowClass).Append(" leg-row\">");
             for (var c = 0; c < columns.Count; c++)
-                WriteOrderedLegCell(sb, runner, c);
-            WriteOrderedLegCell(sb, runner, finishColumn);
+                WriteOrderedLegCell(sb, runner, c, labels);
+            WriteOrderedLegCell(sb, runner, finishColumn, labels);
             sb.Append("</tr>\n");
         }
 
@@ -343,11 +347,16 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         sb.Append("</td>");
     }
 
-    private static void WriteOrderedLegCell(StringBuilder sb, RunnerSplits runner, int col)
+    private static void WriteOrderedLegCell(StringBuilder sb, RunnerSplits runner, int col, SplitExportLabels labels)
     {
         if (!runner.Leg.TryGetValue(col, out var leg))
         {
-            sb.Append("<td class=\"leg-cell\"></td>");
+            // A removed leg («зняті перегони»): its time struck through, with no place and no highlight.
+            if (runner.NeutralLeg.TryGetValue(col, out var removed))
+                sb.Append("<td class=\"leg-cell neutral\" title=\"").Append(Esc(labels.NeutralLegTip)).Append("\">")
+                  .Append("<span class=\"leg\">").Append(FormatClock(removed)).Append("</span></td>");
+            else
+                sb.Append("<td class=\"leg-cell\"></td>");
             return;
         }
         // Highlight the 3 fastest legs at this control (the leg ranking), not just the single best.
@@ -361,6 +370,29 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             sb.Append("<span class=\"rank\">").Append(legRank.ToString(CultureInfo.InvariantCulture)).Append("</span>");
         sb.Append("</td>");
     }
+
+    // The columns a group's removed leg ends in (the finish column for a leg to the finish): where the leg's last control
+    // comes right after its first — those headers are hatched. A leg with a control the table lacks (a «проблемний» one)
+    // marks no header; the runners' own cells still show what was taken off.
+    private static HashSet<int> NeutralColumns(SplitExportGroup g, IReadOnlyList<string> columns)
+    {
+        var marked = new HashSet<int>();
+        foreach (var leg in g.NeutralLegs)
+            for (var col = 0; col <= columns.Count; col++)
+            {
+                var from = col == 0 ? string.Empty : columns[col - 1];
+                var to = col == columns.Count ? string.Empty : columns[col];
+                if (new NeutralLeg(leg.From, leg.To).Is(from, to))
+                    marked.Add(col);
+            }
+        return marked;
+    }
+
+    // A control column's header cell, opened; a removed leg's column is hatched, its hover text says why.
+    private static string ControlHead(bool neutral, SplitExportLabels labels) =>
+        neutral
+            ? $"<th class=\"col-cp neutral\" title=\"{Esc(labels.NeutralLegTip)}\">"
+            : "<th class=\"col-cp\">";
 
     // The podium CSS class for a 1/2/3 rank (gold/silver/bronze), empty for 4th and below.
     private static string PodiumClass(int rank) => rank switch
@@ -422,21 +454,22 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             // scoring punches.
             var teamContext = passage.Any(p => p.CountsForTeam);
             var finish = FinishPunch(row.Splits);
+            var neutral = NeutralPunches(row);
             var courseLegs = extraToggle ? CourseLegs(passage, finish, teamContext) : null;
             var pads = extraToggle ? maxCounted - CountedControls(passage) : 0;
 
             for (var i = 0; i < passage.Count; i++)
-                WriteScoredTopCell(sb, passage[i], teamContext);
+                WriteScoredTopCell(sb, passage[i], teamContext, neutral);
             WriteBlanks(sb, "cp-cell", pads, maxControls - passage.Count);
-            WriteScoredTopCell(sb, finish, teamContext);
+            WriteScoredTopCell(sb, finish, teamContext, neutral);
             sb.Append("</tr>\n");
 
             // Bottom row: the leg split under each control (and the finish leg / penalty).
             sb.Append("<tr class=\"").Append(rowClass).Append(" leg-row\">");
             for (var i = 0; i < passage.Count; i++)
-                WriteScoredLegCell(sb, passage[i], g.HasPoints, teamContext, courseLegs);
+                WriteScoredLegCell(sb, passage[i], g.HasPoints, teamContext, courseLegs, neutral, labels);
             WriteBlanks(sb, "leg-cell", pads, maxControls - passage.Count);
-            WriteScoredLegCell(sb, finish, g.HasPoints, teamContext, courseLegs);
+            WriteScoredLegCell(sb, finish, g.HasPoints, teamContext, courseLegs, neutral, labels);
             sb.Append("</tr>\n");
         }
 
@@ -447,7 +480,8 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     // the result (team-scoring, or — when there is no team — the runner's own scoring punch) is highlighted
     // blue; everything else (a repeat / off-course / personally-but-not-team punch) is greyed out as if not
     // part of the course. An empty position renders blank.
-    private static void WriteScoredTopCell(StringBuilder sb, PassagePunch? p, bool teamContext)
+    private static void WriteScoredTopCell(
+        StringBuilder sb, PassagePunch? p, bool teamContext, IReadOnlyDictionary<PassagePunch, NeutralPunch>? neutral)
     {
         if (p is null)
         {
@@ -460,7 +494,9 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         var code = isFinish ? "&#9873;" : Esc(p.Code); // a flag glyph for the finish column
         sb.Append("<td class=\"").Append(cls).Append("\">");
         sb.Append("<span class=\"code\">").Append(code).Append("</span>");
-        if (p.Elapsed is { } e)
+        // The time from the start, net of the legs taken off before it («зняті перегони»).
+        var elapsed = neutral is not null && neutral.TryGetValue(p, out var n) ? n.Elapsed : p.Elapsed;
+        if (elapsed is { } e)
             sb.Append("<span class=\"cum\">").Append(FormatClock(e)).Append("</span>");
         sb.Append("</td>");
     }
@@ -468,7 +504,8 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     // Bottom cell of a scored runner: the leg split, plus the punch's points (or the finish penalty) when scored.
     private static void WriteScoredLegCell(
         StringBuilder sb, PassagePunch? p, bool hasPoints, bool teamContext,
-        IReadOnlyDictionary<PassagePunch, TimeSpan>? courseLegs = null)
+        IReadOnlyDictionary<PassagePunch, TimeSpan>? courseLegs,
+        IReadOnlyDictionary<PassagePunch, NeutralPunch>? neutral, SplitExportLabels labels)
     {
         if (p is null)
         {
@@ -480,6 +517,9 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         var isControl = p.Kind == PassageKind.Control;
         var counts = isControl && Counts(p, teamContext);
         var extra = !isControl ? "" : counts ? " scoring" : " unscored";
+        // A leg taken off the result («зняті перегони») is struck through, its hover text says why.
+        if (neutral is not null && neutral.TryGetValue(p, out var n) && n.Removed)
+            extra += " neutral\" title=\"" + Esc(labels.NeutralLegTip);
         sb.Append("<td class=\"leg-cell").Append(extra).Append("\">");
         // With the off-course punches hidden the leg runs from the previous course control, not from a hidden
         // punch: that second time is carried only where it differs, and the CSS swaps the two.
@@ -578,6 +618,22 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     private static PassagePunch? FinishPunch(SplitsView splits) =>
         splits.Passage.LastOrDefault(p => p.Kind == PassageKind.Finish);
 
+    /// <summary>A punch of a run with «зняті перегони»: whether its leg was taken off and its net time from the start.</summary>
+    private readonly record struct NeutralPunch(bool Removed, TimeSpan? Elapsed);
+
+    // A run's punches (by reference) under its removed legs; null when nothing was taken off — the punches' own times stand.
+    private static Dictionary<PassagePunch, NeutralPunch>? NeutralPunches(SplitExportRow row)
+    {
+        if (row.NeutralRows.Count == 0)
+            return null;
+        var passage = row.Splits.Passage;
+        var net = NeutralLegList.NetElapsed(passage, row.NeutralRows);
+        var punches = new Dictionary<PassagePunch, NeutralPunch>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < passage.Count; i++)
+            punches[passage[i]] = new NeutralPunch(i < row.NeutralRows.Count && row.NeutralRows[i], net[i]);
+        return punches;
+    }
+
     // ── Helpers
 
     // The «Варіант» column shows only in a group where some runner ran a named variant (scatter, relay leg courses).
@@ -617,6 +673,12 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             ? string.Empty
             : $"<span class=\"sub-cumul\" title=\"{Esc(labels.ColumnCumulative)}\">{Esc(row.CumulativeText)}</span>";
 
+    // What the removed legs took off an OK result, small under it («−10:00»), the stretches as its hover text. Empty otherwise.
+    private static string NeutralLine(SplitExportRow row) =>
+        row.NeutralText.Length == 0
+            ? string.Empty
+            : $"<span class=\"result-detail neutral\" title=\"{Esc(row.NeutralTooltip)}\">{Esc(row.NeutralText)}</span>";
+
     // The extra class of a relay team's first row (after another team): the heavy separator line above it.
     private static string TeamStartClass(SplitExportRow row) => row.StartsTeam ? " team-start" : string.Empty;
 
@@ -632,6 +694,7 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         sb.Append(ResultCell(row));
         if (row.IsOk && row.ResultDetail.Length > 0)
             sb.Append("<span class=\"result-detail\">").Append(Esc(row.ResultDetail)).Append("</span>");
+        sb.Append(NeutralLine(row));
         sb.Append(CumulativeLine(row, labels));
         sb.Append("</td>");
     }
@@ -765,6 +828,16 @@ table.splits td.place { font-weight: 700; color: var(--accent); }
 table.splits td.result { font-weight: 600; }
 /* The penalty/bonus detail under a scored result total (e.g. "−3 +2"), in a smaller muted line. */
 table.splits td.result .result-detail { display: block; font-weight: 400; color: var(--muted); font-size: 0.78em; }
+/* «Зняті перегони»: a removed leg's time is struck through in red (never ranked or highlighted), its cell and its column
+   header hatched, and the time taken off shows in red under the result; the time from the start stands still over the
+   leg, so the finish reads the result. */
+table.splits td.leg-cell.neutral { background: repeating-linear-gradient(135deg, #fff 0 4px, #eceff4 4px 8px); }
+table.splits td.leg-cell.neutral .leg {
+  text-decoration: line-through; text-decoration-color: var(--dnf); text-decoration-thickness: 2px;
+  color: #4b5563; font-weight: 600;
+}
+table.splits thead th.col-cp.neutral { background: repeating-linear-gradient(135deg, #eef1f6 0 5px, #d3d9e3 5px 10px); }
+table.splits td.result .result-detail.neutral { color: var(--dnf); font-weight: 600; }
 table.splits tr.dnf td.name { color: var(--dnf); }
 table.splits td.name .sub-team { display: block; font-weight: 400; color: var(--muted); font-size: 0.78em; }
 /* The course variant the runner ran (scatter variant / relay leg course). */
@@ -1136,6 +1209,8 @@ table.ordered tr.leg-row td.detail.picked {
         public required SplitExportRow Row { get; init; }
         public Dictionary<int, TimeSpan> Cumulative { get; } = [];
         public Dictionary<int, TimeSpan> Leg { get; } = [];
+        /// <summary>The legs taken off the result («зняті перегони»): shown struck through, never ranked or highlighted.</summary>
+        public Dictionary<int, TimeSpan> NeutralLeg { get; } = [];
         public Dictionary<int, int> Rank { get; } = [];
         public Dictionary<int, int> LegRank { get; } = [];
 
@@ -1160,12 +1235,18 @@ table.ordered tr.leg-row td.detail.picked {
             // walk the columns forward, matching each on-course punch to the next column with that code, so
             // repeats still land on distinct columns.
             var next = 0;
-            foreach (var p in row.Splits.Passage)
+            // «Зняті перегони»: the times from the start read net, a removed leg goes aside (struck, unranked).
+            var neutralRows = row.NeutralRows;
+            var net = neutralRows.Count > 0 ? NeutralLegList.NetElapsed(row.Splits.Passage, neutralRows) : null;
+            for (var i = 0; i < row.Splits.Passage.Count; i++)
             {
+                var p = row.Splits.Passage[i];
+                var elapsed = net is null ? p.Elapsed : net[i];
+                var legs = i < neutralRows.Count && neutralRows[i] ? rs.NeutralLeg : rs.Leg;
                 if (p.Kind == PassageKind.Finish)
                 {
-                    if (p.Elapsed is { } fe) rs.Cumulative[finishColumn] = fe;
-                    if (p.Leg is { } fl) rs.Leg[finishColumn] = fl;
+                    if (elapsed is { } fe) rs.Cumulative[finishColumn] = fe;
+                    if (p.Leg is { } fl) legs[finishColumn] = fl;
                     continue;
                 }
                 if (p.Kind != PassageKind.Control || !p.OnCourse)
@@ -1197,8 +1278,8 @@ table.ordered tr.leg-row td.detail.picked {
                     next = found + 1;
                 }
 
-                if (p.Elapsed is { } e) rs.Cumulative[column] = e;
-                if (p.Leg is { } l) rs.Leg[column] = l;
+                if (elapsed is { } e) rs.Cumulative[column] = e;
+                if (p.Leg is { } l) legs[column] = l;
             }
 
             // How far the cumulative times stay comparable: an OK run all the way (the finish column

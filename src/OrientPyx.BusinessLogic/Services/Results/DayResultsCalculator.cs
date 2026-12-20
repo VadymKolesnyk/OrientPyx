@@ -68,11 +68,8 @@ internal sealed partial class DayResultsCalculator
                     DisciplineSettings.Resolve(strategy, snapshot.DisciplineSettings, day.Id);
             return values;
         }
-        // Team name per participant — the team lives on the participant (competition-level), not on the
-        // per-day link, so resolve it once for the team ranking below.
         var participants = snapshot.Participants;
         var participantById = participants.ToDictionary(p => p.Id);
-        var teamByParticipant = participants.ToDictionary(p => p.Id, p => p.Team.Trim());
 
         // Latest read-out per chip (the "last read-out" rule): highest Order wins on a repeated chip.
         var latestByChip = new Dictionary<string, FinishReadout>(TextKey.Comparer);
@@ -86,7 +83,7 @@ internal sealed partial class DayResultsCalculator
         }
 
         var results = new Dictionary<Guid, ParticipantDayResult>(links.Count);
-        var relayTeamsById = snapshot.RelayTeams.ToDictionary(t => t.Id);
+        var teamsById = snapshot.Teams.ToDictionary(t => t.Id);
         var relayLinks = new List<ParticipantDay>();
 
         // (a) + (b): competitors and evaluation.
@@ -97,7 +94,7 @@ internal sealed partial class DayResultsCalculator
             var strategy = _strategies.For(gs?.DisciplineOverride ?? dayDefault);
             // A relay runner (their team's group runs a relay, Р-22) or a runner of a relay group: evaluated by the
             // relay pass below, legs in order.
-            if (RelayTeamOf(link, relayTeamsById, settingsByGroup, dayDefault) is not null
+            if (RelayTeamOf(link, teamsById, settingsByGroup, dayDefault) is not null
                 || strategy.Competitors == CompetitorModel.TeamWithLegs)
             {
                 relayLinks.Add(link);
@@ -121,9 +118,10 @@ internal sealed partial class DayResultsCalculator
                 continue;
             }
 
-            var (finish, resolvedStart) = FinishEvaluator.Evaluate(
+            var evaluation = FinishEvaluator.Evaluate(
                 _strategies, readout, link, settingsByGroup, startFinishCodes, disabledCodes, dayDefault, variantsByGroup,
                 SettingsOf);
+            var (finish, resolvedStart) = evaluation;
             var computed = finish.Status;
             var status = link.ResultStatusOverride ?? computed;
 
@@ -134,8 +132,9 @@ internal sealed partial class DayResultsCalculator
                 || readout.FinishTime is not null
                 || CourseCodes.SplitCodes(readout.Punches).Any(c => !startFinishCodes.Contains(c));
 
+            // «Зняті перегони» are not counted.
             var resultTime = status == FinishStatus.Ok && resolvedStart is { } rs && readout.FinishTime is { } f
-                ? f - rs
+                ? evaluation.Neutral.Apply(f - rs)
                 : (TimeSpan?)null;
 
             HashSet<string>? punchedAllowed = null;
@@ -169,7 +168,8 @@ internal sealed partial class DayResultsCalculator
                 // so it doesn't shift the others). Team поза конкурсом is the team pass's job.
                 OutOfCompetition = !isTeam && link.OutOfCompetition,
                 AdjustedTime = resultTime,
-                Missed = finish.Missed
+                Missed = finish.Missed,
+                Neutral = evaluation.Neutral
             };
 
             // The elapsed time (finish − start) feeds a team's over-time penalty (max member time) and
@@ -190,7 +190,7 @@ internal sealed partial class DayResultsCalculator
         var views = new ParticipantViews(snapshot);
         var relayInput = new RelayInputs(day, snapshot, settingsByGroup, variantsByGroup, startFinishCodes, disabledCodes,
             latestByChip, SettingsOf, views, dayDate);
-        var teams = relayLinks.Count > 0 || snapshot.RelayTeams.Count > 0
+        var teams = relayLinks.Count > 0 || snapshot.Teams.Count > 0
             ? EvaluateRelay(relayInput, relayLinks, results)
             : [];
         foreach (var e in evaluated)
@@ -249,15 +249,16 @@ internal sealed partial class DayResultsCalculator
             var result = results[link.Id];
             if (e.Strategy.Competitors == CompetitorModel.Team)
             {
-                var teamKey = CourseCodes.TeamKeyFor(link, teamByParticipant);
+                // The runner's team of the day (a rogaine team is a Team like a relay one, without legs).
+                var teamId = link.TeamId is { } tid && teamsById.ContainsKey(tid) ? tid : (Guid?)null;
                 // A member with no read-out makes their team incomplete — the team earns no place until every
                 // IN-COMPETITION member has finished. A поза конкурсом member who never read out does NOT drop
                 // the team (the team pass excludes them from the OK check).
                 bucket.Members.Add(e.HasReadout
                     ? new TeamMemberEntry(
-                        link.Id, link.GroupId, teamKey, link.OutOfCompetition,
+                        link.Id, link.GroupId, teamId, link.OutOfCompetition,
                         result.Status == FinishStatus.Ok, e.PunchedAllowed ?? [], e.Elapsed, e.Settings, link.Bonus)
-                    : TeamMemberEntry.Incomplete(link.Id, link.GroupId, teamKey, link.OutOfCompetition, link.Bonus));
+                    : TeamMemberEntry.Incomplete(link.Id, link.GroupId, teamId, link.OutOfCompetition, link.Bonus));
             }
             // Only OK results are placed; a non-positive result time can't be ranked by time. A поза
             // конкурсом runner is NOT placed and does NOT occupy a position — they are left out of the

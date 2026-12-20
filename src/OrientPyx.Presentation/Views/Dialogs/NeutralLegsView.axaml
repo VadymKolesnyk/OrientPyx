@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="using:OrientPyx.Presentation.Behaviors"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
+             mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="560"
+             x:Class="OrientPyx.Presentation.Views.Dialogs.NeutralLegsView"
+             x:DataType="dialogs:NeutralLegsViewModel">
+
+    <!-- Centered card; the backdrop is supplied by the host overlay. -->
+    <Border Background="{DynamicResource SurfaceCard}"
+            CornerRadius="12"
+            Width="720" MaxHeight="640"
+            BoxShadow="0 10 40 0 #40000000"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            ClipToBounds="True">
+        <DockPanel LastChildFill="True">
+
+            <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
+                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
+                    Padding="22,16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Hint}" Classes="subtitle" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"
+                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0"
+                    Padding="22,14">
+                <DockPanel>
+                    <Button DockPanel.Dock="Left" Classes="ghost"
+                            Content="{Binding Localization[NeutralLegs.CopyToOthers]}"
+                            ToolTip.Tip="{Binding Localization[NeutralLegs.CopyToOthers.Tip]}"
+                            Command="{Binding CopyToOtherGroupsCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                        <Button Content="{Binding Localization[Common.Cancel]}"
+                                Classes="ghost"
+                                Command="{Binding CancelCommand}" />
+                        <Button behaviors:AutoFocus.OnOpen="True" Content="{Binding Localization[Common.Save]}"
+                                Classes="accent"
+                                Command="{Binding ConfirmCommand}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Panel Margin="22,18" MinHeight="320">
+                <TextBlock Text="{Binding Empty}" Classes="subtitle" TextWrapping="Wrap"
+                           IsVisible="{Binding !HasGroups}" />
+                <Grid ColumnDefinitions="200,16,*" IsVisible="{Binding HasGroups}">
+                    <!-- The day's groups; a count of the legs taken out beside the name. -->
+                    <ListBox Grid.Column="0" ItemsSource="{Binding Groups}"
+                             SelectedItem="{Binding SelectedGroup, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:NeutralLegsGroupItem">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Classes="badge" IsVisible="{Binding HasRemoved}">
+                                        <TextBlock Text="{Binding RemovedBadge}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
+                                               Opacity="{Binding HasLegs, Converter={StaticResource BoolToOpacity}}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- The selected group's legs. -->
+                    <ContentControl Grid.Column="2" Content="{Binding SelectedGroup}">
+                      <ContentControl.ContentTemplate>
+                        <DataTemplate x:DataType="dialogs:NeutralLegsGroupItem">
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top" Classes="label" Margin="0,0,0,8" Text="{Binding Name}" />
+                        <TextBlock DockPanel.Dock="Top" Classes="subtitle" TextWrapping="Wrap"
+                                   Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Legs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="dialogs:NeutralLegItem">
+                                        <CheckBox IsChecked="{Binding IsRemoved, Mode=TwoWay}"
+                                                  Content="{Binding Label}" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                        </DataTemplate>
+                      </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Grid>
+            </Panel>
+
+        </DockPanel>
+    </Border>
+
+</UserControl>

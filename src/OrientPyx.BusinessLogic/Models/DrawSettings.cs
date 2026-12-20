@@ -53,6 +53,15 @@ public sealed class DrawSettings
 
     /// <summary>Classic and mass-start pages: one entry per group row.</summary>
     public List<DrawGroupRowSettings> Rows { get; set; } = [];
+
+    /// <summary>Seeding («Посів») and the shared days/basis of the pursuit; a stored row without it reads as defaults.</summary>
+    public SeedingSettings Seeding { get; set; } = new();
+
+    /// <summary>The handicap («Гандикап») rules, shared by every pursuit group of the classic page.</summary>
+    public PursuitSettings Pursuit { get; set; } = new();
+
+    /// <summary>Lane page: whether the page-level seeding is on.</summary>
+    public bool SeedingEnabled { get; set; }
 }
 
 /// <summary>One lane (start group) of the lane-based draw: the groups it holds, in start order.</summary>
@@ -71,6 +80,9 @@ public sealed class DrawGroupRowSettings
     public string Start { get; set; } = "11:00:00";
 
     public string Interval { get; set; } = "00:01:00";
+
+    /// <summary>Classic page: how the group's order is made («Спосіб»); an old row reads as the ordinary draw.</summary>
+    public DrawMethod Method { get; set; } = DrawMethod.Draw;
 
     /// <summary>Mass-start page, relay group: the "hh:mm:ss" restart text per leg (2…N) as typed; blank = none.</summary>
     public Dictionary<int, string> Restarts { get; set; } = [];

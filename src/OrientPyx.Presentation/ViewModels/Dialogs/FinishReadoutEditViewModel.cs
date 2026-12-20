@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Localization;
+using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels.Pages;
 
 namespace OrientPyx.Presentation.ViewModels.Dialogs;
@@ -87,6 +88,7 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
         var anchor = data.FinishTime ?? data.StartTime ?? data.Punches.FirstOrDefault(p => p.Time is not null)?.Time;
         _anchorDate = (anchor?.ToLocalTime() ?? DateTimeOffset.Now).Date;
 
+        _clockOffsets = data.ClockOffsets;
         ChipNumber = data.ChipNumber;
         _startTimeOfDay = ToLocalTimeOfDay(data.StartTime);
         _finishTimeOfDay = ToLocalTimeOfDay(data.FinishTime);
@@ -254,6 +256,18 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
         EffectiveHolderId is { } id && _participantStarts.TryGetValue(id, out var start) && start is not null
             ? StartTimeFormat.Format(start)
             : Localization.Get("FinishRead.Edit.ProtocolStartNone"));
+
+    private readonly IReadOnlyList<ClockOffsetEntry> _clockOffsets;
+
+    /// <summary>
+    /// «з поправкою станції +1:00:00»: the times above are the station's own, the results add the day's clock offsets —
+    /// blank when none applies to this read-out.
+    /// </summary>
+    public string ClockOffsetHint => _clockOffsets.Count == 0
+        ? string.Empty
+        : string.Format(Localization.Get("ClockOffsets.EditHint"), ClockOffsetTexts.Describe(_clockOffsets, Localization));
+
+    public bool HasClockOffsetHint => _clockOffsets.Count > 0;
 
     /// <summary>True when the chip has a holder (current or picked) whose protocol start can be shown.</summary>
     public bool ShowProtocolStart => EffectiveHolderId is not null;

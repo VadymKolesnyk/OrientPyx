@@ -36,15 +36,19 @@ public static class McpToolCatalog
     public static readonly string[] SettingsKinds =
     [
         "result_protocol", "start_protocol", "judges_start_protocol", "summary_protocol", "draw_lanes", "draw_classic",
-        "monitor", "online_publish", "statement", "iof_export", "chip_scan", "discipline", "plugin_report",
+        "monitor", "online_publish", "statement", "iof_export", "chip_scan", "discipline", "plugin_report", "team_standings",
     ];
 
-    public static readonly string[] ImportKinds = ["iof_courses", "iof_entries", "participants_table", "uof", "rental_chips", "readouts"];
+    /// <summary>What get_settings reads: the stored settings and the day rules that have their own writers (set_clock_offsets, set_neutral_legs).</summary>
+    public static readonly string[] GetSettingsKinds = [.. SettingsKinds, "clock_offsets", "neutral_legs"];
+
+    public static readonly string[] ImportKinds =
+        ["iof_courses", "iof_entries", "participants_table", "uof", "rental_chips", "readouts", "iof_classes", "iof_organisations"];
 
     public static readonly string[] ExportKinds =
     [
         "result_protocol", "start_protocol", "judges_start_protocol", "summary_protocol", "splits_html", "iof_results",
-        "iof_start_list", "statement", "participants_csv", "participants_xlsx", "plugin_report",
+        "iof_start_list", "iof_courses", "statement", "participants_csv", "participants_xlsx", "plugin_report",
     ];
 
     public static readonly string[] ShowPages =
@@ -55,10 +59,10 @@ public static class McpToolCatalog
 
     private static readonly JsonObject ParticipantFields = Map(
         "Fields to set. Person: full_name, bib (номер), birth_date (YYYY-MM-DD), club, region, dussh (ДЮСШ), rank (розряд), coach, " +
-        "representative, team, fsou_code, fsou_member (bool), note, checked_in (мандатку пройдено, bool), pays_raised_fee (bool), " +
+        "representative, fsou_code, fsou_member (bool), note, checked_in (мандатку пройдено, bool), pays_raised_fee (bool), " +
         "sex (стать: Ч / Ж; a blank one is filled from a Ч…/Ж… group), team_number (№ команди in a team standing, int; \"\" = none), " +
         "fst (ФСТ: sports society / department code from the FSOU base — О, С, У, Д, К, Т, ЗСУ…; \"\" = none), " +
-        "field.<key> (additional field, see describe_data), discount.<name> (bool). Day (needs 'day'): group, chip, start_time " +
+        "field.<key> (additional field, see describe_data), discount.<name> (bool). Day (needs 'day'): group, team (the team of the day by name — rogaine or relay; \"\" = off it), chip, start_time " +
         "(HH:mm:ss, null = none), out_of_competition (П/К, bool), status (OK/MP/DNF/DNS/DSQ/OVT, null = computed), bonus (int, ±«Бали»), " +
         "payment, raised_fee (bool), in_day (bool: add to / take off the day; off the only day = deleted). Club/region/dussh by name; null clears.");
 
@@ -86,7 +90,8 @@ public static class McpToolCatalog
             McpToolClass.Read, Idempotent: true),
         new("get_participant", "Participant card",
             "Everything about one person: identity, every day (group, chip, start, П/К, status, result, place, «Бали», «Очки»), " +
-            "entry fee, additional fields and, per day, the splits of the read-out.",
+            "entry fee, additional fields and, per day, the splits of the read-out (the passage as judged, i.e. with the day's station " +
+            "clock offsets applied) and, for a pursuit start, handicap_gap_s (the «Гандикап» lag behind the leader).",
             Obj(Req("participant", Str("Participant id, bib or exact full name.")), Day,
                 Opt("include_splits", Bool("Include splits (default true)."))),
             McpToolClass.Read, Idempotent: true),
@@ -121,7 +126,8 @@ public static class McpToolCatalog
             "per control the leg time, elapsed time, whether it counted.",
             Obj(Req("participant", Str("Participant id, bib or exact full name.")), Day), McpToolClass.Read, Idempotent: true),
         new("get_report", "Report",
-            "A ready report: readiness (перевірка готовності дня), dashboard (панель), map_counts (кількість карт), summary " +
+            "A ready report: readiness (перевірка готовності дня: issues have severity error / warning / info — info is a reminder such as " +
+            "«Поправка часу станцій» being on, not a problem: counted in 'infos', not in 'problems'), dashboard (панель, readiness_errors / warnings / infos), map_counts (кількість карт), summary " +
             "(сума днів), finish_log (журнал зчитки), relay_teams, number_variants (варіанти за номерами), entry_fees (внески), " +
             "start_list (стартовий протокол).",
             Obj(Req("kind", Enum("Which report.", ReportKinds)), Day), McpToolClass.Read, Idempotent: true),
@@ -136,8 +142,12 @@ public static class McpToolCatalog
             McpToolClass.Read, Idempotent: true),
         new("get_settings", "Settings",
             "Stored settings of the competition as JSON (the same that save_settings patches): protocols, draw, monitor, online " +
-            "publishing (no keys), statement, IOF export, chip scan, a discipline's settings, a plugin report's settings.",
-            Obj(Req("kind", Enum("Which settings.", SettingsKinds)), Day,
+            "publishing (no keys), statement, IOF export, chip scan, a discipline's settings, a plugin report's settings. Also reads " +
+            "the day's «Поправка часу станцій» (clock_offsets: what is ADDED to each station's time when results, splits, slips and " +
+            "exports are judged — raw read-outs stay as read) and «Зняті перегони» (neutral_legs per group); those two are changed " +
+            "by set_clock_offsets / set_neutral_legs, not save_settings. The start-protocol settings list the columns, among them " +
+            "«Відставання» (handicap_gap, hidden by default).",
+            Obj(Req("kind", Enum("Which settings.", GetSettingsKinds)), Day,
                 Opt("discipline", Str("For kind=discipline: discipline id; default the day's.")),
                 Opt("report", Str("For kind=plugin_report: report id."))),
             McpToolClass.Read, Idempotent: true),
@@ -147,9 +157,23 @@ public static class McpToolCatalog
             McpToolClass.Read),
         new("get_background_status", "Background processes",
             "What runs in the OrientPyx window in the background (the top-bar «Процеси»: finish auto-read (автозчитка), results monitor, " +
-            "online results, the assistant) with each one's status line and whether it is failing, plus the finish desk of the day: " +
+            "online results, the automatic backups, auto-export (IOF XML / MOP), the scoreboard API, the assistant) with each one's " +
+            "status line and whether it is failing, plus the finish desk of the day: " +
             "read-outs, runners read, on course, unknown chips, the last read-out. Read only — starting / stopping is done by the user.",
             Obj(Day), McpToolClass.Read, Idempotent: true),
+        new("get_action_log", "Action log",
+            "«Довідка → Журнал дій»: the committed changes of the competition's data, newest first — when, from which machine (origin; " +
+            "«…·mcp» = the assistant), which row (entity, subject, day) and the changed fields «було → стало», with names instead of ids. " +
+            "Use it to answer who changed what and when; list_changes is only your own changes with undo. Read only.",
+            Obj(Opt("limit", Int("Max entries (default 100, at most 500).")), Opt("day", Int("Only changes of this day.")),
+                Opt("entity", Str("Part of the entity (Participant, GroupDaySettings, …) or of the subject's name.")),
+                Opt("origin", Str("Part of the origin (a station's name, mcp, local)."))),
+            McpToolClass.Read, Idempotent: true),
+        new("get_backups", "Automatic backups",
+            "«Файл → Резервні копії» of THIS computer: whether the automatic backups are on, the folder, interval, how many copies are " +
+            "kept, and the open competition's copies newest first (time, mark regular / day_closed / exit / manual, size, file). " +
+            "Read only. The settings and restoring a copy (an import over a competition) are done only in OrientPyx; backup_now makes a copy.",
+            Obj(Opt("limit", Int("Max copies listed (default 30)."))), McpToolClass.Read, Idempotent: true),
         new("inspect_file", "Look into a file",
             "Before import_file: what a local file the user named is — IOF courses / entry list, УОФ, a SPORTident or Sport Time read-out " +
             "file (and whether it matches «Тип відмітки»), a participants table (CSV/XLSX: columns, first rows, the column mapping the " +
@@ -194,9 +218,11 @@ public static class McpToolCatalog
             "Adds groups to a day or changes them: course (порядок КП, e.g. '31 45 33' or a pattern for mixed), distance, discipline " +
             "override, time limit, max late (макс. запізнення), penalty per minute, required control count, age window (birth years), " +
             "minimum sum of ages of a veterans' relay (мін. сума віку), " +
-            "points rule, rank level (розряди), course setter, entry fee. Undoable.",
+            "points rule, rank level (розряди), course setter, entry fee; 'order' sets the day's group order («Змінити порядок груп»: " +
+            "tables, protocols, draw, online). Undoable.",
             Obj(Competition, Day,
-                Req("groups", Arr(Obj(Req("name", Str("Group name (an existing one is changed)."))),
+                Opt("order", StrArr("Group names in the day's order: the listed groups first in this order, the rest keep their relative order after them.")),
+                Opt("groups", Arr(Obj(Req("name", Str("Group name (an existing one is changed)."))),
                     "Groups. Fields: name, new_name, course, distance_km, discipline, time_limit_min, max_late_min, penalty_per_min, " +
                     "required_controls, min_birth_year, max_birth_year, min_age_sum, points_rule (name or id; null clears), rank_level (none/adult/junior), " +
                     "master_count, course_setter, course_setter_category, entry_fee (null clears). Null clears a value."))),
@@ -219,11 +245,31 @@ public static class McpToolCatalog
             "Results are recomputed. Undoable.",
             Obj(Competition, Day, Req("codes", StrArr("Every problematic control code of the day."))),
             McpToolClass.Write, Undoable: true, Idempotent: true),
+        new("set_neutral_legs", "Removed legs",
+            "Sets a group's «Зняті перегони» on a day — legs whose time is left out of the result (the controls stay required; " +
+            "a missing problematic end stretches the leg to the nearest punched control; the time limit is judged on the net " +
+            "time) — the complete list for the group; empty = none. A leg is from>to by control code, S = the start, " +
+            "F = the finish (45>52, S>31, 61>F); it must be a leg of the group's course(s). Results are recomputed. Undoable.",
+            Obj(Competition, Day, Req("group", Str("Group name.")),
+                Req("legs", StrArr("Every removed leg of the group, e.g. 45>52."))),
+            McpToolClass.Write, Undoable: true, Idempotent: true),
+        new("set_clock_offsets", "Station clock offsets",
+            "Sets the day's «Поправка часу станцій» — how much a station's clock is off: the offset is ADDED to the station's time " +
+            "when results, splits, slips, exports are judged (raw read-outs are never changed; no automatic detection). " +
+            "start / finish = the start / finish station (±h:mm:ss, fractions allowed, blank = 0); controls = the complete list of " +
+            "«code=offset» (45=+1:00:00). An omitted argument stays as it is. Results are recomputed. Undoable. Read the current " +
+            "offsets with get_settings kind=clock_offsets. Judged data (results, splits, get_splits, exports) includes the offsets; " +
+            "read-outs (edit_readout, the raw read-out of get_participant, the finish log's raw times) are never changed.",
+            Obj(Competition, Day, Opt("start", Str("Start station offset, ±h:mm:ss; blank = none.")),
+                Opt("finish", Str("Finish station offset, ±h:mm:ss; blank = none.")),
+                Opt("controls", StrArr("Every control offset of the day as code=±h:mm:ss, e.g. 45=+1:00:00; empty = none."))),
+            McpToolClass.Write, Undoable: true, Idempotent: true),
         new("edit_readout", "Edit a read-out",
             "What the finish page's read-out window does, for one read-out of the day (id from get_report finish_log, or a chip number = " +
             "its latest read): give an unknown chip («Невідомий чіп») to a participant of the day (participant) or to a new one " +
             "(new_participant {full_name, group, bib, birth_date, club, region, dussh, rank, coach, create_missing}); set its status by hand " +
-            "(OK/MP/DNF/DNS/DSQ/OVT, null = computed); correct its chip number or start / finish clock time; move the holder to another " +
+            "(OK/MP/DNF/DNS/DSQ/OVT, null = computed); correct its chip number or start / finish clock time (the RAW read-out time: " +
+            "the day's station clock offsets are applied only when it is judged); move the holder to another " +
             "group; set their «Бонус». A chip held by someone else is taken only with take_chip=true (ask the user first). Results are " +
             "recomputed. One undo step.",
             Obj(Competition, Day, Req("readout", Str("Read-out id or chip number.")),
@@ -258,8 +304,9 @@ public static class McpToolCatalog
                 Opt("discipline", Str("Discipline id."))),
             McpToolClass.Risky),
         new("manage_relay", "Relay",
-            "Relay (естафета) of a day: create_teams (group, count, first_number), update_team (team number or id; new number, name, " +
-            "club, region), delete_team (team; its runners stay on the day without a team), place_runner (participant → team + leg), " +
+            "Teams of a day — relay (естафета) and rogaine (рогейн: a team without legs): create_teams (group, count, first_number), " +
+            "update_team (team number, name or id; new number, name, club, region), delete_team (team; its runners stay on the day without " +
+            "a team), place_runner (participant → team + leg; no leg for a rogaine team, or for a relay's next free leg), " +
             "release_runner (participant off their team; stays on the day), group_settings (group: leg_count, course_mode " +
             "group/by_bib/team_set/per_leg, restart ranking…), leg_courses (entries: team, leg, course variant). Undoable.",
             Obj(Competition, Day,
@@ -267,7 +314,7 @@ public static class McpToolCatalog
                 Opt("group", Str("Group name.")), Opt("count", Int("Teams to create.")), Opt("first_number", Int("First team number.")),
                 Opt("team", Str("Team number or id.")), Opt("number", Int("New team number.")), Opt("name", Str("Team name.")),
                 Opt("club", Str("Club name.")), Opt("region", Str("Region name.")),
-                Opt("participant", Str("Participant id, bib or exact name.")), Opt("leg", Int("Leg (1-based).")),
+                Opt("participant", Str("Participant id, bib or exact name.")), Opt("leg", Int("Relay leg (1-based); omit for a rogaine team.")),
                 Opt("replace", Bool("For place_runner: the leg already has a runner — put this one there instead (the other stays on the day without a leg).")),
                 Opt("settings", Map("For group_settings: fields of the group's relay settings (see get_report relay_teams).")),
                 Opt("entries", Arr(Map("{team, leg, variant}"), "For leg_courses."))),
@@ -297,6 +344,7 @@ public static class McpToolCatalog
         // ── §6.4 Operations (mostly not undoable → preview + apply_plan)
         new("import_file", "Import a file",
             "Imports a file the user named (local path): iof_courses (КП + дистанції, IOF XML), iof_entries (IOF entry list), " +
+            "iof_classes (IOF ClassList → the day's groups with age windows / relay legs), iof_organisations (IOF OrganisationList → clubs and regions), " +
             "participants_table (CSV/XLSX; mapping = column header → field), uof (УОФ XML), rental_chips (read-out file of rental chips), " +
             "readouts (finish read-out file). preview=true shows added / updated / missing / duplicates and gives a plan_id. " +
             "Not undoable — applying is confirmed by the user (except in mode no_confirmation).",
@@ -313,11 +361,32 @@ public static class McpToolCatalog
                 Preview),
             McpToolClass.Risky),
         new("draw_start_times", "Start draw",
-            "Жеребкування of a day: method lanes (коридори; interval, first start, separation by club/region/team, settings as " +
-            "get_settings draw_lanes) or classic. preview=true gives the start list and a plan_id. Not undoable — applying is confirmed (except in mode no_confirmation).",
+            "Жеребкування of a day, as the draw pages do it, with the settings saved on the page (get_settings draw_lanes / draw_classic) " +
+            "unless an argument overrides them for this call. method=lanes (коридори; interval, first start, separation by club/region/team; " +
+            "optional page-level seeding «Посів»: the best by a rating start last) or classic (a start and an interval per group; per group " +
+            "«Спосіб»: draw / seeded «Посів» / pursuit «Гандикап» = the group's start + the lag behind the leader by the total of earlier " +
+            "days, the exact lag is saved as «Відставання»). Team, rogaine and relay groups are only drawn. preview=true gives the " +
+            "start list (with rating / total / gap per runner where used) and a plan_id. Not undoable — applying is confirmed (except in mode no_confirmation).",
             Obj(Competition, Day, Opt("method", Enum("lanes (default) or classic.", "lanes", "classic")),
                 Opt("groups", StrArr("Groups to draw; default all.")),
-                Opt("settings", Map("Overrides of the stored draw settings (get_settings draw_lanes / draw_classic).")), Preview),
+                Opt("settings", Map("Overrides of the stored draw settings (get_settings draw_lanes / draw_classic).")),
+                Opt("seeding", Obj(
+                    Opt("enabled", Bool("Lanes: seed the individual groups (the page's «Посів» switch).")),
+                    Opt("source", Enum("Rating: previous_day_place (the place on the latest earlier day), days_place (place by the total of 'days', by 'basis'), " +
+                        "points_sum (sum of «Очки» of 'days'), field (a number field).", "previous_day_place", "days_place", "points_sum", "field")),
+                    Opt("days", IntArr("Earlier day numbers the rating / pursuit is built on (shared by seeding and pursuit).")),
+                    Opt("basis", Enum("Total by time or by points (days_place, pursuit).", "time", "points")),
+                    Opt("field", Str("source=field: the key of a number field.")),
+                    Opt("higher_is_stronger", Bool("source=field: a bigger value is a stronger runner (default true).")),
+                    Opt("count", Int("Seed only the N best per group; 0 / omitted = everyone rated.")))),
+                Opt("pursuit", Obj(
+                    Opt("days", IntArr("As seeding.days.")), Opt("basis", Enum("time or points.", "time", "points")),
+                    Opt("max_gap", Str("HH:mm:ss — the largest lag that still starts in the pursuit.")),
+                    Opt("restart_after", Str("HH:mm:ss after the group's start: when the runners outside the pursuit start.")),
+                    Opt("point_seconds", Num("Points basis: seconds of lag per point.")),
+                    Opt("rest", Enum("The runners outside the pursuit: minute_by_sum, mass or draw_with_interval.", "minute_by_sum", "mass", "draw_with_interval")))),
+                Opt("group_methods", Map("Classic: group name → draw | seeded | pursuit for this call (default: the page's «Спосіб» per group).")),
+                Preview),
             McpToolClass.Risky),
         new("mass_start", "Mass start",
             "Масовий старт: one start time per group (relay: leg 1 and restart). preview=true gives a plan_id. Not undoable.",
@@ -353,7 +422,7 @@ public static class McpToolCatalog
             McpToolClass.Risky),
         new("export", "Export",
             "Writes a document with the program's own settings for it: result/start/judges' start protocol, summary protocol (сума днів) " +
-            "— .docx; splits — .html; IOF XML results / start list; statement (відомість) .docx; participants .csv/.xlsx; a switched-on " +
+            "— .docx; splits — .html; IOF XML results / start list / courses (CourseData); statement (відомість) .docx; participants .csv/.xlsx; a switched-on " +
             "plugin's report (plugin_report + report id) .docx with the report's saved settings. Goes to the " +
             "day's exports folder of this computer unless 'folder' is given (then confirmed by the user, except in mode no_confirmation). Returns the file path.",
             Obj(Competition, Req("kind", Enum("Document.", ExportKinds)), Day,
@@ -361,6 +430,11 @@ public static class McpToolCatalog
                 Opt("folder", Str("Target folder (default: the competition's exports folder).")),
                 Opt("file_name", Str("File name (default: the program's own).")), Opt("overwrite", Bool("Replace an existing file."))),
             McpToolClass.File),
+        new("backup_now", "Backup now",
+            "«Зробити копію зараз»: writes a marked «[вручну]» «data only» copy (.opyx: the competition's data, not logs / documents) of the " +
+            "open competition into the backup folder chosen in «Файл → Резервні копії» (works whether or not the automatic copies are on; " +
+            "it never prunes marked copies). Only a file is written — competition data is untouched. Restoring a copy is done only in OrientPyx.",
+            Obj(Competition), McpToolClass.File),
         new("create_competition", "New competition",
             "Creates a competition (it is not opened; use open_competition). Confirmed by the user in OrientPyx (except in mode no_confirmation).",
             Obj(Req("name", Str("Name.")), Req("identifier", Str("Folder identifier: letters, digits, '-', '_'.")),

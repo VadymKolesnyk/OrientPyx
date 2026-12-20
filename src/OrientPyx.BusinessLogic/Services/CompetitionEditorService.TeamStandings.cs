@@ -65,7 +65,7 @@ public sealed partial class CompetitionEditorService
         foreach (var day in days.Where(d => dayIds.Contains(d.Id)))
         {
             // The protocols' own data of the day: the same places and «Очки» they print.
-            var snapshot = await _eventStore.GetDaySnapshotAsync(folder, day.Id, cancellationToken);
+            var snapshot = await ReadJudgedSnapshotAsync(folder, day.Id, cancellationToken);
             var (protocol, _) = await ReadResultProtocolDataAsync(folder, snapshot, day, cancellationToken);
             var ruleById = PointsRuleCopies.WithCopies(rules, snapshot.Info?.PointsRulesJson).ToDictionary(r => r.Id);
             var settingsByGroup = snapshot.GroupDaySettings.ToDictionary(s => s.GroupId);
@@ -140,8 +140,8 @@ public sealed partial class CompetitionEditorService
                 break;
             case CompetitorModel.Team:
                 teams = group.Rows
-                    .Where(r => r.Team.Trim().Length > 0)
-                    .GroupBy(r => TextKey.Of(r.Team))
+                    .Where(r => r.TeamId is not null)
+                    .GroupBy(r => r.TeamId)
                     .Select(g =>
                     {
                         var lead = g.FirstOrDefault(r => r.Result.Place is not null) ?? g.First();

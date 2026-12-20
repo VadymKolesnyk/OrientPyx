@@ -190,6 +190,10 @@ internal sealed class ReceiptRenderer : IPageRenderer
         if (_doc.Place is { } place && _labels.PlaceLabel.Length > 0)
             y = DrawCentred(g, string.Format(_labels.PlaceLabel, place, _doc.ReadOutCount ?? place), font, centreX, y);
 
+        // «Зняті перегони»: the time taken off the result, so the printed result matches the punch times.
+        if (_doc.NeutralText.Length > 0 && _labels.NeutralLabel.Length > 0)
+            y = DrawCentred(g, $"{_labels.NeutralLabel}: -{_doc.NeutralText}", font, centreX, y);
+
         // Status when it isn't a plain OK; for MP we also spell out what it means (the missing/out-of-order
         // control), so the slip reads e.g. "Статус: MP - Бракує КП або порушено порядок: 33".
         if (_doc.StatusText.Length > 0 && _doc.StatusText != "OK")

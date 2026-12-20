@@ -79,7 +79,7 @@ group that is relay on the day (`ImportClassListAsync`).
 ## Relay (естафета)
 
 Built-in discipline `DisciplineId.Relay` (`RelayStrategy`, `CompetitorModel.TeamWithLegs`).
-`RelayTeam` (day + group, number unique per day) holds the team; a runner is placed on a leg via `ParticipantDay.RelayTeamId` + `Leg`; the leg number «100.2»
+`Team` (day + group, number unique per day; the table was `RelayTeams` until migration `TeamEntity`) holds the team; a runner is placed on a leg via `ParticipantDay.TeamId` + `Leg`; the leg number «100.2»
 is computed (`Toolkit.RelayBib`), never written to `Participant.Number`. Group settings: `LegCount`,
 `MassStartTime`, restarts (`RestartTimesJson`, `RestartRanking`), `CourseAssignmentMode`. The calculator's relay
 pass (`DayResultsCalculator.Relay.cs`) judges legs in sequence (leg N starts at leg N−1's finish or the restart),
@@ -91,13 +91,14 @@ has no team number there, so such teams come without one unless the source write
 `StartList` / `ResultList` `TeamStart|TeamResult/BibNumber`), draw
 (a team is the unit, leg 1 gets the minute), monitor (`MonitorRowKind.Team/Leg`), HTML splits (leg start + leg
 course), summary («за очками» counts relay points; «за часом» skips relay days, Р-39), online (`relay_teams`).
-- **A team may have no number** (`RelayTeam.Number` is `int?`): a UOF import makes its teams without numbers, the user
-  types them later (in step with OCAD). Show/sort it through `Models/RelayTeamNumbers` (`Text`/`Bib`/`SortKey`/`Label`
+- **A team may have no number** (`Team.Number` is `int?`): a UOF import makes its teams without numbers, the user
+  types them later (in step with OCAD). Show/sort it through `Models/TeamNumbers` (`Text`/`Bib`/`SortKey`/`Label`
   — blank number, blank «100.2», sorted last); such a team is skipped online (`relay_teams.num` is the key) and gets
   no «за номером етапу» course; plugins see `TeamCompetitor.Number` = 0.
-- **A runner may be on a team without a leg** (`RelayTeamId` set, `Leg` null — «без етапу»): an import with more
-  runners than legs leaves the extras so; evaluated alone, never placed; listed in `RelayTeamRow.Unplaced` and in red
-  on «Команди»; `IEventStore.ReleaseRelayRunnerAsync` takes a runner off the team.
+- **A runner may be on a team without a leg** (`TeamId` set, `Leg` null — «без етапу»): an import with more
+  runners than legs leaves the extras so; evaluated alone, never placed; listed in `TeamRow.Unplaced` and in red
+  on «Команди»; `IEventStore.ReleaseTeamRunnerAsync` takes a runner off the team. (In a rogaine group `Leg` null is
+  the normal state — see «Rogaine teams» below.)
 - **UOF relay** (`UofXmlParser`): «3Е» in `ProgEvent` = the runner's relay day (`UofParticipant.RelayDayNumbers`),
   `GrupRel` = the relay group there (`GroupOn(day)`), `Prim` = team name, `PsRel` = leg (`<RelayLeg>` is the number of
   a region's team in the team standings → «№ команди», and the region loses that suffix: «м.Київ8» → «м.Київ» №8). The import matches a number-less team by its exact name in the group, sets a missing `LegCount`
@@ -109,8 +110,31 @@ course), summary («за очками» counts relay points; «за часом»
   gives them the import's days — the target day, else the file's days, else the competition's relay days, else every day.
   A `RelayLeg` equal to the region's suffix never makes a file such an event (`UofXmlParser.RelayEventLegElement`).
 - **Composition** (veteran / mixed relays): `Group.MinAgeSum` («Мін. сума віку», from «Ж135») and the group name's sex
-  give `RelayTeamRow.Composition` (`RelayComposition`: age sum over the runners on legs, «немає жінки», «чоловік у жіночій
+  give `TeamRow.Composition` (`RelayComposition`: age sum over the runners on legs, «немає жінки», «чоловік у жіночій
   команді») — the «Склад» column on «Команди» and two readiness warnings; the team's result never changes.
   After any participant import, `RelayDaySwitchOffer` asks per day with new teams whose own type is not a relay
   (`GetRelayDaySwitchesAsync`) to make it one (`SwitchDayToRelayAsync`: groups keep what they run — the former type
   becomes their own override, a built-in relay override is cleared).
+
+## Rogaine teams (the same `Team`, no legs)
+
+A rogaine team (`CompetitorModel.Team`) is a `Team` of the day and group like a relay one, its members on
+`ParticipantDay.TeamId` with `Leg` null; there is no competition-level team name any more (`Participant.Team` was
+dropped by migration `TeamEntity`: each rogaine day's names became teams per (day, group, `TextKey`), the names of
+runners in no rogaine group went to the additional field `team-text` «Команда (текст)»). `RogaineStrategy.Rank` is
+unchanged — it groups by `TeamMemberEntry.TeamId` (`(GroupId, TeamId)`) instead of the name; a runner on no team is
+out of competition. Every consumer keys a rogaine team by `TeamId` (protocol `ResultProtocolRow.TeamId`, winners,
+IOF patrols, MOP, team standings, readiness `MixedScoringTeam`) and names it by the team's name.
+- **Legless everywhere**: `TeamPlacement.HasLegs` / `RelayGroupSettings.HasLegs` / `TeamRow.HasLegs` (= `LegCount > 0`)
+  — no «Етап» column, no «Номер етапу», never «неповна», no draw by team (members are drawn alone), no relay-day switch
+  offer. `PlaceTeamRunnerAsync` with `Leg` null joins a legless team (`JoinTeamAsync`); a leg is `LegOutOfRange`.
+- **«Команди»** (`GetTeamsDataAsync`) lists rogaine groups with `LegCount` 0 and their teams with `Members` (no legs, no
+  result row, «П/К» / «Статус (суддя)» disabled through `SheetColumnBuilder` `enabledPath`); the menu shows it when
+  `RelayMenuInfo.HasRogaineGroups` (header «Рогейн» without relay groups). «Присвоєння номерів» numbers them too.
+- **Import**: `UofParticipant.Team` (CSV «Команда», `ImportTarget.Team`) is written only on the group-days whose
+  discipline is `CompetitorModel.Team` — the editor passes them (`TeamGroupDaysAsync`) to
+  `IEventStore.ImportParticipantsBatchAsync(teamGroupDays)`, which finds the team by `TextKey` in the group or makes one
+  without a number.
+- **Copy between days** (`CopyParticipantsBetweenDaysAsync`): a copied runner of a rogaine team joins the team of the
+  same name in their group on the target day (made when missing) when that group is rogaine there too; relay teams are
+  not copied.

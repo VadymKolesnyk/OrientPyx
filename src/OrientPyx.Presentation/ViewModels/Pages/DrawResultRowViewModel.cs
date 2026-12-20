@@ -17,9 +17,15 @@ public sealed class DrawResultRowViewModel
         string separationValue,
         TimeSpan startTime,
         string startTimeLabel,
-        string historyLabel = "")
+        string historyLabel = "",
+        string ratingLabel = "",
+        string totalLabel = "",
+        TimeSpan? handicapGap = null)
     {
         HistoryLabel = historyLabel;
+        RatingLabel = ratingLabel;
+        TotalLabel = totalLabel;
+        HandicapGap = handicapGap;
         LinkId = linkId;
         GroupName = groupName;
         Number = number;
@@ -28,6 +34,21 @@ public sealed class DrawResultRowViewModel
         StartTime = startTime;
         StartTimeLabel = startTimeLabel;
     }
+
+    /// <summary>The «Рейтинг» column is shown (the last run was seeded); the label is blank for an unrated runner.</summary>
+    public bool ShowRating { get; init; }
+
+    /// <summary>The seeding rating (place / sum / points / field value); blank without one.</summary>
+    public string RatingLabel { get; }
+
+    /// <summary>The handicap total over the chosen days; blank without one.</summary>
+    public string TotalLabel { get; }
+
+    /// <summary>The handicap lag (full precision) written with the start; null for a plain draw.</summary>
+    public TimeSpan? HandicapGap { get; }
+
+    /// <summary>"+3:20"; blank without a handicap.</summary>
+    public string GapLabel => HandicapGap is { } g ? "+" + ShownTime.Span(g) : string.Empty;
 
     /// <summary>The participant-day link the drawn start time is written to.</summary>
     public Guid LinkId { get; }

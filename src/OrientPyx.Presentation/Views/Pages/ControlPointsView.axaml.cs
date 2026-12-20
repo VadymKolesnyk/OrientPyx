@@ -129,6 +129,10 @@ public partial class ControlPointsView : UserControl
         builder.Check("ControlPoints.Col.Disabled", nameof(ControlPointRowViewModel.IsDisabled),
                       width: 110, minWidth: 90);
 
+        // «Поправка часу станцій»: the station's clock offset (±г:хв:с). A start / finish row edits the day's start / finish.
+        builder.Text("ControlPoints.Col.ClockOffset", nameof(ControlPointRowViewModel.ClockOffsetText),
+                     editPath: nameof(ControlPointRowViewModel.ClockOffsetText), minWidth: 130);
+
         builder.DeleteAction(OnDeleteButton, "ControlPoints.Delete");
 
         Sheet.Bands = builder.Bands;

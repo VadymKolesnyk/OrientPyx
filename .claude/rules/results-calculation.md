@@ -19,7 +19,17 @@ never `TimeSpan.ToString` on a result. `ShownTime` is text-only: places, points 
 `Aggregate.TotalTime` in exact ticks) use the precise times.
 A read-out with no start from anywhere (no chip start, no start-protocol time, no relay leg start) is DNS in
 `FinishEvaluator` (both the calculator and the finish log go through it); «Мін. КП» is lowered by the disabled
-controls of the group's list. `CompetitionEditorService.ComputeDayResultsAsync` only reads the snapshot and calls it — pass the caller's snapshot
+controls of the group's list. «Зняті перегони» (`GroupDaySettings.NeutralLegs`, own writer `SetNeutralLegsAsync`) are
+taken off in `FinishEvaluator` too (`NeutralLegTimes` over `IDisciplineStrategy.JudgedCourse` — the concrete order the run
+was judged against; a missing disabled end stretches to the nearest punch; the time limit grows by the same amount):
+`Evaluation.Neutral` → `ParticipantDayResult.Neutral` / `FinishReadoutRow.Neutral`, result = `Neutral.Apply(finish − start)`.
+«Поправка часу станцій» (`EventDay.ClockOffsetsJson`, `Models/ClockOffsets`, own writer `SetClockOffsetsAsync` → Days + ControlPoints) is
+applied where a read-out is JUDGED, never in the store: `ReadJudgedSnapshotAsync` / `ReadJudgedReadoutsAsync` (`CompetitionEditorService.ClockOffsets.cs`)
+return the read-outs as shifted COPIES (`ClockOffsets.Apply`: start, finish, every punch time by code; `Punches` / `ContentKey` untouched, so MP never
+changes). Every evaluating read (calculator, finish log, splits, slip, HTML splits, IOF, MOP, analytics, readiness) goes through them; raw reads stay only
+for the import (dedup) and the read-out edit modal (`FinishReadoutEditData.ClockOffsets` is the hint). A new evaluating read of
+`GetDaySnapshotAsync` / `GetFinishReadoutsAsync` must use the judged helper. A renamed КП carries its offset (`CarryClockOffsetAsync`).
+`CompetitionEditorService.ComputeDayResultsAsync` only reads the snapshot and calls it — pass the caller's snapshot
 when it has one. `FinishStatusResult.Missed` lists every missed control (maximum match, `MissedControls`); status
 and `Detail` still come from the greedy checks. Debug builds have «Файл → (Debug) Знімок результатів…» (JSON of
 every day's results) + `scripts/diff-results.ps1` to prove a refactoring left results unchanged.

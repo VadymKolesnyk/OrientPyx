@@ -261,6 +261,27 @@ public sealed class AppSettingsService : IAppSettingsService
         return _appStore.SaveAutoExportJsonAsync(System.Text.Json.JsonSerializer.Serialize(settings.Normalized()), cancellationToken);
     }
 
+    public async Task<AutoBackupSettings> GetAutoBackupSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var json = await _appStore.GetAutoBackupJsonAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(json))
+            return new AutoBackupSettings();
+        try
+        {
+            return (System.Text.Json.JsonSerializer.Deserialize<AutoBackupSettings>(json) ?? new AutoBackupSettings()).Normalized();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new AutoBackupSettings();
+        }
+    }
+
+    public Task SaveAutoBackupSettingsAsync(AutoBackupSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return _appStore.SaveAutoBackupJsonAsync(System.Text.Json.JsonSerializer.Serialize(settings.Normalized()), cancellationToken);
+    }
+
     public async Task<MeosApiSettings> GetMeosApiSettingsAsync(CancellationToken cancellationToken = default)
     {
         var json = await _appStore.GetMeosApiJsonAsync(cancellationToken);

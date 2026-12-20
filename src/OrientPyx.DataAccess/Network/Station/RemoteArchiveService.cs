@@ -31,13 +31,14 @@ public sealed class RemoteArchiveService : IEventArchiveService
     public Task<bool> IsIdentifierAvailableAsync(string identifier, CancellationToken cancellationToken = default)
         => _rpc.IsIdentifierAvailableAsync(identifier, cancellationToken);
 
-    public async Task ExportAsync(string identifier, string destinationArchivePath, CancellationToken cancellationToken = default)
+    public async Task ExportAsync(string identifier, string destinationArchivePath, ArchiveContent content = ArchiveContent.Full, CancellationToken cancellationToken = default)
     {
         identifier = (identifier ?? string.Empty).Trim();
         if (!EventIdentifier.IsValid(identifier))
             throw new ArgumentException("Identifier must be a valid folder name.", nameof(identifier));
 
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{Wire.ArchiveDownloadPath}?identifier={Uri.EscapeDataString(identifier)}");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{Wire.ArchiveDownloadPath}?identifier={Uri.EscapeDataString(identifier)}"
+            + (content == ArchiveContent.Data ? $"&{Wire.ArchiveContentQuery}={Wire.ArchiveContentData}" : string.Empty));
         using var response = await _channel.SendOnceAsync(request, TransferTimeout, cancellationToken);
         await _channel.ThrowOnErrorAsync(response, cancellationToken);
 

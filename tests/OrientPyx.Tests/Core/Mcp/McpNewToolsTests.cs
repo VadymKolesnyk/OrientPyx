@@ -141,15 +141,15 @@ public sealed class McpNewToolsTests
             var id = c.Summary.Identifier;
             var released = await McpKit.CallAsync("manage_relay", new { competition = id, action = "release_runner", participant = "Етап Другий" });
             Assert.Null(McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Етап Другий").Days[0].Relay);
-            Assert.Contains("on no relay team", await McpKit.ErrorAsync("manage_relay", new { competition = id, action = "release_runner", participant = "Етап Другий" }));
+            Assert.Contains("on no team", await McpKit.ErrorAsync("manage_relay", new { competition = id, action = "release_runner", participant = "Етап Другий" }));
 
             var deleted = await McpKit.CallAsync("manage_relay", new { competition = id, action = "delete_team", team = "1" });
-            Assert.Empty((await McpKit.Editor.GetRelayTeamsDataAsync()).Teams);
+            Assert.Empty((await McpKit.Editor.GetTeamsDataAsync()).Teams);
             Assert.Contains(await McpKit.Editor.GetParticipantRosterAsync(), p => p.FullName == "Етап Перший" && p.Days[0].IsMember);
 
             await McpKit.CallAsync("undo", new { step_id = deleted.GetProperty("step_id").GetString() });
             await McpKit.CallAsync("undo", new { step_id = released.GetProperty("step_id").GetString() });
-            var team = Assert.Single((await McpKit.Editor.GetRelayTeamsDataAsync()).Teams);
+            var team = Assert.Single((await McpKit.Editor.GetTeamsDataAsync()).Teams);
             Assert.Equal(2, team.Legs.Count(l => l.ParticipantId is not null));
         }
         finally

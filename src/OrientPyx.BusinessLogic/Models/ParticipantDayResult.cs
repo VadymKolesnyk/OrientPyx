@@ -19,7 +19,8 @@ namespace OrientPyx.BusinessLogic.Models;
 /// resolve to if the override were cleared. The status dropdown's "(… — автоматично)" sentinel reflects
 /// THIS, not the effective <see cref="Status"/> (which already folds in the override).</param>
 /// <param name="ResultTime">finish − resolved-start (chip start, else the assigned start paired with
-/// the finish date), only when <see cref="Status"/> is <see cref="FinishStatus.Ok"/>.</param>
+/// the finish date) − the group's «зняті перегони» (<see cref="Neutral"/>), only when <see cref="Status"/> is
+/// <see cref="FinishStatus.Ok"/>.</param>
 /// <param name="Place">1-based rank within the group on the day, only for an <see cref="FinishStatus.Ok"/>
 /// result (rogaine ranks by score then time, others by time); null otherwise. Ties share a place. Always
 /// null for an <see cref="OutOfCompetition"/> runner in a personal discipline (they show «П/К», not a rank).</param>
@@ -126,6 +127,12 @@ public sealed record ParticipantDayResult(
     /// then agrees with the place order.
     /// </summary>
     public TimeSpan? RankingTime => AdjustedTime ?? ResultTime;
+
+    /// <summary>
+    /// What the group's «зняті перегони» took off this run — already left out of <see cref="ResultTime"/> (and so of the
+    /// adjusted time, places and points); <see cref="NeutralDeduction.None"/> when nothing.
+    /// </summary>
+    public NeutralDeduction Neutral { get; init; } = NeutralDeduction.None;
 
     /// <summary>Every required control the run missed (Р-52a); empty unless an ordered course gave MP.</summary>
     public IReadOnlyList<string> Missed { get; init; } = [];

@@ -26,10 +26,10 @@ internal sealed partial class DayResultsCalculator
         DateOnly DayDate);
 
     /// <summary>The relay team a link runs for, when that team's group runs a relay discipline on the day.</summary>
-    private RelayTeam? RelayTeamOf(
-        ParticipantDay link, IReadOnlyDictionary<Guid, RelayTeam> teamsById,
+    private Team? RelayTeamOf(
+        ParticipantDay link, IReadOnlyDictionary<Guid, Team> teamsById,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup, DisciplineId dayDefault) =>
-        link.RelayTeamId is { } tid && teamsById.TryGetValue(tid, out var team)
+        link.TeamId is { } tid && teamsById.TryGetValue(tid, out var team)
         && _strategies.For(settingsByGroup.TryGetValue(team.GroupId, out var gs) ? gs.DisciplineOverride ?? dayDefault : dayDefault)
             .Competitors == CompetitorModel.TeamWithLegs
             ? team
@@ -43,16 +43,16 @@ internal sealed partial class DayResultsCalculator
         RelayInputs input, IReadOnlyList<ParticipantDay> relayLinks, Dictionary<Guid, ParticipantDayResult> results)
     {
         var teams = new Dictionary<Guid, TeamDayResult>();
-        var teamsById = input.Snapshot.RelayTeams.ToDictionary(t => t.Id);
+        var teamsById = input.Snapshot.Teams.ToDictionary(t => t.Id);
         var dayDefault = input.Day.DefaultDiscipline;
 
         var byTeam = relayLinks
-            .Where(l => l.RelayTeamId is { } tid && teamsById.ContainsKey(tid))
-            .GroupBy(l => l.RelayTeamId!.Value)
+            .Where(l => l.TeamId is { } tid && teamsById.ContainsKey(tid))
+            .GroupBy(l => l.TeamId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         // Every team of a relay group on the day, even one nobody is assigned to yet.
-        foreach (var team in input.Snapshot.RelayTeams)
+        foreach (var team in input.Snapshot.Teams)
         {
             var gs = input.SettingsByGroup.TryGetValue(team.GroupId, out var s) ? s : null;
             var strategy = _strategies.For(gs?.DisciplineOverride ?? dayDefault);
@@ -68,7 +68,7 @@ internal sealed partial class DayResultsCalculator
         {
             if (results.ContainsKey(link.Id))
                 continue;
-            var groupId = link.RelayTeamId is { } tid && teamsById.TryGetValue(tid, out var team) ? team.GroupId : link.GroupId;
+            var groupId = link.TeamId is { } tid && teamsById.TryGetValue(tid, out var team) ? team.GroupId : link.GroupId;
             var gs = groupId is { } gid && input.SettingsByGroup.TryGetValue(gid, out var s) ? s : null;
             var strategy = _strategies.For(gs?.DisciplineOverride ?? dayDefault);
             var (result, _) = EvaluateLeg(input, link, gs, groupId, strategy, legNumber: 1, start: null, useLegStart: false);
@@ -81,7 +81,7 @@ internal sealed partial class DayResultsCalculator
     public const string RelayNoTeamReason = "relay.noTeam";
 
     private TeamDayResult EvaluateTeam(
-        RelayInputs input, RelayTeam team, GroupDaySettings? gs, IDisciplineStrategy strategy,
+        RelayInputs input, Team team, GroupDaySettings? gs, IDisciplineStrategy strategy,
         List<ParticipantDay> members, Dictionary<Guid, ParticipantDayResult> results)
     {
         var legCount = Math.Max(1, gs?.LegCount ?? 1);   // the same default the groups page shows
@@ -148,10 +148,13 @@ internal sealed partial class DayResultsCalculator
         }
 
         // Р-33: OK only when every leg is OK; else the worst leg status. Р-31: the limit applies to the team's
-        // actual time (finish of the last leg − start of leg 1).
+        // actual time (finish of the last leg − start of leg 1), without the legs' «зняті перегони».
         var assigned = legs.Where(l => l.LinkId is not null).ToList();
+        var neutral = new NeutralDeduction(
+            assigned.Aggregate(TimeSpan.Zero, (sum, l) => results.TryGetValue(l.LinkId!.Value, out var lr) ? sum + lr.Neutral.Total : sum),
+            []);
         var actual = legs[0].Start is { } firstStart && legs[^1].Finish is { } lastFinish && legs[^1].LinkId is not null
-            ? lastFinish - firstStart
+            ? neutral.Apply(lastFinish - firstStart)
             : (TimeSpan?)null;
         FinishStatus computed;
         if (assigned.Count > 0 && assigned.All(l => l.Status == FinishStatus.Ok))
@@ -231,7 +234,7 @@ internal sealed partial class DayResultsCalculator
     /// <paramref name="setOpen"/>: the set cannot be closed (its size differs from the legs, or names an unknown course).
     /// </summary>
     private static Dictionary<int, LegCourse>? ResolveLegCourses(
-        RelayInputs input, RelayTeam team, GroupDaySettings? gs, int legCount,
+        RelayInputs input, Team team, GroupDaySettings? gs, int legCount,
         IReadOnlyDictionary<int, ParticipantDay> byLeg, out bool setOpen)
     {
         setOpen = false;
@@ -335,7 +338,7 @@ internal sealed partial class DayResultsCalculator
 
     // The leg-number courses of a team: its number's rows that name its group or none (a row another group's import
     // left on the same number never applies).
-    private static IEnumerable<LegCourseAssignment> TeamAssignments(RelayInputs input, RelayTeam team) =>
+    private static IEnumerable<LegCourseAssignment> TeamAssignments(RelayInputs input, Team team) =>
         team.Number is { } number
             ? input.Snapshot.LegCourseAssignments.Where(a => a.TeamNumber == number && (a.GroupId is null || a.GroupId == team.GroupId))
             : [];
@@ -378,18 +381,20 @@ internal sealed partial class DayResultsCalculator
         var wasOnCourse = readout.StartTime is not null || readout.FinishTime is not null
             || CourseCodes.SplitCodes(readout.Punches).Any(c => !input.StartFinishCodes.Contains(c));
 
-        var (finish, resolvedStart) = FinishEvaluator.Evaluate(
+        var evaluation = FinishEvaluator.Evaluate(
             _strategies, readout, link, input.SettingsByGroup, input.StartFinishCodes, input.DisabledCodes,
             input.Day.DefaultDiscipline, input.VariantsByGroup, input.SettingsOf,
             useLegStart
                 ? new FinishEvaluator.RelayLegStart(start, course?.Course, course?.Unassigned ?? false, course?.Detail ?? string.Empty)
                 : null,
             groupId);
+        var (finish, resolvedStart) = evaluation;
 
         var computed = finish.Status;
         var status = link.ResultStatusOverride ?? computed;
+        // «Зняті перегони» are not counted.
         var legTime = status == FinishStatus.Ok && resolvedStart is { } rs && readout.FinishTime is { } f && f > rs
-            ? f - rs
+            ? evaluation.Neutral.Apply(f - rs)
             : (TimeSpan?)null;
 
         var result = new ParticipantDayResult(
@@ -400,7 +405,8 @@ internal sealed partial class DayResultsCalculator
             AdjustedTime = legTime,
             Missed = finish.Missed,
             StatusDetail = finish.Detail,
-            StatusDetailKind = finish.DetailKind
+            StatusDetailKind = finish.DetailKind,
+            Neutral = evaluation.Neutral
         };
         if (legTime is not { } time)
             return (result, null);

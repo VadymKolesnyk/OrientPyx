@@ -90,8 +90,8 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
         Action<RosterDayCellViewModel> requestBonusChange,
         Action<RosterDayCellViewModel> requestPaymentChange,
         Action<RosterDayCellViewModel> requestRaisedFeeChange,
-        Action<RelayCellsViewModel, RelayPlacementRequest> requestRelayPlace,
-        Action<RelayCellsViewModel, RelayTeamField, string> requestRelayTeamEdit,
+        Action<TeamCellsViewModel, TeamPlacementRequest> requestRelayPlace,
+        Action<TeamCellsViewModel, TeamField, string> requestRelayTeamEdit,
         Action<RosterDayCellViewModel, GroupOption> requestRelayGroupChange,
         Action<RosterDayCellViewModel, GroupOption> requestRelayBulkGroup)
     {
@@ -129,23 +129,24 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
         _selectedStatus = FinishStatusOptions.Select(StatusOptions, cell.Result.Override);
 
         _isRelayDay = cell.IsRelayDay;
-        Relay = new RelayCellsViewModel(participantId, cell.DayId, cell.Relay, localization, requestRelayPlace, requestRelayTeamEdit);
+        _isTeamDay = cell.IsTeamDay;
+        Relay = new TeamCellsViewModel(participantId, cell.DayId, cell.Relay, localization, requestRelayPlace, requestRelayTeamEdit);
         // The row's merged relay cells, the leg cell's lock and the group cell's lock follow the relay place.
         Relay.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(RelayCellsViewModel.HasTeam))
+            if (e.PropertyName == nameof(TeamCellsViewModel.HasTeam))
             {
                 OnPropertyChanged(nameof(CanEditGroup));
                 OnPropertyChanged(nameof(CanEditRelayLeg));
             }
-            else if (e.PropertyName is nameof(RelayCellsViewModel.HasCourseIssue) or nameof(RelayCellsViewModel.CourseIssueTooltip))
+            else if (e.PropertyName is nameof(TeamCellsViewModel.HasCourseIssue) or nameof(TeamCellsViewModel.CourseIssueTooltip))
             {
                 OnPropertyChanged(nameof(HasRelayCourseIssue));
                 OnPropertyChanged(nameof(GroupTint));
                 OnPropertyChanged(nameof(GroupTooltip));
             }
-            else if (e.PropertyName is nameof(RelayCellsViewModel.BibText) or nameof(RelayCellsViewModel.TeamName)
-                     or nameof(RelayCellsViewModel.TeamText) or nameof(RelayCellsViewModel.LegText))
+            else if (e.PropertyName is nameof(TeamCellsViewModel.BibText) or nameof(TeamCellsViewModel.TeamName)
+                     or nameof(TeamCellsViewModel.TeamText) or nameof(TeamCellsViewModel.LegText))
             {
                 OnPropertyChanged(nameof(Relay));
             }
@@ -156,20 +157,26 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
 
     /// <summary>This day's relay cells («Команда», «Номер команди», «Етап», «Номер етапу»); live only on a relay day.
     /// A change of any of them is raised as <c>Relay</c> too, so the row's merged cells follow.</summary>
-    public RelayCellsViewModel Relay { get; }
+    public TeamCellsViewModel Relay { get; }
 
-    /// <summary>The day runs a relay (a relay group or at least one team) — the relay cells are live on it.</summary>
+    /// <summary>The day runs a relay (a relay group, or a team left from one) — the leg cells are live on it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEditRelay))]
     [NotifyPropertyChangedFor(nameof(CanEditRelayLeg))]
     private bool _isRelayDay;
 
-    /// <summary>The team cells accept an edit: a relay day that is still open. A runner who does not run the day yet
-    /// may be put on a team too — they join the day in the team's group.</summary>
-    public bool CanEditRelay => IsRelayDay && !IsDayLocked;
+    /// <summary>The day has teams (a relay or rogaine group, or a team) — the «Команда» / «Номер команди» cells are live
+    /// on it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditRelay))]
+    [NotifyPropertyChangedFor(nameof(CanEditRelayLeg))]
+    private bool _isTeamDay;
 
-    /// <summary>The «Етап» cell accepts an edit: as <see cref="CanEditRelay"/>, on a team.</summary>
-    public bool CanEditRelayLeg => CanEditRelay && Relay.HasTeam;
+    /// <summary>The team cells accept an edit: a day with teams that is still open. A runner who does not run the day yet
+    /// may be put on a team too — they join the day in the team's group.</summary>
+    public bool CanEditRelay => IsTeamDay && !IsDayLocked;
+
+    /// <summary>The «Етап» cell accepts an edit: a relay day that is still open, on a team.</summary>
+    public bool CanEditRelayLeg => IsRelayDay && CanEditRelay && Relay.HasTeam;
 
     /// <summary>The group cell accepts an edit: an open day. A relay runner's group is the team's (Р-22), so picking
     /// another one for them is asked by the page (see <see cref="ComboGroup"/>).</summary>
@@ -358,6 +365,7 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
             }
             ApplyResult(cell.Result);
             IsRelayDay = cell.IsRelayDay;
+            IsTeamDay = cell.IsTeamDay;
             Relay.Apply(cell.Relay);
         }
         finally

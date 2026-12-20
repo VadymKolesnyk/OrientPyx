@@ -124,9 +124,9 @@ public sealed class ProtocolBuilderTests
         var store = Sp.GetRequiredService<IEventStore>();
         foreach (var cp in cps) { cp.Points = int.Parse(cp.Code[..1]); await store.UpdateControlPointAsync(c.Folder, cp); }
         await c.AddGroupAsync("Open", "31 42", s => s.TimeLimitSeconds = 3600);
-        await c.AddRunnerAsync("X1", "1", "7011", "Open", T(10, 0), p => p.Team = "Xena");
-        await c.AddRunnerAsync("X2", "2", "7012", "Open", T(10, 0), p => p.Team = "Xena");
-        await c.AddRunnerAsync("Y1", "3", "7021", "Open", T(10, 0), p => p.Team = "Yak");
+        await c.AddRunnerAsync("X1", "1", "7011", "Open", T(10, 0), team: "Xena");
+        await c.AddRunnerAsync("X2", "2", "7012", "Open", T(10, 0), team: "Xena");
+        await c.AddRunnerAsync("Y1", "3", "7021", "Open", T(10, 0), team: "Yak");
         await c.AddReadoutAsync(1, "7011", "31 42", T(10, 0), T(10, 50));
         await c.AddReadoutAsync(1, "7012", "42 31", T(10, 0), T(10, 55));
         await c.AddReadoutAsync(1, "7021", "31", T(10, 0), T(10, 30));
@@ -186,8 +186,8 @@ public sealed class ProtocolBuilderTests
         var store = Sp.GetRequiredService<IEventStore>();
         foreach (var cp in cps) { cp.Points = int.Parse(cp.Code[..1]); await store.UpdateControlPointAsync(c.Folder, cp); } // 3, 4
         await c.AddGroupAsync("Open", "31 42", s => s.TimeLimitSeconds = 3600);
-        await c.AddRunnerAsync("X1", "1", "7011", "Open", T(10, 0), p => p.Team = "Xena", d => d.Bonus = 5);
-        await c.AddRunnerAsync("X2", "2", "7012", "Open", T(10, 0), p => p.Team = "Xena", d => d.Bonus = 2);
+        await c.AddRunnerAsync("X1", "1", "7011", "Open", T(10, 0), team: "Xena", configureDay: d => d.Bonus = 5);
+        await c.AddRunnerAsync("X2", "2", "7012", "Open", T(10, 0), team: "Xena", configureDay: d => d.Bonus = 2);
         await c.AddReadoutAsync(1, "7011", "31 42", T(10, 0), T(10, 50));
         await c.AddReadoutAsync(1, "7012", "42 31", T(10, 0), T(11, 1, 30)); // the team is 1:30 late → 2 × 1 = −2
 

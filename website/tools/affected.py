@@ -27,7 +27,7 @@ STRINGS = "src/OrientPyx.Localization/Resources/uk-UA.json"
 
 # Changes that never concern the user documentation.
 IGNORED = ["tests/*", "website/*", "src/OrientPyx.Localization/Resources/en-US.json", "docs/*-plan.md", "*.csproj", "*/Migrations/*", ".claude/*", "CLAUDE.md",
-           "scripts/*", "*.sln", "README.md", "LICENSE", ".gitignore", "*/obj/*", "*/bin/*"]
+           "scripts/*", "*.slnx", "README.md", "LICENSE", ".gitignore", "*/obj/*", "*/bin/*"]
 
 
 def git(*args: str) -> str:
