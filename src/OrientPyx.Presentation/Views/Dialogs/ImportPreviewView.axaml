@@ -47,10 +47,13 @@
             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
                     BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
                     Padding="22,16">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Message}" Classes="subtitle" TextWrapping="Wrap" />
-                </StackPanel>
+                <DockPanel>
+                    <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Message}" Classes="subtitle" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"

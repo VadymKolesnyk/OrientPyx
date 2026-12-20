@@ -349,7 +349,7 @@ public sealed class IofImportAdditionsTests
     }
 
     [Fact]
-    public void SplitDialog_OffersTheFileClassesAsGroupsAndDefaultsToOwnCoursePerLeg()
+    public async Task SplitDialog_OffersTheFileClassesAsGroupsAndDefaultsToOwnCoursePerLeg()
     {
         var loc = Sp.GetRequiredService<ILocalizationService>();
         var dialog = new SplitGroupsViewModel(loc, new CourseNameSplitter(), new IofXmlParser().Parse(Courses));
@@ -363,7 +363,7 @@ public sealed class IofImportAdditionsTests
         Assert.False(relay.IsByBib);
 
         dialog.ConfirmCommand.Execute(null);
-        var result = dialog.Completion.Result!;
+        var result = (await dialog.Completion)!;
         Assert.Equal(["Ч21", "Ч35", "Ж21", "Е", "Без класу"], result.Courses.Select(x => x.Name));
         Assert.Equal(CourseVariationUse.RelayPerLeg, result.Courses.Single(x => x.Name == "Е").VariationUse);
     }

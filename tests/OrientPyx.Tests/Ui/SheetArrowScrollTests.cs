@@ -18,6 +18,8 @@ namespace OrientPyx.Tests.Ui;
 /// An arrow key on the last (or first) visible row scrolls the table by one row. It used to lag: the body asked the
 /// ListBox to scroll to a row not yet realized, which Avalonia treats as a jump — every realized row was recycled and
 /// built anew, a whole screen of rows per key press. Now the body moves by a row and builds only the row that comes in.
+/// The walk must not keep memory either: every discarded row once stayed alive (~1 MB a row, ~6 GB on a host after an
+/// hour of «Мандатка») — the table held its lock binding and the rental-chip registry its chip cells.
 /// </summary>
 [Collection(AppCollection.Name)]
 public sealed class SheetArrowScrollTests
@@ -48,6 +50,7 @@ public sealed class SheetArrowScrollTests
         await _app.OnUiAsync(() => window.MouseDown(first, MouseButton.Left));
         await _app.OnUiAsync(() => window.MouseUp(first, MouseButton.Left));
         await _app.SettleAsync();
+        var before = Managed();
 
         var expected = 0;
         var scrolledSteps = 0;
@@ -85,6 +88,9 @@ public sealed class SheetArrowScrollTests
             await AssertOnRowAsync(table, body, expected);
         }
         Assert.True(scrolledSteps >= Runners / 2, $"the table scrolled on {scrolledSteps} key presses only");
+        var perPress = (Managed() - before) / (2.0 * (Runners - 1));
+        _output.WriteLine($"{perPress / 1024.0:0} KB kept per key press");
+        Assert.True(perPress < 100 * 1024, $"an arrow key keeps {perPress / 1024.0:0} KB");
 
         // Shift+Down past the viewport grows the selection the same cheap way.
         const int extend = 15;
@@ -104,6 +110,16 @@ public sealed class SheetArrowScrollTests
         });
         Assert.Equal(index, selected);
         Assert.Equal(index, focused);
+    }
+
+    private static long Managed()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        return GC.GetTotalMemory(forceFullCollection: true);
     }
 
     private static HashSet<object> Rows(ListBox body) =>

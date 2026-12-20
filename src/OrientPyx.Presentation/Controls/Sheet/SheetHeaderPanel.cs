@@ -65,6 +65,10 @@ internal sealed class SheetHeaderPanel : Grid
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Stretch
         };
+
+        // The header is slaved to the body's horizontal offset (SheetTable.SyncHeaderOffset); nothing inside it may
+        // scroll its ScrollViewer on its own — a focused or revealed header cell used to drift it off the columns.
+        AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled = true);
     }
 
     /// <summary>The block collapse/expand command, bound live so it can be set after construction.</summary>
@@ -269,12 +273,11 @@ internal sealed class SheetHeaderPanel : Grid
         var tip = toolTip ?? text;
         if (!string.IsNullOrWhiteSpace(tip))
             ToolTip.SetTip(grid, tip);
-        var label = new TextBlock
+        var label = new SheetHeaderLabel
         {
             Text = text,
             VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            TextTrimming = TextTrimming.CharacterEllipsis
+            HorizontalAlignment = HorizontalAlignment.Left
         };
         SetColumn(label, 0);
         grid.Children.Add(label);
@@ -308,9 +311,10 @@ internal sealed class SheetHeaderPanel : Grid
             }
 
         var active = level >= 0;
+        // 10 wide: the up+down chevrons keep their full height, the button stays narrow (Button.rosterSort).
         var icon = new PathIcon
         {
-            Width = 13,
+            Width = 10,
             Height = 13,
             Foreground = active ? Brushes.DodgerBlue : Brushes.Gray,
             Data = Geometry.Parse(active
@@ -344,9 +348,12 @@ internal sealed class SheetHeaderPanel : Grid
         var btn = new Button
         {
             Classes = { "ghost", "rosterSort" },
-            Padding = new Thickness(4, 2),
+            Padding = new Thickness(2),
             MinWidth = 0,
             MinHeight = 0,
+            // Clicked, never focused: the keyboard stays with the table (Tab moves between cells, not through the
+            // header), and a focused button would ask the header's ScrollViewer to bring it into view.
+            Focusable = false,
             VerticalAlignment = VerticalAlignment.Center,
             Content = content,
             [ToolTip.TipProperty] = _loc.Get("Sheet.Sort.ButtonTooltip")
@@ -370,8 +377,8 @@ internal sealed class SheetHeaderPanel : Grid
         };
         // The band label reads as plain clickable text (not a button): click toggles collapse, and
         // a press-and-drag anywhere on the banner reorders the band. The whole label area is a
-        // transparent, hit-testable click target. Laid out as a Grid ("*,Auto") so the text trims with
-        // an ellipsis when the band is narrower than its label rather than bleeding into the next band.
+        // transparent, hit-testable click target. Laid out as a Grid ("*,Auto") so the text trims (SheetHeaderLabel)
+        // when the band is narrower than its label rather than bleeding into the next band.
         var label = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("*,Auto"),
@@ -383,12 +390,11 @@ internal sealed class SheetHeaderPanel : Grid
             // The band's name first (a collapsed band is too narrow to show it), then what a click does.
             [ToolTip.TipProperty] = BandToolTip(band)
         };
-        var bannerText = new TextBlock
+        var bannerText = new SheetHeaderLabel
         {
             Text = band.Header,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Left,
-            TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(0, 0, 6, 0),
             Foreground = (IBrush?)this.FindResource("TextSecondary"),
             FontWeight = FontWeight.Medium

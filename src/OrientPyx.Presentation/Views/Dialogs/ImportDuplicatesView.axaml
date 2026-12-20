@@ -21,15 +21,18 @@
             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
                     BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
                     Padding="22,16">
-                <StackPanel Spacing="6">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:Icon Kind="TriangleAlert" Size="18"
-                                       Foreground="{DynamicResource DangerBrush}"
-                                       VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                <DockPanel>
+                    <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" />
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:Icon Kind="TriangleAlert" Size="18"
+                                           Foreground="{DynamicResource DangerBrush}"
+                                           VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Message}" Classes="subtitle" TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Message}" Classes="subtitle" TextWrapping="Wrap" />
-                </StackPanel>
+                </DockPanel>
             </Border>
 
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"

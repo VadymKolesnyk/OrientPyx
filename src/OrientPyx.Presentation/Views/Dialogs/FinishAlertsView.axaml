@@ -22,10 +22,13 @@
             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
                     BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
                     Padding="22,16">
-                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <controls:Icon Kind="Bell" Size="18" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Localization[FinishAlerts.Title]}" Classes="h2" VerticalAlignment="Center" />
-                </StackPanel>
+                <DockPanel>
+                    <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CloseCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <controls:Icon Kind="Bell" Size="18" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Localization[FinishAlerts.Title]}" Classes="h2" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"

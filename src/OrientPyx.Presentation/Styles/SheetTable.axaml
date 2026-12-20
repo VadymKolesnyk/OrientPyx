@@ -143,19 +143,25 @@
                          shuffles which rows appear when the source is sorted/refiltered. The ListBox
                          already lays its rows out top-down, so stretching the panel keeps them under
                          the header without dropping rows. -->
-                    <ListBox Name="PART_Body"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             SelectionMode="Single"
-                             VerticalAlignment="Stretch"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <VirtualizingStackPanel Orientation="Vertical" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>
+                    <Panel>
+                        <ListBox Name="PART_Body"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 SelectionMode="Single"
+                                 VerticalAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel Orientation="Vertical" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                        <!-- The fill handle's layer over the rows (SheetTable.Fill.cs): the dot at the selection's
+                             corner, the dashed outline of a fill drag and its value tip, built in code. No background,
+                             so everywhere but the dot the pointer reaches the rows; clipped to the body's viewport. -->
+                        <Canvas Name="PART_FillLayer" />
+                    </Panel>
                 </DockPanel>
             </ControlTemplate>
         </Setter>
@@ -176,7 +182,7 @@
 
     <!-- Sort icon button on the right of each header cell -->
     <Style Selector="controls|SheetTable Button.rosterSort">
-        <Setter Property="Width" Value="26" />
+        <Setter Property="Width" Value="20" />
         <Setter Property="Height" Value="26" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Background" Value="Transparent" />
@@ -301,6 +307,35 @@
     </Style>
     <Style Selector="controls|SheetTable controls|SheetCell:editing /template/ Border#PART_FocusOutline">
         <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- The fill handle (SheetTable.Fill.cs): an accent dot ringed in the card colour so it reads on any tint, the dashed
+         outline of the cells a drag fills, and the tip by the pointer with the last value. -->
+    <Style Selector="controls|SheetTable Ellipse.sheetFillDot">
+        <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Stroke" Value="{DynamicResource SurfaceCard}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+    </Style>
+    <Style Selector="controls|SheetTable Border.sheetFillHandle:pointerover Ellipse.sheetFillDot">
+        <Setter Property="Width" Value="11" />
+        <Setter Property="Height" Value="11" />
+    </Style>
+    <Style Selector="controls|SheetTable Rectangle.sheetFillPreview">
+        <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="controls|SheetTable Border.sheetFillTip">
+        <Setter Property="Background" Value="{DynamicResource SurfaceCard}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="7,3" />
+        <Setter Property="BoxShadow" Value="0 2 6 0 #33000000" />
+    </Style>
+    <Style Selector="controls|SheetTable TextBlock.sheetFillTipValue">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="controls|SheetTable TextBlock.sheetFillTipHint">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
 
     <!-- In-cell editors: borderless, fill the cell, no rounded corners  -->

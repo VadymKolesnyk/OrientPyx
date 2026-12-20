@@ -79,8 +79,8 @@ public sealed class McpPolicyTests
         var implemented = McpKit.Dispatcher.Implemented.ToHashSet();
         var catalogue = McpToolCatalog.All.Select(t => t.Name).ToList();
         Assert.Equal(catalogue.Count, catalogue.Distinct().Count());
-        Assert.Empty(catalogue.Where(n => !implemented.Contains(n)));
-        Assert.Empty(implemented.Where(n => McpToolCatalog.Find(n) is null));
+        Assert.DoesNotContain(catalogue, n => !implemented.Contains(n));
+        Assert.DoesNotContain(implemented, n => McpToolCatalog.Find(n) is null);
         foreach (var t in McpToolCatalog.All)
         {
             Assert.Equal("object", t.InputSchema["type"]?.GetValue<string>());

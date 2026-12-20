@@ -282,7 +282,7 @@ public sealed partial class SheetColumn : ObservableObject
     /// <summary>
     /// Smallest width the resize grip allows for any column — narrow enough that only the header's
     /// sort button stays visible (the label trims to nothing), so every column can be squeezed down
-    /// to reveal/keep its sort handle. 10px left pad + the ~21px sort button + its right margin.
+    /// to reveal/keep its sort handle. 10px left pad + the 20px sort button + its margins (2 + 3).
     /// </summary>
     public const double SortHandleMinWidth = 40;
 
@@ -348,6 +348,23 @@ public sealed partial class SheetColumn : ObservableObject
     public bool PasteWritesValue { get; set; }
 
     /// <summary>
+    /// A bool property of the row that greys the cell out (false = not editable on this row), as the builder's
+    /// <c>enabledPath</c>. Clearing a selection (Delete / Backspace over several cells) leaves such a cell alone. Null ⇒ always.
+    /// </summary>
+    public string? EnabledPath { get; set; }
+
+    /// <summary>
+    /// Empties a cell of this column when Delete / Backspace clear a selection and the paste writers would do something
+    /// else — the group, whose list «(none)» is «не бере участі» (off the day), while a cleared group cell keeps the runner
+    /// on the day «без групи». Given the row: whether the cell holds something it may empty (false — no group, a relay
+    /// runner, a closed day). <see cref="Clear"/> writes it. Null ⇒ the paste writers decide.
+    /// </summary>
+    public Func<object, bool>? CanClear { get; set; }
+
+    /// <summary>Empties the row's cell of this column (see <see cref="CanClear"/>).</summary>
+    public Action<object>? Clear { get; set; }
+
+    /// <summary>
     /// Option-list column (region/club/group/rank/status). Paste resolves the text against the row's
     /// options by <see cref="ComboLabelPath"/> and assigns <see cref="ComboSelectedPath"/> ONLY on an
     /// exact 1:1 match (case-insensitive, trimmed) — a non-match leaves the cell alone, so paste can
@@ -360,6 +377,14 @@ public sealed partial class SheetColumn : ObservableObject
 
     /// <summary>The label property on each option used to match a pasted value, for combo paste. See <see cref="ComboItemsPath"/>.</summary>
     public string? ComboLabelPath { get; set; }
+
+    /// <summary>
+    /// True for a column whose values may not repeat — a start number, a chip (per day), a rental chip's number. The fill
+    /// handle never copies a value into it: a number (or a numbered text) continues as a series, a blank source clears,
+    /// anything else writes nothing. A value someone else already holds is the page's to refuse (see
+    /// <c>SheetFillBatch</c>), once for the whole fill.
+    /// </summary>
+    public bool UniqueValues { get; set; }
 
     /// <summary>True when this column resolves pastes to an option by exact label match.</summary>
     public bool IsComboPaste => ComboItemsPath is not null && ComboSelectedPath is not null && ComboLabelPath is not null;

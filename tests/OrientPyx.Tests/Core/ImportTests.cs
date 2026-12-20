@@ -346,7 +346,7 @@ public sealed class ImportTests
         Assert.Equal(4, result.Added);
 
         var teams = await editor.GetTeamsDataAsync();
-        var team = Assert.Single(teams.Teams.Where(t => t.GroupId == c.Groups["Ч21Е"].Id));
+        var team = Assert.Single(teams.Teams, t => t.GroupId == c.Groups["Ч21Е"].Id);
         Assert.Equal(7, team.Number);
         Assert.Equal("Team A", team.Name);
         Assert.Equal("Коваль Олег", team.Legs.Single(l => l.Leg == 1).FullName);

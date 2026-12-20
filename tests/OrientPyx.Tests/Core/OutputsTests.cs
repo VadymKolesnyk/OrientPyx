@@ -11,12 +11,16 @@ namespace OrientPyx.Tests.Core;
 /// <summary>
 /// Every page's data and every export the app offers builds for every prepared competition and day:
 /// result / start / summary protocols and the statement as .docx, splits and monitor as HTML, winners
-/// printout, online snapshot, draw and start-order data, quick withdrawal, relay teams, and the splits and
-/// split printout of every read-out.
+/// printout, online snapshot, draw and start-order data, quick withdrawal, relay teams, and the split printout (with
+/// its splits) of the read-outs — all of them on a day of up to 150, a sample on a bigger one.
 /// </summary>
 [Collection(AppCollection.Name)]
 public sealed class OutputsTests
 {
+    // Each split printout reads the whole day again, so a day's check grows with the square of its read-outs: past
+    // this many, every 5th read-out is built plus every unusual one (an unknown chip, any status but OK).
+    private const int FullReadoutCheckLimit = 150;
+
     private readonly ITestOutputHelper _output;
 
     public OutputsTests(ITestOutputHelper output) => _output = output;
@@ -147,14 +151,14 @@ public sealed class OutputsTests
                 _ = await editor.GetQuickWithdrawalDataAsync(day.Id);
 
                 var readouts = await editor.GetFinishReadoutRowsAsync();
-                foreach (var readout in readouts)
-                {
-                    _ = await editor.GetFinishSplitsAsync(readout.Id);
-                    _ = await editor.GetSplitPrintDocumentAsync(readout.Id);
-                }
+                var slips = readouts.Count <= FullReadoutCheckLimit
+                    ? readouts
+                    : readouts.Where((r, i) => i % 5 == 0 || !r.IsKnown || r.Status != FinishStatus.Ok).ToList();
+                foreach (var readout in slips)
+                    _ = await editor.GetSplitPrintDocumentAsync(readout.Id); // builds the read-out's splits too
 
                 _output.WriteLine($"{id} day {day.Number} ({day.DefaultDiscipline}): groups {groupRows.Count}, rows {rows.Count}, " +
-                                  $"read-outs {readouts.Count}, online rows {online.Rows.Count}, extra columns {data.ExtraColumns.Count}");
+                                  $"read-outs {readouts.Count} (slips {slips.Count}), online rows {online.Rows.Count}, extra columns {data.ExtraColumns.Count}");
             }
         }
     }

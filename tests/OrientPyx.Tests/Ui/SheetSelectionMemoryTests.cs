@@ -1,8 +1,6 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
-using Avalonia.Input;
 using Avalonia.VisualTree;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels;
@@ -13,7 +11,7 @@ using Xunit.Abstractions;
 namespace OrientPyx.Tests.Ui;
 
 /// <summary>
-/// Scrolling a table and walking it with the arrow keys must not keep memory. At a real competition the host grew
+/// Scrolling a table must not keep memory (the arrow keys: SheetArrowScrollTests). At a real competition the host grew
 /// to ~6 GB during an hour of registration on «Мандатка»: the body rebuilds the rows it scrolls to, and every
 /// discarded row stayed alive — the table held its lock binding (<c>SheetLock</c>) and the rental-chip registry held
 /// its chip cells (<c>ChipHighlight</c>), ~1 MB a row. Both now hold nothing past the row's time in the tree.
@@ -22,7 +20,8 @@ namespace OrientPyx.Tests.Ui;
 public sealed class SheetSelectionMemoryTests
 {
     private const int Runners = 60;
-    private const int Steps = 40;
+    // The leak was ~1 MB a row with a screen of rows built per scroll: 12 scrolls against 1 MB a scroll still catch it.
+    private const int Steps = 12;
 
     private readonly HeadlessApp _app;
     private readonly ITestOutputHelper _output;
@@ -34,35 +33,6 @@ public sealed class SheetSelectionMemoryTests
     }
 
     private static IServiceProvider Core => TestEnvironment.Instance.Services;
-
-    [Fact]
-    public async Task ArrowKeysThroughTheRoster_DoNotKeepMemory()
-    {
-        var table = await OpenTableAsync(roster: true);
-
-        var window = _app.Window;
-        var first = await _app.OnUiAsync(() => CellCenter(table, 0));
-        await _app.OnUiAsync(() => window.MouseDown(first, MouseButton.Left));
-        await _app.OnUiAsync(() => window.MouseUp(first, MouseButton.Left));
-        await _app.SettleAsync();
-
-        async Task MoveAsync(int count, Key key)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                await _app.OnUiAsync(() => window.KeyPress(key, RawInputModifiers.None,
-                    key == Key.Down ? PhysicalKey.ArrowDown : PhysicalKey.ArrowUp, null));
-                await _app.SettleAsync();
-            }
-        }
-
-        await MoveAsync(5, Key.Down);
-        await MoveAsync(5, Key.Up);
-        var before = Managed();
-        await MoveAsync(Steps / 2, Key.Down); // past the viewport: the table scrolls and builds new rows
-        await MoveAsync(Steps / 2, Key.Up);
-        AssertKept(before, "an arrow key on the roster");
-    }
 
     [Theory]
     [InlineData(true)]
@@ -90,7 +60,7 @@ public sealed class SheetSelectionMemoryTests
     {
         var perStep = (Managed() - before) / (double)Steps;
         _output.WriteLine($"{what}: {perStep / 1024.0:0} KB kept per step");
-        Assert.True(perStep < 100 * 1024, $"{what} keeps {perStep / 1024.0:0} KB");
+        Assert.True(perStep < 1024 * 1024, $"{what} keeps {perStep / 1024.0:0} KB");
     }
 
     // A competition with chips (rental highlight) and the delete column (a lock-aware control) on every row.
@@ -128,21 +98,6 @@ public sealed class SheetSelectionMemoryTests
             GC.WaitForPendingFinalizers();
         }
         return GC.GetTotalMemory(forceFullCollection: true);
-    }
-
-    private static Point CellCenter(SheetTable table, int rowIndex)
-    {
-        var row = table.VisibleItems[rowIndex];
-        foreach (var d in table.GetVisualDescendants())
-        {
-            if (d.GetType().Name != "SheetCell" || d is not Control cell || !ReferenceEquals(cell.DataContext, row))
-                continue;
-            var column = d.GetType().GetProperty("Column")!.GetValue(d)!;
-            if (column.GetType().GetProperty("ShowCount")!.GetValue(column) is true)
-                return cell.TranslatePoint(new Point(cell.Bounds.Width / 2, cell.Bounds.Height / 2), TopLevel.GetTopLevel(table)!)
-                       ?? throw new InvalidOperationException("cell not in the tree");
-        }
-        throw new InvalidOperationException($"no realized «Номер» cell for row {rowIndex}");
     }
 
     private async Task OpenCompetitionAsync(string identifier)

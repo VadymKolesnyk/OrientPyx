@@ -86,7 +86,7 @@ public sealed class McpNewToolsTests
             var id = c.Summary.Identifier;
             var given = await McpKit.CallAsync("edit_readout", new { competition = id, readout = "7777", participant = "Ткач Ольга" });
             Assert.Equal("Ткач Ольга", given.GetProperty("result").GetProperty("participant").GetString());
-            Assert.Equal("7777", McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Ткач Ольга").Days[0].Chip);
+            Assert.Equal("7777", (await McpKit.Editor.GetParticipantRosterAsync()).Single(p => p.FullName == "Ткач Ольга").Days[0].Chip);
 
             // «Бонус» counts only where «Бали» are scored.
             Assert.Contains("score points", await McpKit.ErrorAsync("edit_readout", new { competition = id, readout = "5001", bonus = 2 }));
@@ -96,12 +96,12 @@ public sealed class McpNewToolsTests
 
             var status = await McpKit.CallAsync("edit_readout", new { competition = id, readout = "5003", status = "OK" });
             Assert.Equal("OK", status.GetProperty("result").GetProperty("status").GetString());
-            Assert.Equal(FinishStatus.Ok, McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Шевченко Петро").Days[0].Result.Status);
+            Assert.Equal(FinishStatus.Ok, (await McpKit.Editor.GetParticipantRosterAsync()).Single(p => p.FullName == "Шевченко Петро").Days[0].Result.Status);
             await McpKit.CallAsync("undo", new { step_id = status.GetProperty("step_id").GetString() });
-            Assert.Equal(FinishStatus.Mp, McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Шевченко Петро").Days[0].Result.Status);
+            Assert.Equal(FinishStatus.Mp, (await McpKit.Editor.GetParticipantRosterAsync()).Single(p => p.FullName == "Шевченко Петро").Days[0].Result.Status);
 
             await McpKit.CallAsync("undo", new { step_id = given.GetProperty("step_id").GetString() });
-            Assert.Equal("5012", McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Ткач Ольга").Days[0].Chip);
+            Assert.Equal("5012", (await McpKit.Editor.GetParticipantRosterAsync()).Single(p => p.FullName == "Ткач Ольга").Days[0].Chip);
 
             // A walk-up: the read-out makes a new participant of the day.
             await c.AddReadoutAsync(1, "8888", "31 32 33", CompetitionBuilder.At(10, 6), CompetitionBuilder.At(10, 36));
@@ -109,7 +109,7 @@ public sealed class McpNewToolsTests
             {
                 competition = id, readout = "8888", new_participant = new { full_name = "Новенький Тест", group = "Ч21", birth_date = "2001-05-02" },
             });
-            var walkUp = McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Новенький Тест");
+            var walkUp = (await McpKit.Editor.GetParticipantRosterAsync()).Single(p => p.FullName == "Новенький Тест");
             Assert.Equal("8888", walkUp.Days[0].Chip);
             Assert.Equal("Ч21", walkUp.Days[0].GroupName);
         }
@@ -140,7 +140,7 @@ public sealed class McpNewToolsTests
         {
             var id = c.Summary.Identifier;
             var released = await McpKit.CallAsync("manage_relay", new { competition = id, action = "release_runner", participant = "Етап Другий" });
-            Assert.Null(McpKit.Editor.GetParticipantRosterAsync().Result.Single(p => p.FullName == "Етап Другий").Days[0].Relay);
+            Assert.Null((await McpKit.Editor.GetParticipantRosterAsync()).Single(p => p.FullName == "Етап Другий").Days[0].Relay);
             Assert.Contains("on no team", await McpKit.ErrorAsync("manage_relay", new { competition = id, action = "release_runner", participant = "Етап Другий" }));
 
             var deleted = await McpKit.CallAsync("manage_relay", new { competition = id, action = "delete_team", team = "1" });

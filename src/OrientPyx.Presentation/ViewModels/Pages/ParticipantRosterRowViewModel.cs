@@ -904,6 +904,21 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The merged group cell may be cleared (Delete over a selection): no closed day among the participant's days, and a
+    /// day whose group may go (<see cref="RosterDayCellViewModel.CanClearGroup"/>).
+    /// </summary>
+    public bool CanClearGroups => !GroupsHaveLockedDay && Days.Any(d => d.CanClearGroup);
+
+    /// <summary>Clears every day's group it may: the runner stays on each day «без групи» (each cell persists itself).</summary>
+    public void ClearGroups()
+    {
+        if (!CanClearGroups)
+            return;
+        foreach (var cell in Days)
+            cell.ClearGroup();
+    }
+
     /// <summary>Sets every day's group to <paramref name="value"/> (each cell persists itself).</summary>
     public void SetGroupForAllDays(GroupOption value) => SetGroupForAllDays(value.Id);
 

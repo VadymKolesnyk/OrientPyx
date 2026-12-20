@@ -311,6 +311,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                      _finishRead, _participants, _relayTeams, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
                      _protocols, _summaryProtocols, _teamStandings, _startProtocols, _onlineResults, _monitorResults,
                      _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _actionLog, _numberVariants, _plugins, _pluginSettings, Settings, _network,
+                     _autoExport, _backups, _pluginReport,
                  })
         {
             page.HelpRequested += OnPageHelpRequested;

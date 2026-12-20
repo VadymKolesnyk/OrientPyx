@@ -1,4 +1,5 @@
 using OrientPyx.Localization;
+using OrientPyx.Presentation.Controls;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -7,7 +8,7 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// the "(none)" sentinel (clears the club), a real club, and the "+ new" sentinel (opens the
 /// create-club modal). Club is competition-level, so one shared list is matched by id across rows.
 /// </summary>
-public sealed class ClubOption
+public sealed class ClubOption : ISheetEmptyOption
 {
     private readonly ILocalizationService _localization;
     private readonly string _name;
@@ -39,6 +40,9 @@ public sealed class ClubOption
 
     /// <summary>True for the "+ new" sentinel.</summary>
     public bool IsAdd { get; }
+
+    /// <summary>The "(none)" sentinel — what clearing the cell selects.</summary>
+    public bool IsEmpty => Id is null && !IsAdd;
 
     /// <summary>Display name; the localized "(none)" / "+ new" placeholders for the sentinels.</summary>
     public string Label =>

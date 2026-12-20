@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:sheet="using:OrientPyx.Presentation.Views.Pages"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:OrientPyx.Presentation.Controls"
              xmlns:behaviors="using:OrientPyx.Presentation.Behaviors"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,7 +16,7 @@
         <DockPanel LastChildFill="True">
 
             <!-- Title bar -->
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="22,20,22,10">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="22,20,22,10">
                 <TextBlock Grid.Column="0" Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                     <CheckBox IsChecked="{Binding SortByNumber, Mode=TwoWay}"
@@ -29,6 +30,8 @@
                     <CheckBox IsChecked="{Binding MarkPrinted, Mode=TwoWay}"
                               Content="{Binding MarkPrintedLabel}" VerticalAlignment="Center" />
                 </StackPanel>
+                <controls:DialogCloseButton Grid.Column="2" VerticalAlignment="Center"
+                                            Command="{Binding CloseCommand}" />
             </Grid>
 
             <!-- Actions row (bottom) -->

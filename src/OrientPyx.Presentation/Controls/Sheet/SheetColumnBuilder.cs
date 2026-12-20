@@ -80,6 +80,7 @@ public sealed class SheetColumnBuilder
         var column = NewColumn(headerKey, width, minWidth, sortPath ?? displayPath);
         // An editable text column supports fill-down paste straight to its bound property.
         column.PastePath = editPath;
+        column.EnabledPath = enabledPath;
         column.CellBuilder = () =>
         {
             // A read-only column is a plain label; an editable one is a LazyTextCell — it shows the
@@ -130,6 +131,7 @@ public sealed class SheetColumnBuilder
         column.ComboItemsPath = itemsPath;
         column.ComboSelectedPath = selectedPath;
         column.ComboLabelPath = labelPath;
+        column.EnabledPath = enabledPath;
         // A LazyComboCell: shows the selected option's label and builds the real SearchableComboBox only
         // when the cell is entered. Keeps virtualized rows light on pages with a combo per row.
         column.CellBuilder = () => WithRowLock(new LazyComboCell(
@@ -216,6 +218,7 @@ public sealed class SheetColumnBuilder
         // Ctrl+V on the box writes the pasted flag(s) to the same bool (fill-down for several lines).
         column.PastePath = path;
         column.CheckPaste = true;
+        column.EnabledPath = enabledPath;
         column.CellBuilder = () =>
         {
             var box = new CheckBox
@@ -311,6 +314,16 @@ public sealed class SheetColumnBuilder
     public SheetColumnBuilder NotSearchable()
     {
         _bands[^1].Columns[^1].Searchable = false;
+        return this;
+    }
+
+    /// <summary>
+    /// Marks the column just added as holding values that may not repeat (see <see cref="SheetColumn.UniqueValues"/>): the
+    /// fill handle continues a series there instead of copying. Fluent.
+    /// </summary>
+    public SheetColumnBuilder Unique()
+    {
+        _bands[^1].Columns[^1].UniqueValues = true;
         return this;
     }
 

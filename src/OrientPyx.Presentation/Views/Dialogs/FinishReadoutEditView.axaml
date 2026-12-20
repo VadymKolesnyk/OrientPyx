@@ -23,7 +23,10 @@
             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
                     BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
                     Padding="22,16">
-                <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                <DockPanel>
+                    <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" />
+                    <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
+                </DockPanel>
             </Border>
 
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"

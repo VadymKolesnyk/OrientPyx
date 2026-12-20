@@ -135,6 +135,133 @@ public sealed class UndoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DeleteOrBackspaceOverARangeClearsItsCellsAsOneStep_AndOnlyASingleCellDeletesTheRow()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_clear"), dayCount: 2);
+        await c.AddGroupAsync("Ч21", "31");
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync($"Бігун {i}", i.ToString(), "", "Ч21", configure: p => p.Coach = "старий");
+        var (page, table) = await OpenDayAsync(c, 1);
+
+        // Delete over three «Тренер» cells empties them as one step; no row goes.
+        await SelectColumnAsync(table, CoachKey, rows: 3);
+        await KeyAsync(Key.Delete, PhysicalKey.Delete);
+        await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+        await WaitForAsync(async () => (await Store.GetParticipantsAsync(c.Folder)).All(p => string.IsNullOrEmpty(p.Coach)),
+            "three coaches cleared by Delete");
+        Assert.Equal(3, await _app.OnUiAsync(() => page.Participants.Count));
+        Assert.Equal(3, (await Store.GetParticipantsAsync(c.Folder)).Count);
+        Assert.Equal((1, 0), await DepthAsync(page));
+        Assert.Contains("3", await UndoHeaderAsync());
+
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await Store.GetParticipantsAsync(c.Folder), p => Assert.Equal("старий", p.Coach));
+
+        // Backspace over the range clears it the same way and opens no editor.
+        await SelectColumnAsync(table, CoachKey, rows: 3);
+        await KeyAsync(Key.Back, PhysicalKey.Backspace);
+        Assert.False(await _app.OnUiAsync(() => _app.Window.FocusManager?.GetFocusedElement() is TextBox), "Backspace opened an editor");
+        await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+        await WaitForAsync(async () => (await Store.GetParticipantsAsync(c.Folder)).All(p => string.IsNullOrEmpty(p.Coach)),
+            "three coaches cleared by Backspace");
+        Assert.Equal(3, await _app.OnUiAsync(() => page.Participants.Count));
+
+        // A single selected cell: Ctrl+Delete still deletes its row (without asking) — off this day only.
+        await ClickAsync(table, Row(page, "Бігун 1"), CoachKey);
+        await KeyAsync(Key.Escape, PhysicalKey.Escape);
+        await _app.OnUiAsync(() => _app.Window.KeyPress(Key.Delete, RawInputModifiers.Control, PhysicalKey.Delete, null));
+        await _app.SettleAsync();
+        await _app.WaitUntilAsync(() => page.Participants.Count == 2, what: "the row deleted");
+        Assert.DoesNotContain(await _app.OnUiAsync(() => page.Participants.Select(r => r.FullName).ToList()), n => n == "Бігун 1");
+        AssertNoUiErrors();
+    }
+
+    [Fact]
+    public async Task DeleteOverGroupCellsKeepsTheRunnersOnTheDayWithoutAGroup()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_clrgrp"), dayCount: 2);
+        await c.AddGroupAsync("Ч21", "31");
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync($"Бігун {i}", i.ToString(), "", "Ч21");
+        var (page, table) = await OpenDayAsync(c, 1);
+        var (day1, day2) = (c.Day(1).Id, c.Day(2).Id);
+
+        // Day table: Delete over three «Група» cells — every runner stays on the day, «без групи» (not «не бере участі»).
+        await SelectColumnAsync(table, GroupKey, rows: 3);
+        await KeyAsync(Key.Delete, PhysicalKey.Delete);
+        await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+        await WaitForAsync(async () => (await Store.GetParticipantDaysAsync(c.Folder, day1)).All(l => l.GroupId is null),
+            "day-1 groups cleared");
+        Assert.Equal(3, (await Store.GetParticipantDaysAsync(c.Folder, day1)).Count);
+        Assert.Equal(3, await _app.OnUiAsync(() => page.Participants.Count));
+        Assert.All(await _app.OnUiAsync(() => page.Participants.Select(r => r.HasNoGroup).ToList()), Assert.True);
+        Assert.Equal((1, 0), await DepthAsync(page));
+
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await Store.GetParticipantDaysAsync(c.Folder, day1), l => Assert.NotNull(l.GroupId));
+
+        // «Мандатка», the merged «Групи» cell of two runners: both stay on both days, every day «без групи»; one step.
+        await SelectDayAsync(c, page, null);
+        var roster = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "RosterTable"));
+        await _app.WaitUntilAsync(() => roster.VisibleItems.Count == 3, what: "roster shows the rows");
+        await _app.SettleAsync();
+        var cleared = await _app.OnUiAsync(() =>
+            roster.VisibleItems.Take(2).Cast<ParticipantRosterRowViewModel>().Select(r => r.ParticipantId).ToHashSet());
+        await SelectColumnAsync(roster, "block:Groups", rows: 2);
+        await KeyAsync(Key.Delete, PhysicalKey.Delete);
+        async Task<List<ParticipantDay>> LinksAsync() =>
+            [.. await Store.GetParticipantDaysAsync(c.Folder, day1), .. await Store.GetParticipantDaysAsync(c.Folder, day2)];
+        await WaitForAsync(async () => (await LinksAsync()).Where(l => cleared.Contains(l.ParticipantId)).All(l => l.GroupId is null),
+            "roster groups cleared");
+        var links = await LinksAsync();
+        Assert.Equal(6, links.Count);
+        Assert.All(links.Where(l => !cleared.Contains(l.ParticipantId)), l => Assert.NotNull(l.GroupId));
+        Assert.Equal((1, 0), await DepthAsync(page));
+
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await LinksAsync(), l => Assert.NotNull(l.GroupId));
+        AssertNoUiErrors();
+    }
+
+    // Selects a column's cells of the first rows by a press-drag: no editor opens, a combo stays closed. The body is
+    // scrolled first so the column is on screen (a press on a cell past the viewport lands on something else).
+    private async Task SelectColumnAsync(SheetTable table, string columnKey, int rows)
+    {
+        await _app.OnUiAsync(() =>
+        {
+            var scroll = (ScrollViewer)typeof(SheetTable).GetField("_bodyScroll", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetValue(table)!;
+            var cell = Cell(table, table.VisibleItems[0]!, columnKey);
+            var left = cell.TranslatePoint(new Point(0, 0), scroll)!.Value.X;
+            if (left < 0 || left + cell.Bounds.Width > scroll.Viewport.Width)
+                scroll.Offset = new Vector(Math.Clamp(scroll.Offset.X + left - 40, 0, Math.Max(0, scroll.Extent.Width - scroll.Viewport.Width)),
+                    scroll.Offset.Y);
+        });
+        await _app.SettleAsync();
+        await _app.SettleAsync();
+        var (from, to) = await _app.OnUiAsync(() => (
+            CellCentre(table, table.VisibleItems[0]!, columnKey),
+            CellCentre(table, table.VisibleItems[rows - 1]!, columnKey)));
+        await _app.OnUiAsync(() => _app.Window.MouseDown(from, MouseButton.Left));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => _app.Window.MouseMove(to, RawInputModifiers.LeftMouseButton));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => _app.Window.MouseUp(to, MouseButton.Left, RawInputModifiers.LeftMouseButton));
+        await _app.SettleAsync();
+    }
+
+    private static Point CellCentre(SheetTable table, object row, string columnKey)
+    {
+        var cell = Cell(table, row, columnKey);
+        return cell.TranslatePoint(new Point(cell.Bounds.Width / 2, cell.Bounds.Height / 2), TopLevel.GetTopLevel(table)!)
+               ?? throw new InvalidOperationException("cell not in the tree");
+    }
+
+    [Fact]
     public async Task CtrlZInATextBoxIsTheBoxsOwn_AndALiveComboIsClosedThenUndone()
     {
         var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_live"), dayCount: 2);

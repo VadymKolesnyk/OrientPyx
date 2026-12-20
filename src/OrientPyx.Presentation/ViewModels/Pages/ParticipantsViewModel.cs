@@ -960,13 +960,20 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     // Loads the rows for the current mode (roster vs the selected real day). With merge the fresh rows are applied
     // onto the existing row objects (RowSync) — a live refresh; otherwise the tables are rebuilt from scratch.
-    private async Task ReloadContentAsync(bool merge = false)
+    private async Task ReloadContentAsync(bool merge = false, int attempt = 0)
     {
         if (!merge)
         {
             ClearParticipantRows();
             ClearRosterRows();
         }
+        // A live refresh merges what it read into the rows on screen. An edit whose save had not landed when the rows were
+        // read (a paste, a fill, a keystroke — the save waits 0.6 s), or that was made while they were read, is newer than
+        // what was read: merging would paint the old value over it. Then the refresh waits for the saves and reads again.
+        var savesAtRead = _pendingSaves.Version;
+        var savingAtRead = _pendingSaves.AnyRunning();
+        bool EditedWhileReading() => merge && attempt < 3
+            && (savingAtRead || _pendingSaves.AnyRunning() || _pendingSaves.Version != savesAtRead);
         // Rows compute their totals when built or applied, so no deferred fee recompute is owed anymore.
         _feesDirty = false;
 
@@ -989,6 +996,12 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             // The roster's group dropdowns need each day's groups; gather them once.
             var groupsByDay = await _busy.RunAsync(() => LoadGroupsByDayAsync());
             var showsScore = await _busy.RunAsync(() => AnyDayUsesScoreAsync());
+            if (EditedWhileReading())
+            {
+                await _pendingSaves.WaitAsync();
+                await ReloadContentAsync(merge, attempt + 1);
+                return;
+            }
 
             // Keep each day's option list while its groups are unchanged, so the cells' combos keep their items.
             foreach (var (dayId, options) in groupsByDay.ToList())
@@ -1040,6 +1053,12 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 var dg = await _editor.GetGroupsForDayAsync(_session.CurrentDay!.Id);
                 return (r, g, dg);
             });
+            if (EditedWhileReading())
+            {
+                await _pendingSaves.WaitAsync();
+                await ReloadContentAsync(merge, attempt + 1);
+                return;
+            }
             // A day grid normally lists only real groups (no "(none)" sentinel), but a day can have
             // participant rows while having zero groups defined. In that state the empty list would
             // crash the row VM's group-fallback ([0]); seed the "(none)" sentinel so it never does.
@@ -1538,10 +1557,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             return;
         // The step is taken now (the edit's own); the «Забрати» / «Обміняти» answer comes later and writes under it.
         var step = CaptureDayRow(row, UndoLabel("Participants.Col.Chip", row.FullName));
-        _pendingSaves.Track(ResolveDayRowChipAsync(row, step));
+        // Written by the fill handle: a chip someone holds is skipped and reported once for the whole fill, not asked.
+        _pendingSaves.Track(SheetFillBatch.Track(ReportFillSkips, batch => ResolveDayRowChipAsync(row, step, batch)));
     }
 
-    private async Task ResolveDayRowChipAsync(ParticipantDayRowViewModel row, UndoEntry? step)
+    private async Task ResolveDayRowChipAsync(ParticipantDayRowViewModel row, UndoEntry? step, SheetFillBatch? fill)
     {
         var newChip = (row.Chip ?? string.Empty).Trim();
         // The row's own day (normally the session's): the chip belongs to the day it was typed on.
@@ -1552,7 +1572,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         try
         {
             var previousChip = (row.CommittedChip ?? string.Empty).Trim();
-            var choice = await ResolveChipReassignmentAsync(participantId, dayId, newChip, previousChip);
+            var choice = await ResolveChipReassignmentAsync(participantId, dayId, newChip, previousChip, fill);
             if (choice == ChipConflictChoice.Cancel)
             {
                 // Rejected: restore the previous chip without re-triggering this handler.
@@ -1625,9 +1645,10 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // Shared confirm step for a chip reassignment (day grid and roster). Returns Take when the chip is
     // free or the user confirmed taking it, Swap when they chose to trade the two chips, and Cancel
     // when they declined. A blank chip is always free. The swap option is offered only when this
-    // participant already had a chip to hand over (previousChip) - there is nothing to trade otherwise.
+    // participant already had a chip to hand over (previousChip) - there is nothing to trade otherwise. A chip the fill
+    // handle wrote is never taken from its holder: it is skipped (Cancel) and named in the fill's one report.
     private async Task<ChipConflictChoice> ResolveChipReassignmentAsync(
-        Guid participantId, Guid dayId, string chip, string previousChip)
+        Guid participantId, Guid dayId, string chip, string previousChip, SheetFillBatch? fill = null)
     {
         if (chip.Length == 0)
             return ChipConflictChoice.Take;
@@ -1637,6 +1658,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             return ChipConflictChoice.Take;
 
         var who = string.IsNullOrWhiteSpace(holder) ? Localization.Get("Participants.Chip.UnnamedHolder") : holder;
+        if (fill is not null)
+        {
+            fill.Skip(string.Format(Localization.Get("Participants.Fill.SkippedChip"), chip, who));
+            return ChipConflictChoice.Cancel;
+        }
         var canSwap = previousChip.Length > 0;
         var dialog = new ConfirmDialogViewModel(
             Localization,
@@ -1667,7 +1693,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             return;
         var step = CaptureDayRow(row, UndoLabel(columnKey, row.FullName));
         var cts = RestartRowSave(row.Id, ref step);
-        _pendingSaves.Track(SaveRowDebouncedAsync(row, step, cts));
+        _pendingSaves.Track(SheetFillBatch.Track(ReportFillSkips, fill => SaveRowDebouncedAsync(row, step, cts, fill)));
     }
 
     // Cancels the row's pending save and registers a new one. A program-made change (no step of its own) keeps the
@@ -1706,13 +1732,14 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         }
     }
 
-    private async Task SaveRowDebouncedAsync(ParticipantDayRowViewModel row, UndoEntry? step, CancellationTokenSource cts)
+    private async Task SaveRowDebouncedAsync(
+        ParticipantDayRowViewModel row, UndoEntry? step, CancellationTokenSource cts, SheetFillBatch? fill)
     {
         var token = cts.Token;
         try
         {
             await Task.Delay(SaveDebounce, token);
-            await RefuseTakenNumberAsync(row.ParticipantId, row.Number, kept => row.Number = kept);
+            await RefuseTakenNumberAsync(row.ParticipantId, row.Number, kept => row.Number = kept, fill);
             token.ThrowIfCancellationRequested();
             var dto = row.ToRow();
             // Once started, the write runs to its end: cancelled half-way it could leave the participant saved but not
@@ -1732,13 +1759,17 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     // A start number another participant already holds is not saved (numbers are unique per competition): say whose
     // it is and put the cell back to the number the participant keeps — instead of a silent revert on the next reload.
-    private async Task RefuseTakenNumberAsync(Guid participantId, string? number, Action<string> putBack)
+    // A number the fill handle wrote is named in the fill's one report instead of a toast of its own.
+    private async Task RefuseTakenNumberAsync(Guid participantId, string? number, Action<string> putBack, SheetFillBatch? fill = null)
     {
         if (await Task.Run(() => _editor.FindNumberConflictAsync(participantId, number ?? string.Empty)) is not { } conflict)
             return;
-        _toasts.Show(
-            Localization.Get("Participants.NumberTaken.Title"),
-            string.Format(Localization.Get("Participants.NumberTaken.Message"), (number ?? string.Empty).Trim(), conflict.HolderName));
+        if (fill is not null)
+            fill.Skip(string.Format(Localization.Get("Participants.Fill.SkippedNumber"), (number ?? string.Empty).Trim(), conflict.HolderName));
+        else
+            _toasts.Show(
+                Localization.Get("Participants.NumberTaken.Title"),
+                string.Format(Localization.Get("Participants.NumberTaken.Message"), (number ?? string.Empty).Trim(), conflict.HolderName));
         // Program-made: the stored number is already the kept one, so this re-save joins no step of its own (the
         // pending edit keeps its step, see RestartRowSave).
         await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
@@ -1748,6 +1779,18 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         });
     }
 
+    // The fill handle's one report of the chips / numbers it left alone because other participants hold them.
+    private void ReportFillSkips(IReadOnlyList<string> skipped)
+    {
+        const int shown = 5;
+        var list = string.Join("; ", skipped.Take(shown));
+        if (skipped.Count > shown)
+            list += "; " + string.Format(Localization.Get("Participants.Fill.SkippedMore"), skipped.Count - shown);
+        _toasts.Show(
+            string.Format(Localization.Get("Participants.Fill.Skipped.Title"), skipped.Count),
+            string.Format(Localization.Get("Participants.Fill.Skipped.Message"), list));
+    }
+
     // ── Roster identity autosave (debounced per row; the step as for a day row)
     private void RequestRosterRowSave(ParticipantRosterRowViewModel row, string columnKey)
     {
@@ -1755,16 +1798,17 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             return;
         var step = CaptureRoster(UndoLabel(columnKey, row.FullName));
         var cts = RestartRowSave(row.ParticipantId, ref step);
-        _pendingSaves.Track(SaveRosterRowDebouncedAsync(row, step, cts));
+        _pendingSaves.Track(SheetFillBatch.Track(ReportFillSkips, fill => SaveRosterRowDebouncedAsync(row, step, cts, fill)));
     }
 
-    private async Task SaveRosterRowDebouncedAsync(ParticipantRosterRowViewModel row, UndoEntry? step, CancellationTokenSource cts)
+    private async Task SaveRosterRowDebouncedAsync(
+        ParticipantRosterRowViewModel row, UndoEntry? step, CancellationTokenSource cts, SheetFillBatch? fill)
     {
         var token = cts.Token;
         try
         {
             await Task.Delay(SaveDebounce, token);
-            await RefuseTakenNumberAsync(row.ParticipantId, row.Number, kept => row.Number = kept);
+            await RefuseTakenNumberAsync(row.ParticipantId, row.Number, kept => row.Number = kept, fill);
             token.ThrowIfCancellationRequested();
             var dto = new ParticipantRosterRow(
                 row.ParticipantId,
@@ -3305,7 +3349,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         if (!cell.IsMember)
             return;
         var step = CaptureRoster(RunnerLabel("Participants.Col.Chip", cell.ParticipantId));
-        _pendingSaves.Track(ResolveCellChipAsync(cell, step));
+        _pendingSaves.Track(SheetFillBatch.Track(ReportFillSkips, fill => ResolveCellChipAsync(cell, step, fill)));
     }
 
     // Start time / out-of-competition have no uniqueness rule, so they persist directly in the
@@ -4044,7 +4088,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         }
     }
 
-    private async Task ResolveCellChipAsync(RosterDayCellViewModel cell, UndoEntry? step)
+    private async Task ResolveCellChipAsync(RosterDayCellViewModel cell, UndoEntry? step, SheetFillBatch? fill)
     {
         var newChip = (cell.Chip ?? string.Empty).Trim();
         var (participantId, dayId) = (cell.ParticipantId, cell.DayId);
@@ -4054,7 +4098,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         try
         {
             var previousChip = (cell.CommittedChip ?? string.Empty).Trim();
-            var choice = await ResolveChipReassignmentAsync(participantId, dayId, newChip, previousChip);
+            var choice = await ResolveChipReassignmentAsync(participantId, dayId, newChip, previousChip, fill);
             if (choice == ChipConflictChoice.Cancel)
             {
                 cell.SetChipSilently(previousChip);
@@ -4117,9 +4161,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         var participantId = cell.ParticipantId;
         var dayId = cell.DayId;
         var groupId = cell.SelectedGroup.Id;
+        // A cleared group cell keeps the runner on the day with no group («без групи»); any other "(none)" is «не бере участі».
+        var keepDay = cell.KeepsDayWithoutGroup;
         try
         {
-            if (groupId is null)
+            if (groupId is null && !keepDay)
                 await LeaveCellDayAsync(cell, step);
             else
             {

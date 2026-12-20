@@ -84,9 +84,10 @@ public sealed class RosterColumnBuilder
                 Key = $"id:{headerKey}",
                 PickerLabel = _loc.Get(headerKey),
                 // Plain editable text columns (number, name, coach, payment, …) and the bool flags support
-                // fill-down paste straight to their bound property. Combos/dates keep single-cell paste.
+                // fill-down paste straight to their bound property (the birth date as dd.MM.yyyy). Combos keep
+                // single-cell paste.
                 PastePath = kind is SheetCellKind.IdentityText or SheetCellKind.PaymentText
-                    or SheetCellKind.IdentityBool or SheetCellKind.RaisedFeeFlag ? path : null,
+                    or SheetCellKind.IdentityBool or SheetCellKind.RaisedFeeFlag or SheetCellKind.BirthDate ? path : null,
                 CheckPaste = kind is SheetCellKind.IdentityBool or SheetCellKind.RaisedFeeFlag,
             };
             if (fixedWidth is { } w)
@@ -99,6 +100,7 @@ public sealed class RosterColumnBuilder
             if (headerKey == "Participants.Col.Number")
             {
                 col.ShowCount = true;
+                col.UniqueValues = true; // unique per competition: the fill handle counts on, never copies
                 col.CellBackgroundPath = nameof(ParticipantRosterRowViewModel.CheckedIn);
                 col.CellBackgroundBrush = DayColumnBuilder.CheckedInBrush;
                 // Filter «За станом»: «Мандатку пройдено» / «Не пройдено» — like the payment column's status
@@ -170,6 +172,7 @@ public sealed class RosterColumnBuilder
                     Width = fieldWidth,
                     WidthCapped = true,
                     SortPath = LeafSortPath(block.Field, 0),
+                    CopyPath = LeafCopyPath(block.Field, 0),
                     // Key by the field only (no day suffix) so a hidden field survives a rebuild and lines
                     // up with the multi-day "block:<field>" merged key for the hidden-set carry-over.
                     Key = $"block:{block.Field}",
@@ -223,6 +226,8 @@ public sealed class RosterColumnBuilder
                     // edit, like an expanded one, is still a chip value).
                     RentalChipColumn = isChips,
                 });
+                if (block.Field == RosterField.Groups)
+                    ConfigureGroupClear(cols[0], dayIndex: null);
                 // The merged chip cell flags a card too small for ANY member day's course.
                 if (isChips)
                 {
@@ -255,6 +260,7 @@ public sealed class RosterColumnBuilder
                         Width = fieldWidth,
                         WidthCapped = true,
                         SortPath = LeafSortPath(block.Field, i),
+                        CopyPath = LeafCopyPath(block.Field, i),
                         Key = $"block:{block.Field}:day{days[i].Number}",
                         PickerLabel = $"{blockLabel} — {_loc.Get("Header.Day")} {days[i].Number}",
                         // Per-day text leaves (chip / start time) and flags (out of competition / raised fee)
@@ -263,6 +269,8 @@ public sealed class RosterColumnBuilder
                         CheckPaste = IsFlagField(block.Field),
                         // Per-day chip cells get the rental toggle in their right-click menu.
                         RentalChipColumn = isChips,
+                        // A chip is one runner's per day: the fill handle counts on, never copies.
+                        UniqueValues = isChips,
                         ToolTipPath = ResultTooltipPath(block.Field),
                     };
                     if (isChips)
@@ -408,6 +416,24 @@ public sealed class RosterColumnBuilder
         col.SummaryOwedPath = $"{prefix}{nameof(RosterDayCellViewModel.DayEntryFee)}";
     }
 
+    // Delete / Backspace over a selection clear a group cell to «без групи»: the runner stays on the day (every day of the
+    // merged cell). The list's own «(none)» is «не бере участі», which takes them off it, so the paste writers are not used.
+    private static void ConfigureGroupClear(SheetColumn col, int? dayIndex)
+    {
+        col.CanClear = row => row is ParticipantRosterRowViewModel r && (dayIndex is { } i
+            ? i < r.Days.Count && r.Days[i].CanClearGroup
+            : r.CanClearGroups);
+        col.Clear = row =>
+        {
+            if (row is not ParticipantRosterRowViewModel r)
+                return;
+            if (dayIndex is not { } i)
+                r.ClearGroups();
+            else if (i < r.Days.Count)
+                r.Days[i].ClearGroup();
+        };
+    }
+
     private static SheetCellKind LeafKind(RosterField field) => field switch
     {
         RosterField.Groups => SheetCellKind.Group,
@@ -437,6 +463,7 @@ public sealed class RosterColumnBuilder
                 // Through BulkGroup: the page gathers a paste's relay runners and asks once (Р-22).
                 col.ComboSelectedPath = $"{prefix}{nameof(RosterDayCellViewModel.BulkGroup)}";
                 col.ComboLabelPath = nameof(GroupOption.Label);
+                ConfigureGroupClear(col, dayIndex);
                 break;
             case RosterField.ResultStatus:
                 col.ComboItemsPath = $"{prefix}{nameof(RosterDayCellViewModel.StatusOptions)}";
@@ -586,7 +613,8 @@ public sealed class RosterColumnBuilder
     {
         RosterField.Chips => $"Days[{i}].{nameof(RosterDayCellViewModel.Chip)}",
         RosterField.Payment => $"Days[{i}].{nameof(RosterDayCellViewModel.Payment)}",
-        RosterField.StartTimes => $"Days[{i}].{nameof(RosterDayCellViewModel.StartTime)}",
+        // The editable text (the paste writers set strings; StartTime itself is a TimeSpan?).
+        RosterField.StartTimes => $"Days[{i}].{nameof(RosterDayCellViewModel.StartTimeText)}",
         RosterField.Bonus => $"Days[{i}].{nameof(RosterDayCellViewModel.BonusText)}",
         RosterField.OutOfCompetition => $"Days[{i}].{nameof(RosterDayCellViewModel.OutOfCompetition)}",
         RosterField.RaisedFee => $"Days[{i}].{nameof(RosterDayCellViewModel.PaysRaisedFee)}",
@@ -608,6 +636,15 @@ public sealed class RosterColumnBuilder
         // Result blocks sort by the cell's display text (status sorts by the selected option's label).
         RosterField.ResultStatus => $"Days[{i}].{nameof(RosterDayCellViewModel.SelectedStatus)}.{nameof(FinishStatusOption.Label)}",
         _ => $"Days[{i}].{ResultTextPath(field)}",
+    };
+
+    // What copy reads for an off-screen per-day leaf where the sort value is not what the cell shows: the status sorts
+    // by the dropdown's label («(OK — автоматично)»), the cell shows the status itself (OK / MP / …, blank before the
+    // finish) — as the day grid copies it. Empty = the default (the filter value).
+    private static string LeafCopyPath(RosterField field, int i) => field switch
+    {
+        RosterField.ResultStatus => $"Days[{i}].{nameof(RosterDayCellViewModel.ResultStatusText)}",
+        _ => string.Empty,
     };
 
     // Preserve widths the user dragged: match old→new columns by their flat index where the kind

@@ -319,7 +319,7 @@ public sealed class OcadVariationImportTests
     }
 
     [Fact]
-    public void SplitDialog_DefaultsToRelayForAnOcadRelayAndCarriesTheChoice()
+    public async Task SplitDialog_DefaultsToRelayForAnOcadRelayAndCarriesTheChoice()
     {
         var loc = Sp.GetRequiredService<OrientPyx.Localization.ILocalizationService>();
         var data = new IofXmlParser().Parse(RelayV2);
@@ -332,7 +332,7 @@ public sealed class OcadVariationImportTests
 
         relay.IsTeamSet = true;
         dialog.ConfirmCommand.Execute(null);
-        var result = dialog.Completion.Result!;
+        var result = (await dialog.Completion)!;
         Assert.Equal(CourseVariationUse.RelayTeamSet, result.Courses.Single(x => x.Name == "МІКС12").VariationUse);
         Assert.Equal(2, result.Courses.Single(x => x.Name == "МІКС12").TeamCombinations.Count);
 

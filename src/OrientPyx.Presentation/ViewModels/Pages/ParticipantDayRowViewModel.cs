@@ -956,6 +956,36 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The group cell may be cleared (Delete over a selection, <see cref="ClearGroup"/>): the row has a group and is not a
+    /// relay runner's, whose group is the team's (Р-22).
+    /// </summary>
+    public bool CanClearGroup => _initialized && !HasNoGroup && !GroupFollowsTeam;
+
+    /// <summary>
+    /// Clears the group: the runner stays on the day with none — «без групи», saved as no group — unlike picking «не бере
+    /// участі», which takes them off the day.
+    /// </summary>
+    public void ClearGroup()
+    {
+        if (!CanClearGroup)
+            return;
+        // Not a pick: OnSelectedGroupChanged takes a "(none)" for leaving the day.
+        _initialized = false;
+        try
+        {
+            SelectedGroup = GroupOptions.FirstOrDefault(o => o.Id is null)
+                            ?? (_noGroupOption ??= new GroupOption(null, string.Empty, Localization));
+        }
+        finally
+        {
+            _initialized = true;
+        }
+        _unlistedGroupId = null;
+        QueueSave("Participants.Col.Group");
+        RecomputeTotal();
+    }
+
     /// <summary>Shows the stored group again in the combo — a relay group change was cancelled or refused.</summary>
     public void ShowGroup() => OnPropertyChanged(nameof(ComboGroup));
 

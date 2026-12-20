@@ -112,6 +112,9 @@ public sealed partial class ClockOffsetRow : ObservableObject
 
     public string InvalidText => _owner.Localization.Get("ClockOffsets.Invalid");
 
+    /// <summary>The field's watermark: the format «±г:хв:с».</summary>
+    public string Placeholder => _owner.Localization.Get("ClockOffsets.Placeholder");
+
     /// <summary>The station's name: «КП 45»; the start and the finish are named by their window rows.</summary>
     public string Label => IsControl ? string.Format(_owner.Localization.Get("ClockOffsets.Control"), Code) : string.Empty;
 
@@ -119,6 +122,7 @@ public sealed partial class ClockOffsetRow : ObservableObject
     {
         OnPropertyChanged(nameof(Label));
         OnPropertyChanged(nameof(InvalidText));
+        OnPropertyChanged(nameof(Placeholder));
     }
 
     partial void OnTextChanged(string value) => _owner.RowChanged();

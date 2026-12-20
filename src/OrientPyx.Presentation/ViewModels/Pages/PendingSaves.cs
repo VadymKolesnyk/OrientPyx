@@ -12,9 +12,23 @@ internal sealed class PendingSaves
 {
     private readonly HashSet<Task> _tasks = [];
 
+    /// <summary>
+    /// Counts the saves ever queued: a reload that read its rows at one count and finds another before it applies them
+    /// read them under an edit (a keystroke, a paste, a fill) whose save has not landed yet.
+    /// </summary>
+    public int Version { get; private set; }
+
+    /// <summary>True while a tracked save has not finished — a row then holds a value the store does not have yet.</summary>
+    public bool AnyRunning()
+    {
+        _tasks.RemoveWhere(t => t.IsCompleted);
+        return _tasks.Count > 0;
+    }
+
     /// <summary>Registers a fire-and-forget save task. The save swallows its own exceptions, so only completion matters.</summary>
     public void Track(Task task)
     {
+        Version++;
         if (!task.IsCompleted)
             _tasks.Add(task);
     }

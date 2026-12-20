@@ -66,6 +66,7 @@
                                      CornerRadius="{TemplateBinding CornerRadius}"
                                      Margin="{TemplateBinding BorderThickness}"
                                      Padding="{TemplateBinding Padding}"
+                                     MinHeight="0"
                                      PlaceholderText="{TemplateBinding PlaceholderText}"
                                      PlaceholderForeground="{TemplateBinding PlaceholderForeground}"
                                      UseFloatingPlaceholder="{TemplateBinding UseFloatingPlaceholder}"
@@ -73,8 +74,10 @@
                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                      Grid.Column="0" />
+                            <!-- MinHeight 0 on both: the app's TextBox / Button minimums (32 / 38) would
+                                 otherwise make the picker taller than a plain field. -->
                             <Button Name="PART_Button" Theme="{StaticResource OD_CalendarDatePickerButton}"
-                                    Grid.Column="1" Focusable="False" />
+                                    Grid.Column="1" Focusable="False" MinHeight="0" />
                             <Popup Name="PART_Popup" PlacementTarget="{TemplateBinding}" IsLightDismissEnabled="True">
                                 <LayoutTransformControl>
                                     <LayoutTransformControl.LayoutTransform>

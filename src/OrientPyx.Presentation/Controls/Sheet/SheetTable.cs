@@ -40,7 +40,7 @@ namespace OrientPyx.Presentation.Controls;
 /// header is frozen vertically and scrolls horizontally in lockstep with the body via one shared
 /// outer scroller. Excel-style selection + focus-to-edit and Delete-with-confirmation are built in.
 /// </summary>
-public sealed class SheetTable : TemplatedControl
+public sealed partial class SheetTable : TemplatedControl
 {
     // ── Bindable properties
     public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
@@ -495,6 +495,13 @@ public sealed class SheetTable : TemplatedControl
         AddHandler(PointerMovedEvent, OnTunnelPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnTunnelPointerReleased, RoutingStrategies.Tunnel);
         AddHandler(PointerWheelChangedEvent, OnTunnelPointerWheel, RoutingStrategies.Tunnel);
+        // The fill handle's drag (SheetTable.Fill.cs): the toggle key let go, and the table losing the pointer.
+        AddHandler(KeyUpEvent, OnTunnelKeyUp, RoutingStrategies.Tunnel);
+        AddHandler(PointerCaptureLostEvent, (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, this))
+                CancelFillDrag();
+        });
     }
 
     // A focused ComboBox eats the mouse wheel to cycle its SelectedItem, so scrolling the table while a
@@ -510,6 +517,22 @@ public sealed class SheetTable : TemplatedControl
         // event is delivered to the table itself instead of being hit-tested — the body ScrollViewer (a
         // descendant) never sees it and the wheel appears dead. Scroll the body ourselves and, like edge
         // autoscroll, extend the selection to the cell that lands under the (stationary) cursor.
+        // The same during a fill-handle drag, which then re-reads the cells it adds.
+        if (_fillDragging)
+        {
+            ScrollBodyByWheel(e);
+            _dragPoint = e.GetPosition(this);
+            e.Handled = true;
+            Dispatcher.UIThread.Post(() => UpdateFillTarget(_dragPoint), DispatcherPriority.Loaded);
+            return;
+        }
+        // The fill layer lies over the body: a wheel over the dot scrolls the body, not nothing.
+        if (IsInFillLayer(source))
+        {
+            ScrollBodyByWheel(e);
+            e.Handled = true;
+            return;
+        }
         if (_dragging)
         {
             ScrollBodyByWheel(e);
@@ -619,6 +642,10 @@ public sealed class SheetTable : TemplatedControl
                 if (d is SheetCell { Content: Control content })
                     SheetLock.Apply(content, IsLocked);
         }
+
+        // The fill handle is offered only on an open table, outside a live edit.
+        if (change.Property == IsLockedProperty || change.Property == IsEditingProperty)
+            UpdateFillOverlay();
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -671,6 +698,8 @@ public sealed class SheetTable : TemplatedControl
             statusSlot.Child = _statusPanel;
         }
 
+        AttachFillLayer(e.NameScope.Find<Canvas>("PART_FillLayer"));
+
         _body = e.NameScope.Find<ListBox>("PART_Body");
         if (_body is not null)
         {
@@ -678,11 +707,11 @@ public sealed class SheetTable : TemplatedControl
             _body.ItemsSource = ItemsSource;
             _body.SelectedItem = SelectedItem;
             _body.SelectionChanged += (_, _) => SelectedItem = _body.SelectedItem;
-            // A row container realized/recycled during scroll may carry a stale range highlight; refresh
-            // its cells against the current selection rectangle as soon as it's prepared.
+            // A row scrolled (back) into view is built anew; its cells pick up the range wash and the anchor's
+            // focus themselves once they land in the tree (SheetCell → OnCellRealized) — at ContainerPrepared the
+            // row's cells don't exist yet.
             _body.ContainerPrepared += (_, args) =>
             {
-                UpdateContainerRange(args.Container);
                 // A container made while the lock was different picks up the current state here.
                 foreach (var d in args.Container.GetVisualDescendants())
                     if (d is SheetCell { Content: Control content })
@@ -2512,12 +2541,18 @@ public sealed class SheetTable : TemplatedControl
     // re-filters and the cached row indices no longer mean anything.
     private void ClearRange()
     {
+        // A fill drag counts rows by their place in the view, so it can't outlive the view.
+        CancelFillDrag();
         _anchorRow = _activeRow = _activeCol = -1;
         RepaintRange();
     }
 
     private void OnTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // A press on the fill handle starts its drag (or, double-clicked, fills down to the end) and nothing else.
+        if (TryBeginFill(e))
+            return;
+
         _ctrlDown = PlatformKeys.IsCommandClick(e.KeyModifiers);
 
         // Ctrl+click on macOS is the context-menu click: the cell menu, without selecting / editing / dragging.
@@ -2642,6 +2677,11 @@ public sealed class SheetTable : TemplatedControl
     // lands and opens an editor in place is unaffected.
     private void OnTunnelPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_fillDragging)
+        {
+            OnFillPointerMoved(e);
+            return;
+        }
         if (!_dragging || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
 
@@ -2690,6 +2730,11 @@ public sealed class SheetTable : TemplatedControl
 
     private void OnTunnelPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_fillDragging)
+        {
+            OnFillPointerReleased(e);
+            return;
+        }
         if (!_dragging)
             return;
         _dragging = false;
@@ -2769,7 +2814,7 @@ public sealed class SheetTable : TemplatedControl
     // re-hit-test the (stationary) cursor against the freshly scrolled rows and extend the selection.
     private void OnEdgeScrollTick(object? sender, EventArgs e)
     {
-        if (!_dragging || _bodyScroll is null)
+        if (!(_dragging || _fillDragging) || _bodyScroll is null)
         {
             StopEdgeAutoScroll();
             return;
@@ -2793,6 +2838,8 @@ public sealed class SheetTable : TemplatedControl
         {
             if (_dragging)
                 ExtendDragSelectionTo(_dragPoint);
+            else if (_fillDragging)
+                UpdateFillTarget(_dragPoint);
         }, DispatcherPriority.Loaded);
     }
 
@@ -3184,6 +3231,10 @@ public sealed class SheetTable : TemplatedControl
 
     private void OnTunnelKeyDown(object? sender, KeyEventArgs e)
     {
+        // A fill-handle drag owns the keyboard while the button is held: Esc cancels it, Ctrl (⌥) switches copy ↔ series.
+        if (OnFillKey(e, down: true))
+            return;
+
         // Ctrl+F focuses the toolbar's global-search box from anywhere in the table (incl. mid-edit),
         // selecting any existing term so the user can type over it. Handled first so it wins over the
         // cell-edit / navigation branches below.
@@ -3376,6 +3427,15 @@ public sealed class SheetTable : TemplatedControl
             return;
         }
 
+        // Delete / Backspace over a selection of several cells empties them (SheetTable.Clear.cs) and never deletes a
+        // row: the row delete (OnBubbleKeyDown) and Backspace's clear-and-type below are the gestures of a single cell.
+        if (HasRange && IsClearRangeKey(e.Key, e.KeyModifiers))
+        {
+            e.Handled = true;
+            ClearSelectedCells();
+            return;
+        }
+
         // Backspace clears the cell and opens it for typing, like a spreadsheet. Its KeySymbol is the
         // U+0008 control char, so it must not reach the type-to-edit branch below — that would seed the
         // editor with the BS glyph instead of emptying it. Escape still reverts (the edit snapshots first).
@@ -3406,6 +3466,9 @@ public sealed class SheetTable : TemplatedControl
         if (!PlatformKeys.IsDeleteRowKey(e.Key, e.KeyModifiers))
             return;
         if (IsLocked)
+            return;
+        // Several selected cells are cleared instead (OnTunnelKeyDown); only a single cell deletes its row.
+        if (HasRange)
             return;
         if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)
             return;
@@ -3702,29 +3765,59 @@ public sealed class SheetTable : TemplatedControl
         foreach (var d in _body.GetVisualDescendants())
             if (d is SheetCell cell)
                 cell.InRange = CellInRange(cell);
+        UpdateFillOverlay();
     }
 
-    // Refresh the range highlight on a single (just-realized) row container's cells.
-    private void UpdateContainerRange(Control container)
+    // A cell that just landed in the tree, or got another row: a row scrolled out of the viewport and back is
+    // built anew, so its cells start without the range wash and the anchor cell without the focus. Re-apply both.
+    internal void OnCellRealized(SheetCell cell)
     {
-        foreach (var d in container.GetVisualDescendants())
-            if (d is SheetCell cell)
-                cell.InRange = CellInRange(cell);
+        cell.InRange = CellInRange(cell);
+        if (IsAnchorCell(cell))
+            Dispatcher.UIThread.Post(() => RestoreAnchorFocus(cell), DispatcherPriority.Loaded);
     }
+
+    // The anchor cell scrolled away took the keyboard focus with it and OnCellFocusLost parked it on the table;
+    // now that the cell is back, hand the focus back to it (its outline, typing to edit). Only from the table
+    // itself (or nowhere) — a focus the user moved elsewhere (a search box, an editor) is left alone.
+    private void RestoreAnchorFocus(SheetCell cell)
+    {
+        if (!IsAnchorCell(cell) || !cell.IsAttachedToVisualTree() || !cell.IsEffectivelyVisible)
+            return;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (focused is not null && focused is not TopLevel && !ReferenceEquals(focused, this))
+            return;
+        // The anchor may come back only half on screen, mid-scroll: a focused cell is scrolled fully into view by
+        // default, which would jerk the body away from where the user is scrolling. Keep the offset.
+        var scroll = _bodyScroll;
+        var bringIntoView = scroll?.BringIntoViewOnFocusChange ?? false;
+        if (scroll is not null)
+            scroll.BringIntoViewOnFocusChange = false;
+        try
+        {
+            cell.Focus();
+        }
+        finally
+        {
+            if (scroll is not null)
+                scroll.BringIntoViewOnFocusChange = bringIntoView;
+        }
+    }
+
+    private bool IsAnchorCell(SheetCell cell) =>
+        _anchorRow >= 0 && _anchorRow < _sortedItems.Count && cell.ColumnIndex == _focusedColumn
+        && cell.DataContext is { } item && Equals(_sortedItems[_anchorRow], item);
 
     // True when a cell falls inside the current selection rectangle (false when there's no range).
     private bool CellInRange(SheetCell cell)
     {
         if (!HasRange || cell.DataContext is not { } item)
             return false;
-        var index = RowIndexOf(item);
-        if (index < 0)
+        // The column first: it is free, the row index is a scan of the view.
+        if (cell.ColumnIndex < Math.Min(_focusedColumn, _activeCol) || cell.ColumnIndex > Math.Max(_focusedColumn, _activeCol))
             return false;
-        var minRow = Math.Min(_anchorRow, _activeRow);
-        var maxRow = Math.Max(_anchorRow, _activeRow);
-        var minCol = Math.Min(_focusedColumn, _activeCol);
-        var maxCol = Math.Max(_focusedColumn, _activeCol);
-        return index >= minRow && index <= maxRow && cell.ColumnIndex >= minCol && cell.ColumnIndex <= maxCol;
+        var index = RowIndexOf(item);
+        return index >= 0 && index >= Math.Min(_anchorRow, _activeRow) && index <= Math.Max(_anchorRow, _activeRow);
     }
 
     private static bool HasControlChar(string text)
@@ -4253,7 +4346,8 @@ public sealed class SheetTable : TemplatedControl
 
     // Resolve a value path like "FeeText" or "Days[2].Chip" against a row view model and assign a
     // string value to the final property. Walks intermediate property/indexer segments; a missing
-    // segment or non-string target is a no-op (paste tolerates rows that don't carry the field).
+    // segment or another target type is a no-op (paste tolerates rows that don't carry the field). A date
+    // target (the birth date) takes dd.MM.yyyy — a blank clears it, text that is no date leaves it.
     private static void SetStringPath(object? row, string path, string value)
     {
         if (row is null)
@@ -4269,9 +4363,27 @@ public sealed class SheetTable : TemplatedControl
 
         var last = segments[^1];
         var prop = current.GetType().GetProperty(last, BindingFlags.Public | BindingFlags.Instance);
-        if (prop is { CanWrite: true } && prop.PropertyType == typeof(string))
+        if (prop is not { CanWrite: true })
+            return;
+        if (prop.PropertyType == typeof(string))
             prop.SetValue(current, value);
+        else if (prop.PropertyType == typeof(DateTimeOffset?))
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                prop.SetValue(current, null);
+            else if (ParsePastedDate(value) is { } date)
+                prop.SetValue(current, date);
+        }
     }
+
+    private static readonly string[] PastedDateFormats = ["dd.MM.yyyy", "d.M.yyyy", "yyyy-MM-dd"];
+
+    // A calendar day as the date cells keep it: the wall-clock date at offset zero (DateTimeOffsetToDateTimeConverter).
+    private static DateTimeOffset? ParsePastedDate(string text) =>
+        DateTime.TryParseExact(text.Trim(), PastedDateFormats, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var date)
+            ? new DateTimeOffset(date.Date, TimeSpan.Zero)
+            : null;
 
     // Resolve one path segment: a plain property name, "Name[index]" for an indexed list access, or "Name[key]" for a
     // string indexer (e.g. "Fields[gender]", an additional participant field — whose key may be all digits).
@@ -4354,7 +4466,17 @@ internal sealed class SheetCell : ContentControl
         {
             _selectedSub = row.GetObservable(ListBoxItem.IsSelectedProperty)
                 .Subscribe(new AnonymousObserver<bool>(sel => PseudoClasses.Set(":selected", sel)));
+            // A body row (re)entering the viewport: take the range wash / anchor focus the table holds for it.
+            _owner?.OnCellRealized(this);
         }
+    }
+
+    // A recycled row re-pointed at another item: its range state belongs to the new row.
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_selectedSub is not null)
+            _owner?.OnCellRealized(this);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

@@ -56,11 +56,17 @@
             <Setter Property="Margin" Value="24,0,0,0" />
         </Style>
 
-        <!-- Inputs: softer corners, consistent height -->
+        <!-- Inputs: the corners and height of a ComboBox (Fluent's ControlCornerRadius, 32 px) so a field and a
+             dropdown side by side look alike. The text is centred: a TextBox draws it at the top by default, so any
+             height above its own line pushed the text up. A multi-line box keeps its text at the top. -->
         <Style Selector="TextBox">
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="MinHeight" Value="38" />
-            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox[AcceptsReturn=True]">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
         </Style>
 
         <!-- Inline-editable document text inside the protocol preview "sheet": looks like the printed text
@@ -113,15 +119,15 @@
         </Style>
 
         <Style Selector="DatePicker">
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="MinHeight" Value="32" />
         </Style>
         <Style Selector="CalendarDatePicker">
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="MinHeight" Value="38" />
-            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-
         <!-- Buttons -->
         <Style Selector="Button">
             <Setter Property="CornerRadius" Value="8" />
@@ -182,6 +188,32 @@
         <Style Selector="Button.help:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- «×» closing a modal (controls:DialogCloseButton), docked right in the dialog's header: borderless, grey,
+             tinted on hover. The negative margins keep the header as tall as its title line (the button is 32, an h2
+             line ~24) and tuck the cross toward the corner; top-aligned so a two-line header keeps it beside the title.
+             A header with a 30-px badge sets VerticalAlignment="Center" on it. -->
+        <Style Selector="Button.dialog-close">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="12,-4,-8,-4" />
+        </Style>
+        <Style Selector="Button.dialog-close:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+        <Style Selector="Button.dialog-close:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BorderSubtle}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         </Style>
 
         <!-- Flyout/dropdown menu row: transparent, full-width, left-aligned content with a hover tint.

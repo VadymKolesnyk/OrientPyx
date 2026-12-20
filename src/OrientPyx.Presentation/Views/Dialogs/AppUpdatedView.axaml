@@ -22,16 +22,19 @@
             <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceCard}"
                     BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1"
                     Padding="22,16">
-                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Border Width="30" Height="30" CornerRadius="15"
-                            Background="{DynamicResource AccentSurface}"
-                            VerticalAlignment="Center">
-                        <controls:Icon Kind="Check" Size="17"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <TextBlock Text="{Binding Localization[AppUpdated.Title]}" Classes="h2" VerticalAlignment="Center" />
-                </StackPanel>
+                <DockPanel>
+                    <controls:DialogCloseButton DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding CloseCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Border Width="30" Height="30" CornerRadius="15"
+                                Background="{DynamicResource AccentSurface}"
+                                VerticalAlignment="Center">
+                            <controls:Icon Kind="Check" Size="17"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding Localization[AppUpdated.Title]}" Classes="h2" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceCard}"

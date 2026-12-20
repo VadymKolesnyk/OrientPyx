@@ -58,6 +58,20 @@ public static class PlatformKeys
         initialButton == MouseButton.Right || IsMacContextClick(initialButton == MouseButton.Left, modifiers, mac);
 
     /// <summary>
+    /// The key that switches a table's fill-handle drag between a copy and a series: Ctrl, on macOS Option (⌥) — Ctrl+click
+    /// is the context click there (Google Sheets does the same).
+    /// </summary>
+    public static bool IsFillToggle(KeyModifiers modifiers, bool? mac = null) =>
+        (modifiers & ((mac ?? IsMac) ? KeyModifiers.Alt : KeyModifiers.Control)) != 0;
+
+    /// <summary>The fill toggle key itself (see <see cref="IsFillToggle"/>), pressed or let go.</summary>
+    public static bool IsFillToggleKey(Key key, bool? mac = null) =>
+        (mac ?? IsMac) ? key is Key.LeftAlt or Key.RightAlt : key is Key.LeftCtrl or Key.RightCtrl;
+
+    /// <summary>The fill toggle key as hints name it: «Ctrl», on macOS «⌥».</summary>
+    public static string FillToggleName(bool? mac = null) => (mac ?? IsMac) ? "⌥" : "Ctrl";
+
+    /// <summary>
     /// A shortcut hint as this OS writes it: «Ctrl+Shift+E» stays as it is off macOS and reads «⇧⌘E» on macOS (the
     /// modifiers in Apple's order ⌃⌥⇧⌘, then the key). «Ctrl+H» reads «⌃H» on macOS: Cmd+H is the system's «Hide
     /// OrientPyx» (the application menu takes it first), so hiding a column there is Ctrl+H.

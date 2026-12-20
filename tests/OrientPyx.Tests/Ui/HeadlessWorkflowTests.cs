@@ -196,7 +196,7 @@ public sealed class HeadlessWorkflowTests
         await _app.SettleAsync();
         await _app.WaitUntilAsync(() => groups.Groups.Count == 1, what: "group row added");
         await _app.OnUiAsync(() => { groups.Groups[0].Name = "Ч21"; groups.Groups[0].CourseOrder = "31 32"; });
-        await Task.Delay(900);                                             // debounced save
+        await _app.OnUiAsync(() => groups.FlushPendingWritesAsync());      // the debounced save
         await _app.SettleAsync();
         await _app.ScreenshotAsync("13-groups-row");
 
@@ -207,7 +207,7 @@ public sealed class HeadlessWorkflowTests
         await _app.SettleAsync();
         await _app.WaitUntilAsync(() => points.Points.Count == 1, what: "control point added");
         await _app.OnUiAsync(() => points.Points[0].Code = "31");
-        await Task.Delay(900);
+        await _app.OnUiAsync(() => points.FlushPendingWritesAsync());
         await _app.SettleAsync();
 
         await _app.OnUiAsync(() => _app.Vm.OpenChipsCommand.ExecuteAsync(null));
@@ -217,7 +217,7 @@ public sealed class HeadlessWorkflowTests
         await _app.SettleAsync();
         await _app.WaitUntilAsync(() => chips.Chips.Count == 1, what: "rental chip added");
         await _app.OnUiAsync(() => chips.Chips[0].Number = "7000");
-        await Task.Delay(900);
+        await _app.OnUiAsync(() => chips.FlushPendingWritesAsync());
         await _app.SettleAsync();
 
         await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));
@@ -239,7 +239,7 @@ public sealed class HeadlessWorkflowTests
             participants.Participants[0].Number = "77";
             participants.Participants[0].Chip = "7000";
         });
-        await Task.Delay(900);
+        await _app.OnUiAsync(() => participants.FlushPendingWritesAsync());
         await _app.SettleAsync();
         await _app.ScreenshotAsync("14-participant-row");
 

@@ -68,6 +68,7 @@ public sealed class DayColumnBuilder
 
         var numberBand = Identity(SheetCellKind.IdentityText, "Participants.Col.Number", nameof(ParticipantDayRowViewModel.Number));
         numberBand.Columns[0].ShowCount = true; // the status bar renders the row count under «Номер»
+        numberBand.Columns[0].UniqueValues = true; // numbers are unique per competition: the fill handle counts on
         bands.Add(numberBand);
         // Relay day (Р-23): the leg number «100.2» right beside the runner's own «Номер» — the two are different
         // numbers. Read-only (it follows the team's number and the leg), searchable and filterable (Р-24).
@@ -122,6 +123,7 @@ public sealed class DayColumnBuilder
         if (showRelay)
             bands.Add(RelayBand(RosterField.RelayLeg, "Participants.Col.RelayLeg"));
         var chipBand = Identity(SheetCellKind.ChipText, "Participants.Col.Chip", nameof(ParticipantDayRowViewModel.Chip));
+        chipBand.Columns[0].UniqueValues = true; // a chip is one runner's per day: the fill handle counts on
         // Right-click offers the rental toggle; the filter's «За станом» — орендний / не орендний / без чіпа.
         ConfigureRentalChipColumn(chipBand.Columns[0]);
         // Amber-tint a chip whose SportIdent model holds fewer punches than the group's course has controls;
@@ -275,7 +277,8 @@ public sealed class DayColumnBuilder
             // goes through the row's own confirm-reassign callback on every write, so a pasted column is
             // resolved row by row exactly like typed values.
             PastePath = kind is SheetCellKind.IdentityText or SheetCellKind.PaymentText or SheetCellKind.ChipText
-                or SheetCellKind.StartTimeText or SheetCellKind.RowBonus or SheetCellKind.IdentityBool ? path : null,
+                or SheetCellKind.StartTimeText or SheetCellKind.RowBonus or SheetCellKind.IdentityBool
+                or SheetCellKind.BirthDate ? path : null,
             CheckPaste = kind is SheetCellKind.IdentityBool,
         };
         if (fixedWidth is { } w)
@@ -310,6 +313,12 @@ public sealed class DayColumnBuilder
             col.ComboItemsPath = p.Items;
             col.ComboSelectedPath = p.Selected;
             col.ComboLabelPath = label;
+        }
+        // Delete / Backspace over a selection clear the group to «без групи»: the runner stays on the day.
+        if (col.Kind == SheetCellKind.RowGroup)
+        {
+            col.CanClear = row => row is ParticipantDayRowViewModel { CanClearGroup: true };
+            col.Clear = row => (row as ParticipantDayRowViewModel)?.ClearGroup();
         }
     }
 

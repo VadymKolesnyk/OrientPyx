@@ -129,6 +129,7 @@ public partial class ChipsView : UserControl
             .Text("Chips.Col.Number", nameof(RentalChipRowViewModel.Number),
                   editPath: nameof(RentalChipRowViewModel.Number), minWidth: 140,
                   mask: SheetColumnBuilder.NumericMask.Digits)
+            .Unique()
             // Tint the number cell red when it duplicates another chip (numbers must be unique): the
             // duplicate is never saved, so the tint + tooltip is the only signal it can't be used.
             .CellTint(nameof(RentalChipRowViewModel.IsDuplicate), DuplicateBrush,

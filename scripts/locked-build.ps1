@@ -5,7 +5,7 @@
 
 .EXAMPLE
     ./scripts/locked-build.ps1 build OrientPyx.slnx -nologo -v q
-    ./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx --filter "FullyQualifiedName~ResultsGoldenTests"
+    # Tests: scripts/test.sh / test.ps1 instead — they hold this lock only for the build and run from their own copy.
 #>
 $ErrorActionPreference = 'Continue'
 $mutex = New-Object System.Threading.Mutex($false, 'Global\OrientPyxBuildLock')

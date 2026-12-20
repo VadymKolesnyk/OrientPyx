@@ -39,7 +39,7 @@ public sealed class ChipScanTests
             defaultFilePath: "C:\\x\\rentchip.csv", layoutStore: new NoLayoutStore());
 
     [Fact]
-    public void Rules_DefaultFromFieldAndRoutesScans()
+    public async Task Rules_DefaultFromFieldAndRoutesScans()
     {
         // Three kinds in table order: plain rental (blank), AIR rental, an own chip (spelled in capitals).
         var rows = new[] { Candidate("Плоский", ""), Candidate("Аер", "AIR"), Candidate("Свій", "ВЛАСНИЙ") };
@@ -80,7 +80,7 @@ public sealed class ChipScanTests
         Assert.All(vm.Counters, c => Assert.Equal(0, c.Remaining));
 
         vm.ApplyCommand.Execute(null);
-        var result = vm.Completion.Result;
+        var result = await vm.Completion;
         Assert.NotNull(result);
         Assert.Equal(2, result.Assignments.Count);
         var added = Assert.Single(result.NewRentalChips);
@@ -88,7 +88,7 @@ public sealed class ChipScanTests
     }
 
     [Fact]
-    public void Mismatch_IsHeldBackUntilForced_RepeatsAndForeignRefused()
+    public async Task Mismatch_IsHeldBackUntilForced_RepeatsAndForeignRefused()
     {
         var rows = new[] { Candidate("Аер", "AIR"), Candidate("Свій", "власний") };
         var pool = new[] { new RentalChip { Number = "7001", Note = "" }, new RentalChip { Number = "7002", Note = "AIR" } };
@@ -144,7 +144,7 @@ public sealed class ChipScanTests
         Assert.True(settings.Rules.Single(r => r.Value == "власний").IsOwn);
 
         vm.CancelCommand.Execute(null);
-        Assert.Null(vm.Completion.Result);
+        Assert.Null(await vm.Completion);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class ChipScanTests
     }
 
     [Fact]
-    public void RowType_CanBeChangedInTheDialog_AndIsWrittenBackOnApply()
+    public async Task RowType_CanBeChangedInTheDialog_AndIsWrittenBackOnApply()
     {
         var rows = new[] { Candidate("А", ""), Candidate("Б", "AIR"), Candidate("В", "власний") };
         var vm = Dialog(rows);
@@ -209,7 +209,7 @@ public sealed class ChipScanTests
         Assert.True(vm.Rows[1].IsSkipped);
 
         vm.ApplyCommand.Execute(null);
-        var result = vm.Completion.Result!;
+        var result = (await vm.Completion)!;
         Assert.Single(result.Assignments);
         var updates = result.FieldUpdates.OrderBy(u => u.Candidate.FullName).ToList();
         Assert.Equal(3, updates.Count);

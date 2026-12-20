@@ -89,6 +89,8 @@ leaves it alone. Rule pickers list `ICompetitionEditorService.GetPointsRuleChoic
 - New user-facing text → add a key to **both** `src/OrientPyx.Localization/Resources/uk-UA.json`
   and `en-US.json`, then bind/resolve it through `ILocalizationService`.
 - Keep keys clear and grouped, e.g. `Nav.Participants`, `Page.Results.Title`.
+- Read and change the strings with `python scripts/l10n.py get|find|add|set|rm` (both files in one call, a new key lands
+  in its group) instead of opening the 3,5k-line JSON files.
 - Resolve dynamic-key text via a VM property that calls `ILocalizationService.Get(key)`
   and re-raises on language change (see `PageViewModelBase`). Bind literal keys in XAML
   via the indexer: `{Binding Localization[App.Title]}`.
@@ -204,11 +206,18 @@ row otherwise). Full conventions — roster banded header, selection and row act
 
 ## Build, test, run
 
-- Build: `dotnet build`. Plugins are a separate solution: `dotnet build plugins/OrientPyx.Plugins.slnx`. Run
-  `scripts/locked-build.ps1` when several terminals/agents build the same checkout.
-- Run: `dotnet run --project src/OrientPyx.Presentation`.
-- Test: `dotnet test tests/OrientPyx.Tests.slnx` — a separate solution (xunit; guide in `tests/README.md`) so the app
-  solution stays test-free. The snapshot format equals the Debug «Знімок результатів»
+- Build: `dotnet build`. Plugins are a separate solution: `dotnet build plugins/OrientPyx.Plugins.slnx`.
+- Run: `dotnet run --project src/OrientPyx.Presentation`. Beside agents building in the same checkout, run
+  `./scripts/run.ps1` instead: it builds under the build lock and starts a copy from `artifacts/run` (the dev build's
+  `data`/`events` through junctions), so the running app never locks `bin/` for their builds.
+- Test: **`scripts/test.sh <Name>…`** (bash / zsh — the assistant's shell, Git Bash, the macOS Terminal; `./scripts/test.ps1`
+  from PowerShell; both run `scripts/test.cs`, a .NET file-based app — only the .NET 10 SDK needed): builds the tests solution under the shared build lock and runs `FullyQualifiedName~<Name>` (several are OR-ed, a word
+  with `= ~ ! | &` is a raw filter) from its own copy of the test binaries (`artifacts/test-hosts/<n>`, up to 3 runs at
+  once) — the lock covers only the build and that copy, so a test run never holds up another session's build — printing only compile errors, the failed tests (message,
+  stack, their output) and a summary; logs + TRX in `artifacts/test-runs/<time>/`. `--full` = the whole suite in parallel
+  shards, `--build` = build only, `--no-build`. Several terminals/agents share the checkout — build through it (or
+  `scripts/locked-build.ps1`), never a bare `dotnet build`/`test` beside another session. The tests are a separate
+  solution `tests/OrientPyx.Tests.slnx` (xunit; guide in `tests/README.md`) so the app solution stays test-free. The snapshot format equals the Debug «Знімок результатів»
   (`scripts/diff-results.ps1`). Run the suite before a release and after any change to results, protocols or
   plugin loading; when a results change is intended, replace the golden with the written `.actual.json`.
 

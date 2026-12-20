@@ -131,7 +131,8 @@ public partial class ControlPointsView : UserControl
 
         // «Поправка часу станцій»: the station's clock offset (±г:хв:с). A start / finish row edits the day's start / finish.
         builder.Text("ControlPoints.Col.ClockOffset", nameof(ControlPointRowViewModel.ClockOffsetText),
-                     editPath: nameof(ControlPointRowViewModel.ClockOffsetText), minWidth: 130);
+                     editPath: nameof(ControlPointRowViewModel.ClockOffsetText), minWidth: 130,
+                     placeholder: loc.Get("ClockOffsets.Placeholder"));
 
         builder.DeleteAction(OnDeleteButton, "ControlPoints.Delete");
 

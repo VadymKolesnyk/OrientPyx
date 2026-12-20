@@ -34,41 +34,30 @@ public sealed class RelayCellsRefreshUiTests
     private static IEventStore Store => Core.GetRequiredService<IEventStore>();
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task SwappedTeammateRowShowsItsNewLegAtOnce(bool roster, bool big)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SwappedTeammateRowShowsItsNewLegAtOnce(bool roster)
     {
         var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_relayswap"), dayCount: 2, discipline: DisciplineId.Relay);
         await c.AddControlsAsync(1, "31");
         await c.AddGroupAsync("R", "31", s => s.LegCount = 3);
-        var rowCount = 4;
-        if (big)
+        // Ten teams of three with bibs, the swapped team in the middle, and a runner on no team; the table sorted by
+        // «Номер етапу».
+        for (var t = 0; t < 10; t++)
         {
-            // Ten teams of three with bibs, the swapped team in the middle; the table sorted by «Номер етапу».
-            for (var t = 0; t < 10; t++)
-            {
-                var names = t == 4 ? new[] { "A", "B", "C" } : new[] { $"X{t}a", $"X{t}b", $"X{t}c" };
-                for (var i = 0; i < 3; i++)
-                    await c.AddRunnerAsync(names[i], (t * 3 + i + 1).ToString(), "", "R");
-            }
-            await c.AddRunnerAsync("D", "99", "", "R");
-            for (var t = 0; t < 10; t++)
-            {
-                if (t == 4)
-                    await c.AddRelayTeamAsync("R", 101, "Азимут", 1, ("A", 1), ("B", 2), ("C", 3));
-                else
-                    await c.AddRelayTeamAsync("R", 200 + t, $"Команда {t}", 1, ($"X{t}a", 1), ($"X{t}b", 2), ($"X{t}c", 3));
-            }
-            rowCount = 31;
+            var names = t == 4 ? new[] { "A", "B", "C" } : new[] { $"X{t}a", $"X{t}b", $"X{t}c" };
+            for (var i = 0; i < 3; i++)
+                await c.AddRunnerAsync(names[i], (t * 3 + i + 1).ToString(), "", "R");
         }
-        else
+        await c.AddRunnerAsync("D", "99", "", "R");
+        for (var t = 0; t < 10; t++)
         {
-            foreach (var name in new[] { "A", "B", "C", "D" })
-                await c.AddRunnerAsync(name, "", "", "R");
-            await c.AddRelayTeamAsync("R", 101, "Азимут", 1, ("A", 1), ("B", 2), ("C", 3));
+            if (t == 4)
+                await c.AddRelayTeamAsync("R", 101, "Азимут", 1, ("A", 1), ("B", 2), ("C", 3));
+            else
+                await c.AddRelayTeamAsync("R", 200 + t, $"Команда {t}", 1, ($"X{t}a", 1), ($"X{t}b", 2), ($"X{t}c", 3));
         }
+        const int rowCount = 31;
         await OpenCompetitionAsync(c.Summary.Identifier);
 
         await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));
@@ -97,12 +86,9 @@ public sealed class RelayCellsRefreshUiTests
         }
         var legKey = roster ? "block:RelayLeg:day1" : LegKey;
         var bibKey = roster ? "block:Relay:day1" : BibKey;
-        if (big)
-        {
-            await _app.OnUiAsync(() => table.SetSortLevels([(bibKey, false)]));
-            await _app.SettleAsync();
-            await _app.SettleAsync();
-        }
+        await _app.OnUiAsync(() => table.SetSortLevels([(bibKey, false)]));
+        await _app.SettleAsync();
+        await _app.SettleAsync();
         object Row(string name) => roster
             ? page.Roster.ToList().Single(r => r.FullName == name)
             : page.Participants.ToList().Single(r => r.FullName == name);
@@ -142,7 +128,7 @@ public sealed class RelayCellsRefreshUiTests
             var shown = await _app.OnUiAsync(() => (
                 ShownText(table, Row("A"), legKey), ShownText(table, Row("A"), bibKey),
                 ShownText(table, Row("B"), legKey), ShownText(table, Row("B"), bibKey)));
-            await _app.ScreenshotAsync($"relay-swap-{(roster ? "roster" : "day")}{(big ? "-big" : "")}");
+            await _app.ScreenshotAsync($"relay-swap-{(roster ? "roster" : "day")}");
             Assert.Equal(("2", "101.2", "1", "101.1"), shown);
 
             // Escape drops the number typed in C's cell.

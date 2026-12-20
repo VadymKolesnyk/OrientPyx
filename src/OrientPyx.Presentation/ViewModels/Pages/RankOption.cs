@@ -1,4 +1,5 @@
 using OrientPyx.Localization;
+using OrientPyx.Presentation.Controls;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -14,7 +15,7 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// </list>
 /// Options are matched by their (case-insensitive) value, so one shared list serves every row.
 /// </summary>
-public sealed class RankOption
+public sealed class RankOption : ISheetEmptyOption
 {
     private readonly ILocalizationService _localization;
 
@@ -44,6 +45,9 @@ public sealed class RankOption
 
     /// <summary>True when this is a stray value not present in the current rank list.</summary>
     public bool IsUnknown { get; }
+
+    /// <summary>The "(none)" sentinel — what clearing the cell selects.</summary>
+    public bool IsEmpty => Value.Length == 0;
 
     /// <summary>Display text: the localized "(none)" placeholder for the sentinel, else the rank name.</summary>
     public string Label =>

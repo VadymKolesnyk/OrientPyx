@@ -567,10 +567,8 @@
                                 <Button Grid.Column="1" Classes="help" Margin="0,0,8,0"
                                         Command="{Binding Settings.ShowHelpCommand}"
                                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
-                                <Button Grid.Column="2"
-                                        Content="{Binding Localization[Settings.Close]}"
-                                        Classes="ghost"
-                                        Command="{Binding CloseSettingsCommand}" />
+                                <controls:DialogCloseButton Grid.Column="2" VerticalAlignment="Center"
+                                                            Command="{Binding CloseSettingsCommand}" />
                             </Grid>
                         </Border>
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -604,10 +602,8 @@
                                            Classes="h2"
                                            FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}"
                                            VerticalAlignment="Center" />
-                                <Button Grid.Column="1"
-                                        Content="{Binding Localization[Settings.Close]}"
-                                        Classes="ghost"
-                                        Command="{Binding CloseAboutCommand}" />
+                                <controls:DialogCloseButton Grid.Column="1" VerticalAlignment="Center"
+                                                            Command="{Binding CloseAboutCommand}" />
                             </Grid>
                         </Border>
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -645,10 +641,8 @@
                                 <Button Grid.Column="1" Classes="help" Margin="0,0,8,0"
                                         Command="{Binding Network.ShowHelpCommand}"
                                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
-                                <Button Grid.Column="2"
-                                        Content="{Binding Localization[Settings.Close]}"
-                                        Classes="ghost"
-                                        Command="{Binding CloseNetworkCommand}" />
+                                <controls:DialogCloseButton Grid.Column="2" VerticalAlignment="Center"
+                                                            Command="{Binding CloseNetworkCommand}" />
                             </Grid>
                         </Border>
                         <ScrollViewer VerticalScrollBarVisibility="Auto"

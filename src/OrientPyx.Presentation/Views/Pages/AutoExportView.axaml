@@ -8,6 +8,28 @@
              x:Class="OrientPyx.Presentation.Views.Pages.AutoExportView"
              x:DataType="pages:AutoExportViewModel">
 
+    <UserControl.Styles>
+        <!-- «Змінити» on the content line: a compact accent pill (pencil + text) that fills on hover. The icon and the
+             text take the presenter's foreground, so both turn white together. -->
+        <Style Selector="Button.inlineaction">
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="10,4" />
+        </Style>
+        <Style Selector="Button.inlineaction:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.inlineaction:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBrushHover}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="Auto,*">
 
         <!-- Header -->
@@ -109,11 +131,14 @@
                         <!-- The content is the competition's IOF settings — changed on their page. -->
                         <WrapPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding ContentText}" Classes="muted" TextWrapping="Wrap"
-                                       VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <Button Classes="ghost" Padding="6,2" Cursor="Hand"
+                                       VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Button Classes="inlineaction" VerticalAlignment="Center"
                                     Command="{Binding OpenIofSettingsCommand}">
-                                <TextBlock Text="{Binding Localization[AutoExport.Content.Change]}"
-                                           Foreground="{DynamicResource AccentBrush}" TextDecorations="Underline" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <controls:Icon Kind="SquarePen" Size="13" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Localization[AutoExport.Content.Change]}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
                             </Button>
                         </WrapPanel>
 

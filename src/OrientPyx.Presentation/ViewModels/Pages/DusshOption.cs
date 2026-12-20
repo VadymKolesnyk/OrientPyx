@@ -1,4 +1,5 @@
 using OrientPyx.Localization;
+using OrientPyx.Presentation.Controls;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -13,7 +14,7 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// Like region/club, ДЮСШ is competition-level, so one shared options list is matched by id across
 /// every row (unlike the per-day <see cref="GroupOption"/>, which must be matched by reference).
 /// </summary>
-public sealed class DusshOption
+public sealed class DusshOption : ISheetEmptyOption
 {
     private readonly ILocalizationService _localization;
     private readonly string _name;
@@ -45,6 +46,9 @@ public sealed class DusshOption
 
     /// <summary>True for the "+ new" sentinel.</summary>
     public bool IsAdd { get; }
+
+    /// <summary>The "(none)" sentinel — what clearing the cell selects.</summary>
+    public bool IsEmpty => Id is null && !IsAdd;
 
     /// <summary>Display name; the localized "(none)" / "+ new" placeholders for the sentinels.</summary>
     public string Label =>

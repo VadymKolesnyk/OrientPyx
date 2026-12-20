@@ -514,6 +514,34 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The group cell may be cleared (Delete over a selection, <see cref="ClearGroup"/>): a member of an open day with a
+    /// group, not a relay runner, whose group is the team's (Р-22).
+    /// </summary>
+    public bool CanClearGroup => _initialized && IsMember && !IsDayLocked && !Relay.HasTeam && SelectedGroup?.Id is not null;
+
+    /// <summary>
+    /// True while <see cref="ClearGroup"/> hands its change to the page: the "(none)" it selects keeps the runner on the day
+    /// with no group («без групи») instead of taking them off it («не бере участі»).
+    /// </summary>
+    public bool KeepsDayWithoutGroup { get; private set; }
+
+    /// <summary>Clears the group: the runner stays on the day «без групи», saved as no group.</summary>
+    public void ClearGroup()
+    {
+        if (!CanClearGroup)
+            return;
+        KeepsDayWithoutGroup = true;
+        try
+        {
+            SelectedGroup = GroupOptions.FirstOrDefault(o => o.Id is null) ?? new GroupOption(null, string.Empty, Localization);
+        }
+        finally
+        {
+            KeepsDayWithoutGroup = false;
+        }
+    }
+
     /// <summary>Shows the stored group again in the combo — a relay group change was cancelled or refused.</summary>
     public void ShowGroup() => OnPropertyChanged(nameof(ComboGroup));
 

@@ -21,7 +21,7 @@ public sealed class MopIdsTests
     [Fact]
     public void Assign_ResolvesACollision_TheLargerGuidTakesTheNextId()
     {
-        var (a, b) = FirstCollision();
+        var (a, b) = (CollisionA, CollisionB);
         var shared = MopIds.Of(a);
         Assert.Equal(shared, MopIds.Of(b));
         var (smaller, larger) = a.CompareTo(b) < 0 ? (a, b) : (b, a);
@@ -93,16 +93,9 @@ public sealed class MopIdsTests
 
     private static Guid Numbered(int i) => new(i, 0, 0, new byte[8]);
 
-    // The first two numbered Guids with the same id (a birthday collision of a 31-bit hash: ~60 000 Guids).
-    private static (Guid A, Guid B) FirstCollision()
-    {
-        var seen = new Dictionary<int, Guid>();
-        for (var i = 1; ; i++)
-        {
-            var id = Numbered(i);
-            if (seen.TryGetValue(MopIds.Of(id), out var other))
-                return (other, id);
-            seen[MopIds.Of(id)] = id;
-        }
-    }
+    // Two Guids with the same id (1176935447), found once by a birthday search over random Guids (52 926 draws). Kept
+    // as constants: the numbered Guids above differ in four bytes only, and FNV-1a over them hardly ever meets — no
+    // pair among the first 67 million, so searching them took ~50 s and a dictionary of several GB.
+    private static readonly Guid CollisionA = Guid.Parse("81143064-e2da-7771-0612-a88be8ea4680");
+    private static readonly Guid CollisionB = Guid.Parse("a002aee8-e613-830a-773b-225a9aee4b57");
 }
