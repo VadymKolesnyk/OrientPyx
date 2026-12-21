@@ -39,6 +39,10 @@ internal static class EntryFeeColumns
                 WidthCapped = true,
                 Key = "fee:raised",
                 PickerLabel = loc.Get("Participants.Col.RaisedFee"),
+                // Both rows carry the flag as PaysRaisedFee (the cell binds it): paste, the fill handle and clearing a
+                // selection write it like any other flag column.
+                PastePath = nameof(ParticipantRosterRowViewModel.PaysRaisedFee),
+                CheckPaste = true,
             };
             bands.Add(new SheetBand(SheetBand.BandKind.Identity, [raised]) { Header = raised.Header });
         }

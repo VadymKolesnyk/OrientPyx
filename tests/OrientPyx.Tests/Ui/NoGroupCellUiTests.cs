@@ -137,14 +137,14 @@ public sealed class NoGroupCellUiTests
     {
         foreach (var d in table.GetVisualDescendants())
         {
-            if (d.GetType().Name != "SheetCell" || d is not TemplatedControl cell || !ReferenceEquals(cell.DataContext, row))
+            if (d.GetType().Name != "SheetCell" || d is not Control cell || !ReferenceEquals(cell.DataContext, row))
                 continue;
             var column = d.GetType().GetProperty("Column")!.GetValue(d)!;
             if (column.GetType().GetProperty("Key")!.GetValue(column) as string != columnKey)
                 continue;
-            var label = cell.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible);
-            var background = cell.Background is ISolidColorBrush solid ? solid.Color : (Color?)null;
-            return (label.Text, background, ToolTip.GetTip(cell) as string);
+            var text = CellLabels.Of(cell).First().Text;
+            var background = cell.GetValue(Border.BackgroundProperty) is ISolidColorBrush solid ? solid.Color : (Color?)null;
+            return (text, background, ToolTip.GetTip(cell) as string);
         }
         throw new InvalidOperationException($"no realized {columnKey} cell");
     }

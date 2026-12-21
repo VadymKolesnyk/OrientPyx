@@ -157,7 +157,7 @@ public sealed class RelayCellsRefreshUiTests
         var box = cell.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
         if (box is not null)
             return "[edit]" + box.Text;
-        return string.Concat(cell.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text));
+        return string.Concat(CellLabels.Of(cell).Select(l => l.Text));
     }
 
     private static Point CellCenter(SheetTable table, object row, string columnKey)

@@ -85,7 +85,7 @@ public sealed class CustomFieldCellsUiTests
         Assert.True(color.Value.A > 0, $"the label's colour {color} is transparent");
     }
 
-    // The text and colour of the resting label (the cell's TextBlock) of a row's column; null colour = no brush.
+    // The text and colour of the resting text of a row's column; null colour = no brush.
     private static (string? Text, Color? Color) RestingLabel(SheetTable table, object row, string columnKey)
     {
         foreach (var d in table.GetVisualDescendants())
@@ -95,8 +95,8 @@ public sealed class CustomFieldCellsUiTests
             var column = d.GetType().GetProperty("Column")!.GetValue(d)!;
             if (column.GetType().GetProperty("Key")!.GetValue(column) as string != columnKey)
                 continue;
-            var label = cell.GetVisualDescendants().OfType<TextBlock>().First();
-            return (label.Text, label.Foreground is ISolidColorBrush solid && solid.Opacity > 0 ? solid.Color : null);
+            var (text, brush) = CellLabels.Of(cell).First();
+            return (text, brush is ISolidColorBrush solid && solid.Opacity > 0 ? solid.Color : null);
         }
         throw new InvalidOperationException($"no realized {columnKey} cell");
     }

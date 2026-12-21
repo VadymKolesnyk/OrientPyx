@@ -1,5 +1,6 @@
 using OrientPyx.BusinessLogic.Enums;
 using OrientPyx.Localization;
+using OrientPyx.Presentation.Controls;
 
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
@@ -64,7 +65,7 @@ public static class FinishStatusOptions
 /// the manual override and leave the discipline's computed status) or a settable status. Shared by the
 /// finish-read edit modal and the participant tables.
 /// </summary>
-public sealed class FinishStatusOption
+public sealed class FinishStatusOption : ISheetEmptyOption
 {
     private FinishStatusOption(FinishStatus? status, string label)
     {
@@ -76,6 +77,9 @@ public sealed class FinishStatusOption
     public FinishStatus? Status { get; }
 
     public string Label { get; }
+
+    /// <summary>The «автоматично» option: Delete over a selection of status cells sets it (no override).</summary>
+    public bool IsEmpty => Status is null;
 
     public static FinishStatusOption Auto(string label) => new(null, label);
 

@@ -139,12 +139,12 @@ public sealed partial class DocShotTests
         await _s.PrepareAsync();
         await _s.OpenAsync(Cup);
         await _s.PageAsync<CompetitionDaysViewModel>(vm => vm.OpenCompetitionDaysCommand);
-        // The type cell is a label until it is entered (LazyComboCell, internal): enter it the way a click does and
-        // let it drop its list open.
-        var label = await _s.FindTextAsync(L("Discipline.Type.SetCourse"), c => c is TextBlock);
+        // The type cell is a label until it is entered (LazyComboCell, internal; at rest it draws its text itself, so the
+        // hit is the cell): enter it the way a click does and let it drop its list open.
+        var label = await _s.FindTextAsync(L("Discipline.Type.SetCourse"), c => c.GetType().Name == "LazyComboCell");
         await _s.OnUiAsync(() =>
         {
-            var cell = label.GetVisualAncestors().First(a => a.GetType().Name == "LazyComboCell");
+            var cell = label;
             cell.GetType().GetMethod("BeginEdit")!.Invoke(cell, [true, null]);
         });
         await _s.SettleLongAsync();

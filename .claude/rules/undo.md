@@ -38,8 +38,11 @@ host's `RpcDispatcher` enters it with the station's **token** as owner.
 - **Revert**: `IEventStore.RevertUndoStepAsync` (`UndoReverter`): net effect per row → checked against the DB (third
   value / gone = conflict; value already back = skipped, `AlreadyReverted` when everything is) → the state AFTER the
   revert checked for `UndoUniqueRules` (bib, chip per day, names — `TextKey`), `UndoReferenceRules` (every Guid
-  relation by convention) and closed days (`DayLocked`, step stays) → the saves replayed backwards, one `SaveChanges`
-  each (unique indexes see the original intermediate states). All or nothing, one transaction, journalled under the
+  relation by convention) and closed days (`DayLocked`, step stays) → the saves replayed backwards
+  in batches (one `SaveChanges` per original save made the revert of a range clear take seconds): a save that adds /
+  removes a row of a table with a unique index, or changes a column such an index covers, is replayed on its own
+  (unique indexes see the original intermediate states), and a row added / removed in a batch ends it before it is met
+  again (`Core/Undo/UndoRevertBatchTests` counts the revert's change sets). All or nothing, one transaction, journalled under the
   revert's own step (redo = revert of the revert). `IEditHistoryService` wraps it and recomputes the points-rule copy
   (`CompetitionInfo.PointsRulesJson` is never journalled — `UndoRecorder.ExcludedColumns`).
 - **UI** (`Presentation/Services/Undo/`): `IUndoHistory` — undo/redo stacks per (page `UndoKey`, page `UndoDayId`),

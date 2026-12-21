@@ -23,10 +23,14 @@ cell, and `DeleteAction(...)` for the trailing delete column — then assign `Sh
 Rebuild the bands on a language change and whenever the visible column set changes (headers are baked
 into the band model at build time). Wire keyboard delete via the table's `DeleteRequested` event (Delete, and on macOS also Cmd+Backspace — Option+Cmd+Backspace
 skips the confirmation; `PlatformKeys.IsDeleteRowKey`; raised only for a single selected cell — over a range of several
-cells Delete / Backspace clear them instead, `SheetTable.Clear.cs`: a column's own `CanClear` / `Clear` first (the group →
-«без групи», the runner stays on the day: `ClearGroup` on the day row / roster cell, never the list's «не бере участі»),
-else text / date → empty, flag → off, an option list → its `ISheetEmptyOption` (none ⇒ kept: a status), a cell its row
-disables (`SheetColumn.EnabledPath`) kept, one `UndoGesture`; a right-button check goes through `PlatformKeys.IsContextPress` /
+cells Delete / Backspace clear them instead, `SheetTable.Clear.cs`: a column's own `CanClear` / `Clear` first, before
+`EnabledPath` (the group → «без групи», the runner stays on the day: `ClearGroup` on the day row / roster cell, never the
+list's «не бере участі»; a collapsed roster block's merged cell — chip, payment, start time, the flags, the status, the
+group — empties every open member day it can, «різні» included, a closed day keeping its own (the user's choice,
+2026-12-21), `ParticipantRosterRowViewModel.ClearMerged` / `ClearGroups`; a merged column with no writer is skipped
+silently, so give a new one its own), else text / date → empty, flag → off, an option list → its `ISheetEmptyOption`
+(the status → «автоматично», `FinishStatusOption.IsEmpty`; none ⇒ kept), a cell its row disables (`SheetColumn.EnabledPath` —
+on the roster's per-day leaves `Days[i].CanEditMemberFields` / `CanEditStatus`) kept, one `UndoGesture`; a right-button check goes through `PlatformKeys.IsContextPress` /
 `IsContextRelease`, so Ctrl+click opens the same menus on macOS) and
 per-row delete buttons via the `DeleteAction` callback (capture Ctrl in a tunnel `PointerPressed` to
 support Ctrl+Click = skip confirm). `ChipsView.axaml.cs` is the simplest template; `GroupsView` shows
@@ -58,7 +62,14 @@ constant step, else repeated); a combo or flag column only copies. A column of u
 `SheetColumnBuilder.Unique()` — «Номер», «Чіп» on both participant tables, the rental chip number) never gets a copy: a
 series whatever the toggle, a blank source clears, anything else writes nothing. The writes run inside
 `SheetFillBatch.Begin()`; a page whose uniqueness check comes later (`ParticipantsViewModel`: chip holder, taken number)
-joins it with `SheetFillBatch.Track`, skips a held value without asking and reports all skips in one toast. A paste path
+joins it with `SheetFillBatch.Track`, skips a held value without asking and reports all skips in one toast. A paste and a fill
+skip a cell its row disables (`EnabledPath`), and a source cell holding several values (`SheetColumn.MixedPath` — a
+merged «різні») gives nothing (tip «Sheet.Fill.Mixed»); a single value pasted onto such a cell is written straight to it.
+The roster's collapsed blocks paste / fill through the row's merged setters (`RosterColumnBuilder.MergedPastePath`: chip,
+payment, start time, «бонус», the flags; the group as a combo onto `CollapsedGroupValue`): every open day takes the value,
+a closed one keeps its own (`SetOpenMemberDays`; `MemberMergedWritable` / `GroupMergedWritable` = some day is open) — a
+«різні» cell included, overwritten (the user's choices, like Delete); typing still edits a merged cell only while the days
+agree and none is closed (start time and «бонус» too, like the chip); bulk edit stays all-or-nothing. A paste path
 must end on a writable `string` (`SetStringPath` also writes a `DateTimeOffset?` from dd.MM.yyyy — «ДН») or, for
 `CheckPaste`, a `bool`; any other type wrote nothing while the dot showed (`EveryPasteColumnOfBothParticipantTablesTakesTheWrite`). Writes go through the paste writers (`WriteFillCell`) as
 one `UndoGesture` («Undo.Label.Fill»), and the filled block becomes the selection (`tests/Ui/SheetFillHandleTests`).
@@ -75,10 +86,34 @@ and the day grid.
 For the same reason a key step to the row just past the viewport goes through `ScrollRowIntoView` (offset by a row,
 then select), never a bare `_body.ScrollIntoView`: Avalonia scrolls to an unrealized row as a jump and rebuilds every
 realized row — a whole screen of rows per arrow key at the bottom edge (`tests/Ui/SheetArrowScrollTests`).
+The body `ListBox` has `AutoScrollToSelectedItem` off: it scrolled on every shift of the selected row's INDEX, so a reload
+that reorders rows (RowSync moves — «Мандатка» after a Ctrl+Z) queued a jump per move and froze the window for a minute.
+`SheetTable.ScheduleScrollToSelected` scrolls once, when another row is selected (`tests/Ui/SheetSelectionScrollTests`).
+A press on a scrollbar (or the table's empty area) focuses the table, the nearest focusable ancestor; `SheetTable.OnGotFocus`
+hands a pointer focus straight back to the anchor cell while its row is on screen, so dragging the scrollbar keeps the
+current cell's outline (same tests).
 Because a row scrolled back is built anew, the selection is re-applied by the cells themselves: `SheetCell` calls
 `SheetTable.OnCellRealized` on attach / DataContext change (the range wash; the anchor cell takes the focus back from the
 table, with `BringIntoViewOnFocusChange` off so a half-visible anchor doesn't jerk the scroll). `ContainerPrepared` is
 too early — the row's cells don't exist yet (`tests/Ui/SheetScrollBackSelectionTests`).
+**`SheetCell` has no template** (a `Decorator`): it paints `Background`, the selection `Wash` (:selected / :range) and the
+gridline itself and adds the focus outline (`OutlineBrush`, :focus / :editing) as a child only while it is the current
+cell. Every control in a cell is built again on each row a scroll reaches — the former six-control template made a
+«Мандатка» row 290 visuals (now 116) and doubled the cost of a scroll step — so don't give the cell a template back or
+wrap cell content in extra Borders/Panels. Pixel tests: `tests/Ui/SheetSelectionTintTests`, `SheetFocusRowHeightTests`.
+A resting editable cell (`LazyEditCell`) draws its text itself — `Text` / `TextBrush` / `TextWeight` / `TextOpacity`, no
+TextBlock child (a «Мандатка» row 116 → 98 visuals, the text shaped once) — where the TextBlock it replaced stood
+(`tests/Ui/SheetTextCellTests` compares it with a read-only column's TextBlock pixel by pixel). Give its resting look
+through those properties (`ChipHighlight.SetLabelRegistry` takes the cell too); tests read a cell's text through
+`tests/Support/CellLabels`.
+**Lazy rows** (`SheetTable.LazyRows.cs`, `SheetRow`): a row is built as a frame — its cells without their controls, as tall
+as a filled row — and filled at once, or, when it comes while the body scrolls (within 300 ms of a vertical offset change)
+or lies in the buffer off the screen, when the dispatcher is idle (rows on screen first, ~8 ms a pass): a scroll step
+costs only frames and the text follows a moment later. `SheetCell.Content` fills its row first (Ctrl+C, typing, a click
+read it); `SheetCell.Child` doesn't (the lock pushed onto every realized cell). Only attached rows wait in the queue.
+The body panel is `SheetRowsPanel`: `CacheLength` 0.25 (a buffer above and below the viewport, filled while idle), and
+it stops Avalonia's `VirtualizingStackPanel` from rebuilding every row when its range reaches the top (it took row 0 as
+the anchor without looking at the realized rows). Tests: `tests/Ui/SheetLazyRowsTests`, `SheetArrowScrollTests`.
 
 Column widths are content-sized then user-resizable; explicit fixed widths are set via the builder's
 `width:` argument. There is no star/`*` sizing — the table left-aligns content-width columns and

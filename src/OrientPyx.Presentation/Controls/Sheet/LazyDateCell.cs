@@ -41,7 +41,7 @@ internal sealed class LazyDateCell : LazyEditCell
     {
         _path = path;
         _placeholder = placeholder;
-        Label[!TextBlock.TextProperty] = new Binding(path) { Converter = FormatDate };
+        this[!TextProperty] = new Binding(path) { Converter = FormatDate };
     }
 
     protected override Control CreateEditor()

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels.Pages;
 
 namespace OrientPyx.Presentation.Behaviors;
@@ -10,7 +11,7 @@ namespace OrientPyx.Presentation.Behaviors;
 /// <summary>
 /// Attached behaviour that renders a chip-number cell bold + red when the number is NOT in the
 /// competition's rental-chip database, so an organiser instantly spots a non-rental chip. It wires onto
-/// both the editing <see cref="TextBox"/> and the resting <see cref="TextBlock"/> of a lazy chip cell,
+/// both the editing <see cref="TextBox"/> and the resting text of a lazy chip cell (or a <see cref="TextBlock"/>),
 /// re-evaluating whenever the text changes or the shared <see cref="RentalChipRegistry"/> changes (e.g.
 /// after a rental toggle) so it always reflects the current database without a page reload.
 ///
@@ -29,15 +30,15 @@ public static class ChipHighlight
     public static RentalChipRegistry? GetRegistry(TextBox box) => box.GetValue(RegistryProperty);
 
     /// <summary>
-    /// The same rental-chip set, but for a read-only <see cref="TextBlock"/> — the resting face of a
-    /// lazy chip cell. Bold-reds the label when its text is not a rental chip. Setting it wires the
-    /// behaviour.
+    /// The same rental-chip set, but for read-only text — a <see cref="TextBlock"/>, or a resting lazy chip
+    /// cell, which draws its text itself. Bold-reds the text when it is not a rental chip. Setting it wires
+    /// the behaviour.
     /// </summary>
     public static readonly AttachedProperty<RentalChipRegistry?> LabelRegistryProperty =
-        AvaloniaProperty.RegisterAttached<TextBlock, RentalChipRegistry?>("LabelRegistry", typeof(ChipHighlight));
+        AvaloniaProperty.RegisterAttached<Control, RentalChipRegistry?>("LabelRegistry", typeof(ChipHighlight));
 
-    public static void SetLabelRegistry(TextBlock block, RentalChipRegistry? value) => block.SetValue(LabelRegistryProperty, value);
-    public static RentalChipRegistry? GetLabelRegistry(TextBlock block) => block.GetValue(LabelRegistryProperty);
+    public static void SetLabelRegistry(Control label, RentalChipRegistry? value) => label.SetValue(LabelRegistryProperty, value);
+    public static RentalChipRegistry? GetLabelRegistry(Control label) => label.GetValue(LabelRegistryProperty);
 
     // The brush used for a non-rental chip; bold weight is applied alongside it.
     private static readonly IBrush NonRentalBrush = new SolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F));
@@ -45,49 +46,65 @@ public static class ChipHighlight
     static ChipHighlight()
     {
         RegistryProperty.Changed.AddClassHandler<TextBox>((box, e) => Attach(box, e.NewValue as RentalChipRegistry));
-        LabelRegistryProperty.Changed.AddClassHandler<TextBlock>((block, e) => AttachLabel(block, e.NewValue as RentalChipRegistry));
+        LabelRegistryProperty.Changed.AddClassHandler<Control>((label, e) => AttachLabel(label, e.NewValue as RentalChipRegistry));
     }
 
     // ── Resting label
-    private static void AttachLabel(TextBlock block, RentalChipRegistry? registry)
+    private static void AttachLabel(Control label, RentalChipRegistry? registry)
     {
-        block.PropertyChanged -= OnLabelTextChanged;
-        if (block.GetValue(LabelSubscriptionProperty) is { } prev)
+        label.PropertyChanged -= OnLabelTextChanged;
+        if (label.GetValue(LabelSubscriptionProperty) is { } prev)
             prev.Dispose();
-        block.SetValue(LabelSubscriptionProperty, null);
+        label.SetValue(LabelSubscriptionProperty, null);
 
         if (registry is null)
             return;
 
-        block.PropertyChanged += OnLabelTextChanged;
-        block.SetValue(LabelSubscriptionProperty, new Subscription(block, registry, () => ApplyLabel(block, registry)));
+        label.PropertyChanged += OnLabelTextChanged;
+        label.SetValue(LabelSubscriptionProperty, new Subscription(label, registry, () => ApplyLabel(label, registry)));
 
-        ApplyLabel(block, registry);
+        ApplyLabel(label, registry);
     }
 
     private static void OnLabelTextChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == TextBlock.TextProperty && sender is TextBlock block)
-            ApplyLabel(block, GetLabelRegistry(block));
+        if (sender is Control label && (e.Property == TextBlock.TextProperty || e.Property == LazyEditCell.TextProperty))
+            ApplyLabel(label, GetLabelRegistry(label));
     }
 
-    private static void ApplyLabel(TextBlock block, RentalChipRegistry? registry)
+    private static void ApplyLabel(Control label, RentalChipRegistry? registry)
     {
-        var nonRental = registry is not null && registry.IsNonRental(block.Text);
-        if (nonRental)
+        switch (label)
         {
-            block.Foreground = NonRentalBrush;
-            block.FontWeight = FontWeight.Bold;
-        }
-        else
-        {
-            block.ClearValue(TextBlock.ForegroundProperty);
-            block.ClearValue(TextBlock.FontWeightProperty);
+            case TextBlock block:
+                if (registry is not null && registry.IsNonRental(block.Text))
+                {
+                    block.Foreground = NonRentalBrush;
+                    block.FontWeight = FontWeight.Bold;
+                }
+                else
+                {
+                    block.ClearValue(TextBlock.ForegroundProperty);
+                    block.ClearValue(TextBlock.FontWeightProperty);
+                }
+                break;
+            case LazyEditCell cell:
+                if (registry is not null && registry.IsNonRental(cell.Text))
+                {
+                    cell.TextBrush = NonRentalBrush;
+                    cell.TextWeight = FontWeight.Bold;
+                }
+                else
+                {
+                    cell.ClearValue(LazyEditCell.TextBrushProperty);
+                    cell.ClearValue(LazyEditCell.TextWeightProperty);
+                }
+                break;
         }
     }
 
     private static readonly AttachedProperty<Subscription?> LabelSubscriptionProperty =
-        AvaloniaProperty.RegisterAttached<TextBlock, Subscription?>("LabelSubscription", typeof(ChipHighlight));
+        AvaloniaProperty.RegisterAttached<Control, Subscription?>("LabelSubscription", typeof(ChipHighlight));
 
     // ── Editing TextBox
     private static void Attach(TextBox box, RentalChipRegistry? registry)

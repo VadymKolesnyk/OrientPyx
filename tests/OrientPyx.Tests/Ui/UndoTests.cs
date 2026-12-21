@@ -43,6 +43,7 @@ public sealed class UndoTests : IAsyncLifetime
 
     private const string CoachKey = "id:Participants.Col.Coach";
     private const string GroupKey = "id:Participants.Col.Group";
+    private const string StatusKey = "id:Participants.Col.ResultStatus";
 
     private readonly HeadlessApp _app;
     private readonly ITestOutputHelper _output;
@@ -224,6 +225,215 @@ public sealed class UndoTests : IAsyncLifetime
         await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
         await WaitUndoIdleAsync(page);
         Assert.All(await LinksAsync(), l => Assert.NotNull(l.GroupId));
+        AssertNoUiErrors();
+    }
+
+    // «Мандатка»: the collapsed «Чіпи» / «Час старту» / «Статус» blocks show one merged cell per runner (a value or «різні»);
+    // Delete over them empties every open day the runner runs — the status back to «автоматично» — and leaves a closed day
+    // as it is (they used to be skipped — no writer for a merged cell), one undo step each.
+    [Fact]
+    public async Task DeleteOverMergedRosterCellsClearsEveryOpenMemberDay()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_clrmerged"), dayCount: 3);
+        await c.AddGroupAsync("Ч21", "31");
+        var (day1, day2, day3) = (c.Day(1).Id, c.Day(2).Id, c.Day(3).Id);
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync($"Бігун {i}", i.ToString(), $"20010{i:00}", "Ч21", start: new TimeSpan(10, i, 0),
+                configureDay: l =>
+                {
+                    l.ResultStatusOverride = FinishStatus.Dsq;
+                    if (l.EventDayId == day2)
+                        l.Chip = $"30010{i:00}";   // another chip on day 2: the merged cell shows «різні»
+                });
+        var closed = c.Day(3);
+        closed.IsLocked = true;
+        await Store.UpdateDayAsync(c.Folder, closed);
+        var (page, _) = await OpenDayAsync(c, 1);
+        async Task<List<ParticipantDay>> LinksAsync() =>
+        [
+            .. await Store.GetParticipantDaysAsync(c.Folder, day1), .. await Store.GetParticipantDaysAsync(c.Folder, day2),
+            .. await Store.GetParticipantDaysAsync(c.Folder, day3),
+        ];
+
+        await SelectDayAsync(c, page, null);
+        var roster = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "RosterTable"));
+        await _app.WaitUntilAsync(() => roster.VisibleItems.Count == 3, what: "roster shows the rows");
+        await _app.SettleAsync();
+        var cleared = await _app.OnUiAsync(() =>
+            roster.VisibleItems.Take(2).Cast<ParticipantRosterRowViewModel>().Select(r => r.ParticipantId).ToHashSet());
+        bool Open(ParticipantDay l) => cleared.Contains(l.ParticipantId) && l.EventDayId != day3;
+
+        async Task ClearAsync(string key, Func<ParticipantDay, bool> isEmpty, string what, int depth)
+        {
+            await SelectColumnAsync(roster, key, rows: 2);
+            await KeyAsync(Key.Delete, PhysicalKey.Delete);
+            await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+            await WaitForAsync(async () => (await LinksAsync()).Where(Open).All(isEmpty), what);
+            Assert.All((await LinksAsync()).Where(l => !Open(l)), l => Assert.False(isEmpty(l), $"{what}: {l.EventDayId} kept"));
+            Assert.Equal((depth, 0), await DepthAsync(page));
+        }
+
+        await ClearAsync("block:Chips", l => l.Chip.Length == 0, "merged chips cleared on the open days", 1);
+        await ClearAsync("block:StartTimes", l => l.StartTime is null, "merged start times cleared on the open days", 2);
+        await ClearAsync("block:ResultStatus", l => l.ResultStatusOverride is null, "merged statuses back to auto", 3);
+
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await LinksAsync(), l => Assert.Equal(FinishStatus.Dsq, l.ResultStatusOverride));
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await LinksAsync(), l => Assert.NotNull(l.StartTime));
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await LinksAsync(), l => Assert.NotEmpty(l.Chip));
+        AssertNoUiErrors();
+    }
+
+    // The day table's «Статус»: Delete over status cells puts each back to «автоматично» (no override), one undo step.
+    [Fact]
+    public async Task DeleteOverStatusCellsSetsThemBackToAuto()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_clrstatus"), dayCount: 2);
+        await c.AddGroupAsync("Ч21", "31");
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync($"Бігун {i}", i.ToString(), "", "Ч21", configureDay: l => l.ResultStatusOverride = FinishStatus.Dns);
+        var (page, table) = await OpenDayAsync(c, 1);
+        var day1 = c.Day(1).Id;
+
+        await SelectColumnAsync(table, StatusKey, rows: 3);
+        await KeyAsync(Key.Delete, PhysicalKey.Delete);
+        await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+        await WaitForAsync(async () => (await Store.GetParticipantDaysAsync(c.Folder, day1)).All(l => l.ResultStatusOverride is null),
+            "statuses back to auto");
+        Assert.All(await _app.OnUiAsync(() => page.Participants.Select(r => r.ResultStatusOverride).ToList()), Assert.Null);
+        Assert.Equal((1, 0), await DepthAsync(page));
+
+        await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+        await WaitUndoIdleAsync(page);
+        Assert.All(await Store.GetParticipantDaysAsync(c.Folder, day1), l => Assert.Equal(FinishStatus.Dns, l.ResultStatusOverride));
+        AssertNoUiErrors();
+    }
+
+    // Delete never takes anything off a closed day: Ctrl+A over the whole «Мандатка» (blocks collapsed, then expanded) and
+    // Delete empty the open day, while every value of the closed day — in the store and on screen — stays as it was.
+    [Fact]
+    public async Task DeleteOverTheWholeRosterLeavesAClosedDayAlone()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_clrclosed"), dayCount: 2);
+        await c.AddGroupAsync("Ч21", "31");
+        var info = (await Store.GetCompetitionInfoAsync(c.Folder))!;
+        info.RaisedFeeEnabled = true;
+        await Store.SaveCompetitionInfoAsync(c.Folder, info);
+        await Store.SetPaymentPerDayAsync(c.Folder, true, new Dictionary<Guid, string>(), new Dictionary<Guid, string>(),
+            new Dictionary<Guid, bool>(), new Dictionary<Guid, bool>());
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync($"Бігун {i}", i.ToString(), $"20010{i:00}", "Ч21", start: new TimeSpan(10, i, 0),
+                configure: p => p.Coach = "Тренер",
+                configureDay: l =>
+                {
+                    l.ResultStatusOverride = FinishStatus.Dsq;
+                    l.OutOfCompetition = true;
+                    l.Payment = "100";
+                    l.PaysRaisedFee = true;
+                    l.Bonus = 5;
+                });
+        var (open, closed) = (c.Day(1).Id, c.Day(2).Id);
+        var closedDay = c.Day(2);
+        closedDay.IsLocked = true;
+        await Store.UpdateDayAsync(c.Folder, closedDay);
+        static string Values(ParticipantDay l) =>
+            $"{l.Chip}|{l.StartTime}|{l.GroupId}|{l.ResultStatusOverride}|{l.OutOfCompetition}|{l.Payment}|{l.PaysRaisedFee}|{l.Bonus}";
+        async Task<Dictionary<Guid, string>> ClosedAsync() =>
+            (await Store.GetParticipantDaysAsync(c.Folder, closed)).ToDictionary(l => l.ParticipantId, Values);
+        var before = await ClosedAsync();
+
+        var (page, _) = await OpenDayAsync(c, 1);
+        await SelectDayAsync(c, page, null);
+        var roster = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "RosterTable"));
+        await _app.WaitUntilAsync(() => roster.VisibleItems.Count == 3, what: "roster shows the rows");
+        await _app.SettleAsync();
+        string Shown() => string.Join(";", page.Roster.OrderBy(r => r.ParticipantId).Select(r => r.Days.Single(d => d.DayId == closed))
+            .Select(d => $"{d.Chip}|{d.StartTimeText}|{d.SelectedGroup?.Id}|{d.ResultStatusOverride}|{d.OutOfCompetition}|{d.Payment}|{d.PaysRaisedFee}|{d.BonusText}"));
+        var shownBefore = await _app.OnUiAsync(Shown);
+
+        async Task DeleteAllAsync(string state)
+        {
+            await SelectColumnAsync(roster, CoachKey, rows: 1);
+            await CtrlAsync(Key.A, PhysicalKey.A, "a");
+            await KeyAsync(Key.Delete, PhysicalKey.Delete);
+            await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+            await WaitForAsync(async () => (await Store.GetParticipantDaysAsync(c.Folder, open)).All(l => l.Chip.Length == 0 && l.StartTime is null),
+                $"{state}: the open day cleared");
+            Assert.Equal(before, await ClosedAsync());
+            Assert.Equal(shownBefore, await _app.OnUiAsync(Shown));
+            await CtrlAsync(Key.Z, PhysicalKey.Z, "z");
+            await WaitUndoIdleAsync(page);
+            Assert.All(await Store.GetParticipantDaysAsync(c.Folder, open), l => Assert.NotEmpty(l.Chip));
+        }
+
+        await DeleteAllAsync("collapsed");
+        var blocks = await _app.OnUiAsync(() => page.Blocks.Where(b => b.IsCollapsed).ToList());
+        await _app.OnUiAsync(() =>
+        {
+            foreach (var block in blocks)
+                page.ToggleBlockCommand.Execute(block);
+        });
+        await _app.SettleAsync();
+        try
+        {
+            await DeleteAllAsync("expanded");
+        }
+        finally
+        {
+            // The page is shared by the whole run: fold the blocks back.
+            await _app.OnUiAsync(() =>
+            {
+                foreach (var block in blocks)
+                    page.ToggleBlockCommand.Execute(block);
+            });
+            await _app.SettleAsync();
+        }
+        AssertNoUiErrors();
+    }
+
+    // A one-day competition whose day is closed: its «Мандатка» columns are that day's — Ctrl+A + Delete leaves them all.
+    [Fact]
+    public async Task DeleteOnTheRosterOfAClosedSingleDayLeavesItAlone()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_undo_clrclosed1"), dayCount: 1);
+        await c.AddGroupAsync("Ч21", "31");
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync($"Бігун {i}", i.ToString(), $"20010{i:00}", "Ч21", start: new TimeSpan(10, i, 0),
+                configure: p => p.Coach = "Тренер",
+                configureDay: l => { l.ResultStatusOverride = FinishStatus.Dsq; l.OutOfCompetition = true; });
+        var day = c.Day(1);
+        day.IsLocked = true;
+        await Store.UpdateDayAsync(c.Folder, day);
+        static string Values(ParticipantDay l) => string.Join("|", typeof(ParticipantDay).GetProperties()
+            .Where(p => p.PropertyType.IsValueType || p.PropertyType == typeof(string))
+            .Select(p => $"{p.Name}={p.GetValue(l)}"));
+        var before = (await Store.GetParticipantDaysAsync(c.Folder, day.Id)).ToDictionary(l => l.ParticipantId, Values);
+
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<ParticipantsViewModel>(Shell().SelectedPage);
+        await SelectDayAsync(c, page, null);
+        var roster = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "RosterTable"));
+        await _app.WaitUntilAsync(() => roster.VisibleItems.Count == 3, what: "roster shows the rows");
+        await _app.SettleAsync();
+
+        await SelectColumnAsync(roster, CoachKey, rows: 1);
+        await CtrlAsync(Key.A, PhysicalKey.A, "a");
+        await KeyAsync(Key.Delete, PhysicalKey.Delete);
+        await _app.OnUiAsync(() => page.FlushPendingWritesAsync());
+        await WaitForAsync(async () => (await Store.GetParticipantsAsync(c.Folder)).All(p => string.IsNullOrEmpty(p.Coach)),
+            "the coaches cleared (the delete ran)");
+        Assert.Equal(before, (await Store.GetParticipantDaysAsync(c.Folder, day.Id)).ToDictionary(l => l.ParticipantId, Values));
+        Assert.All(await _app.OnUiAsync(() => page.Roster.Select(r => r.Days[0].Chip).ToList()), Assert.NotEmpty);
         AssertNoUiErrors();
     }
 
@@ -729,8 +939,9 @@ public sealed class UndoTests : IAsyncLifetime
             ["block:Payment"] = new(A, r => r.CollapsedPaymentValue, r => r.CollapsedPaymentValue = "100"),
             ["block:RaisedFee"] = new(A, r => r.CollapsedRaisedFee, r => r.CollapsedRaisedFee = !(r.CollapsedRaisedFee ?? false)),
             ["block:OutOfCompetition"] = new(A, r => r.CollapsedOutOfCompetition, r => r.CollapsedOutOfCompetition = !(r.CollapsedOutOfCompetition ?? false)),
-            ["block:StartTimes"] = null,                                     // the merged start time is read-only
-            ["block:ResultStatus"] = null,                                   // so is the merged status
+            ["block:StartTimes"] = new(A, r => string.Join(",", r.Days.Select(d => d.StartTime)), r => r.CollapsedStartTimeText = "10:00:00"),
+            ["block:Bonus"] = new(A, r => r.CollapsedBonusValue, r => r.CollapsedBonusValue = "5"),
+            ["block:ResultStatus"] = null,                                   // the merged status is read-only
         };
         // An expanded block's column of one day: «block:<field>:day<N>».
         RosterEdit? DayEdit(string field, int i) => field switch

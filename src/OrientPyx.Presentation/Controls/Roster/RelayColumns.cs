@@ -61,6 +61,8 @@ internal static class RelayColumns
             FilterPath = value,
             CopyPath = value,
             PastePath = field == RosterField.Relay ? null : value,
+            // Clearing a selection leaves a cell its row disables (the leg without a team, a closed or teamless roster day).
+            EnabledPath = field == RosterField.Relay ? null : EnabledPath(field, relayPrefix, dayPrefix),
             Width = width,
             WidthCapped = true,
             CellBuilder = () => Cell(field, value, relayPrefix, dayPrefix),
@@ -73,6 +75,13 @@ internal static class RelayColumns
         }
         return column;
     }
+
+    // The leg needs a team; on the roster every cell also needs an open relay day. Null ⇒ always editable.
+    private static string? EnabledPath(RosterField field, string relayPrefix, string? dayPrefix) => dayPrefix is not null
+        ? dayPrefix + (field == RosterField.RelayLeg
+            ? nameof(RosterDayCellViewModel.CanEditRelayLeg)
+            : nameof(RosterDayCellViewModel.CanEditRelay))
+        : field == RosterField.RelayLeg ? relayPrefix + nameof(TeamCellsViewModel.HasTeam) : null;
 
     private static Control Cell(RosterField field, string value, string relayPrefix, string? dayPrefix)
     {
@@ -92,12 +101,7 @@ internal static class RelayColumns
             CommitOnLostFocus = true,
             PlaceholderPath = field == RosterField.RelayTeam ? relayPrefix + nameof(TeamCellsViewModel.TeamNamePlaceholder) : null,
         });
-        // The leg needs a team; on the roster every cell also needs an open relay day.
-        var enabled = dayPrefix is not null
-            ? dayPrefix + (field == RosterField.RelayLeg
-                ? nameof(RosterDayCellViewModel.CanEditRelayLeg)
-                : nameof(RosterDayCellViewModel.CanEditRelay))
-            : field == RosterField.RelayLeg ? relayPrefix + nameof(TeamCellsViewModel.HasTeam) : null;
+        var enabled = EnabledPath(field, relayPrefix, dayPrefix);
         if (enabled is not null)
             cell[!InputElement.IsEnabledProperty] = new Binding(enabled) { FallbackValue = true };
         cell[!ToolTip.TipProperty] = new Binding(tooltip);

@@ -58,6 +58,15 @@ public sealed class RentalChipFilterTests
         await _app.WaitUntilAsync(() => roster.VisibleItems.Count == 5, what: "roster table shows the rows");
         await _app.WaitUntilAsync(() => participants.RentalChips.Count == 2, what: "rental base loaded");
 
+        // The page is shared by the whole run: start from the folded «Чіп» block whatever an earlier test left.
+        var block = await _app.OnUiAsync(() => participants.Blocks.Single(b => b.Field == RosterField.Chips));
+        if (!block.IsCollapsed)
+        {
+            await _app.OnUiAsync(() => participants.ToggleBlockCommand.Execute(block));
+            await _app.SettleAsync();
+        }
+        await _app.WaitUntilAsync(() => roster.FindColumnByKey("block:Chips") is not null, what: "chip block folded");
+
         // The collapsed «Чіп» block: every member day's chip counts.
         const string merged = "block:Chips";
         Assert.Equal(["1", "4"], await StatusAsync(roster, merged, RentalChipStatus.Rental));
@@ -69,7 +78,6 @@ public sealed class RentalChipFilterTests
 
         // Expanded: one column per day; day 1 has no state for the day-2-only runner. (Filters of different columns
         // add up, so each day column is cleared before the next.)
-        var block = await _app.OnUiAsync(() => participants.Blocks.Single(b => b.Field == RosterField.Chips));
         await _app.OnUiAsync(() => participants.ToggleBlockCommand.Execute(block));
         await _app.SettleAsync();
         await _app.WaitUntilAsync(() => roster.FindColumnByKey("block:Chips:day1") is not null, what: "chip block expanded");
@@ -79,6 +87,9 @@ public sealed class RentalChipFilterTests
         Assert.Equal(["2", "4"], await StatusAsync(roster, "block:Chips:day2", RentalChipStatus.NonRental));
         Assert.Equal(["3", "5"], await StatusAsync(roster, "block:Chips:day2", RentalChipStatus.NoChip));
         await ClearAsync(roster, 5);
+        // Fold it back for the tests after this one.
+        await _app.OnUiAsync(() => participants.ToggleBlockCommand.Execute(block));
+        await _app.SettleAsync();
 
         // The day grid (day 2): the row's own chip.
         await _app.OnUiAsync(() => participants.SelectedDay = participants.DayOptions.First(d => !d.IsRoster && d.Day?.Number == 2));

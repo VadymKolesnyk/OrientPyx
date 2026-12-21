@@ -369,9 +369,13 @@ internal sealed class SheetHeaderPanel : Grid
 
     private Border BuildBandBanner(SheetBand band, int bandIndex)
     {
+        // A collapsed band is one merged column whose banner also carries its sort button.
+        var hasSort = band.IsCollapsed && band.Columns.Count > 0 && !string.IsNullOrEmpty(band.Columns[0].SortPath);
+        // The right-pointing chevron is half as wide as it is tall: a box as wide as the shape (PathIcon stretches it
+        // uniformly), so no blank pixels of it take room from the name in a narrow collapsed column.
         var chevron = new PathIcon
         {
-            Width = 10,
+            Width = band.IsCollapsed ? 5 : 10,
             Height = 10,
             Data = Geometry.Parse(band.IsCollapsed ? "M6,4 L10,8 L6,12 Z" : "M4,6 L8,10 L12,6 Z")
         };
@@ -385,7 +389,9 @@ internal sealed class SheetHeaderPanel : Grid
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = Brushes.Transparent,
-            Margin = new Thickness(10, 0),
+            // Beside a sort button the chevron sits right next to it (the button keeps its own small gap), so the
+            // name gets the room up to the chevron; without one it keeps the cell's 10 px from the band's edge.
+            Margin = new Thickness(10, 0, hasSort ? 2 : 10, 0),
             Cursor = new Cursor(StandardCursorType.Hand),
             // The band's name first (a collapsed band is too narrow to show it), then what a click does.
             [ToolTip.TipProperty] = BandToolTip(band)
@@ -395,7 +401,7 @@ internal sealed class SheetHeaderPanel : Grid
             Text = band.Header,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 0, 6, 0),
+            Margin = new Thickness(0, 0, 4, 0),
             Foreground = (IBrush?)this.FindResource("TextSecondary"),
             FontWeight = FontWeight.Medium
         };
@@ -422,7 +428,7 @@ internal sealed class SheetHeaderPanel : Grid
         SetColumn(label, 0);
         grid.Children.Add(label);
 
-        if (band.IsCollapsed && band.Columns.Count > 0 && !string.IsNullOrEmpty(band.Columns[0].SortPath))
+        if (hasSort)
         {
             var sort = BuildSortButton(band.Columns[0]);
             sort.HorizontalAlignment = HorizontalAlignment.Right;

@@ -108,8 +108,8 @@ public sealed class SheetScrollBackSelectionTests(HeadlessApp app, ITestOutputHe
             focused?.GetType().Name ?? "null");
     }
 
-    private static IEnumerable<ContentControl> Cells(Visual root) =>
-        root.GetVisualDescendants().OfType<ContentControl>()
+    private static IEnumerable<Control> Cells(Visual root) =>
+        root.GetVisualDescendants().OfType<Control>()
             .Where(c => c.GetType().Name == "SheetCell" && c.IsEffectivelyVisible);
 
     private static int ColumnIndex(Control cell) => (int)cell.GetType().GetProperty("ColumnIndex")!.GetValue(cell)!;

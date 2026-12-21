@@ -74,6 +74,7 @@ internal sealed class RosterCellFactory
         SheetCellKind.CollapsedGroup => BuildCollapsedGroup(),
         SheetCellKind.CollapsedChip => BuildCollapsedChip(),
         SheetCellKind.CollapsedStartTime => BuildCollapsedStartTime(),
+        SheetCellKind.CollapsedBonus => BuildCollapsedBonus(),
         SheetCellKind.CollapsedOutOfCompetition => BuildCollapsedOutOfCompetition(),
         SheetCellKind.CollapsedRaisedFee => BuildCollapsedRaisedFee(),
         SheetCellKind.RowResultText => BuildResultLabel(column.IdentityPath, column.ToolTipPath),
@@ -240,14 +241,22 @@ internal sealed class RosterCellFactory
 
     // The merged «Оплата» cell: one editable value written to every member day (like the merged chip), or
     // the read-only "різні" label when the days disagree.
-    private Control BuildCollapsedPayment()
+    private Control BuildCollapsedPayment() => BuildMergedTextCell(
+        nameof(ParticipantRosterRowViewModel.CollapsedPaymentValue),
+        new SheetTextOptions { CommitOnLostFocus = true },
+        nameof(ParticipantRosterRowViewModel.PaymentShowsInput),
+        nameof(ParticipantRosterRowViewModel.PaymentMergedEditable),
+        nameof(ParticipantRosterRowViewModel.PaymentShowsDifferent));
+
+    // A merged text cell of a per-day block: one editor written to every member day through the row's merged setter —
+    // shown while the days agree, shut (naming the day) while a member day is closed — or the read-only "різні" label.
+    private Control BuildMergedTextCell(string path, SheetTextOptions options, string showsInput, string editable,
+        string showsDifferent)
     {
         var panel = new Panel();
-        const string path = nameof(ParticipantRosterRowViewModel.CollapsedPaymentValue);
-        var editor = new LazyTextCell(path, path, new SheetTextOptions { CommitOnLostFocus = true });
-        editor[!Visual.IsVisibleProperty] = new Binding(nameof(ParticipantRosterRowViewModel.PaymentShowsInput));
-        editor[!InputElement.IsEnabledProperty] =
-            new Binding(nameof(ParticipantRosterRowViewModel.ChipMergedEditable));
+        var editor = new LazyTextCell(path, path, options);
+        editor[!Visual.IsVisibleProperty] = new Binding(showsInput);
+        editor[!InputElement.IsEnabledProperty] = new Binding(editable);
         editor[!ToolTip.TipProperty] = new Binding(nameof(ParticipantRosterRowViewModel.MergedLockTooltip));
         editor[!LazyEditCell.LockedDayNumberProperty] =
             new Binding(nameof(ParticipantRosterRowViewModel.MemberMergedLockedDay));
@@ -255,7 +264,7 @@ internal sealed class RosterCellFactory
         panel.Children.Add(editor);
 
         var different = BuildDifferentLabel();
-        different[!Visual.IsVisibleProperty] = new Binding(nameof(ParticipantRosterRowViewModel.PaymentShowsDifferent));
+        different[!Visual.IsVisibleProperty] = new Binding(showsDifferent);
         panel.Children.Add(different);
         return panel;
     }
@@ -371,22 +380,27 @@ internal sealed class RosterCellFactory
         return panel;
     }
 
-    // The collapsed start-time cell is always read-only — even when every member day shares one value
-    // (start time is edited per day, never on the merged roster cell). It shows the shared "hh:mm:ss"
-    // value as a muted label, or the "різні" label when the days disagree.
-    private Control BuildCollapsedStartTime()
-    {
-        var panel = new Panel();
-        var shared = BuildMutedLabel();
-        shared[!TextBlock.TextProperty] = new Binding(nameof(ParticipantRosterRowViewModel.CollapsedStartTimeText));
-        shared[!Visual.IsVisibleProperty] = new Binding(nameof(ParticipantRosterRowViewModel.StartTimeShowsInput));
-        panel.Children.Add(shared);
+    // The merged start-time cell: an hh:mm:ss editor written to every member day while they share one value (like the
+    // merged chip), or the "різні" label when they disagree.
+    private Control BuildCollapsedStartTime() => BuildMergedTextCell(
+        nameof(ParticipantRosterRowViewModel.CollapsedStartTimeText),
+        new SheetTextOptions
+        {
+            Mask = SheetColumnBuilder.NumericMask.Time,
+            Placeholder = _loc.Get("Common.TimePlaceholder"),
+            CommitOnLostFocus = true,
+        },
+        nameof(ParticipantRosterRowViewModel.StartTimeShowsInput),
+        nameof(ParticipantRosterRowViewModel.StartTimeMergedEditable),
+        nameof(ParticipantRosterRowViewModel.StartTimeShowsDifferent));
 
-        var different = BuildDifferentLabel();
-        different[!Visual.IsVisibleProperty] = new Binding(nameof(ParticipantRosterRowViewModel.StartTimeShowsDifferent));
-        panel.Children.Add(different);
-        return panel;
-    }
+    // The merged «бонус» cell: a signed-integer editor written to every member day while they share one value, or "різні".
+    private Control BuildCollapsedBonus() => BuildMergedTextCell(
+        nameof(ParticipantRosterRowViewModel.CollapsedBonusValue),
+        new SheetTextOptions { Mask = SheetColumnBuilder.NumericMask.Integer, CommitOnLostFocus = true },
+        nameof(ParticipantRosterRowViewModel.BonusShowsInput),
+        nameof(ParticipantRosterRowViewModel.BonusMergedEditable),
+        nameof(ParticipantRosterRowViewModel.BonusShowsDifferent));
 
     // A per-day raised-fee cell: same shape as the out-of-competition flag — a centered CheckBox,
     // disabled + greyed for non-members and for a day that is closed for editing.

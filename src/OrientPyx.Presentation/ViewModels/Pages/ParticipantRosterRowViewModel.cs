@@ -300,6 +300,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             RaisePaymentAggregates();
             RaiseRaisedFeeAggregates();
             RaiseResultAggregates();
+            RaiseBonusAggregates();
             RecomputeTotal();
         }
         finally
@@ -729,8 +730,10 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         get => GroupShowsInput && Days.Count > 0 ? Days[0].SelectedGroup : null;
         set
         {
+            // Typing reaches this only while no day is closed (the combo is shut otherwise); a paste / the fill handle
+            // write the open days and leave a closed one as it is (the user's choice, like Delete).
             if (value is not null)
-                SetGroupForAllDays(value);
+                SetGroupForAllDays(value.Id, openDaysOnly: true);
         }
     }
 
@@ -811,6 +814,36 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     /// <summary>True when the merged Chips cell may be edited.</summary>
     public bool ChipMergedEditable => ChipShowsInput && !MemberDaysHaveLockedDay;
 
+    /// <summary>True when the merged «Оплата» cell may be edited (its own shared value, not the chip's).</summary>
+    public bool PaymentMergedEditable => PaymentShowsInput && !MemberDaysHaveLockedDay;
+
+    /// <summary>True when the merged start-time cell may be edited.</summary>
+    public bool StartTimeMergedEditable => StartTimeShowsInput && !MemberDaysHaveLockedDay;
+
+    /// <summary>True when the merged «бонус» cell may be edited.</summary>
+    public bool BonusMergedEditable => BonusShowsInput && !MemberDaysHaveLockedDay;
+
+    /// <summary>
+    /// A paste or the fill handle may write the member-scoped merged cells (chip, payment, start time, «бонус», the flags):
+    /// the participant runs a day that is open. Unlike typing, a «різні» cell takes it too, and a closed day only keeps its
+    /// own value — the rest of the member days get it (the user's choices for the fill handle, like Delete).
+    /// </summary>
+    public bool MemberMergedWritable => Days.Any(d => d.IsMember && !d.IsDayLocked);
+
+    /// <summary>A paste or the fill handle may write the merged Groups cell: some day is open (each open day then takes the
+    /// group if its list has it, a relay runner's day through the page's one question, see SetGroupForAllDays).</summary>
+    public bool GroupMergedWritable => Days.Any(d => !d.IsDayLocked);
+
+    // The merged setters (typing, a paste, the fill handle): every member day that is open. Typing reaches them only while
+    // no member day is closed (the merged editors are shut otherwise), so it still writes all of them or nothing; a paste
+    // or the fill handle leave a closed day as it is. One undo step.
+    private void SetOpenMemberDays(Action<RosterDayCellViewModel> set)
+    {
+        using (UndoGesture.Group())
+            foreach (var cell in Days.Where(d => d.IsMember && !d.IsDayLocked))
+                set(cell);
+    }
+
     /// <summary>True when the merged «поза конкурсом» cell may be edited.</summary>
     public bool OutOfCompetitionMergedEditable => OutOfCompetitionShowsInput && !MemberDaysHaveLockedDay;
 
@@ -832,6 +865,10 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     /// <summary>True when every day shares one value (one real group on all, or "(none)" on all).</summary>
     public bool GroupShowsInput =>
         Days.Select(d => d.SelectedGroup.Id).Distinct().Count() <= 1;
+
+    /// <summary>True when the days do not share one group (the partial-days summary or «різні»): the merged cell holds no
+    /// one value to fill from.</summary>
+    public bool GroupValuesDiffer => !GroupShowsInput;
 
     /// <summary>True when one real group is used on some (not all) days, the rest having none.</summary>
     public bool GroupShowsSingle => !GroupShowsInput && DistinctRealGroupCount == 1;
@@ -905,19 +942,62 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The merged group cell may be cleared (Delete over a selection): no closed day among the participant's days, and a
-    /// day whose group may go (<see cref="RosterDayCellViewModel.CanClearGroup"/>).
+    /// The merged group cell may be cleared (Delete over a selection): some day's group may go
+    /// (<see cref="RosterDayCellViewModel.CanClearGroup"/> — an open day, not a relay runner's). A closed day keeps its own.
     /// </summary>
-    public bool CanClearGroups => !GroupsHaveLockedDay && Days.Any(d => d.CanClearGroup);
+    public bool CanClearGroups => Days.Any(d => d.CanClearGroup);
 
     /// <summary>Clears every day's group it may: the runner stays on each day «без групи» (each cell persists itself).</summary>
     public void ClearGroups()
     {
-        if (!CanClearGroups)
-            return;
-        foreach (var cell in Days)
-            cell.ClearGroup();
+        using (UndoGesture.Group())
+            foreach (var cell in Days)
+                cell.ClearGroup();
     }
+
+    /// <summary>
+    /// The merged cell of a per-day block (chip / payment / start time / «бонус» / the two flags / the status) may be emptied
+    /// — Delete over a selection: some open member day holds a value («різні» included; a closed day keeps its own).
+    /// </summary>
+    public bool CanClearMerged(RosterField field) => Days.Any(d => CanClearDay(d, field));
+
+    /// <summary>
+    /// Empties the block's value on every member day that is open, like typing a blank into each (the status back to
+    /// «автоматично»); a closed day is left as it is. Each cell persists itself; one undo step.
+    /// </summary>
+    public void ClearMerged(RosterField field)
+    {
+        using (UndoGesture.Group())
+            foreach (var day in Days.Where(d => CanClearDay(d, field)))
+                switch (field)
+                {
+                    case RosterField.Chips: day.Chip = string.Empty; break;
+                    case RosterField.Payment: day.Payment = string.Empty; break;
+                    case RosterField.StartTimes: day.StartTimeText = string.Empty; break;
+                    case RosterField.Bonus: day.BonusText = string.Empty; break;
+                    case RosterField.OutOfCompetition: day.OutOfCompetition = false; break;
+                    case RosterField.RaisedFee: day.PaysRaisedFee = false; break;
+                    case RosterField.ResultStatus: day.SelectedStatus = FinishStatusOptions.Select(day.StatusOptions, null); break;
+                }
+    }
+
+    /// <summary>The blocks whose merged cell <see cref="ClearMerged"/> empties.</summary>
+    public static bool IsClearableMerged(RosterField field) => field is RosterField.Chips or RosterField.Payment
+        or RosterField.StartTimes or RosterField.Bonus or RosterField.OutOfCompetition or RosterField.RaisedFee
+        or RosterField.ResultStatus;
+
+    // An open day the participant runs, holding a value of the field.
+    private static bool CanClearDay(RosterDayCellViewModel day, RosterField field) => day.CanEditMemberFields && field switch
+    {
+        RosterField.Chips => !string.IsNullOrWhiteSpace(day.Chip),
+        RosterField.Payment => !string.IsNullOrWhiteSpace(day.Payment),
+        RosterField.StartTimes => day.StartTime is not null,
+        RosterField.Bonus => !string.IsNullOrWhiteSpace(day.BonusText),
+        RosterField.OutOfCompetition => day.OutOfCompetition,
+        RosterField.RaisedFee => day.PaysRaisedFee,
+        RosterField.ResultStatus => day.SelectedStatus?.Status is not null,
+        _ => false,
+    };
 
     /// <summary>Sets every day's group to <paramref name="value"/> (each cell persists itself).</summary>
     public void SetGroupForAllDays(GroupOption value) => SetGroupForAllDays(value.Id);
@@ -927,10 +1007,13 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     /// A day whose own group list doesn't include that group is left untouched. Used by the collapsed
     /// Groups cell and by bulk edit (which only has the group id from the dialog).
     /// </summary>
-    public void SetGroupForAllDays(Guid? groupId)
+    public void SetGroupForAllDays(Guid? groupId) => SetGroupForAllDays(groupId, openDaysOnly: false);
+
+    // openDaysOnly: a paste / the fill handle — the open days take the group, a closed one keeps its own. Otherwise (bulk
+    // edit) all-or-nothing: a closed day among these would leave the group applied to only part of them.
+    private void SetGroupForAllDays(Guid? groupId, bool openDaysOnly)
     {
-        // All-or-nothing: a closed day among these would leave the group applied to only part of them.
-        if (GroupsHaveLockedDay)
+        if (!openDaysOnly && GroupsHaveLockedDay)
             return;
 
         // Each day owns a distinct GroupOptions list, and the combo matches its selection by reference.
@@ -942,7 +1025,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         // One undo step for every day it writes (a merged cell's edit session or a paste already is one; a bulk edit
         // gesture is joined).
         using (UndoGesture.Group())
-            foreach (var cell in Days)
+            foreach (var cell in Days.Where(d => !d.IsDayLocked))
                 if (cell.GroupOptions.FirstOrDefault(o => o.Id == groupId) is { } option)
                 {
                     if (cell.Relay.HasTeam)
@@ -967,7 +1050,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             var members = Days.Where(d => d.IsMember).ToList();
             return members.Count == 0 || ChipValuesDiffer ? string.Empty : members[0].Chip;
         }
-        set => SetChipForMemberDays(value ?? string.Empty);
+        set => SetOpenMemberDays(c => c.Chip = value ?? string.Empty);
     }
 
     /// <summary>
@@ -1009,7 +1092,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             var members = Days.Where(d => d.IsMember).ToList();
             return members.Count == 0 || PaymentValuesDiffer ? string.Empty : members[0].Payment;
         }
-        set => SetPaymentForMemberDays(value ?? string.Empty);
+        set => SetOpenMemberDays(c => c.Payment = value ?? string.Empty);
     }
 
     /// <summary>True when the member days do not all share one payment value (by trimmed text).</summary>
@@ -1056,9 +1139,9 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
 
     // ── Start time (member-only, like Chips)
     /// <summary>
-    /// The shared start time across member days as "hh:mm:ss" text (empty when they differ/none). The
-    /// collapsed Start-times cell is read-only — start time is edited per day, never on the merged cell
-    /// — so this is a get-only label value (also used as the collapsed sort key).
+    /// The shared start time across member days as "hh:mm:ss" text (empty when they differ/none; also the collapsed sort
+    /// key). Setting it fans out to every member day, like the merged chip: the collapsed Start-times cell edits it while
+    /// the days agree, and a paste / the fill handle write it (a «різні» cell too).
     /// </summary>
     public string CollapsedStartTimeText
     {
@@ -1067,6 +1150,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             var members = Days.Where(d => d.IsMember).ToList();
             return members.Count == 0 || StartTimeValuesDiffer ? string.Empty : members[0].StartTimeText;
         }
+        set => SetOpenMemberDays(c => c.StartTimeText = value ?? string.Empty);
     }
 
     /// <summary>True when the member days do not all share one start time.</summary>
@@ -1106,7 +1190,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         set
         {
             if (value is { } v)
-                SetOutOfCompetitionForMemberDays(v);
+                SetOpenMemberDays(c => c.OutOfCompetition = v);
         }
     }
 
@@ -1129,7 +1213,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         set
         {
             if (value is { } v)
-                SetRaisedFeeForMemberDays(v);
+                SetOpenMemberDays(c => c.PaysRaisedFee = v);
         }
     }
 
@@ -1198,6 +1282,31 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
                 cell.BonusText = value;
     }
 
+    // ── «Бонус» (member-only, like Chips)
+    /// <summary>
+    /// The shared «бонус» across member days (empty when they differ/none). Setting it fans out to every member day: the
+    /// collapsed «Бонус» cell edits it while the days agree, a paste / the fill handle write it (a «різні» cell too).
+    /// </summary>
+    public string CollapsedBonusValue
+    {
+        get
+        {
+            var members = Days.Where(d => d.IsMember).ToList();
+            return members.Count == 0 || BonusValuesDiffer ? string.Empty : members[0].BonusText;
+        }
+        set => SetOpenMemberDays(c => c.BonusText = value ?? string.Empty);
+    }
+
+    /// <summary>True when the member days do not all share one «бонус» (by trimmed text).</summary>
+    public bool BonusValuesDiffer =>
+        Days.Where(d => d.IsMember).Select(d => (d.BonusText ?? string.Empty).Trim()).Distinct().Count() > 1;
+
+    /// <summary>True when the collapsed «Бонус» cell shows the editable input (a member day, all equal).</summary>
+    public bool BonusShowsInput => HasAnyChipMember && !BonusValuesDiffer;
+
+    /// <summary>True when the collapsed «Бонус» cell shows the read-only "різні" label.</summary>
+    public bool BonusShowsDifferent => HasAnyChipMember && BonusValuesDiffer;
+
     // ── Collapsed (merged) result blocks — read-only
     // Each shows the shared per-day text when all member days agree, else the localized "різні".
     public string CollapsedActualStart => MergedResult(c => c.ActualStartText);
@@ -1208,8 +1317,8 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     public string CollapsedScore => MergedResult(c => c.ScoreText);
     public string CollapsedPoints => MergedResult(c => c.PointsText);
     public string CollapsedAwardedRank => MergedResult(c => c.AwardedRankText);
-    // The «бонус» merged cell is read-only like the start-time one (bonus is edited per day, not on the
-    // merged cell): the shared entered value across member days, or "різні" when they disagree.
+    // The «бонус» merged cell's sort / copy / filter value: the shared entered value across member days, or "різні" when
+    // they disagree (the cell itself edits CollapsedBonusValue).
     public string CollapsedBonus => MergedResult(c => c.BonusText);
 
     // The merged team cells over the team days (read-only; the team is set per day): the leg number and the leg over the
@@ -1318,8 +1427,11 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             case nameof(RosterDayCellViewModel.PlaceText):
             case nameof(RosterDayCellViewModel.ScoreText):
             case nameof(RosterDayCellViewModel.PointsText):
+                RaiseResultAggregates();
+                break;
             case nameof(RosterDayCellViewModel.BonusText):
                 RaiseResultAggregates();
+                RaiseBonusAggregates();
                 break;
             case nameof(RosterDayCellViewModel.IsMember):
                 // A participant who just joined a day inherits the chip they already use on their
@@ -1333,6 +1445,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
                 RaiseOutOfCompetitionAggregates();
                 RaisePaymentAggregates();
                 RaiseRaisedFeeAggregates();
+                RaiseBonusAggregates();
                 RecomputeTotal();
                 break;
         }
@@ -1344,6 +1457,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         OnPropertyChanged(nameof(PaymentValuesDiffer));
         OnPropertyChanged(nameof(PaymentShowsInput));
         OnPropertyChanged(nameof(PaymentShowsDifferent));
+        OnPropertyChanged(nameof(PaymentMergedEditable));
         OnPropertyChanged(nameof(CollapsedPaymentStatus));
         OnPropertyChanged(nameof(TotalPaid));
         OnPropertyChanged(nameof(FormattedTotalPaid));
@@ -1386,6 +1500,9 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         RaiseChipAggregates();
         RaiseStartTimeAggregates();
         RaiseOutOfCompetitionAggregates();
+        RaisePaymentAggregates();
+        RaiseRaisedFeeAggregates();
+        RaiseBonusAggregates();
     }
 
     private void RaiseGroupAggregates()
@@ -1448,6 +1565,16 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         OnPropertyChanged(nameof(StartTimeValuesDiffer));
         OnPropertyChanged(nameof(StartTimeShowsInput));
         OnPropertyChanged(nameof(StartTimeShowsDifferent));
+        OnPropertyChanged(nameof(StartTimeMergedEditable));
+    }
+
+    private void RaiseBonusAggregates()
+    {
+        OnPropertyChanged(nameof(CollapsedBonusValue));
+        OnPropertyChanged(nameof(BonusValuesDiffer));
+        OnPropertyChanged(nameof(BonusShowsInput));
+        OnPropertyChanged(nameof(BonusShowsDifferent));
+        OnPropertyChanged(nameof(BonusMergedEditable));
     }
 
     private void RaiseOutOfCompetitionAggregates()

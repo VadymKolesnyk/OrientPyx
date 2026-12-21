@@ -37,7 +37,7 @@ internal sealed class LazyComboCell : LazyEditCell
         _comboFactory = comboFactory;
         _selectedPath = selectedPath;
         if (restingDangerPath is not null)
-            Label[!TextBlock.ForegroundProperty] = new Binding(restingDangerPath) { Converter = DangerBrush };
+            this[!TextBrushProperty] = new Binding(restingDangerPath) { Converter = DangerBrush };
     }
 
     // The combo writes its SelectedItem to this path — snapshot it so Escape can revert the selection.

@@ -638,8 +638,9 @@ public sealed partial class SheetTable : TemplatedControl
         else if (change.Property == IsLockedProperty && _body is not null)
         {
             // Pushed, not bound: a binding to the table would keep every row it ever built alive (see SheetLock).
+            // A frame's cells (no control yet, Child) take the lock when filled.
             foreach (var d in _body.GetVisualDescendants())
-                if (d is SheetCell { Content: Control content })
+                if (d is SheetCell { Child: Control content })
                     SheetLock.Apply(content, IsLocked);
         }
 
@@ -706,7 +707,12 @@ public sealed partial class SheetTable : TemplatedControl
             HookItemsSource();
             _body.ItemsSource = ItemsSource;
             _body.SelectedItem = SelectedItem;
-            _body.SelectionChanged += (_, _) => SelectedItem = _body.SelectedItem;
+            _body.SelectionChanged += (_, args) =>
+            {
+                SelectedItem = _body.SelectedItem;
+                if (args.AddedItems.Count > 0)
+                    ScheduleScrollToSelected();
+            };
             // A row scrolled (back) into view is built anew; its cells pick up the range wash and the anchor's
             // focus themselves once they land in the tree (SheetCell → OnCellRealized) — at ContainerPrepared the
             // row's cells don't exist yet.
@@ -714,7 +720,7 @@ public sealed partial class SheetTable : TemplatedControl
             {
                 // A container made while the lock was different picks up the current state here.
                 foreach (var d in args.Container.GetVisualDescendants())
-                    if (d is SheetCell { Content: Control content })
+                    if (d is SheetCell { Child: Control content })
                         SheetLock.Apply(content, IsLocked);
             };
             // The body's own ScrollViewer is created with its template; grab it once realized and
@@ -819,6 +825,7 @@ public sealed partial class SheetTable : TemplatedControl
         // DataContext on reuse. A new FuncDataTemplate instance on each Rebuild() forces ListBox to
         // discard the old containers, so collapse/expand/language/day-set changes still regenerate the
         // per-row grids cleanly. Recycling is the main win against scroll allocation / GC churn at 600 rows.
+        ResetLazyRows();
         if (_body is not null)
             _body.ItemTemplate = new FuncDataTemplate<object>((_, _) => BuildRow(), supportsRecycling: true);
 
@@ -2269,9 +2276,11 @@ public sealed partial class SheetTable : TemplatedControl
     // ── Row assembly
     // One body row: a horizontal Grid mirroring the header's leaf columns, each cell width bound to
     // the same SheetColumn.Width so header and rows stay aligned.
+    // A row is built as a frame — its cells without their controls — and filled at once or, while the body scrolls,
+    // when idle (SheetTable.LazyRows.cs).
     private Control BuildRow()
     {
-        var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
+        var grid = new SheetRow(this) { HorizontalAlignment = HorizontalAlignment.Left };
         var col = 0;
         foreach (var band in _visibleBands)
         {
@@ -2285,12 +2294,7 @@ public sealed partial class SheetTable : TemplatedControl
                 };
                 grid.ColumnDefinitions.Add(def);
 
-                var content = _cellFactory!.Build(column);
-                // Plain controls inside the cell (a checkbox, the delete button) can't reach the lock on
-                // their own; bind them here, where the table is known and every recycle passes through.
-                SheetLock.ApplyTo(content, this);
-
-                var cell = new SheetCell(column, col) { Content = content };
+                var cell = new SheetCell(column, col);
                 if (column.Kind is SheetCellKind.PaymentText or SheetCellKind.DayPayment or SheetCellKind.CollapsedPayment)
                 {
                     // Tint the whole cell by the payment status (so empty cells colour too), not the inner
@@ -2441,7 +2445,11 @@ public sealed partial class SheetTable : TemplatedControl
     {
         public void OnCompleted() { }
         public void OnError(Exception error) { }
-        public void OnNext(Vector value) => owner.SyncHeaderOffset(value);
+        public void OnNext(Vector value)
+        {
+            owner.NoteVerticalOffset(value.Y);
+            owner.SyncHeaderOffset(value);
+        }
     }
 
     /// <summary>Re-syncs on a body viewport change (scrollbar shown/hidden, table resized).</summary>
@@ -3700,6 +3708,30 @@ public sealed partial class SheetTable : TemplatedControl
         _body.ScrollIntoView(index);
     }
 
+    private bool _scrollToSelectedPending;
+
+    // Brings a newly selected row into view — picked by the page (the row an undo touched, a new row) or by the mouse —
+    // once per burst, at the index it has when the post runs. It stands in for the ListBox's own auto-scroll (off in
+    // the template): that one posts a ScrollIntoView(index) on every change of the selection's anchor INDEX, so a
+    // reload that reorders rows (RowSync's Moves — «Мандатка» after its names were cleared or put back) queued hundreds
+    // of scrolls to stale indexes, each a layout pass that jumped and rebuilt every visible row: the window froze for
+    // a minute and more after a Ctrl+Z. The selected row itself did not change, so nothing is scrolled for it here.
+    private void ScheduleScrollToSelected()
+    {
+        if (_scrollToSelectedPending)
+            return;
+        _scrollToSelectedPending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _scrollToSelectedPending = false;
+            if (_body?.SelectedItem is not { } item || !_body.IsAttachedToVisualTree())
+                return;
+            var index = _body.Items.IndexOf(item);
+            if (index >= 0)
+                ScrollRowIntoView(index);
+        });
+    }
+
     // Focus the cell at _focusedColumn in the currently selected row's container.
     private void FocusSelectedRowCell()
     {
@@ -3775,6 +3807,28 @@ public sealed partial class SheetTable : TemplatedControl
         cell.InRange = CellInRange(cell);
         if (IsAnchorCell(cell))
             Dispatcher.UIThread.Post(() => RestoreAnchorFocus(cell), DispatcherPriority.Loaded);
+    }
+
+    // A press on a scrollbar (or the empty area under the rows, the header) focuses the table — the nearest focusable
+    // ancestor of what was pressed — so the current cell lost its outline while its row was still on screen: dragging
+    // the scrollbar looked like dropping the selection. The focus goes straight back to the cell.
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        if (e.NavigationMethod == NavigationMethod.Pointer && ReferenceEquals(e.Source, this) && RealizedAnchorCell() is { } cell)
+            Dispatcher.UIThread.Post(() => RestoreAnchorFocus(cell), DispatcherPriority.Send);
+    }
+
+    private SheetCell? RealizedAnchorCell()
+    {
+        if (_body is null || _anchorRow < 0 || _anchorRow >= _sortedItems.Count)
+            return null;
+        if (_body.ContainerFromItem(_sortedItems[_anchorRow]) is not Control row || !row.IsEffectivelyVisible)
+            return null;
+        foreach (var d in row.GetVisualDescendants())
+            if (d is SheetCell cell && IsAnchorCell(cell))
+                return cell;
+        return null;
     }
 
     // The anchor cell scrolled away took the keyboard focus with it and OnCellFocusLost parked it on the table;
@@ -4056,6 +4110,8 @@ public sealed partial class SheetTable : TemplatedControl
         {
             case null:
                 return null;
+            case LazyEditCell { Editor: null } resting:
+                return string.IsNullOrEmpty(resting.Text) ? null : resting.Text;
             case TextBox box:
                 return box.Text;
             case TextBlock block:
@@ -4076,6 +4132,8 @@ public sealed partial class SheetTable : TemplatedControl
                 continue;
             switch (c)
             {
+                case LazyEditCell { Editor: null } resting when !string.IsNullOrEmpty(resting.Text):
+                    return resting.Text;
                 case TextBox box when !string.IsNullOrEmpty(box.Text):
                     return box.Text;
                 case TextBlock block when !string.IsNullOrEmpty(block.Text):
@@ -4104,13 +4162,13 @@ public sealed partial class SheetTable : TemplatedControl
             return;
 
         var lines = SplitClipboardLines(text);
-        var path = FindFocusedCell()?.Column?.PastePath;
-        if (lines.Length > 1 && path is not null)
+        var editing = FindFocusedCell()?.Column;
+        if (lines.Length > 1 && editing?.PastePath is { } path)
         {
             // Leave edit mode (commit the current cell) before filling down so the first line overwrites
             // it cleanly, then write the column straight to the row view models.
             if (CommitEdit())
-                Dispatcher.UIThread.Post(() => FillDown(path, lines), DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(() => FillDown(editing, path, lines), DispatcherPriority.Background);
             return;
         }
 
@@ -4146,7 +4204,7 @@ public sealed partial class SheetTable : TemplatedControl
         // lines fill down one row each. A line that is not a flag leaves that row untouched.
         if (column?.CheckPaste == true && column.PastePath is { } flagPath)
         {
-            FillDownFlags(flagPath, lines.Length > 1 ? lines : [text]);
+            FillDownFlags(column, flagPath, lines.Length > 1 ? lines : [text]);
             return;
         }
 
@@ -4162,7 +4220,11 @@ public sealed partial class SheetTable : TemplatedControl
 
         // Several lines fill down; a column with no text editor of its own (PasteWritesValue) takes a single
         // value the same way, written straight to its row.
-        if (column?.PastePath is { } path && (lines.Length > 1 || column.PasteWritesValue) && FillDown(path, lines))
+        // A merged cell showing «різні» has no editor to paste into either: its one value is written straight to it (on every
+        // day, by the merged setter — as the fill handle does).
+        if (column?.PastePath is { } path
+            && (lines.Length > 1 || column.PasteWritesValue || IsMixed(column, _body?.SelectedItem))
+            && FillDown(column, path, lines))
             return;
 
         // Single value (or a column we can't fill down): open the cell's editor and paste into it. The
@@ -4185,7 +4247,7 @@ public sealed partial class SheetTable : TemplatedControl
     // and walking down the current (sorted/filtered) view. Stops at the end of the table — extra lines
     // are dropped. Returns false if we can't locate the starting row. The two-way-bound property's own
     // setter raises change notification (and any debounced save), so no extra commit is needed.
-    private bool FillDown(string path, string[] lines)
+    private bool FillDown(SheetColumn column, string path, string[] lines)
     {
         var items = _sortedItems;
         if (items.Count == 0 || _body?.SelectedItem is not { } start)
@@ -4198,16 +4260,18 @@ public sealed partial class SheetTable : TemplatedControl
             return false;
 
         // The whole paste is one undo step.
+        // A cell its row greys out (a closed day, a day the participant doesn't run) keeps its value and takes its line.
         using var gesture = PasteGesture(Math.Min(lines.Length, items.Count - startIndex));
         for (var i = 0; i < lines.Length && startIndex + i < items.Count; i++)
-            SetStringPath(items[startIndex + i], path, lines[i]);
+            if (items[startIndex + i] is { } row && IsCellEnabled(column, row))
+                SetStringPath(row, path, lines[i]);
         return true;
     }
 
     // Flag fill-down: write one clipboard line per row, starting at the focused row, to the column's bool
     // property. Lines that do not read as a flag (see TryParseFlag) are skipped, so pasting arbitrary text
     // onto a checkbox column never flips anything.
-    private void FillDownFlags(string path, string[] lines)
+    private void FillDownFlags(SheetColumn column, string path, string[] lines)
     {
         var items = _sortedItems;
         if (items.Count == 0 || _body?.SelectedItem is not { } start)
@@ -4221,8 +4285,8 @@ public sealed partial class SheetTable : TemplatedControl
 
         using var gesture = PasteGesture(Math.Min(lines.Length, items.Count - startIndex));
         for (var i = 0; i < lines.Length && startIndex + i < items.Count; i++)
-            if (TryParseFlag(lines[i], out var value))
-                SetFlagPath(items[startIndex + i], path, value);
+            if (items[startIndex + i] is { } row && IsCellEnabled(column, row) && TryParseFlag(lines[i], out var value))
+                SetFlagPath(row, path, value);
     }
 
     // Reads a pasted cell as a flag. Accepts what the table itself copies (TRUE/FALSE), what Excel/Sheets
@@ -4287,7 +4351,7 @@ public sealed partial class SheetTable : TemplatedControl
         {
             var row = items[startIndex + i];
             var value = lines[i].Trim();
-            if (row is null || value.Length == 0)
+            if (row is null || value.Length == 0 || !IsCellEnabled(column, row))
                 continue;
             if (ResolveComboOption(row, column, value) is { } option)
                 SetOptionPath(row, column.ComboSelectedPath!, option);
@@ -4406,18 +4470,88 @@ public sealed partial class SheetTable : TemplatedControl
 }
 
 /// <summary>A focusable cell host so the table can select cells and start editing on keystrokes.</summary>
-internal sealed class SheetCell : ContentControl
+/// <remarks>
+/// No template, on purpose: the cell paints its background, its gridline and the selection wash itself, and gets the focus
+/// outline as a child only while it is the current cell. The templated cell it replaces (Panel › Border › Panel › wash
+/// Border › ContentPresenter, plus an outline Border) put six more controls, a template and their styles into each of the
+/// ~30 cells of a row, and a row is built anew whenever it scrolls into view — that was half the cost of a scroll step.
+/// The look stays in Styles/SheetTable.axaml: <c>Background</c>, <c>BorderBrush</c> / <c>BorderThickness</c> (the gridline),
+/// <c>Wash</c> (:selected / :range) and <c>OutlineBrush</c> (:focus / :editing).
+/// </remarks>
+internal sealed class SheetCell : Decorator
 {
+    public static readonly StyledProperty<IBrush?> BackgroundProperty = Border.BackgroundProperty.AddOwner<SheetCell>();
+    public static readonly StyledProperty<IBrush?> BorderBrushProperty = Border.BorderBrushProperty.AddOwner<SheetCell>();
+    public static readonly StyledProperty<Thickness> BorderThicknessProperty = Border.BorderThicknessProperty.AddOwner<SheetCell>();
+    public static readonly StyledProperty<double> FontSizeProperty =
+        Avalonia.Controls.Documents.TextElement.FontSizeProperty.AddOwner<SheetCell>();
+
+    /// <summary>The translucent selection wash, painted over the background (tints included) and under the content.</summary>
+    public static readonly StyledProperty<IBrush?> WashProperty =
+        AvaloniaProperty.Register<SheetCell, IBrush?>(nameof(Wash));
+
+    /// <summary>The current / editing cell's accent outline, laid over the content; null = none.</summary>
+    public static readonly StyledProperty<IBrush?> OutlineBrushProperty =
+        AvaloniaProperty.Register<SheetCell, IBrush?>(nameof(OutlineBrush));
+
     public SheetCell(SheetColumn column, int columnIndex)
     {
         Column = column;
         ColumnIndex = columnIndex;
         Focusable = true;
-        HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        VerticalContentAlignment = VerticalAlignment.Stretch;
-        // The transparent (not null) background that makes the whole cell area hit-testable is set via
-        // the base SheetCell style, not here, so the :range selection style can override it. (A local
-        // value set in the constructor would win over any style.)
+        // The transparent (not null) background that makes the whole cell area hit-testable comes from the base
+        // SheetCell style, not from here: a local value would win over the tint bindings' absence and any style.
+    }
+
+    /// <summary>
+    /// The cell's control, built by the table's cell factory. A cell of a row that is still a frame (see SheetRow) has
+    /// none yet: reading this fills the row first. Code that must not build it reads <see cref="Decorator.Child"/>.
+    /// </summary>
+    public Control? Content
+    {
+        get
+        {
+            if (Child is null && Parent is SheetRow row)
+                row.EnsureFilled();
+            return Child;
+        }
+        set => Child = value;
+    }
+
+    public IBrush? Background
+    {
+        get => GetValue(BackgroundProperty);
+        set => SetValue(BackgroundProperty, value);
+    }
+
+    public IBrush? BorderBrush
+    {
+        get => GetValue(BorderBrushProperty);
+        set => SetValue(BorderBrushProperty, value);
+    }
+
+    public Thickness BorderThickness
+    {
+        get => GetValue(BorderThicknessProperty);
+        set => SetValue(BorderThicknessProperty, value);
+    }
+
+    public double FontSize
+    {
+        get => GetValue(FontSizeProperty);
+        set => SetValue(FontSizeProperty, value);
+    }
+
+    public IBrush? Wash
+    {
+        get => GetValue(WashProperty);
+        set => SetValue(WashProperty, value);
+    }
+
+    public IBrush? OutlineBrush
+    {
+        get => GetValue(OutlineBrushProperty);
+        set => SetValue(OutlineBrushProperty, value);
     }
 
     public SheetColumn Column { get; }
@@ -4438,8 +4572,73 @@ internal sealed class SheetCell : ContentControl
 
     static SheetCell()
     {
+        AffectsRender<SheetCell>(BackgroundProperty, BorderBrushProperty, BorderThicknessProperty, WashProperty);
+        AffectsMeasure<SheetCell>(BorderThicknessProperty);
         InRangeProperty.Changed.AddClassHandler<SheetCell>((cell, e) =>
             cell.PseudoClasses.Set(":range", e.NewValue is true));
+        OutlineBrushProperty.Changed.AddClassHandler<SheetCell>((cell, e) => cell.ShowOutline(e.NewValue as IBrush));
+    }
+
+    // Background, then the wash inside the gridline, then the gridline — what the template's Border › wash Border drew.
+    public override void Render(DrawingContext context)
+    {
+        var bounds = new Rect(Bounds.Size);
+        if (Background is { } background)
+            context.FillRectangle(background, bounds);
+        var line = BorderThickness;
+        if (UseLayoutRounding && line != default)
+            line = LayoutHelper.RoundLayoutThickness(line, LayoutHelper.GetLayoutScale(this));
+        if (Wash is { } wash)
+            context.FillRectangle(wash, bounds.Deflate(line));
+        if (BorderBrush is not { } brush || line == default)
+            return;
+        if (line.Right > 0)
+            context.FillRectangle(brush, new Rect(bounds.Width - line.Right, 0, line.Right, bounds.Height));
+        if (line.Bottom > 0)
+            context.FillRectangle(brush, new Rect(0, bounds.Height - line.Bottom, bounds.Width, line.Bottom));
+        if (line.Left > 0)
+            context.FillRectangle(brush, new Rect(0, 0, line.Left, bounds.Height));
+        if (line.Top > 0)
+            context.FillRectangle(brush, new Rect(0, 0, bounds.Width, line.Top));
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        _outline?.Measure(availableSize);
+        return LayoutHelper.MeasureChild(Child, availableSize, Padding, BorderThickness);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        _outline?.Arrange(new Rect(finalSize));
+        return LayoutHelper.ArrangeChild(Child, finalSize, Padding, BorderThickness);
+    }
+
+    // The outline: one at a time in the whole table, so it is made when the cell becomes current and dropped after.
+    // A fixed 1.5 px laid over the whole cell (gridline included): it never changes the cell's size — growing the
+    // gridline instead made a row whose content fills it (a CheckBox, a Button.small) jump taller on every focus.
+    private Border? _outline;
+
+    private void ShowOutline(IBrush? brush)
+    {
+        if (brush is null)
+        {
+            if (_outline is null)
+                return;
+            VisualChildren.Remove(_outline);
+            _outline = null;
+        }
+        else if (_outline is null)
+        {
+            _outline = new Border { BorderThickness = new Thickness(1.5), BorderBrush = brush, IsHitTestVisible = false, ZIndex = 1 };
+            VisualChildren.Add(_outline);
+        }
+        else
+        {
+            _outline.BorderBrush = brush;
+            return;
+        }
+        InvalidateMeasure();
     }
 
     /// <summary>

@@ -295,6 +295,7 @@ internal sealed class DocShooter
                 .Where(c => c switch
                 {
                     TextBlock t => t.Text == text,
+                    _ when CellLabels.RestingText(c) is { } shown => shown == text,
                     HeaderedSelectingItemsControl h => h.Header as string == text,
                     ContentControl cc => cc.Content as string == text,
                     _ => false,

@@ -736,10 +736,8 @@ public partial class ParticipantsView : UserControl
                 return "ResultStatus";
             case SheetCellKind.RowBonus:
             case SheetCellKind.Bonus:
+            case SheetCellKind.CollapsedBonus:
                 return "Bonus";
-            // The merged (collapsed) «Бонус» block is a read-only result text bound to CollapsedBonus.
-            case SheetCellKind.CollapsedResultText:
-                return column.IdentityPath == nameof(ParticipantRosterRowViewModel.CollapsedBonus) ? "Bonus" : null;
             // Custom-built cells: an additional field column ("field.<key>", the bulk-edit key itself) or
             // a discount checkbox column ("fee:discount:<id>" → "Discount:<id>").
             case SheetCellKind.Custom:

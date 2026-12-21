@@ -131,6 +131,10 @@ public sealed class SheetFillHandleTests
             Assert.Equal("12", Payment(6));
             Assert.Equal(string.Empty, Payment(7));
         });
+        // Let 11 / 12 reach the store: a row's save waits 600 ms, and the double-click fill below rewrites those rows —
+        // within that time it would replace the pending save, and its undo would go back to the value before 11 / 12.
+        await _app.OnUiAsync(() => participants.FlushPendingWritesAsync());
+        await _app.SettleAsync();
 
         // Esc during a drag writes nothing.
         await _app.OnUiAsync(() => window.MouseDown(row0, MouseButton.Left));
@@ -349,6 +353,176 @@ public sealed class SheetFillHandleTests
             Assert.Equal("10:02:00", Start(4));
         });
         AssertNoUiErrors();
+    }
+
+// A collapsed «Мандатка» block shows one merged cell per row. The fill handle writes it on every day the runner runs:
+    // the chip counts on, the start time copies or (Ctrl) counts minutes, the group copies. A «різні» cell is overwritten
+    // as a target (the user's choice) and gives nothing as a source; a closed day keeps its value, the open ones take it.
+    [Fact]
+    public async Task FillingMergedRosterCellsWritesEveryDay()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_fill_merged"), dayCount: 2);
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddGroupAsync("Ж21", "32");
+        var day1 = c.Day(1).Id;
+        var day2 = c.Day(2).Id;
+        await c.AddRunnerAsync("Бігун 01", "1", "2001001", "Ч21", start: new TimeSpan(10, 0, 0));
+        await c.AddRunnerAsync("Бігун 02", "2", "", "Ж21");
+        await c.AddRunnerAsync("Бігун 03", "3", "", "Ж21");
+        // Different chips and starts on the two days: the merged cells say «різні».
+        await c.AddRunnerAsync("Бігун 04", "4", "", "Ж21", configureDay: l =>
+        {
+            l.Chip = l.EventDayId == day1 ? "2009001" : "2009002";
+            l.StartTime = l.EventDayId == day1 ? new TimeSpan(11, 0, 0) : new TimeSpan(12, 0, 0);
+        });
+        await c.AddRunnerAsync("Бігун 05", "5", "", "Ж21");
+        await OpenCompetitionAsync(c.Summary.Identifier);
+
+        await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var participants = Assert.IsType<ParticipantsViewModel>(Shell().SelectedPage);
+        if (!participants.IsRosterMode)
+        {
+            await _app.OnUiAsync(() => participants.SelectedDay = participants.DayOptions.First(d => d.IsRoster));
+            await _app.SettleAsync();
+        }
+        await _app.WaitUntilAsync(() => participants.IsRosterMode && participants.Roster.Count == 5, what: "the roster");
+        // The page is shared by the whole run and another test may have left a block expanded: fold the three used here.
+        var expanded = await _app.OnUiAsync(() => participants.Blocks
+            .Where(b => !b.IsCollapsed && b.Field is RosterField.Groups or RosterField.Chips or RosterField.StartTimes).ToList());
+        await _app.OnUiAsync(() =>
+        {
+            foreach (var block in expanded)
+                participants.ToggleBlockCommand.Execute(block);
+        });
+        await _app.SettleAsync();
+        var table = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "RosterTable"));
+        await _app.WaitUntilAsync(() => table.VisibleItems.Count == 5, what: "the roster shows the rows");
+        await _app.SettleAsync();
+        try
+        {
+            await FillMergedCellsAsync(c, participants, table);
+        }
+        finally
+        {
+            await _app.OnUiAsync(() =>
+            {
+                foreach (var block in expanded)
+                    participants.ToggleBlockCommand.Execute(block);
+            });
+            await _app.SettleAsync();
+        }
+        AssertNoUiErrors();
+    }
+
+    private async Task FillMergedCellsAsync(CompetitionBuilder c, ParticipantsViewModel participants, SheetTable table)
+    {
+        var day1 = c.Day(1).Id;
+        var day2 = c.Day(2).Id;
+
+        ParticipantRosterRowViewModel Row(int runner) => table.VisibleItems.OfType<ParticipantRosterRowViewModel>()
+            .Single(r => r.FullName == $"Бігун {runner:00}");
+        int Index(int runner)
+        {
+            for (var i = 0; i < table.VisibleItems.Count; i++)
+                if (ReferenceEquals(table.VisibleItems[i], Row(runner)))
+                    return i;
+            throw new InvalidOperationException($"runner {runner} not shown");
+        }
+        string Chips(int runner) => string.Join("/", Row(runner).Days.Select(d => d.Chip ?? string.Empty));
+        string Starts(int runner) => string.Join("/", Row(runner).Days.Select(d => d.StartTimeText));
+        string Groups(int runner) => string.Join("/", Row(runner).Days.Select(d => d.SelectedGroup?.Label ?? string.Empty));
+        await _app.OnUiAsync(() => Assert.True(Row(4).ChipShowsDifferent, "Бігун 04's chips do not read «різні»"));
+
+        // A «різні» source: nothing to fill from — the tip says so, Бігун 05 keeps his empty chip.
+        const string chipKey = "block:Chips";
+        await ScrollToColumnAsync(table, chipKey);
+        var mixedTip = await _app.OnUiAsync(() => _app.Vm.Localization.Get("Sheet.Fill.Mixed"));
+        var tipShown = await DragFillAsync(table, chipKey, await _app.OnUiAsync(() => Index(4)), await _app.OnUiAsync(() => Index(5)),
+            RawInputModifiers.None, mixedTip);
+        Assert.True(tipShown, "no «різні» tip while dragging from a «різні» cell");
+        await _app.OnUiAsync(() => Assert.Equal("/", Chips(5)));
+
+        // Бігун 03's day 2 is closed (on his row only): day 1 takes his chip of the series, day 2 keeps its own (empty).
+        await _app.OnUiAsync(() => Row(3).ApplyDayLocks([day2]));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => _app.Vm.Toasts.Items.Clear());
+        await DragFillAsync(table, chipKey, await _app.OnUiAsync(() => Index(1)), await _app.OnUiAsync(() => Index(4)), RawInputModifiers.None);
+        await _app.OnUiAsync(() => participants.FlushPendingWritesAsync());
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() =>
+        {
+            _output.WriteLine("chips: " + string.Join(" | ", Enumerable.Range(1, 5).Select(Chips)));
+            Assert.Equal("2001002/2001002", Chips(2));
+            Assert.Equal("2001003/", Chips(3));
+            Assert.Equal("2001004/2001004", Chips(4));
+            Assert.Equal("/", Chips(5));
+            Assert.Null(_app.Vm.Dialogs.Current);
+        });
+        await _app.OnUiAsync(() => Row(3).ApplyDayLocks([]));
+        await _app.SettleAsync();
+
+        // The start time: Ctrl counts minutes, on both days, over Бігун 04's «різні» too.
+        const string startKey = "block:StartTimes";
+        await ScrollToColumnAsync(table, startKey);
+        await DragFillAsync(table, startKey, await _app.OnUiAsync(() => Index(1)), await _app.OnUiAsync(() => Index(4)), RawInputModifiers.Control);
+        await _app.OnUiAsync(() =>
+        {
+            _output.WriteLine("starts: " + string.Join(" | ", Enumerable.Range(1, 5).Select(Starts)));
+            Assert.Equal("10:01:00/10:01:00", Starts(2));
+            Assert.Equal("10:02:00/10:02:00", Starts(3));
+            Assert.Equal("10:03:00/10:03:00", Starts(4));
+            Assert.Equal("/", Starts(5));
+        });
+
+        // The group copies onto both days.
+        const string groupKey = "block:Groups";
+        await ScrollToColumnAsync(table, groupKey);
+        await DragFillAsync(table, groupKey, await _app.OnUiAsync(() => Index(1)), await _app.OnUiAsync(() => Index(2)), RawInputModifiers.None);
+        await _app.OnUiAsync(() => Assert.Equal("Ч21/Ч21", Groups(2)));
+
+        // The store holds every day's value.
+        await _app.OnUiAsync(() => participants.FlushPendingWritesAsync());
+        await _app.SettleAsync();
+        var store = Core.GetRequiredService<IEventStore>();
+        foreach (var day in new[] { day1, day2 })
+        {
+            var links = await store.GetParticipantDaysAsync(c.Summary.FolderPath, day);
+            string Stored(int runner) => links.Single(l => l.ParticipantId == c.Runners[$"Бігун {runner:00}"].Id).Chip;
+            TimeSpan? Start(int runner) => links.Single(l => l.ParticipantId == c.Runners[$"Бігун {runner:00}"].Id).StartTime;
+            Assert.Equal(["2001001", "2001002", day == day1 ? "2001003" : "", "2001004", ""], Enumerable.Range(1, 5).Select(Stored));
+            Assert.Equal(new TimeSpan(10, 3, 0), Start(4));
+            Assert.Equal(c.Groups["Ч21"].Id, links.Single(l => l.ParticipantId == c.Runners["Бігун 02"].Id).GroupId);
+        }
+        AssertNoUiErrors();
+    }
+
+    // Selects a cell (stepping onto another row first, so a click on the focused cell doesn't open its editor) and drags its
+    // fill handle onto another row of the column. With tipText: true when a visible tip showed that text during the drag.
+    private async Task<bool> DragFillAsync(SheetTable table, string key, int from, int to, RawInputModifiers mods, string? tipText = null)
+    {
+        var window = _app.Window;
+        var elsewhere = await _app.OnUiAsync(() => CellCenter(table, from == 0 ? 1 : 0, key));
+        await _app.OnUiAsync(() => window.MouseDown(elsewhere, MouseButton.Left));
+        await _app.OnUiAsync(() => window.MouseUp(elsewhere, MouseButton.Left));
+        await _app.SettleAsync();
+        var cell = await _app.OnUiAsync(() => CellCenter(table, from, key));
+        await _app.OnUiAsync(() => window.MouseDown(cell, MouseButton.Left));
+        await _app.OnUiAsync(() => window.MouseUp(cell, MouseButton.Left));
+        await _app.SettleAsync();
+        await _app.WaitUntilAsync(() => Handle(table).IsVisible, what: $"the fill handle on {key} row {from}");
+        var handle = await _app.OnUiAsync(() => HandleCenter(table));
+        var target = await _app.OnUiAsync(() => CellCenter(table, to, key));
+        await _app.OnUiAsync(() => window.MouseDown(handle, MouseButton.Left, mods));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => window.MouseMove(target, RawInputModifiers.LeftMouseButton | mods));
+        await _app.SettleAsync();
+        var tipShown = tipText is not null && await _app.OnUiAsync(() => table.GetVisualDescendants().OfType<TextBlock>()
+            .Any(t => t.Text == tipText && t.IsEffectivelyVisible));
+        await _app.OnUiAsync(() => window.MouseUp(target, MouseButton.Left, RawInputModifiers.LeftMouseButton | mods));
+        await _app.SettleAsync();
+        return tipShown;
     }
 
     private static string StartKey(SheetTable table)

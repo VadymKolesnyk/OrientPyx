@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Entities;
@@ -1044,7 +1045,13 @@ public sealed partial class EventStore : IEventStore
         // between two reads (a draw saving while a protocol page reloads) would give one list the old
         // rows and the next list the new ones. The built document then showed rows twice, in a broken
         // order. A single transaction pins one snapshot for the whole set.
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        // DEFERRED, not Microsoft.Data.Sqlite's default BEGIN IMMEDIATE: an immediate transaction takes the write
+        // lock, so every write landing while a day's results were being read waited for it (and the driver retries a
+        // locked write only every 150 ms — a range clear of 425 chips, each followed by a results read, took over a
+        // minute). Read-only, deferred still pins one snapshot from its first read under WAL and blocks no writer.
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        await using var tx = ((SqliteConnection)db.Database.GetDbConnection()).BeginTransaction(deferred: true);
+        await db.Database.UseTransactionAsync(tx, cancellationToken);
 
         // Sort orders below mirror the individual per-table readers, so a caller switching to the
         // snapshot sees exactly the ordering it had before.

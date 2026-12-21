@@ -8,10 +8,12 @@ namespace OrientPyx.Presentation.Controls;
 // ── Clearing the selected cells (Delete / Backspace over a range)
 // With several cells selected, Delete and Backspace empty every cell of the selection that takes a paste, as one undo
 // step: a text column gets an empty text, a date column (the birth date) none, a flag column is unticked, an option list
-// takes its «no value» option (ISheetEmptyOption — «(немає)» region / club / ДЮСШ / rank), and a column with a writer of
-// its own (SheetColumn.CanClear / Clear) uses it — the group becomes «без групи», the runner stays on the day. A read-only
-// cell, a cell its row disables (SheetColumn.EnabledPath), an option list with no empty option (a status) and a cell
-// already empty stay as they are. The rows stay: deleting a row is the gesture of a single selected cell
+// takes its «no value» option (ISheetEmptyOption — «(немає)» region / club / ДЮСШ / rank, «автоматично» status), and a
+// column with a writer of its own (SheetColumn.CanClear / Clear, checked first) uses it — the group becomes «без групи», the
+// runner stays on the day; a merged «Мандатка» cell of a per-day block (chip, payment, start time, the flags, the status)
+// is emptied on every open member day, «різні» included, a closed day keeping its own. A read-only cell, a cell its row
+// disables (SheetColumn.EnabledPath — a closed day or one the participant doesn't run, on the roster), an option list with
+// no empty option and a cell already empty stay as they are. The rows stay: deleting a row is the gesture of a single selected cell
 // (OnBubbleKeyDown), and Backspace on a single cell still empties it and opens it for typing.
 public sealed partial class SheetTable
 {
@@ -60,10 +62,12 @@ public sealed partial class SheetTable
     {
         if (column.Kind == SheetCellKind.Actions)
             return false;
-        if (column.EnabledPath is { } enabled && ReadPath(row, enabled) is false)
-            return false;
+        // A writer of its own decides alone: a merged «Мандатка» cell empties the open days even while another of its days
+        // is closed (which shuts its editor — EnabledPath — but not the clearing of what may go).
         if (column.CanClear is { } canClear)
             return column.Clear is not null && canClear(row);
+        if (column.EnabledPath is { } enabled && ReadPath(row, enabled) is false)
+            return false;
         if (column.IsComboPaste)
             return ReadPath(row, column.ComboSelectedPath!) is { } selected
                    && selected is not ISheetEmptyOption { IsEmpty: true }

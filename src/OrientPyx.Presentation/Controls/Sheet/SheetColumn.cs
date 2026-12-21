@@ -80,6 +80,9 @@ public enum SheetCellKind
     /// <summary>A collapsed block's merged start-time cell (input when shared, "різні" when days differ).</summary>
     CollapsedStartTime,
 
+    /// <summary>A collapsed block's merged «бонус» cell (signed-integer input when shared, "різні" when days differ).</summary>
+    CollapsedBonus,
+
     /// <summary>A collapsed block's merged out-of-competition cell (CheckBox when shared, "різні" when days differ).</summary>
     CollapsedOutOfCompetition,
 
@@ -349,9 +352,18 @@ public sealed partial class SheetColumn : ObservableObject
 
     /// <summary>
     /// A bool property of the row that greys the cell out (false = not editable on this row), as the builder's
-    /// <c>enabledPath</c>. Clearing a selection (Delete / Backspace over several cells) leaves such a cell alone. Null ⇒ always.
+    /// <c>enabledPath</c>. Clearing a selection (Delete / Backspace over several cells), a paste and the fill handle leave such
+    /// a cell alone. Null ⇒ always.
     /// </summary>
     public string? EnabledPath { get; set; }
+
+    /// <summary>
+    /// A bool property of the row that is true while the cell holds several values at once — the «різні» of a collapsed
+    /// «Мандатка» block's merged cell. Such a cell gives the fill handle no value to fill from (its column — its row, in a
+    /// sideways fill — writes nothing); as a target it is written like any other cell (on every day, by the merged setter),
+    /// and a single pasted value is written straight to it, there being no editor to paste into. Null ⇒ never.
+    /// </summary>
+    public string? MixedPath { get; set; }
 
     /// <summary>
     /// Empties a cell of this column when Delete / Backspace clear a selection and the paste writers would do something

@@ -86,9 +86,11 @@ public sealed class BulkEditSelectionUiTests
         await OpenCompetitionAsync(c.Summary.Identifier);
         var (participants, table) = await OpenRosterAsync(expectedRows: 4);
 
-        // Expand «Старт» into one column per day.
+        // Expand «Старт» into one column per day (the page is shared by the whole run: it may be expanded already).
         var block = participants.Blocks.Single(b => b.Field == RosterField.StartTimes);
-        await _app.OnUiAsync(() => participants.ToggleBlockCommand.Execute(block));
+        var expandedHere = block.IsCollapsed;
+        if (expandedHere)
+            await _app.OnUiAsync(() => participants.ToggleBlockCommand.Execute(block));
         await _app.SettleAsync();
         bool IsDay2Start(SheetColumn col) => col.Kind == SheetCellKind.StartTime && col.DayIndex == 1;
         await _app.WaitUntilAsync(() => FindCell(table, 0, IsDay2Start) is not null, what: "day-2 start column built");
@@ -124,6 +126,12 @@ public sealed class BulkEditSelectionUiTests
             Assert.Equal(own, links1[id].StartTime);
             Assert.Equal(i == 0 ? own : CompetitionBuilder.At(11, 0), links2[id].StartTime);
         }
+        // Fold it back for the tests after this one.
+        if (expandedHere)
+        {
+            await _app.OnUiAsync(() => participants.ToggleBlockCommand.Execute(block));
+            await _app.SettleAsync();
+        }
         AssertNoUiErrors();
     }
 
@@ -133,10 +141,13 @@ public sealed class BulkEditSelectionUiTests
         return (BulkEditViewModel)_app.Vm.Dialogs.Current!;
     }
 
-    // Click the first cell, Shift+click the last: a range of several rows inside the one column.
+    // Click the first cell, Shift+click the last: a range of several rows inside the one column. A toast left by an
+    // earlier test (they stay 15 s, stacked in the bottom-right corner) may cover the cells: a click would land on it.
     private async Task SelectRangeAsync(SheetTable table, Func<SheetColumn, bool> column, int fromRow, int toRow)
     {
         var window = _app.Window;
+        await _app.OnUiAsync(() => _app.Vm.Toasts.Items.Clear());
+        await _app.SettleAsync();
         var from = await _app.OnUiAsync(() => CellCenter(table, fromRow, column));
         await _app.OnUiAsync(() => window.MouseDown(from, MouseButton.Left));
         await _app.OnUiAsync(() => window.MouseUp(from, MouseButton.Left));

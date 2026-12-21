@@ -144,7 +144,11 @@
                          already lays its rows out top-down, so stretching the panel keeps them under
                          the header without dropping rows. -->
                     <Panel>
+                        <!-- AutoScrollToSelectedItem off: the ListBox scrolls on every shift of the selected row's
+                             INDEX (a reload's row moves queued hundreds of jumps, each rebuilding the visible rows);
+                             SheetTable.ScheduleScrollToSelected scrolls once when another row is selected. -->
                         <ListBox Name="PART_Body"
+                                 AutoScrollToSelectedItem="False"
                                  Background="Transparent"
                                  BorderThickness="0"
                                  SelectionMode="Single"
@@ -153,7 +157,9 @@
                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <VirtualizingStackPanel Orientation="Vertical" />
+                                    <!-- A small buffer of rows above and below the viewport, realized as frames and filled
+                                         while idle (SheetTable.LazyRows.cs), so a slow scroll meets ready rows. -->
+                                    <controls:SheetRowsPanel Orientation="Vertical" CacheLength="0.25" />
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
                         </ListBox>
@@ -224,65 +230,31 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
 
-    <!-- Cell hosts: vertical gridlines + the focused-cell accent outline (Excel cue).
-         Custom template so a selection wash can be painted ABOVE any custom cell Background
-         (payment/age/row-highlight tints). A ContentControl's default template paints Background
-         then Content, leaving no layer for a selection overlay; here PART_SelectionOverlay sits
-         between the (tinted) background border and the content, so a selected row stays visible
-         even under tinted columns.
-         The focus outline is a separate, non-hit-testable PART_FocusOutline laid OVER the whole cell
-         (gridline included), with a constant thickness — only its brush changes. Growing the cell's own
-         BorderThickness on :focus (0,0,1,0 → 1.5) added 3 px of height, which a cell whose content already
-         fills the row (a CheckBox or a Button.small, both MinHeight 32 > the 28 row) passed on to the row:
-         the row jumped taller every time such a cell was selected. -->
+    <!-- Cell hosts: vertical gridlines + the focused-cell accent outline (Excel cue). SheetCell has NO template (it
+         paints itself, see SheetCell in SheetTable.cs — a template cost six controls per cell on every row a scroll
+         builds): Background, then Wash (the selection) inside the gridline, then the gridline (BorderBrush /
+         BorderThickness), then the content; OutlineBrush lays the focus outline OVER the whole cell. -->
     <Style Selector="controls|SheetTable controls|SheetCell">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
         <Setter Property="BorderThickness" Value="0,0,1,0" />
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="FontSize" Value="13" />
-        <!-- Transparent (not null) so the whole cell area is hit-testable; :range overrides it. -->
+        <!-- Transparent (not null) so the whole cell area is hit-testable. -->
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Template">
-            <ControlTemplate>
-                <Panel>
-                    <Border Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}">
-                        <Panel>
-                            <!-- Translucent selection/range wash, toggled by the :selected / :range
-                                 pseudo-classes below. Transparent by default so it's invisible. -->
-                            <Border Name="PART_SelectionOverlay" Background="Transparent" />
-                            <ContentPresenter Name="PART_ContentPresenter"
-                                              Content="{TemplateBinding Content}"
-                                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              Padding="{TemplateBinding Padding}" />
-                        </Panel>
-                    </Border>
-                    <!-- The focused/editing cell's accent outline (styles below). Fixed thickness, so it
-                         never changes the cell's size; transparent until the cell is focused. -->
-                    <Border Name="PART_FocusOutline"
-                            BorderThickness="1.5"
-                            BorderBrush="Transparent"
-                            IsHitTestVisible="False" />
-                </Panel>
-            </ControlTemplate>
-        </Setter>
     </Style>
     <!-- Selected row: wash every cell (including tinted ones) so the selection reads across all columns.
          The wash is TRANSLUCENT, so a tinted cell (checked-in green, chip amber, problem red…) blends with it
          instead of disappearing under the selection. -->
-    <Style Selector="controls|SheetTable controls|SheetCell:selected /template/ Border#PART_SelectionOverlay">
-        <Setter Property="Background" Value="{DynamicResource SheetSelectionWash}" />
+    <Style Selector="controls|SheetTable controls|SheetCell:selected">
+        <Setter Property="Wash" Value="{DynamicResource SheetSelectionWash}" />
     </Style>
     <!-- Cells inside an Excel-style multi-cell selection: a STRONGER translucent wash than the row's, painted
-         on the same overlay (above any custom cell tint), so range selection reads under tinted columns too —
+         as the same Wash (above any custom cell tint), so range selection reads under tinted columns too —
          and a range inside the selected row stands out from the rest of the row (same brush = invisible).
          Declared after :selected, so a cell that is both shows the range wash. The anchor cell keeps the
          :focus outline below (a separate overlay above the wash, so they stack). -->
-    <Style Selector="controls|SheetTable controls|SheetCell:range /template/ Border#PART_SelectionOverlay">
-        <Setter Property="Background" Value="{DynamicResource SheetRangeWash}" />
+    <Style Selector="controls|SheetTable controls|SheetCell:range">
+        <Setter Property="Wash" Value="{DynamicResource SheetRangeWash}" />
     </Style>
     <!-- Fluent paints its own selected-row fill (a strong accent) under the cells. The opaque cell wash used
          to hide it; with the translucent wash it would show through every untinted cell, so drop it — the
@@ -301,12 +273,12 @@
     </Style>
     <!-- The focused cell (keyboard-selected) OR a cell whose editor is live (:editing) keeps the accent
          outline, so entering edit mode — which moves focus onto the editor inside — doesn't drop it.
-         Only the overlay's brush changes: the cell's size stays put (see PART_FocusOutline above). -->
-    <Style Selector="controls|SheetTable controls|SheetCell:focus /template/ Border#PART_FocusOutline">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+         The outline has a fixed thickness: the cell's size stays put. -->
+    <Style Selector="controls|SheetTable controls|SheetCell:focus">
+        <Setter Property="OutlineBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
-    <Style Selector="controls|SheetTable controls|SheetCell:editing /template/ Border#PART_FocusOutline">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Style Selector="controls|SheetTable controls|SheetCell:editing">
+        <Setter Property="OutlineBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
 
     <!-- The fill handle (SheetTable.Fill.cs): an accent dot ringed in the card colour so it reads on any tint, the dashed

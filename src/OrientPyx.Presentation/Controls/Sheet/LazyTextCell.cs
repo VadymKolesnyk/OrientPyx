@@ -42,17 +42,17 @@ internal sealed class LazyTextCell : LazyEditCell
         _editPath = editPath;
         _options = options;
 
-        // When a per-row placeholder path is supplied, the resting label falls back to that placeholder
+        // When a per-row placeholder path is supplied, the resting text falls back to that placeholder
         // (greyed) while the value is blank — so an empty cell reads the inherited value the same way the
-        // editor's watermark does. Re-binds the label's Text/Foreground that the base bound to the value.
+        // editor's watermark does. Re-binds the text the base bound to the value, and its brush.
         if (options.PlaceholderPath is { } placeholderPath)
         {
-            Label[!TextBlock.TextProperty] = new MultiBinding
+            this[!TextProperty] = new MultiBinding
             {
                 Converter = new PlaceholderTextConverter(),
                 Bindings = { new Binding(valuePath), new Binding(placeholderPath) }
             };
-            Label[!TextBlock.ForegroundProperty] = new MultiBinding
+            this[!TextBrushProperty] = new MultiBinding
             {
                 Converter = new PlaceholderForegroundConverter
                 {
@@ -63,22 +63,20 @@ internal sealed class LazyTextCell : LazyEditCell
             };
         }
 
-        // The resting label mirrors the editor's enabled/dim/rental-highlight so the cell reads the
-        // same whether or not it is being edited (a disabled day cell stays dim; a non-rental chip
-        // number stays bold-red as text).
-        if (options.EnabledPath is { } enabled)
-            Label[!IsEnabledProperty] = new Binding(enabled);
+        // The resting text mirrors the editor's dim/rental-highlight so the cell reads the same whether or
+        // not it is being edited (a disabled day cell stays dim; a non-rental chip number stays bold-red as
+        // text). A disabled row edits nothing (CanActivate) and its text looks as any other.
         if (options.OpacityPath is { } opacity)
-            Label[!OpacityProperty] = new Binding(opacity) { Converter = DimConverter };
-        // A per-row "invalid value" flag tints the resting label red (e.g. an additional field's value outside
+            this[!TextOpacityProperty] = new Binding(opacity) { Converter = DimConverter };
+        // A per-row "invalid value" flag tints the resting text red (e.g. an additional field's value outside
         // its choice list, Р-18).
         if (options.DangerPath is { } danger)
-            Label[!TextBlock.ForegroundProperty] = new Binding(danger) { Converter = DangerConverter };
+            this[!TextBrushProperty] = new Binding(danger) { Converter = DangerConverter };
         if (options.RentalChips is { } registry)
         {
-            // Same registry the editor uses; bold-red the label when the number isn't a rental chip.
+            // Same registry the editor uses; bold-red the text when the number isn't a rental chip.
             // (Toggling rental status is the table's right-click menu, not the cell — see ChipHighlight.)
-            ChipHighlight.SetLabelRegistry(Label, registry);
+            ChipHighlight.SetLabelRegistry(this, registry);
         }
     }
 
@@ -159,7 +157,7 @@ internal sealed class LazyTextCell : LazyEditCell
     }
 
     // Resolves a themed brush by resource key from the application resources, for the placeholder
-    // label colours. Falls back to null (inherit) when the key isn't found.
+    // text colours. Falls back to null (inherit) when the key isn't found.
     private static IBrush? ResolveBrush(string key)
     {
         var app = Avalonia.Application.Current;

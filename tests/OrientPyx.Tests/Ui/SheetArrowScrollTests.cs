@@ -17,7 +17,8 @@ namespace OrientPyx.Tests.Ui;
 /// <summary>
 /// An arrow key on the last (or first) visible row scrolls the table by one row. It used to lag: the body asked the
 /// ListBox to scroll to a row not yet realized, which Avalonia treats as a jump — every realized row was recycled and
-/// built anew, a whole screen of rows per key press. Now the body moves by a row and builds only the row that comes in.
+/// built anew, a whole screen of rows per key press. Now the body moves by a row and builds only the row that comes in
+/// (or, leaving the buffer of rows past the viewport, the buffer's next stretch).
 /// The walk must not keep memory either: every discarded row once stayed alive (~1 MB a row, ~6 GB on a host after an
 /// hour of «Мандатка») — the table held its lock binding and the rental-chip registry its chip cells.
 /// </summary>
@@ -51,6 +52,10 @@ public sealed class SheetArrowScrollTests
         await _app.OnUiAsync(() => window.MouseUp(first, MouseButton.Left));
         await _app.SettleAsync();
         var before = Managed();
+        // The body keeps a small buffer of rows past the viewport (CacheLength): a step inside it builds nothing, and the
+        // step that leaves it builds the next stretch of the buffer at once — frames, filled when idle; far from a screen.
+        var maxBuilt = await _app.OnUiAsync(() =>
+            Math.Max(2, (int)Math.Ceiling(scroll.Viewport.Height / body.GetRealizedContainers().First().Bounds.Height * 0.5)));
 
         var expected = 0;
         var scrolledSteps = 0;
@@ -71,7 +76,7 @@ public sealed class SheetArrowScrollTests
             if (step.scrolled)
                 scrolledSteps++;
             _output.WriteLine($"{key} {modifiers}: {step.ms:0} ms, rows built {step.built}{(step.scrolled ? ", scrolled" : "")}");
-            Assert.True(step.built <= 2, $"{key} {modifiers} built {step.built} rows (scrolled: {step.scrolled})");
+            Assert.True(step.built <= maxBuilt, $"{key} {modifiers} built {step.built} rows, more than {maxBuilt} (scrolled: {step.scrolled})");
         }
 
         // Down to the last row and back up to the first: both ends of the list included.

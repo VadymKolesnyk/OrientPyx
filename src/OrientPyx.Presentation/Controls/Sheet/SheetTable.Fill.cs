@@ -162,6 +162,35 @@ public sealed partial class SheetTable
         return CopyText(column, row);
     }
 
+    // A cell its row lets be edited (SheetColumn.EnabledPath): a fill or a paste writes nothing into one it greys out — on
+    // the roster a closed day or a day the participant doesn't run.
+    private static bool IsCellEnabled(SheetColumn column, object row) =>
+        column.EnabledPath is not { } enabled || ReadPath(row, enabled) is not false;
+
+    // A cell holding several values at once (SheetColumn.MixedPath — a merged roster cell's «різні»): nothing to fill from.
+    private static bool IsMixed(SheetColumn column, object? row) =>
+        row is not null && column.MixedPath is { } mixed && ReadPath(row, mixed) is true;
+
+    // A column's source cells include a «різні»: the column writes nothing.
+    private bool AnyMixed(CellBlock source, SheetColumn column)
+    {
+        if (column.MixedPath is null)
+            return false;
+        for (var r = source.Top; r <= source.Bottom && r < _sortedItems.Count; r++)
+            if (IsMixed(column, _sortedItems[r]))
+                return true;
+        return false;
+    }
+
+    // A row's source cells (a sideways fill) include a «різні»: the row writes nothing.
+    private static bool RowMixed(CellBlock source, object? row, List<SheetColumn> columns)
+    {
+        for (var c = source.Left; c <= source.Right && c < columns.Count; c++)
+            if (IsFillable(columns[c]) && IsMixed(columns[c], row))
+                return true;
+        return false;
+    }
+
     private List<SheetColumn> LeafColumns()
     {
         var columns = new List<SheetColumn>();
@@ -528,6 +557,7 @@ public sealed partial class SheetTable
         }
         _fillTipValue.Text = tip.Value switch
         {
+            null when tip.Mixed => Localization.Get("Sheet.Fill.Mixed"),
             null => Localization.Get("Sheet.Fill.UniqueNoSeries"),
             { Length: 0 } => Localization.Get("Sheet.Fill.Empty"),
             var value => value,
@@ -549,7 +579,7 @@ public sealed partial class SheetTable
 
     // The value the last cell of the drag (the one under the pointer) gets, in the first column that takes the fill (a
     // drag down / up) or the first row (right / left); Series = whether that is the series (null: no series to switch to).
-    private (string? Value, bool? Series)? FillTip(CellBlock source, FillTarget target)
+    private (string? Value, bool? Series, bool Mixed)? FillTip(CellBlock source, FillTarget target)
     {
         var columns = LeafColumns();
         var last = target.Step > 0 ? target.To : target.From;
@@ -560,6 +590,8 @@ public sealed partial class SheetTable
                 var column = columns[c];
                 if (!IsFillable(column))
                     continue;
+                if (AnyMixed(source, column))
+                    return (null, null, true);
                 var values = SourceValues(source, column);
                 var pattern = SheetFillSeries.Detect(values);
                 return TipFor(pattern, column, values, last - source.Top);
@@ -569,17 +601,19 @@ public sealed partial class SheetTable
 
         if (last >= columns.Count || !IsFillable(columns[last]) || source.Top >= _sortedItems.Count)
             return null;
+        if (RowMixed(source, _sortedItems[source.Top], columns))
+            return (null, null, true);
         var rowValues = SourceValues(source, _sortedItems[source.Top], columns);
         return TipFor(SheetFillSeries.Detect(rowValues), columns[last], rowValues, last - source.Left);
     }
 
     // The tip for one cell: its value (null: the column won't take it — repeated values in a column of unique ones) and
-    // whether the toggle would switch it (null: it wouldn't).
-    private (string? Value, bool? Series) TipFor(SheetFillSeries pattern, SheetColumn column, IReadOnlyList<string> values, long position)
+    // whether the toggle would switch it (null: it wouldn't). Mixed: the source holds a «різні», so nothing is filled.
+    private (string? Value, bool? Series, bool Mixed) TipFor(SheetFillSeries pattern, SheetColumn column, IReadOnlyList<string> values, long position)
     {
         if (FillMode(pattern, column, values, _fillToggle) is not { } series)
-            return (null, null);
-        return (pattern.ValueAt(position, series), ToggleMatters(pattern, column) ? series : null);
+            return (null, null, false);
+        return (pattern.ValueAt(position, series), ToggleMatters(pattern, column) ? series : null, false);
     }
 
     // A column's source values, top to bottom.
@@ -635,14 +669,15 @@ public sealed partial class SheetTable
             for (var c = source.Left; c <= source.Right && c < columns.Count; c++)
             {
                 var column = columns[c];
-                if (!IsFillable(column))
+                if (!IsFillable(column) || AnyMixed(source, column))
                     continue;
                 var values = SourceValues(source, column);
                 var pattern = SheetFillSeries.Detect(values);
                 if (FillMode(pattern, column, values, toggle) is not { } series)
                     continue;
+                // A cell its row greys out keeps its value; the series still counts it, as Excel counts a skipped row.
                 for (var r = target.From; r <= target.To && r < _sortedItems.Count; r++)
-                    if (_sortedItems[r] is { } row)
+                    if (_sortedItems[r] is { } row && IsCellEnabled(column, row))
                         writes.Add((column, row, pattern.ValueAt(r - source.Top, series)));
             }
             return writes;
@@ -650,14 +685,14 @@ public sealed partial class SheetTable
 
         for (var r = source.Top; r <= source.Bottom && r < _sortedItems.Count; r++)
         {
-            if (_sortedItems[r] is not { } row)
+            if (_sortedItems[r] is not { } row || RowMixed(source, row, columns))
                 continue;
             var values = SourceValues(source, row, columns);
             var pattern = SheetFillSeries.Detect(values);
             for (var c = target.From; c <= target.To && c < columns.Count; c++)
             {
                 var column = columns[c];
-                if (!IsFillable(column) || FillMode(pattern, column, values, toggle) is not { } series)
+                if (!IsFillable(column) || !IsCellEnabled(column, row) || FillMode(pattern, column, values, toggle) is not { } series)
                     continue;
                 writes.Add((column, row, pattern.ValueAt(c - source.Left, series)));
             }

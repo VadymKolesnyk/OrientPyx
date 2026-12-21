@@ -1779,9 +1779,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         });
     }
 
-    // The fill handle's one report of the chips / numbers it left alone because other participants hold them.
-    private void ReportFillSkips(IReadOnlyList<string> skipped)
+    // The fill handle's one report of the chips / numbers it left alone because other participants hold them. A merged
+    // roster chip is checked once per member day, so the same chip and holder can come twice: listed once.
+    private void ReportFillSkips(IReadOnlyList<string> all)
     {
+        var skipped = all.Distinct().ToList();
         const int shown = 5;
         var list = string.Join("; ", skipped.Take(shown));
         if (skipped.Count > shown)

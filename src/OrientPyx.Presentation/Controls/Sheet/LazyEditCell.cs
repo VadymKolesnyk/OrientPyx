@@ -2,12 +2,14 @@ using System;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OrientPyx.Presentation.Services.Undo;
@@ -15,7 +17,7 @@ using OrientPyx.Presentation.Services.Undo;
 namespace OrientPyx.Presentation.Controls;
 
 /// <summary>
-/// The shared base for every editable sheet cell: it renders as a plain <see cref="TextBlock"/> while
+/// The shared base for every editable sheet cell: it draws its value as plain text while
 /// resting and materialises a real editor (a <see cref="TextBox"/>, combo, date picker, …) only when
 /// the user enters the cell — by focus, click, or a keystroke. Once the editor goes idle (loses focus
 /// and any popup closes) the cell drops back to the resting label.
@@ -24,18 +26,16 @@ namespace OrientPyx.Presentation.Controls;
 /// every cell kind and every table that reuses the control. Two wins fall out of it:
 /// <list type="bullet">
 /// <item>UX: a cell looks like text and turns into its editor the moment it is clicked/typed into.</item>
-/// <item>Perf: a virtualized row's realised visual tree is just <see cref="TextBlock"/>s until edited,
-/// so a 600-row roster with many editor columns no longer builds a live editor per cell per row.</item>
+/// <item>Perf: a resting cell is one control with no children — it draws its text itself (see <see cref="Text"/>), so
+/// a 600-row roster with many editor columns builds neither a live editor nor a TextBlock per cell per row.</item>
 /// </list>
 ///
 /// Subclasses supply the editor (<see cref="CreateEditor"/>) and say whether entering the cell should
 /// also "open" it (e.g. a combo dropping its list) — see <see cref="ShouldOpenOnActivate"/> and
-/// <see cref="OpenEditor"/>. The resting label is kept readable by <c>ExtractCellText</c> (Ctrl+C) and
-/// by the table's display/edit flow, which both treat a <see cref="TextBlock"/> as the read-only face.
+/// <see cref="OpenEditor"/>. The resting text is read by <c>ExtractCellText</c> (Ctrl+C) through <see cref="Text"/>.
 /// </summary>
 internal abstract class LazyEditCell : Decorator
 {
-    private readonly TextBlock _label;
     private Control? _editor;
 
     // The row-VM value at the moment the editor was materialised, so Escape can restore it (see
@@ -58,19 +58,157 @@ internal abstract class LazyEditCell : Decorator
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
 
-        _label = new TextBlock
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            Padding = new Thickness(10, 0),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
         if (selectedLabelPath is not null)
-            _label[!TextBlock.TextProperty] = new Binding(selectedLabelPath);
-        Child = _label;
+            this[!TextProperty] = new Binding(selectedLabelPath);
     }
 
-    /// <summary>The resting label, so subclasses can decorate it (placeholder, dim, highlight).</summary>
-    protected TextBlock Label => _label;
+    // ── Resting text
+    // The cell draws its resting text itself instead of holding a TextBlock: every row a scroll reaches is built anew,
+    // and a TextBlock per cell (some 20 a «Мандатка» row) was a control to create, style and lay out, with its text
+    // shaped twice (on measure and again on arrange). The text stands where that TextBlock stood — padding 10,0,
+    // centred on whole pixels, trimmed with «…» — so the table looks the same (tests/Ui/SheetTextCellTests).
+
+    /// <summary>The text shown while resting (the value, a placeholder, a formatted date).</summary>
+    public static readonly StyledProperty<string?> TextProperty =
+        AvaloniaProperty.Register<LazyEditCell, string?>(nameof(Text));
+
+    /// <summary>The resting text's brush; null = the inherited foreground. The editor keeps its own.</summary>
+    public static readonly StyledProperty<IBrush?> TextBrushProperty =
+        AvaloniaProperty.Register<LazyEditCell, IBrush?>(nameof(TextBrush));
+
+    /// <summary>The resting text's weight (a non-rental chip in bold); null = the inherited weight.</summary>
+    public static readonly StyledProperty<FontWeight?> TextWeightProperty =
+        AvaloniaProperty.Register<LazyEditCell, FontWeight?>(nameof(TextWeight));
+
+    /// <summary>The resting text's opacity (a dimmed cell); the editor keeps its own.</summary>
+    public static readonly StyledProperty<double> TextOpacityProperty =
+        AvaloniaProperty.Register<LazyEditCell, double>(nameof(TextOpacity), 1.0);
+
+    public string? Text
+    {
+        get => GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
+    }
+
+    public IBrush? TextBrush
+    {
+        get => GetValue(TextBrushProperty);
+        set => SetValue(TextBrushProperty, value);
+    }
+
+    public FontWeight? TextWeight
+    {
+        get => GetValue(TextWeightProperty);
+        set => SetValue(TextWeightProperty, value);
+    }
+
+    public double TextOpacity
+    {
+        get => GetValue(TextOpacityProperty);
+        set => SetValue(TextOpacityProperty, value);
+    }
+
+    /// <summary>The brush the resting text is drawn with: its own, else the inherited foreground.</summary>
+    public IBrush? ShownTextBrush => TextBrush ?? GetValue(TextElement.ForegroundProperty);
+
+    private static readonly Thickness TextPadding = new(10, 0);
+    private TextLayout? _textLayout;
+    private double _textLayoutWidth;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (Child is not null)
+            return base.MeasureOverride(availableSize);
+        var padding = ShownTextPadding();
+        var horizontal = padding.Left + padding.Right;
+        if (string.IsNullOrEmpty(Text))
+            return new Size(horizontal, 0);
+        var layout = RestingLayout(availableSize.Width - horizontal);
+        return new Size(layout.WidthIncludingTrailingWhitespace + horizontal, layout.Height);
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        base.Render(context);
+        if (Child is not null || string.IsNullOrEmpty(Text))
+            return;
+        var padding = ShownTextPadding();
+        var layout = RestingLayout(Bounds.Width - padding.Left - padding.Right);
+        // As a centred TextBlock child was placed: its height rounded up to whole pixels, its offset rounded.
+        var scale = LayoutHelper.GetLayoutScale(this);
+        var height = Math.Min(Bounds.Height, LayoutHelper.RoundLayoutValueUp(layout.Height, scale));
+        var top = LayoutHelper.RoundLayoutValue((Bounds.Height - height) / 2, scale);
+        if (height < layout.Height)
+            top += (height - layout.Height) / 2;
+        var origin = new Point(padding.Left, top);
+        if (TextOpacity < 1)
+        {
+            using (context.PushOpacity(TextOpacity))
+                layout.Draw(context, origin);
+        }
+        else
+        {
+            layout.Draw(context, origin);
+        }
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        var property = change.Property;
+        if (property == ChildProperty || property == TextOpacityProperty)
+        {
+            // The editor came or went: draw the text again, or stop drawing it under the editor.
+            InvalidateVisual();
+        }
+        else if (property == TextProperty || property == TextWeightProperty
+                 || property == TextElement.FontFamilyProperty || property == TextElement.FontSizeProperty
+                 || property == TextElement.FontStyleProperty || property == TextElement.FontWeightProperty
+                 || property == TextElement.FontStretchProperty)
+        {
+            DropTextLayout();
+            InvalidateMeasure();
+            InvalidateVisual();
+        }
+        else if (property == TextBrushProperty || property == TextElement.ForegroundProperty)
+        {
+            DropTextLayout();
+            InvalidateVisual();
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        DropTextLayout();
+    }
+
+    private Thickness ShownTextPadding()
+        => UseLayoutRounding ? LayoutHelper.RoundLayoutThickness(TextPadding, LayoutHelper.GetLayoutScale(this)) : TextPadding;
+
+    // The laid-out text for a width; kept while the text, its look and the width stay (measure and render share it).
+    private TextLayout RestingLayout(double maxWidth)
+    {
+        maxWidth = Math.Max(0, maxWidth);
+        if (_textLayout is not null && _textLayoutWidth.Equals(maxWidth))
+            return _textLayout;
+        _textLayout?.Dispose();
+        var typeface = new Typeface(
+            GetValue(TextElement.FontFamilyProperty),
+            GetValue(TextElement.FontStyleProperty),
+            TextWeight ?? GetValue(TextElement.FontWeightProperty),
+            GetValue(TextElement.FontStretchProperty));
+        _textLayout = new TextLayout(Text, typeface, GetValue(TextElement.FontSizeProperty), ShownTextBrush,
+            textTrimming: TextTrimming.CharacterEllipsis, maxWidth: maxWidth);
+        _textLayoutWidth = maxWidth;
+        return _textLayout;
+    }
+
+    private void DropTextLayout()
+    {
+        _textLayout?.Dispose();
+        _textLayout = null;
+    }
 
     /// <summary>The live editor while editing, or null while resting.</summary>
     public Control? Editor => _editor;
@@ -457,7 +595,7 @@ internal abstract class LazyEditCell : Decorator
         _editor = null;
         _hasOriginal = false;
         _originalValue = null;
-        Child = _label;
+        Child = null;
         SetHostEditing(false);
     }
 

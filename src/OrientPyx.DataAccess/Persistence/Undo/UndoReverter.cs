@@ -249,6 +249,24 @@ internal static class UndoReverter
         public IEntityType EntityType(Type type) => Db.Model.FindEntityType(type)
             ?? throw new InvalidOperationException($"{type.Name} is not an event-database entity.");
 
+        private readonly Dictionary<Type, HashSet<string>> _uniqueColumns = [];
+
+        // The columns a unique index (or an alternate key) of the table covers — none for most tables.
+        public HashSet<string> UniqueColumns(Type type)
+        {
+            if (_uniqueColumns.TryGetValue(type, out var columns))
+                return columns;
+            var entityType = EntityType(type);
+            columns = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var index in entityType.GetIndexes().Where(i => i.IsUnique))
+                foreach (var property in index.Properties)
+                    columns.Add(property.Name);
+            foreach (var key in entityType.GetKeys().Where(k => !k.IsPrimaryKey()))
+                foreach (var property in key.Properties)
+                    columns.Add(property.Name);
+            return _uniqueColumns[type] = columns;
+        }
+
         public bool Same(Type type, string property, object? a, object? b)
         {
             var comparer = EntityType(type).FindProperty(property)?.GetValueComparer();
@@ -487,17 +505,44 @@ internal static class UndoReverter
         RevertContext context, IReadOnlyList<UndoChangeSet> sets, CancellationToken cancellationToken)
     {
         var written = new List<NetRow>();
+        var writtenRows = new HashSet<NetRow>();
         var db = context.Db;
+        // Saves are put back together, in batches: one SaveChanges per original save made a revert of a range clear
+        // (a few hundred single-row writes) take seconds. A save whose intermediate state matters keeps its own
+        // SaveChanges (see OwnSave). A row may take several saves' old values in one batch (the earliest wins), but a
+        // row added or removed in the batch ends it before the row is met again: the context tracks one instance per key.
+        var batch = new HashSet<NetRow>();
+        var reshaped = new HashSet<NetRow>();
+        var pending = false;
+
+        async Task FlushAsync()
+        {
+            if (pending)
+                await db.SaveChangesAsync(cancellationToken);
+            pending = false;
+            batch.Clear();
+            reshaped.Clear();
+        }
+
         for (var s = sets.Count - 1; s >= 0; s--)
         {
-            var any = false;
             var changes = sets[s].Changes;
+            var rows = new List<(UndoEntityChange Change, NetRow Row)>(changes.Count);
             for (var c = changes.Count - 1; c >= 0; c--)
             {
                 var change = changes[c];
-                if (!context.Rows.TryGetValue((change.EntityType, KeyText(change.Key)), out var row) || row.Skip || row.Kind == NetKind.None)
-                    continue;
+                if (context.Rows.TryGetValue((change.EntityType, KeyText(change.Key)), out var row) && !row.Skip && row.Kind != NetKind.None)
+                    rows.Add((change, row));
+            }
+            if (rows.Count == 0)
+                continue;
 
+            var own = OwnSave(context, rows);
+            if (own || rows.Exists(r => reshaped.Contains(r.Row) || (r.Change.Kind != UndoChangeKind.Modified && batch.Contains(r.Row))))
+                await FlushAsync();
+
+            foreach (var (change, row) in rows)
+            {
                 switch (change.Kind)
                 {
                     case UndoChangeKind.Modified:
@@ -518,7 +563,7 @@ internal static class UndoReverter
                             if (entry.Metadata.FindProperty(name) is null)
                                 continue;
                             entry.Property(name).CurrentValue = before;
-                            any = true;
+                            pending = true;
                         }
                         break;
                     }
@@ -529,7 +574,8 @@ internal static class UndoReverter
                             continue;
                         db.Remove(entity);
                         row.Entity = null;
-                        any = true;
+                        reshaped.Add(row);
+                        pending = true;
                         break;
                     }
                     case UndoChangeKind.Deleted:
@@ -544,17 +590,40 @@ internal static class UndoReverter
                         }
                         db.Add(entity);
                         row.Entity = entity;
-                        any = true;
+                        reshaped.Add(row);
+                        pending = true;
                         break;
                     }
                 }
-                if (!written.Contains(row))
+                batch.Add(row);
+                if (writtenRows.Add(row))
                     written.Add(row);
             }
-            if (any)
-                await db.SaveChangesAsync(cancellationToken);
+
+            if (own)
+                await FlushAsync();
         }
+        await FlushAsync();
         return written;
+    }
+
+    // A save replayed on its own SaveChanges, so the database's unique indexes see the original intermediate states
+    // and never a transient duplicate: one that adds or removes a row of a table with a unique index, or changes a
+    // column such an index covers (a swap of two values, a row deleted and its key reused).
+    private static bool OwnSave(RevertContext context, List<(UndoEntityChange Change, NetRow Row)> rows)
+    {
+        foreach (var (change, row) in rows)
+        {
+            var unique = context.UniqueColumns(row.Type);
+            if (unique.Count == 0)
+                continue;
+            if (change.Kind != UndoChangeKind.Modified)
+                return true;
+            foreach (var name in change.Before.Keys)
+                if (unique.Contains(name))
+                    return true;
+        }
+        return false;
     }
 
     private static IReadOnlyList<Guid> RowIdsOf(RevertContext context, List<NetRow> written)

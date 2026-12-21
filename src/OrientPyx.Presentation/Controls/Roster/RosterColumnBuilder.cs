@@ -179,7 +179,10 @@ public sealed class RosterColumnBuilder
                     PickerLabel = blockLabel,
                     PastePath = LeafPastePath(block.Field, 0),
                     CheckPaste = IsFlagField(block.Field),
+                    EnabledPath = LeafEnabledPath(block.Field, 0),
                     RentalChipColumn = isChips,
+                    // A chip is one runner's: the fill handle counts on, never copies (as on the per-day leaves).
+                    UniqueValues = isChips,
                     ToolTipPath = ResultTooltipPath(block.Field),
                 };
                 if (isChips)
@@ -210,9 +213,16 @@ public sealed class RosterColumnBuilder
                     // the displayed label). On-screen rows copy their rendered cell, so the "різні" /
                     // "<group> (n днів)" states are exact there; off-screen falls back to this value.
                     CopyPath = CollapsedCopyPath(block.Field),
-                    // A merged flag cell pastes onto the row's merged bool, which fans out to every member day.
-                    PastePath = IsFlagField(block.Field) ? CollapsedCopyPath(block.Field) : null,
+                    // A merged cell takes a paste / the fill handle through the row's merged setter, which writes every
+                    // member day — a «різні» cell included (the fill overwrites it, by the user's choice); a flag pastes
+                    // onto the row's merged bool. Not while a member day is closed (the setter would refuse it anyway).
+                    PastePath = MergedPastePath(block.Field),
                     CheckPaste = IsFlagField(block.Field),
+                    EnabledPath = MergedWritablePath(block.Field),
+                    // A «різні» source cell holds no one value: the fill takes nothing from it.
+                    MixedPath = MergedMixedPath(block.Field),
+                    // The merged chip is still one runner's: a series, never a copy.
+                    UniqueValues = isChips,
                     // Filter by the merged DISPLAY value, not the sort key. Without this, FilterPath falls
                     // back to SortPath — and a sort key like CollapsedGroupSortKey packs a tier + index
                     // (with a control-char separator) after the label, so the filter's value list showed
@@ -227,7 +237,12 @@ public sealed class RosterColumnBuilder
                     RentalChipColumn = isChips,
                 });
                 if (block.Field == RosterField.Groups)
+                {
                     ConfigureGroupClear(cols[0], dayIndex: null);
+                    ConfigureMergedGroupPaste(cols[0]);
+                }
+                else if (ParticipantRosterRowViewModel.IsClearableMerged(block.Field))
+                    ConfigureMergedClear(cols[0], block.Field);
                 // The merged chip cell flags a card too small for ANY member day's course.
                 if (isChips)
                 {
@@ -267,6 +282,7 @@ public sealed class RosterColumnBuilder
                         // support fill-down paste straight to the day cell's bound property; group leaves do not.
                         PastePath = LeafPastePath(block.Field, i),
                         CheckPaste = IsFlagField(block.Field),
+                        EnabledPath = LeafEnabledPath(block.Field, i),
                         // Per-day chip cells get the rental toggle in their right-click menu.
                         RentalChipColumn = isChips,
                         // A chip is one runner's per day: the fill handle counts on, never copies.
@@ -434,6 +450,62 @@ public sealed class RosterColumnBuilder
         };
     }
 
+    // Delete / Backspace over a selection empty a merged per-day cell (chip, payment, start time, «бонус», the two flags) on
+    // every member day — the cell itself shows one value or «різні», so it is cleared whole, like the merged group. A
+    // closed member day keeps the whole cell (the merged editors are shut then too).
+    private static void ConfigureMergedClear(SheetColumn col, RosterField field)
+    {
+        col.CanClear = row => row is ParticipantRosterRowViewModel r && r.CanClearMerged(field);
+        col.Clear = row => (row as ParticipantRosterRowViewModel)?.ClearMerged(field);
+    }
+
+    // The merged group cell takes a paste / the fill handle like its combo: an option of the first day's list matched by
+    // label, written to every day through CollapsedGroupValue (SetGroupForAllDays — a day without that group keeps its own).
+    private static void ConfigureMergedGroupPaste(SheetColumn col)
+    {
+        col.ComboItemsPath = $"Days[0].{nameof(RosterDayCellViewModel.GroupOptions)}";
+        col.ComboSelectedPath = nameof(ParticipantRosterRowViewModel.CollapsedGroupValue);
+        col.ComboLabelPath = nameof(GroupOption.Label);
+    }
+
+    // The row's merged value a collapsed block's cell pastes onto (its setter writes every member day); null = none (the
+    // read-only result blocks, and the group — a combo, see ConfigureMergedGroupPaste).
+    private static string? MergedPastePath(RosterField field) => field switch
+    {
+        RosterField.Chips => nameof(ParticipantRosterRowViewModel.CollapsedChipValue),
+        RosterField.Payment => nameof(ParticipantRosterRowViewModel.CollapsedPaymentValue),
+        RosterField.StartTimes => nameof(ParticipantRosterRowViewModel.CollapsedStartTimeText),
+        RosterField.Bonus => nameof(ParticipantRosterRowViewModel.CollapsedBonusValue),
+        RosterField.OutOfCompetition => nameof(ParticipantRosterRowViewModel.CollapsedOutOfCompetition),
+        RosterField.RaisedFee => nameof(ParticipantRosterRowViewModel.CollapsedRaisedFee),
+        _ => null,
+    };
+
+    // When a merged cell takes a write at all: no closed day among those it writes (and, member-scoped, a day the
+    // participant runs). «різні» does not stop it — a paste / fill overwrites every day.
+    private static string? MergedWritablePath(RosterField field) => field == RosterField.Groups
+        ? nameof(ParticipantRosterRowViewModel.GroupMergedWritable)
+        : MergedPastePath(field) is null ? null : nameof(ParticipantRosterRowViewModel.MemberMergedWritable);
+
+    // The row's "the days differ" flag for a merged cell (its «різні» / the group's partial-days summary).
+    private static string? MergedMixedPath(RosterField field) => field switch
+    {
+        RosterField.Groups => nameof(ParticipantRosterRowViewModel.GroupValuesDiffer),
+        RosterField.Chips => nameof(ParticipantRosterRowViewModel.ChipValuesDiffer),
+        RosterField.Payment => nameof(ParticipantRosterRowViewModel.PaymentValuesDiffer),
+        RosterField.StartTimes => nameof(ParticipantRosterRowViewModel.StartTimeValuesDiffer),
+        RosterField.Bonus => nameof(ParticipantRosterRowViewModel.BonusValuesDiffer),
+        RosterField.OutOfCompetition => nameof(ParticipantRosterRowViewModel.OutOfCompetitionValuesDiffer),
+        RosterField.RaisedFee => nameof(ParticipantRosterRowViewModel.RaisedFeeValuesDiffer),
+        _ => null,
+    };
+
+    // A per-day value leaf is editable only on a day the participant runs and that is open: clearing a selection leaves
+    // the others alone (their editors are disabled; a write there would not be saved).
+    private static string? LeafEnabledPath(RosterField field, int i) => LeafPastePath(field, i) is null
+        ? null
+        : $"Days[{i}].{nameof(RosterDayCellViewModel.CanEditMemberFields)}";
+
     private static SheetCellKind LeafKind(RosterField field) => field switch
     {
         RosterField.Groups => SheetCellKind.Group,
@@ -469,6 +541,8 @@ public sealed class RosterColumnBuilder
                 col.ComboItemsPath = $"{prefix}{nameof(RosterDayCellViewModel.StatusOptions)}";
                 col.ComboSelectedPath = $"{prefix}{nameof(RosterDayCellViewModel.SelectedStatus)}";
                 col.ComboLabelPath = nameof(GroupOption.Label);
+                // Clearing a selection sets «автоматично» only where the dropdown is open (a day run, not closed).
+                col.EnabledPath = $"{prefix}{nameof(RosterDayCellViewModel.CanEditStatus)}";
                 break;
         }
     }
@@ -516,6 +590,7 @@ public sealed class RosterColumnBuilder
         RosterField.Payment => SheetCellKind.CollapsedPayment,
         RosterField.RaisedFee => SheetCellKind.CollapsedRaisedFee,
         RosterField.StartTimes => SheetCellKind.CollapsedStartTime,
+        RosterField.Bonus => SheetCellKind.CollapsedBonus,
         RosterField.OutOfCompetition => SheetCellKind.CollapsedOutOfCompetition,
         RosterField.ResultStatus => SheetCellKind.CollapsedStatus,
         _ => SheetCellKind.CollapsedResultText,

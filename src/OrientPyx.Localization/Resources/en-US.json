@@ -2660,6 +2660,7 @@
   "Sheet.Fill.ToSeries": "{0} — continue the series",
   "Sheet.Fill.Empty": "(empty)",
   "Sheet.Fill.UniqueNoSeries": "not filled: values here may not repeat",
+  "Sheet.Fill.Mixed": "not filled: the cell holds different values",
   "Settings.Paths": "Data paths",
   "Settings.EventsPath": "Events folder",
   "Settings.SavePaths": "Save paths",

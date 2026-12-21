@@ -55,7 +55,7 @@ public sealed class SheetSelectionTintTests(HeadlessApp app)
 
             var pixels = await app.OnUiAsync(() =>
             {
-                var cells = window.GetVisualDescendants().OfType<ContentControl>()
+                var cells = window.GetVisualDescendants().OfType<Control>()
                     .Where(c => c.GetType().Name == "SheetCell")
                     .Select(c => (Cell: c, Bounds: BoundsIn(window, c)))
                     .OrderBy(c => c.Bounds.Y).ThenBy(c => c.Bounds.X)
