@@ -48,6 +48,10 @@ public abstract class DisciplineStrategyBase : IDisciplineStrategy
     /// <summary>No late-finish window by default; rogaine and score-by-time override it with 30 min.</summary>
     public virtual TimeSpan? DefaultMaxLate => null;
 
+    public virtual TimeSpan? DefaultPunchInterval => null;
+
+    public virtual bool UsesTeamRankings => false;
+
     /// <summary>
     /// True when the run finished more than «Макс. запізнення» (<see cref="FinishContext.MaxLate"/>, else
     /// <see cref="DefaultMaxLate"/>) after the time limit — the score formats' OVT. False when there is no (positive)
@@ -72,9 +76,9 @@ public abstract class DisciplineStrategyBase : IDisciplineStrategy
     /// <summary>Flat count of the course order's control points (see <see cref="CourseOrder.CountControls"/>).</summary>
     public virtual int ControlCount(string courseOrder) => CourseOrder.CountControls(courseOrder);
 
-    /// <summary>Chip start box, else the assigned start time paired with the finish's date (Р-5).</summary>
+    /// <summary>Chip start box, else the assigned start time dated by the read-out (Р-5, <see cref="StartContext.DateAnchor"/>).</summary>
     public virtual DateTimeOffset? ResolveStart(StartContext context) =>
-        context.ChipStart ?? CombineWithFinishDate(context.AssignedStart, context.FinishTime);
+        context.ChipStart ?? CombineWithFinishDate(context.AssignedStart, context.DateAnchor ?? context.FinishTime);
 
     /// <summary>Built-in disciplines leave the time as it is.</summary>
     public virtual TimeSpan AdjustTime(AdjustContext context) => context.Time;
@@ -90,10 +94,20 @@ public abstract class DisciplineStrategyBase : IDisciplineStrategy
             context.Results[r.LinkId] = context.Results[r.LinkId] with { Place = place };
     }
 
-    // Pairs an assigned start time-of-day with the read-out finish's date, so the time-limit check
-    // compares two same-day timestamps. Null when either part is missing.
-    internal static DateTimeOffset? CombineWithFinishDate(TimeSpan? startOfDay, DateTimeOffset? finish) =>
-        startOfDay is { } t && finish is { } f ? new DateTimeOffset(f.Date + t, f.Offset) : null;
+    // Dates an assigned start time-of-day by the read-out's finish (or, in a long race, its first punch): the same day,
+    // or the day before when that puts the start more than half a day after it — a race across midnight (start 23:50,
+    // finish 00:30). A start only a little later stays on the day: a wrong clock or start time, not a midnight.
+    // Null when either part is missing.
+    internal static DateTimeOffset? CombineWithFinishDate(TimeSpan? startOfDay, DateTimeOffset? finish)
+    {
+        if (startOfDay is not { } t || finish is not { } f)
+            return null;
+        var start = new DateTimeOffset(f.Date + t, f.Offset);
+        return start - f > HalfDay ? start.AddDays(-1) : start;
+    }
+
+    /// <summary>Half a day: a longer race may finish later in the day than it started, a day later.</summary>
+    internal static readonly TimeSpan HalfDay = TimeSpan.FromHours(12);
 
     /// <summary>
     /// No finish evaluation by default — the score formats don't judge by order/finish-punch and will

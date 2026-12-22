@@ -104,6 +104,18 @@ public interface IDisciplineStrategy
     TimeSpan? DefaultMaxLate { get; }
 
     /// <summary>
+    /// How far apart in time a team's members may punch a control for it to score when the group leaves «Інтервал
+    /// відмітки» blank, or null when the discipline does not check it. Rogaine returns 1 min.
+    /// </summary>
+    TimeSpan? DefaultPunchInterval => null;
+
+    /// <summary>
+    /// True when a team may be placed in more rankings than its own group's («Заліки»: another age class, «Абсолют») —
+    /// its result there is the same, only the place differs. Rogaine only.
+    /// </summary>
+    bool UsesTeamRankings => false;
+
+    /// <summary>
     /// Number of control points implied by the course-order text, excluding start/finish markers.
     /// Used for the read-only "control count" column on set-course days.
     /// </summary>

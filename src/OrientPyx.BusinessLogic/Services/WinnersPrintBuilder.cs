@@ -26,7 +26,7 @@ public sealed class WinnersPrintBuilder : IWinnersPrintBuilder
         ArgumentNullException.ThrowIfNull(labels);
 
         var sections = new List<WinnersGroupSection>();
-        foreach (var group in data.Groups.OrderBy(g => g.Order))
+        foreach (var group in data.Sections.OrderBy(g => g.Order))
         {
             var entries = group.IsTeam
                 ? CollectTeamPlaces(group.Rows)

@@ -536,6 +536,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                     b.Property<Guid?>("PointsRuleId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("PunchIntervalSeconds")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RankLevel")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1054,6 +1057,57 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                         .IsUnique();
 
                     b.ToTable("Teams");
+                });
+
+            modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.TeamRanking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EventDayId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventDayId");
+
+                    b.ToTable("TeamRankings");
+                });
+
+            modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.TeamRankingGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EventDayId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("RankingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ScoresPoints")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("TargetGroupId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventDayId");
+
+                    b.ToTable("TeamRankingGroups");
                 });
 
             modelBuilder.Entity("OrientPyx.BusinessLogic.Entities.TeamStandingsSettingsRow", b =>

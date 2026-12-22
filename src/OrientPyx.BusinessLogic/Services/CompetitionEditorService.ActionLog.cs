@@ -98,7 +98,7 @@ public sealed partial class CompetitionEditorService
     private static string? OwnLabel(ActionLogChange change) => change.Entity switch
     {
         nameof(Participant) => Join(Value(change, nameof(Participant.Number)), Value(change, nameof(Participant.FullName))),
-        nameof(Group) or nameof(Club) or nameof(Region) or nameof(Dussh) or nameof(EntryFeeDiscount)
+        nameof(Group) or nameof(Club) or nameof(Region) or nameof(Dussh) or nameof(EntryFeeDiscount) or nameof(TeamRanking)
             => Value(change, "Name"),
         _ => null,
     };
@@ -138,6 +138,10 @@ public sealed partial class CompetitionEditorService
                 Ref(nameof(LegCourseAssignment.GroupId)),
                 Join(Value(change, nameof(LegCourseAssignment.TeamNumber)), Value(change, nameof(LegCourseAssignment.Leg)), "."),
                 " · "),
+            nameof(TeamRanking) => Own() ?? Value(change, nameof(TeamRanking.Name)) ?? string.Empty,
+            nameof(TeamRankingGroup) => Join(
+                Ref(nameof(TeamRankingGroup.RankingId)) ?? Ref(nameof(TeamRankingGroup.TargetGroupId)),
+                Ref(nameof(TeamRankingGroup.GroupId)), " · "),
             nameof(ControlPoint) => Value(change, nameof(ControlPoint.Code)) ?? string.Empty,
             nameof(RentalChip) => Value(change, nameof(RentalChip.Number)) ?? string.Empty,
             nameof(FinishReadout) => Value(change, nameof(FinishReadout.ChipNumber)) ?? string.Empty,

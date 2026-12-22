@@ -187,7 +187,7 @@ public sealed class AnalyticsDatasetBuilder
             rows.Add(("day", data.Day.Number), ("group_id", gs.GroupId), ("group_name", g?.Name),
                 ("discipline", (gs.DisciplineOverride ?? data.Day.DefaultDiscipline).Value), ("course", gs.CourseOrder),
                 ("distance_km", gs.DistanceKm), ("required_controls", gs.RequiredControlCount), ("time_limit_s", gs.TimeLimitSeconds),
-                ("max_late_s", gs.MaxLateSeconds), ("penalty_per_min", gs.PenaltyPerMinute), ("min_birth_year", g?.MinBirthYear),
+                ("max_late_s", gs.MaxLateSeconds), ("punch_interval_s", gs.PunchIntervalSeconds), ("penalty_per_min", gs.PenaltyPerMinute), ("min_birth_year", g?.MinBirthYear),
                 ("max_birth_year", g?.MaxBirthYear), ("min_age_sum", g?.MinAgeSum), ("points_rule_id", PointsRuleText(gs.PointsRuleId)), ("rank_level", Lower(gs.RankLevel)),
                 ("master_count", gs.MasterCount), ("leg_count", gs.LegCount), ("course_mode", Snake(gs.CourseAssignmentMode.ToString())),
                 ("course_setter", gs.CourseSetter), ("entry_fee", g?.EntryFee), ("participants", counts.GetValueOrDefault(gs.GroupId)), ("neutral_legs", NeutralLegsText(gs.NeutralLegs)));

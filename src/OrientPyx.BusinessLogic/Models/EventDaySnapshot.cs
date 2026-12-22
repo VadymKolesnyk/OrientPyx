@@ -54,6 +54,12 @@ public sealed record EventDaySnapshot
     /// <summary>The day's relay leg-number courses (<see cref="Enums.RelayCourseMode.ByBib"/>, Р-41).</summary>
     public IReadOnlyList<LegCourseAssignment> LegCourseAssignments { get; init; } = [];
 
+    /// <summary>The day's additional team rankings («Абсолют»), in <c>Order</c>.</summary>
+    public IReadOnlyList<TeamRanking> TeamRankings { get; init; } = [];
+
+    /// <summary>Which groups' teams also count in which ranking of the day.</summary>
+    public IReadOnlyList<TeamRankingGroup> TeamRankingGroups { get; init; } = [];
+
     /// <summary>Competition metadata (name, organisation, officials); null when none is stored yet.</summary>
     public CompetitionInfo? Info { get; init; }
 }

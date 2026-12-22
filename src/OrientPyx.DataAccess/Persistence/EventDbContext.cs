@@ -49,6 +49,8 @@ public class EventDbContext : DbContext
     public DbSet<ImportMappingRow> ImportMappings => Set<ImportMappingRow>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<LegCourseAssignment> LegCourseAssignments => Set<LegCourseAssignment>();
+    public DbSet<TeamRanking> TeamRankings => Set<TeamRanking>();
+    public DbSet<TeamRankingGroup> TeamRankingGroups => Set<TeamRankingGroup>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -210,6 +212,10 @@ public class EventDbContext : DbContext
         modelBuilder.Entity<LegCourseAssignment>()
             .HasIndex(a => new { a.EventDayId, a.TeamNumber, a.Leg })
             .IsUnique();
+
+        // Team rankings of a day («Заліки» of a rogaine), read whole with the day.
+        modelBuilder.Entity<TeamRanking>().HasIndex(r => r.EventDayId);
+        modelBuilder.Entity<TeamRankingGroup>().HasIndex(r => r.EventDayId);
 
         // The last CSV/Excel column mapping per header set.
         modelBuilder.Entity<ImportMappingRow>()

@@ -109,6 +109,7 @@ public sealed partial class ReadinessRowViewModel : ObservableObject
         ReadinessTarget.MassStart => "Menu.Start.MassStartDraw",
         ReadinessTarget.Group => "Menu.Competition.Groups",
         ReadinessTarget.RelayTeam => "Menu.Competition.RelayTeams",
+        ReadinessTarget.TeamRankings => "Menu.Competition.TeamRankings",
         ReadinessTarget.NumberVariants => "Menu.Competition.NumberVariants",
         ReadinessTarget.TeamStandings => "Menu.Protocols.TeamStandings",
         _ => "Menu.Participants"

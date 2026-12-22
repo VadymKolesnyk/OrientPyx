@@ -30,6 +30,16 @@ public static class RankQualificationEvaluator
     /// <summary>«Без розряду (юнаки)» — the rank list entry a blank rank of a junior group counts as.</summary>
     public const string NoRankJunior = "б/р ю";
 
+    // From the highest down.
+    private static readonly string[] Highest = [Master, Kms, First, Second, Third, FirstJunior, SecondJunior, ThirdJunior];
+
+    /// <summary>The higher of two awarded ranks (a runner placed in several rankings gets the best); null = none.</summary>
+    public static string? Higher(string? a, string? b)
+    {
+        static int Order(string? rank) => rank is not null && Array.IndexOf(Highest, rank) is var i and >= 0 ? i : int.MaxValue;
+        return a is null ? b : b is null || Order(a) <= Order(b) ? a : b;
+    }
+
     /// <summary>The oldest «юнак» (Ч/Ж 12–18, by birth year): such a runner of an adult group who misses «III» may still
     /// earn «III-ю».</summary>
     public const int JuniorMaxAge = 18;

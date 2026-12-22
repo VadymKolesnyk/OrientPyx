@@ -54,18 +54,13 @@ internal static class FinishEvaluator
         var expected = legCourse?.Controls ?? CourseCodes.CourseControls(courseOrder, startFinishCodes, disabledCodes);
         var punched = CourseCodes.SplitCodes(readout.Punches).Where(c => !startFinishCodes.Contains(c)).ToList();
 
-        // Start = chip read-out start when present, else the assigned start (a time-of-day) paired with
-        // the finish's date so finish − start is a meaningful duration — the discipline decides (Р-5).
+        // Start = chip read-out start when present, else the assigned start (a time-of-day) dated by
+        // the read-out so finish − start is a meaningful duration — the discipline decides (Р-5).
         // A relay leg's start is decided by the leg sequence (previous finish / restart, Р-28, Р-29), not by the
         // runner's own punches.
         var start = relayLeg is { } rl
             ? rl.Start
-            : strategy.ResolveStart(new StartContext
-            {
-                ChipStart = readout.StartTime,
-                AssignedStart = link.StartTime,
-                FinishTime = CourseCodes.DateAnchor(readout)
-            });
+            : strategy.ResolveStart(CourseCodes.StartOf(readout, link.StartTime, gs));
 
         var context = new FinishContext
         {

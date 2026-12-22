@@ -318,6 +318,43 @@ public sealed partial class ControlPointsViewModel : PageViewModelBase
             await LoadAsync();
     }
 
+    /// <summary>
+    /// «Бали за кодом»: КП 35 → 3, 107 → 10. Fills the blank points; when some controls have other points already, asks
+    /// whether to overwrite those too. One undo step.
+    /// </summary>
+    [RelayCommand]
+    private async Task PointsFromCodesAsync()
+    {
+        if (_session.CurrentDay is null || !await EnsureDayEditableAsync())
+            return;
+        await _pendingSaves.WaitAsync();
+        var points = await _editor.GetControlPointsAsync();
+        var other = points.Count(p => p.Points is { } has
+            && ControlPoint.PointsFromCode(p.Code, p.Type) is { } byCode && byCode != has);
+        var overwrite = false;
+        if (other > 0)
+        {
+            var answer = await _dialogs.ChooseAsync(new ConfirmDialogViewModel(Localization,
+                titleKey: "ControlPoints.PointsByCode",
+                messageKey: "ControlPoints.PointsByCode.Overwrite.Message",
+                confirmKey: "ControlPoints.PointsByCode.Overwrite.All")
+            {
+                AlternateKey = "ControlPoints.PointsByCode.Overwrite.Blank",
+                MessageArgs = [other]
+            });
+            if (answer == ConfirmDialogResult.Cancel)
+            {
+                RequestGridFocus();
+                return;
+            }
+            overwrite = answer == ConfirmDialogResult.Confirm;
+        }
+        var step = CaptureUndoAction(Localization.Get("ControlPoints.PointsByCode"));
+        await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.SetControlPointPointsFromCodesAsync(overwrite)));
+        await LoadCoreAsync(merge: true);
+        RequestGridFocus();
+    }
+
     // The grid's delete button binds to this command. A plain click asks for confirmation first;
     // Ctrl+Click routes through DeletePointNoConfirm. The Delete key on a selected row is routed
     // through DeleteSelectedPointAsync in the view.

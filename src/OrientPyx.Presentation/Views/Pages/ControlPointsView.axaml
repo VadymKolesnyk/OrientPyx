@@ -35,6 +35,11 @@
                               OnContent="{Binding Localization[ControlPoints.Coords.Map]}"
                               OffContent="{Binding Localization[ControlPoints.Coords.Map]}"
                               ToolTip.Tip="{Binding Localization[ControlPoints.Coords.Hint]}" />
+                <Button Name="PointsByCodeButton" Classes="ghost" Command="{Binding PointsFromCodesCommand}"
+                        IsVisible="{Binding ShowPointsColumn}"
+                        IsEnabled="{Binding !IsDayLocked}"
+                        Content="{Binding Localization[ControlPoints.PointsByCode]}"
+                        ToolTip.Tip="{Binding Localization[ControlPoints.PointsByCode.Hint]}" />
                 <Button Name="ImportButton" Classes="ghost" Click="OnImportClick"
                         IsEnabled="{Binding !IsDayLocked}"
                         ToolTip.Tip="{Binding Localization[Import.Hint]}">

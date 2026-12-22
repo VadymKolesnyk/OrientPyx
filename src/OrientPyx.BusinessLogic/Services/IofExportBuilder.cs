@@ -47,7 +47,8 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             if (day.Results is not { } results)
                 continue;
             var race = multi ? day.Race.DayNumber : (int?)null;
-            foreach (var group in results.Groups.OrderBy(g => g.Order))
+            // «Заліки»: a team is written in every class it is ranked in.
+            foreach (var group in results.Sections.OrderBy(g => g.Order))
             {
                 if (!Included(options, group.Name))
                     continue;

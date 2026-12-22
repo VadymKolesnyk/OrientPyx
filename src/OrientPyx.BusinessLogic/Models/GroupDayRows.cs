@@ -50,6 +50,7 @@ internal static class GroupDayRows
         ScatterVariantCount: variantCount,
         ScatterMaxControlCount: maxVariantControls,
         MaxLateSeconds: s.MaxLateSeconds,
+        PunchIntervalSeconds: s.PunchIntervalSeconds,
         LegCount: Math.Max(1, s.LegCount ?? 1),
         CourseMode: s.CourseAssignmentMode,
         NeutralLegs: s.NeutralLegs);

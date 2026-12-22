@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.Presentation.Controls;
+using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels;
 using OrientPyx.Presentation.ViewModels.Pages;
 using OrientPyx.Tests.Support;
@@ -22,6 +23,9 @@ namespace OrientPyx.Tests.Ui;
 [Collection(AppCollection.Name)]
 public sealed class SheetFillHandleTests
 {
+    // The key that turns a copy into a series: Ctrl, on macOS Option (PlatformKeys.IsFillToggle).
+    private static RawInputModifiers FillToggle => PlatformKeys.IsMac ? RawInputModifiers.Alt : RawInputModifiers.Control;
+
     private readonly HeadlessApp _app;
     private readonly ITestOutputHelper _output;
 
@@ -119,11 +123,11 @@ public sealed class SheetFillHandleTests
         await _app.WaitUntilAsync(() => Handle(table).IsVisible, what: "the fill handle on row 4");
         var handle4 = await _app.OnUiAsync(() => HandleCenter(table));
         var row6 = await _app.OnUiAsync(() => CellCenter(table, 6, "payment"));
-        await _app.OnUiAsync(() => window.MouseDown(handle4, MouseButton.Left, RawInputModifiers.Control));
+        await _app.OnUiAsync(() => window.MouseDown(handle4, MouseButton.Left, FillToggle));
         await _app.SettleAsync();
-        await _app.OnUiAsync(() => window.MouseMove(row6, RawInputModifiers.LeftMouseButton | RawInputModifiers.Control));
+        await _app.OnUiAsync(() => window.MouseMove(row6, RawInputModifiers.LeftMouseButton | FillToggle));
         await _app.SettleAsync();
-        await _app.OnUiAsync(() => window.MouseUp(row6, MouseButton.Left, RawInputModifiers.LeftMouseButton | RawInputModifiers.Control));
+        await _app.OnUiAsync(() => window.MouseUp(row6, MouseButton.Left, RawInputModifiers.LeftMouseButton | FillToggle));
         await _app.SettleAsync();
         await _app.OnUiAsync(() =>
         {
@@ -345,7 +349,7 @@ public sealed class SheetFillHandleTests
             Assert.Equal(string.Empty, Start(3));
         });
 
-        await DragAsync(2, 4, RawInputModifiers.Control);
+        await DragAsync(2, 4, FillToggle);
         _output.WriteLine("after series: " + await _app.OnUiAsync(() => string.Join(" | ", Enumerable.Range(0, 5).Select(Start))));
         await _app.OnUiAsync(() =>
         {
@@ -466,7 +470,7 @@ public sealed class SheetFillHandleTests
         // The start time: Ctrl counts minutes, on both days, over Бігун 04's «різні» too.
         const string startKey = "block:StartTimes";
         await ScrollToColumnAsync(table, startKey);
-        await DragFillAsync(table, startKey, await _app.OnUiAsync(() => Index(1)), await _app.OnUiAsync(() => Index(4)), RawInputModifiers.Control);
+        await DragFillAsync(table, startKey, await _app.OnUiAsync(() => Index(1)), await _app.OnUiAsync(() => Index(4)), FillToggle);
         await _app.OnUiAsync(() =>
         {
             _output.WriteLine("starts: " + string.Join(" | ", Enumerable.Range(1, 5).Select(Starts)));

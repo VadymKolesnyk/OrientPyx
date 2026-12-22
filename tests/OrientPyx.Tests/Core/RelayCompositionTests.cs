@@ -139,7 +139,7 @@ public sealed class RelayCompositionTests
             ("Ч105", null, 2025 - 105, 2025),     // derived in the year the group was made → cleared
             ("МІКС 165", null, null, 2026),
             ("mix200", null, null, 2026),
-            ("Ч 105", null, null, 2026),          // a letter, a space and a number: not a sex (as GroupName.Parse)
+            ("Ч 105", null, null, 2026),          // a space: the migration does not read it (GroupName.Parse has since learned to)
             ("Д135", null, null, 2026),
             ("Відкрита100", null, null, 2026),
             ("Ж35", null, 2026 - 35, 2026),
@@ -168,8 +168,9 @@ public sealed class RelayCompositionTests
             Assert.Equal((135, (int?)1960), (after["ж135"].MinAgeSum, after["ж135"].MaxBirthYear));
             Assert.Equal((105, (int?)null), (after["Ч105"].MinAgeSum, after["Ч105"].MaxBirthYear));
             Assert.Equal((int?)1991, after["Ж35"].MaxBirthYear);
-            // The SQL reads a name as GroupName.Parse does.
-            Assert.All(groups, g => Assert.Equal(Group.DeriveMinAgeSum(g.Name), after[g.Name].MinAgeSum));
+            // The SQL reads a name as GroupName.Parse did when it was released.
+            Assert.Null(after["Ч 105"].MinAgeSum);
+            Assert.All(groups.Where(g => g.Name != "Ч 105"), g => Assert.Equal(Group.DeriveMinAgeSum(g.Name), after[g.Name].MinAgeSum));
         }
         SqliteConnection.ClearAllPools();
         try { Directory.Delete(folder, recursive: true); } catch (IOException) { }

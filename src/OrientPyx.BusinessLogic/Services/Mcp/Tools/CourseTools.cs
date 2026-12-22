@@ -17,7 +17,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
 {
     private static readonly HashSet<string> GroupFields =
     [
-        "name", "new_name", "course", "distance_km", "discipline", "time_limit_min", "max_late_min", "penalty_per_min",
+        "name", "new_name", "course", "distance_km", "discipline", "time_limit_min", "max_late_min", "punch_interval_s", "penalty_per_min",
         "required_controls", "min_birth_year", "max_birth_year", "min_age_sum", "points_rule", "rank_level", "master_count", "course_setter",
         "course_setter_category", "entry_fee",
     ];
@@ -153,6 +153,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         });
         When("time_limit_min", v => r => r with { TimeLimitSeconds = Minutes(McpValues.Dec(v, "time_limit_min")) });
         When("max_late_min", v => r => r with { MaxLateSeconds = Minutes(McpValues.Dec(v, "max_late_min")) });
+        When("punch_interval_s", v => r => r with { PunchIntervalSeconds = McpValues.Int(v, "punch_interval_s") });
         When("penalty_per_min", v => r => r with { PenaltyPerMinute = McpValues.Dec(v, "penalty_per_min") });
         When("required_controls", v => r => r with { RequiredControlCount = McpValues.Int(v, "required_controls") });
         When("min_birth_year", v => r => r with { MinBirthYear = McpValues.Int(v, "min_birth_year") });
@@ -193,7 +194,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         [
             ("name", before.Name, after.Name), ("course", before.CourseOrder, after.CourseOrder), ("distance_km", before.DistanceKm, after.DistanceKm),
             ("discipline", before.DisciplineOverride?.Value, after.DisciplineOverride?.Value), ("time_limit_s", before.TimeLimitSeconds, after.TimeLimitSeconds),
-            ("max_late_s", before.MaxLateSeconds, after.MaxLateSeconds), ("penalty_per_min", before.PenaltyPerMinute, after.PenaltyPerMinute),
+            ("max_late_s", before.MaxLateSeconds, after.MaxLateSeconds), ("punch_interval_s", before.PunchIntervalSeconds, after.PunchIntervalSeconds), ("penalty_per_min", before.PenaltyPerMinute, after.PenaltyPerMinute),
             ("required_controls", before.RequiredControlCount, after.RequiredControlCount), ("min_birth_year", before.MinBirthYear, after.MinBirthYear),
             ("max_birth_year", before.MaxBirthYear, after.MaxBirthYear), ("min_age_sum", before.MinAgeSum, after.MinAgeSum), ("points_rule", before.PointsRuleId, after.PointsRuleId),
             ("rank_level", before.RankLevel, after.RankLevel), ("master_count", before.MasterCount, after.MasterCount),

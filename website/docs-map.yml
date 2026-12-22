@@ -159,6 +159,8 @@ pages:
     - src/OrientPyx.BusinessLogic/Disciplines/ScoreByTime*
   guides/rogaine.md:
     - src/OrientPyx.BusinessLogic/Disciplines/Rogaine*
+    - src/OrientPyx.*TeamRanking*
+    - src/OrientPyx.*TeamComposition*
     - src/OrientPyx.*RelayTeams*
     - src/OrientPyx.*TeamPlacement*
   guides/mixed.md:

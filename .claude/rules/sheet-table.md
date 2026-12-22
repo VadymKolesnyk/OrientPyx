@@ -74,6 +74,11 @@ must end on a writable `string` (`SetStringPath` also writes a `DateTimeOffset?`
 `CheckPaste`, a `bool`; any other type wrote nothing while the dot showed (`EveryPasteColumnOfBothParticipantTablesTakesTheWrite`). Writes go through the paste writers (`WriteFillCell`) as
 one `UndoGesture` («Undo.Label.Fill»), and the filled block becomes the selection (`tests/Ui/SheetFillHandleTests`).
 
+**A cell's save writes its own column only.** The cells of a row are saved at once (Delete, paste, fill), so a service method
+for one field must not read the row and write it back whole (`UpdateParticipantDayAsync` / `UpdateParticipantAsync`): it
+returns the other cells' old values. Give the field its own store writer (`SetParticipantDayStartTimeAsync`, …;
+`tests/Core/ConcurrentFieldWritesTests`).
+
 **Cell controls must not be held by anything that outlives the row.** The body `ListBox` clears a container's content
 when it recycles it, so every scroll (and every arrow key that scrolls) builds the rows it reaches anew; a row that
 a long-lived object still references (the table, the page, a shared registry or options list) is never collected —

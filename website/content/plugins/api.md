@@ -13,7 +13,7 @@
 | `OrientPyx.Plugins.Sdk.Toolkit` | готові алгоритми, якими користується й сама програма |
 | `OrientPyx.Plugins.Sdk.Toolkit.Patterns` | розбір і перевірка шаблонів змішаного напрямку |
 
-Версія API — `ApiVersion.Current` = 6 (див. [`ApiVersion`](#apiversion)). Що з цього випливає для сумісності — у
+Версія API — `ApiVersion.Current` = 7 (див. [`ApiVersion`](#apiversion)). Що з цього випливає для сумісності — у
 [Поширення і версії](sharing.md#versions).
 
 ## Плагін {#plugin}
@@ -57,7 +57,7 @@
 
 ### `ApiVersion` {#apiversion}
 
-`public const int Current = 6` — версія API, яку надає програма. Нова версія лише **додає** можливості: плагін,
+`public const int Current = 7` — версія API, яку надає програма. Нова версія лише **додає** можливості: плагін,
 написаний для старішої, працює й далі. Несумісна зміна підняла б ще й мажорну версію збірки SDK.
 
 | Версія | Що додала |
@@ -68,9 +68,10 @@
 | 4 | колонка результатів поза онлайн-результатами (`ResultColumnDef.Online`) |
 | 5 | «Макс. запізнення» групи в перевірці відміток (`FinishContext.MaxLate`) |
 | 6 | вид змагань сам дає «Очки» (`Discipline.AwardsPoints`, `Points`, `PointsContext`), спільні налаштування двох видів змагань плагіна (`Discipline.SharesSettingsWith`), назва групи в `AdjustContext.Group` |
+| 7 | від чого датується призначений старт у змаганнях через північ (`StartContext.DateAnchor`) |
 
 Плагін, який користується можливостями версії 2, ставить `MinApiVersion: 2` (версії 3 — `MinApiVersion: 3`, версії 4 —
-`MinApiVersion: 4`, версії 5 — `MinApiVersion: 5`, версії 6 — `MinApiVersion: 6`) — тоді
+`MinApiVersion: 4`, версії 5 — `MinApiVersion: 5`, версії 6 — `MinApiVersion: 6`, версії 7 — `MinApiVersion: 7`) — тоді
 старіша програма чесно скаже «Needs plugin API 2» на сторінці «Плагіни», замість помилки під час запуску.
 
 ### `ParticipantFieldDef`
@@ -244,10 +245,11 @@ public override FinishStatusResult EvaluateFinish(FinishContext ctx)
 |---|---|
 | `DateTimeOffset? ChipStart` | стартова відмітка чіпа; null — не відмічався |
 | `TimeSpan? AssignedStart` | призначений час старту (час доби з жеребкування чи введений вручну; для першого етапу естафети — масовий старт групи); null — немає |
-| `DateTimeOffset? FinishTime` | фініш зі зчитки — дає дату для `AssignedStart` |
+| `DateTimeOffset? FinishTime` | фініш зі зчитки |
+| `DateTimeOffset? DateAnchor` | API 7. Момент, який дає дату для `AssignedStart`: у групі з контрольним часом від 12 годин — перша відмітка на КП, інакше — фініш |
 
-Вбудовані основи повертають `ChipStart`, а якщо його немає — `AssignedStart` на дату фінішу. У `StartContext`
-немає налаштувань виду змагань.
+Вбудовані основи повертають `ChipStart`, а якщо його немає — `AssignedStart` на дату `DateAnchor` (на день раніше, якщо
+інакше старт був би більш ніж на 12 годин пізніше за нього — забіг через північ). У `StartContext` немає налаштувань виду змагань.
 
 ## Коригування часу: `AdjustContext` {#adjust}
 
@@ -405,7 +407,13 @@ int? RunningTotal = null, bool CountsForTeam = false, TimeSpan? DisplayLeg = nul
 double? DisplayPace = null, int? CourseIndex = null)` — одна відмітка фактичного шляху. `OnCourse` — відмітка
 просунула дистанцію; `Leg`/`LegKm`/`PaceSecondsPerKm` — перегін дистанції (лише для відміток на дистанції);
 `DisplayLeg`/`DisplayLegKm`/`DisplayPace` — від попередньої відмітки, для кожного рядка; `CourseIndex` — позиція на
-дистанції (КП може бути на дистанції двічі).
+дистанції (КП може бути на дистанції двічі). `TeamGap` (API 7) — чому КП, який відмітила вся команда рогейну, їй не
+зараховано; заповнює застосунок.
+
+### `TeamPunchGap`
+
+`record TeamPunchGap(TimeSpan Gap, TimeSpan Allowed)` (API 7) — час між відмітками учасників команди на КП і дозволений
+«Інтервал відмітки» групи. Є в `PassagePunch.TeamGap` і `ExpectedControl.TeamGap`.
 
 ### `PassageKind`
 

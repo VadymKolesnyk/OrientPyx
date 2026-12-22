@@ -102,7 +102,7 @@ public sealed class SplitExportBuilder : ISplitExportBuilder
             Variant = (r.Leg is { } leg ? leg.ShownCourseCode : row.Splits.VariantCode)?.Trim() ?? string.Empty,
             // «Наростаючий» from the 2nd leg on: on leg 1 it is the leg's own result.
             CumulativeText = r.Leg is { Leg: > 1, Cumulative: { } cumulative } && cumulative >= TimeSpan.Zero
-                ? cumulative.ToString("h\\:mm\\:ss")
+                ? TimeFormat.Result(cumulative)
                 : string.Empty,
             // «Зняті перегони»: the legs the result left out, marked on the passage; under an OK result, how much that was.
             NeutralRows = r.Neutral.Any ? NeutralLegList.PassageRows(row.Splits.Passage, r.Neutral) : [],

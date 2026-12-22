@@ -225,6 +225,18 @@ public interface IEventStore
 
     Task UpdateParticipantAsync(string eventFolderPath, Participant participant, CancellationToken cancellationToken = default);
 
+    /// <summary>Writes only the participant's region (null clears it), so the person's other fields saved at the same
+    /// moment are never put back. No-op if the participant is missing.</summary>
+    Task SetParticipantRegionAsync(string eventFolderPath, Guid participantId, Guid? regionId, CancellationToken cancellationToken = default);
+
+    /// <summary>Writes only the participant's club (null clears it), so the person's other fields saved at the same
+    /// moment are never put back. No-op if the participant is missing.</summary>
+    Task SetParticipantClubAsync(string eventFolderPath, Guid participantId, Guid? clubId, CancellationToken cancellationToken = default);
+
+    /// <summary>Writes only the participant's ДЮСШ (null clears it), so the person's other fields saved at the same
+    /// moment are never put back. No-op if the participant is missing.</summary>
+    Task SetParticipantDusshAsync(string eventFolderPath, Guid participantId, Guid? dusshId, CancellationToken cancellationToken = default);
+
     Task DeleteParticipantAsync(string eventFolderPath, Guid participantId, CancellationToken cancellationToken = default);
 
     Task SetParticipantPaysRaisedFeeAsync(string eventFolderPath, Guid participantId, bool paysRaisedFee, CancellationToken cancellationToken = default);
@@ -275,6 +287,14 @@ public interface IEventStore
     /// writer (<see cref="SetParticipantDayResultStatusAsync"/>) so the debounced row save can't wipe it.
     /// Does nothing if the link is missing.</summary>
     Task UpdateParticipantDayAsync(string eventFolderPath, ParticipantDay link, CancellationToken cancellationToken = default);
+
+    /// <summary>Writes only the assigned start time on one participant-day link (null clears it). The cells of a row are
+    /// saved at once, so a write of one field must not carry the others. No-op if the link is missing.</summary>
+    Task SetParticipantDayStartTimeAsync(string eventFolderPath, Guid linkId, TimeSpan? startTime, CancellationToken cancellationToken = default);
+
+    /// <summary>Writes only «П/К» on one participant-day link (as <see cref="SetParticipantDayStartTimeAsync"/>).
+    /// No-op if the link is missing.</summary>
+    Task SetParticipantDayOutOfCompetitionAsync(string eventFolderPath, Guid linkId, bool outOfCompetition, CancellationToken cancellationToken = default);
 
     /// <summary>Writes only the result-status override on one participant-day link (the judge's manual
     /// status; null clears it back to the computed status). The sole writer of that column — kept separate
@@ -567,6 +587,13 @@ public interface IEventStore
     Task ReplaceGroupLegCourseAssignmentsAsync(
         string eventFolderPath, Guid dayId, Guid groupId, IReadOnlyList<LegCourseAssignment> assignments,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the day's team rankings («Заліки») in one transaction — only what the change lists. A link that is
+    /// already there (or already gone), a group added to its own ranking and a points choice the group does not count
+    /// in are skipped.
+    /// </summary>
+    Task ChangeTeamRankingsAsync(string eventFolderPath, Guid dayId, TeamRankingChanges changes, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Puts a runner (participant-day link of the team's day) on a leg — or, with a null link, clears the leg. The

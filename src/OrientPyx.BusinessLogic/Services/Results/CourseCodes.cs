@@ -70,6 +70,38 @@ internal static class CourseCodes
         ?? DecodePunchTimes(readout.PunchTimes).LastOrDefault(p => p.Time is not null)?.Time
         ?? readout.StartTime;
 
+    // How much later than the limit a team may still come in and have its first punch date the start.
+    private static readonly TimeSpan LateSlack = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// What a discipline resolves a read-out's start from — the one way to build it, so the results, the read-out log,
+    /// the splits and the exports time a run alike. In a group with a limit of 12 hours or more the assigned start is dated by the first punch: a
+    /// 24-hour rogaine started at 12:00 may finish at 12:20 the next day, which the finish alone reads as 20 minutes.
+    /// Punches older than the limit allows were left on the chip from an earlier race and are skipped.
+    /// </summary>
+    internal static StartContext StartOf(FinishReadout? readout, TimeSpan? assignedStart, GroupDaySettings? settings,
+        DateTimeOffset? anyDate = null)
+    {
+        var finish = (readout is null ? null : DateAnchor(readout)) ?? anyDate;
+        DateTimeOffset? firstPunch = null;
+        if (readout is not null && finish is { } f && settings?.TimeLimitSeconds is { } seconds
+            && TimeSpan.FromSeconds(seconds) is var limit && limit >= DisciplineStrategyBase.HalfDay)
+        {
+            var earliest = f - limit - LateSlack;
+            // In the finish's offset, so both read as the same wall clock.
+            firstPunch = DecodePunchTimes(readout.PunchTimes)
+                .Where(p => p.Time >= earliest)
+                .Min(p => p.Time)?.ToOffset(f.Offset);
+        }
+        return new StartContext
+        {
+            ChipStart = readout?.StartTime,
+            AssignedStart = assignedStart,
+            FinishTime = finish,
+            DateAnchor = firstPunch ?? finish
+        };
+    }
+
     // Reverses EncodePunchTimes back into a punch list (codes + times) for the splits view. Tokens that
     // can't be parsed are skipped; a "-" time becomes null.
     internal static IReadOnlyList<ChipPunch> DecodePunchTimes(string? encoded)

@@ -48,9 +48,9 @@ public class Group
     /// or women's name with an age (<see cref="Models.GroupName"/>: «М16», «Ж14», «W21», «M35») encodes an age class:
     /// <list type="bullet">
     /// <item>21 → no restriction (the open/elite class).</item>
-    /// <item>below 21 (a youth class, e.g. 16) → members must be &lt;b&gt;younger&lt;/b&gt; than that age, i.e. born in
+    /// <item>up to 23 except 21 (a youth class, e.g. 16; 23 is «молодь») → members must be &lt;b&gt;younger&lt;/b&gt; than that age, i.e. born in
     /// &lt;c&gt;startYear - age&lt;/c&gt; or later → <see cref="MaxBirthYear"/> = null, <see cref="MinBirthYear"/> set.</item>
-    /// <item>above 21 (a veteran class, e.g. 35) → members must be &lt;b&gt;older&lt;/b&gt; than that age, i.e. born in
+    /// <item>above 23 (a veteran class, e.g. 35) → members must be &lt;b&gt;older&lt;/b&gt; than that age, i.e. born in
     /// &lt;c&gt;startYear - age&lt;/c&gt; or earlier → <see cref="MinBirthYear"/> = null, <see cref="MaxBirthYear"/> set.</item>
     /// </list>
     /// Any other name (no recognised letter, no number, «Відкрита», a mixed team «МІКС12») gets no restriction, and so does
@@ -58,9 +58,6 @@ public class Group
     /// Returns the computed (min, max) bounds; applied at group creation only — never overwrites an
     /// existing window.
     /// </summary>
-    /// <summary>The minimum sum of ages a group name gives («Ж135», «МІКС 165» → 135 / 165); null for any other name.</summary>
-    public static int? DeriveMinAgeSum(string? name) => Models.GroupName.Parse(name).AgeSum;
-
     public static (int? MinBirthYear, int? MaxBirthYear) DeriveAgeWindow(string? name, int startYear)
     {
         var parsed = Models.GroupName.Parse(name);
@@ -69,10 +66,26 @@ public class Group
 
         // Birth year of someone who turns `age` during the competition year.
         var boundary = startYear - age;
-        return age < 21
+        return age <= YouthMaxAge
             ? (boundary, null)   // youth: born this year or later (younger than the age)
             : (null, boundary);  // veteran: born this year or earlier (older than the age)
     }
+
+    /// <summary>The ages a group name allows, both inclusive: «Ч23» → up to 23, «Ж45» / «МІКС 45» → from 45; no bounds for
+    /// 21, a sum of ages or a name without a number. A rogaine judges them on the day of the start
+    /// (<see cref="Models.AgeOnDayRule"/>).</summary>
+    public static (int? Min, int? Max) AgeLimits(string? name) => Models.GroupName.Parse(name).Age switch
+    {
+        null or 21 => (null, null),
+        <= YouthMaxAge and var age => (null, age),
+        var age => (age, null)
+    };
+
+    // «Молодь: до 23 років» is the oldest youth class; veterans start at 35.
+    private const int YouthMaxAge = 23;
+
+    /// <summary>The minimum sum of ages a group name gives («Ж135», «МІКС 165» → 135 / 165); null for any other name.</summary>
+    public static int? DeriveMinAgeSum(string? name) => Models.GroupName.Parse(name).AgeSum;
 
     /// <summary>
     /// True when a participant born in <paramref name="birthYear"/> falls OUTSIDE the age window

@@ -9,10 +9,12 @@ namespace OrientPyx.Plugins.Sdk;
 /// 5 — the group's «Макс. запізнення» in the finish check (<see cref="FinishContext.MaxLate"/>).
 /// 6 — a discipline awards «Очки» itself (<see cref="Discipline.AwardsPoints"/>, <see cref="PointsContext"/>), shares
 /// another discipline's settings (<see cref="Discipline.SharesSettingsWith"/>) and sees the group in
-/// <see cref="AdjustContext.Group"/>.</remarks>
+/// <see cref="AdjustContext.Group"/>.
+/// 7 — what dates the assigned start in a race past midnight (<see cref="StartContext.DateAnchor"/>);
+/// a control the team punched too far apart (<see cref="PassagePunch.TeamGap"/>).</remarks>
 public static class ApiVersion
 {
-    public const int Current = 6;
+    public const int Current = 7;
 }
 
 /// <summary>

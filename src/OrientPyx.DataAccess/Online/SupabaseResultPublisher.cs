@@ -621,8 +621,9 @@ public sealed class SupabaseResultPublisher : IResultPublisher, IDisposable
         throw HttpOutput.StatusFailure((int)resp.StatusCode, table, body);
     }
 
+    // A clock time or a result; the hours of a result may pass 24 (a 24-hour rogaine).
     private static string? FormatTime(TimeSpan? t) =>
-        t is { } v ? v.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture) : null;
+        t is not { } v ? null : v >= TimeSpan.Zero ? TimeFormat.TotalHours(v) : v.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 

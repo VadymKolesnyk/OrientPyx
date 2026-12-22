@@ -55,7 +55,7 @@
         <!-- No relay group on the day: explain where a relay is set up. -->
         <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="2,0,0,12"
                    IsVisible="{Binding !HasRelayGroups}"
-                   Text="{Binding Localization[RelayTeams.NoRelayGroups]}" />
+                   Text="{Binding NoGroupsText}" />
 
         <!-- What still needs a hand: runners without a leg (red), teams without a number. -->
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="2,0,0,12"

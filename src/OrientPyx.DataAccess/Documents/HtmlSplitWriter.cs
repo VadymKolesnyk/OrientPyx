@@ -452,16 +452,16 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
             // TEAM (every member punched them — the ones flagged CountsForTeam), not the ones the runner took
             // personally. A teamless runner (поза конкурсом) has no team context, so fall back to their own
             // scoring punches.
-            var teamContext = passage.Any(p => p.CountsForTeam);
+            var teamContext = passage.Any(p => p.CountsForTeam || p.TeamGap is not null);
             var finish = FinishPunch(row.Splits);
             var neutral = NeutralPunches(row);
             var courseLegs = extraToggle ? CourseLegs(passage, finish, teamContext) : null;
             var pads = extraToggle ? maxCounted - CountedControls(passage) : 0;
 
             for (var i = 0; i < passage.Count; i++)
-                WriteScoredTopCell(sb, passage[i], teamContext, neutral);
+                WriteScoredTopCell(sb, passage[i], teamContext, neutral, labels);
             WriteBlanks(sb, "cp-cell", pads, maxControls - passage.Count);
-            WriteScoredTopCell(sb, finish, teamContext, neutral);
+            WriteScoredTopCell(sb, finish, teamContext, neutral, labels);
             sb.Append("</tr>\n");
 
             // Bottom row: the leg split under each control (and the finish leg / penalty).
@@ -481,7 +481,8 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     // blue; everything else (a repeat / off-course / personally-but-not-team punch) is greyed out as if not
     // part of the course. An empty position renders blank.
     private static void WriteScoredTopCell(
-        StringBuilder sb, PassagePunch? p, bool teamContext, IReadOnlyDictionary<PassagePunch, NeutralPunch>? neutral)
+        StringBuilder sb, PassagePunch? p, bool teamContext, IReadOnlyDictionary<PassagePunch, NeutralPunch>? neutral,
+        SplitExportLabels labels)
     {
         if (p is null)
         {
@@ -492,7 +493,12 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
         var counts = Counts(p, teamContext);
         var cls = isFinish ? "cp-cell fin" : (counts ? "cp-cell scoring" : "cp-cell unscored");
         var code = isFinish ? "&#9873;" : Esc(p.Code); // a flag glyph for the finish column
-        sb.Append("<td class=\"").Append(cls).Append("\">");
+        sb.Append("<td class=\"").Append(cls).Append('"');
+        // The whole team was here, but too far apart in time: the hover text says why it does not count.
+        if (p.TeamGap is { } gap && labels.TeamGapTip.Length > 0)
+            sb.Append(" title=\"")
+              .Append(Esc(string.Format(labels.TeamGapTip, FormatClock(gap.Gap), FormatClock(gap.Allowed)))).Append('"');
+        sb.Append('>');
         sb.Append("<span class=\"code\">").Append(code).Append("</span>");
         // The time from the start, net of the legs taken off before it («зняті перегони»).
         var elapsed = neutral is not null && neutral.TryGetValue(p, out var n) ? n.Elapsed : p.Elapsed;
@@ -555,7 +561,7 @@ public sealed class HtmlSplitWriter : ISplitHtmlWriter
     // How many of a passage's punches are not greyed out (the cells left once the off-course punches are hidden).
     private static int CountedControls(IReadOnlyList<PassagePunch> passage)
     {
-        var teamContext = passage.Any(p => p.CountsForTeam);
+        var teamContext = passage.Any(p => p.CountsForTeam || p.TeamGap is not null);
         return passage.Count(p => Counts(p, teamContext));
     }
 

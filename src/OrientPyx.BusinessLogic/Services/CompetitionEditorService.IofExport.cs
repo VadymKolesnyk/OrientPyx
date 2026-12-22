@@ -166,6 +166,10 @@ public sealed partial class CompetitionEditorService
         if (kind == IofListKind.ResultList)
         {
             (results, byLink) = await ReadResultProtocolDataAsync(folder, snapshot, day, cancellationToken);
+            // An additional ranking («Абсолют») is a class of its own, of its groups' format.
+            foreach (var section in results.Sections.Where(s => s.IsCombined))
+                classes.TryAdd(section.Name.Trim(), new IofClassInfo(
+                    section.DistanceKm, section.ControlCount, section.Competitors, section.UsesScore, HasLegCourses: false));
             // The snapshot already holds the day's named courses — no separate read for the variants.
             var variantsByGroup = FinishEvaluator.BuildCourseVariants(
                 _strategies, snapshot.CourseVariants, settingsByGroup, day.DefaultDiscipline,
@@ -218,12 +222,8 @@ public sealed partial class CompetitionEditorService
             else if (latestByChip.TryGetValue(link.Chip.Trim(), out var readout))
             {
                 GroupDaySettings? gs = link.GroupId is { } g && settingsByGroup.TryGetValue(g, out var s) ? s : null;
-                resolved = _strategies.For(gs?.DisciplineOverride ?? day.DefaultDiscipline).ResolveStart(new StartContext
-                {
-                    ChipStart = readout.StartTime,
-                    AssignedStart = link.StartTime,
-                    FinishTime = CourseCodes.DateAnchor(readout)
-                });
+                resolved = _strategies.For(gs?.DisciplineOverride ?? day.DefaultDiscipline)
+                    .ResolveStart(CourseCodes.StartOf(readout, link.StartTime, gs));
             }
 
             // The named course run: the scatter variant / leg course the splits were judged against, else (no read-out)

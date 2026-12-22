@@ -47,6 +47,7 @@ public static class AnalyticsSchema
             C("course", AnalyticsType.Text, "Course: control order (порядок КП), e.g. '31 45 33'; for Mixed a pattern."),
             C("distance_km", Real, "Course length, km."), C("required_controls", Integer, "Мін. КП (score disciplines)."),
             C("time_limit_s", Integer, "Контрольний час, s."), C("max_late_s", Integer, "Макс. запізнення, s (past it: OVT)."),
+            C("punch_interval_s", Integer, "Rogaine «Інтервал відмітки», s: how far apart the members of a team may punch a control for it to score; 0 = not checked, null = 60."),
             C("penalty_per_min", Real, "Penalty per late minute («Бали»)."), C("min_birth_year", Integer, "Age window: oldest birth year."),
             C("max_birth_year", Integer, "Age window: youngest birth year."),
             C("min_age_sum", Integer, "Veterans' relay: the least sum of the runners' ages («Ж135» → 135; age = competition year − birth year); null = none."), C("points_rule_id", AnalyticsType.Text, "The group's own rule of «Очки» (points_rules.rule_id); 'none' = explicitly no points; null = the competition's default_points_rule_id."),

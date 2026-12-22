@@ -162,14 +162,16 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
         // a result) is this machine's own write, which the change bus does not replay here (see ObserveData).
         _previewSource = null;
 
-        var (settings, days, groups) = await _busy.RunAsync(async () =>
+        var (settings, days, groups, rankings) = await _busy.RunAsync(async () =>
         {
             var s = await _editor.GetMonitorSettingsAsync();
             var d = await _editor.GetDaysAsync();
             var g = _session.CurrentDay is null
                 ? (IReadOnlyList<GroupDayRow>)[]
                 : await _editor.GetGroupDayRowsAsync();
-            return (s, d, g);
+            // The additional rankings of a rogaine day («Абсолют») are tables like the groups'.
+            var r = (await _editor.GetTeamRankingsAsync()).Rankings.Where(x => x is { IsAdditional: true, IsCombined: true }).ToList();
+            return (s, d, g, r);
         });
 
         HasDay = _session.CurrentDay is not null;
@@ -208,6 +210,8 @@ public sealed partial class MonitorResultsViewModel : PageViewModelBase
             AvailableGroups.Clear();
             foreach (var g in groups) // the day's order («Змінити порядок груп»)
                 AvailableGroups.Add(g.Name);
+            foreach (var r in rankings)
+                AvailableGroups.Add(r.Name);
 
             // The shared column layout for all files (seeded from the first legacy per-file layout for old configs).
             Columns.Load((settings ?? MonitorSettings.Empty).EffectiveColumns);

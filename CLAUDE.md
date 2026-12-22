@@ -26,7 +26,7 @@ Three layers plus a shared localization library and the plugin SDK.
   counts additive feature levels (2 = imported fields + reports, 3 = `ReportGroup.Settings`, 4 = `ResultColumnDef.Online`
 — a plugin column kept out of the online results, e.g. weighted relay's «T·K» = the leg's «Результат»; 5 = `FinishContext.MaxLate`
 — the group's «Макс. запізнення», past which rogaine / score-by-time give OVT; 6 = `Discipline.AwardsPoints`/`Points`
-(a discipline gives «Очки» itself, rule ignored), `SharesSettingsWith`, `AdjustContext.Group`); a plugin using them sets
+(a discipline gives «Очки» itself, rule ignored), `SharesSettingsWith`, `AdjustContext.Group`; 7 = `StartContext.DateAnchor`); a plugin using them sets
   `MinApiVersion` to that level. New `IPluginBuilder` members get a default implementation. The three app projects import its namespaces globally
   (`<Using>` in their `.csproj`).
 
@@ -293,6 +293,8 @@ These load automatically when you work with matching files; read the one that fi
   step, `·mcp` origin), the SQL sandbox, the stdio bridge, the window's side
 - `team-standings.md` — «Загальнокомандний залік» (settings, builder, documents, online), `GroupName`, the system fields
   «Стать» / «№ команди», veteran relay composition
+- `team-rankings.md` — rogaine «Заліки» (a team ranked in several rankings), «Змагання → Рогейн», `ResultProtocolData.Sections`,
+  rogaine team composition
 - `backups.md` — automatic backups («Файл → Резервні копії»): «data only» archive content, `AutoBackupSettings`, `AutoBackupEngine` /
   `AutoBackupService`, retention and marked copies, the page
 - `live-outputs.md` — MeOS-parity live outputs: `IIofExportService`, `OutputRunner` / `OutputActivity`, `MopIds`,

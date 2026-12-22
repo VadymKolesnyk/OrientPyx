@@ -317,12 +317,20 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
             .Select(c => c.Key!)
             .ToHashSet(StringComparer.Ordinal);
         foreach (var extra in extras.Values.Where(e => !presentExtras.Contains(e.Key)))
-            settings.Columns.Add(new ProtocolColumnSetting
+        {
+            var added = new ProtocolColumnSetting
             {
                 Column = ProtocolColumn.Extra,
                 Key = extra.Key,
-                Visible = extra.Plugin is not null
-            });
+                Visible = extra.ShownByDefault
+            };
+            // «Група» of a table with several groups' teams goes next to the team's name.
+            var name = settings.Columns.FindIndex(c => c.Column == ProtocolColumn.FullName);
+            if (ReferenceEquals(extra, ExtraResultColumn.RankingGroup) && name >= 0)
+                settings.Columns.Insert(name + 1, added);
+            else
+                settings.Columns.Add(added);
+        }
         _unavailableExtras = settings.Columns
             .Where(c => c.Column == ProtocolColumn.Extra && (c.Key is null || !extras.ContainsKey(c.Key)))
             .ToList();

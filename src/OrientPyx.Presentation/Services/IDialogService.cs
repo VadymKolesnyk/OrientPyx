@@ -113,6 +113,9 @@ public interface IDialogService : INotifyPropertyChanged
     /// <summary>«Проблемні КП»: tick the day's broken controls. Returns the ids to disable.</summary>
     Task<IReadOnlyList<Guid>?> ShowProblematicControlsAsync(ProblematicControlsViewModel dialog);
 
+    /// <summary>«Заліки»: what «Запропонувати» / «Скопіювати з дня…» would write; the changes to apply, null on cancel.</summary>
+    Task<BusinessLogic.Models.TeamRankingChanges?> ShowTeamRankingPreviewAsync(TeamRankingPreviewViewModel dialog);
+
     /// <summary>Shows the «Зняті перегони» modal; the changed groups' legs, or null on cancel.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<BusinessLogic.Models.NeutralLeg>>?> ShowNeutralLegsAsync(NeutralLegsViewModel dialog);
 

@@ -236,6 +236,8 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
     public string FinishText => ResultText.Finish(_result);
     public string ResultText_ => ResultText.Result(_result);
     public string PlaceText => ResultText.Place(_result);
+    /// <summary>«Інші заліки»: the team's places in other rankings of the day; blank for none.</summary>
+    public string OtherRankingsText => ResultText.OtherRankings(_result);
     public string ScoreText => ResultText.Score(_result);
     /// <summary>Per-control «Бали» breakdown for the score column's hover tooltip; null when no score.</summary>
     public string? ScoreTooltip => ResultText.ScoreTooltip(_result, Localization);
@@ -322,6 +324,7 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
         [nameof(FinishText)] = FinishText,
         [nameof(ResultText_)] = ResultText_,
         [nameof(PlaceText)] = PlaceText,
+        [nameof(OtherRankingsText)] = OtherRankingsText,
         [nameof(ScoreText)] = ScoreText,
         [nameof(ScoreTooltip)] = ScoreTooltip,
         [nameof(PointsText)] = PointsText,

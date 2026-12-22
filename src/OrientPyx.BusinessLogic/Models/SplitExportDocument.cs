@@ -167,6 +167,8 @@ public sealed record SplitExportLabels(
     string NeutralLegsLabel = "",
     /// <summary>Hover text of a removed leg's cell and column, e.g. "Знятий перегін — час не враховується".</summary>
     string NeutralLegTip = "",
+    /// <summary>Hover text of a control the team punched too far apart: {0} the gap, {1} the allowed interval.</summary>
+    string TeamGapTip = "",
     /// <summary>Hover text of the time taken off under a result: "{0}" = the time, "{1}" = the stretches
     /// (e.g. "Зняті перегони: −{0} ({1})").</summary>
     string NeutralTooltip = "",

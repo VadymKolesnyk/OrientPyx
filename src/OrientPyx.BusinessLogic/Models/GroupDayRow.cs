@@ -61,4 +61,7 @@ public sealed record GroupDayRow(
     int? MinAgeSum = null,
     /// <summary>«Зняті перегони» as stored (<c>NeutralLegList</c>); read-only here — written from the read-out page
     /// (<c>SetNeutralLegsAsync</c>), never by <c>UpdateGroupDayRowAsync</c>.</summary>
-    string NeutralLegs = "");
+    string NeutralLegs = "",
+    /// <summary>«Інтервал відмітки» in seconds (rogaine): how far apart the members of a team may punch a control;
+    /// null = the discipline's default (1 min), 0 = not checked.</summary>
+    int? PunchIntervalSeconds = null);

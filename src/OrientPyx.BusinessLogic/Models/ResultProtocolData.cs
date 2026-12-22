@@ -18,6 +18,19 @@ public sealed record ResultProtocolData(
 
     /// <summary>The day's extra result columns (plugin columns, additional fields) a template may pick (§10.2).</summary>
     public IReadOnlyList<ExtraResultColumn> ExtraColumns { get; init; } = [];
+
+    /// <summary>
+    /// The tables a results list prints: <see cref="Groups"/>, except on a day whose teams are ranked with other groups'
+    /// («Заліки») — then such a group's table holds the added teams too, and the additional rankings follow the groups. A
+    /// team is in every table it is ranked in, so nothing that counts runners reads this list.
+    /// </summary>
+    public IReadOnlyList<ResultProtocolGroup> Sections
+    {
+        get => _sections ?? Groups;
+        init => _sections = value;
+    }
+
+    private readonly IReadOnlyList<ResultProtocolGroup>? _sections;
 }
 
 /// <summary>
@@ -88,9 +101,15 @@ public sealed record ResultProtocolGroup(
     /// рогейн) — its runners have «Бали» (<see cref="ParticipantDayResult.Score"/>).</summary>
     public bool UsesScore { get; init; }
 
+    /// <summary>True for a table that ranks teams of several groups («Заліки»); its rows name their own group
+    /// (<see cref="ResultProtocolRow.OwnGroup"/>).</summary>
+    public bool IsCombined { get; init; }
+
     /// <summary>True when the group has this extra column: an additional field always, a plugin column only in a
-    /// group of that plugin's discipline (a set-course group shows no «K» / «T·K» of a weighted relay on the day).</summary>
+    /// group of that plugin's discipline (a set-course group shows no «K» / «T·K» of a weighted relay on the day),
+    /// «Група» only in a table of several groups.</summary>
     public bool Shows(ExtraResultColumn column) =>
+        ReferenceEquals(column, ExtraResultColumn.RankingGroup) ? IsCombined :
         column.Plugin is null || PluginColumnKeys is null || PluginColumnKeys.Contains(column.Key);
 }
 
@@ -166,6 +185,13 @@ public sealed record ResultProtocolRow(
 
     /// <summary>The participant this row is — the online snapshot keys a runner without a number by it.</summary>
     public Guid ParticipantId { get; init; }
+
+    /// <summary>The runner's own group, in a table that ranks several groups' teams; blank otherwise.</summary>
+    public string OwnGroup { get; init; } = string.Empty;
+
+    /// <summary>The cell of an extra column in this row.</summary>
+    public string Extra(ExtraResultColumn column) =>
+        ReferenceEquals(column, ExtraResultColumn.RankingGroup) ? OwnGroup : column.Format(Result, Fields);
 
     /// <summary>The runner's team of the day (relay or rogaine); null off a team. A rogaine team block gathers its rows.</summary>
     public Guid? TeamId { get; init; }

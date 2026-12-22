@@ -129,8 +129,10 @@ IOF patrols, MOP, team standings, readiness `MixedScoringTeam`) and names it by 
   — no «Етап» column, no «Номер етапу», never «неповна», no draw by team (members are drawn alone), no relay-day switch
   offer. `PlaceTeamRunnerAsync` with `Leg` null joins a legless team (`JoinTeamAsync`); a leg is `LegOutOfRange`.
 - **«Команди»** (`GetTeamsDataAsync`) lists rogaine groups with `LegCount` 0 and their teams with `Members` (no legs, no
-  result row, «П/К» / «Статус (суддя)» disabled through `SheetColumnBuilder` `enabledPath`); the menu shows it when
-  `RelayMenuInfo.HasRogaineGroups` (header «Рогейн» without relay groups). «Присвоєння номерів» numbers them too.
+  result row, «П/К» / «Статус (суддя)» disabled through `SheetColumnBuilder` `enabledPath`); one page,
+  opened for one kind (`RelayTeamsViewModel.ShowKind`): «Змагання → Рогейн → Команди» (menu while
+  `RelayMenuInfo.HasRogaineGroups`) or «Змагання → Естафета → Команди»; numbers stay unique over both kinds (`_dayTeams`),
+  the undo history is per kind. «Присвоєння номерів» numbers the shown ones.
 - **Import**: `UofParticipant.Team` (CSV «Команда», `ImportTarget.Team`) is written only on the group-days whose
   discipline is `CompetitorModel.Team` — the editor passes them (`TeamGroupDaysAsync`) to
   `IEventStore.ImportParticipantsBatchAsync(teamGroupDays)`, which finds the team by `TextKey` in the group or makes one

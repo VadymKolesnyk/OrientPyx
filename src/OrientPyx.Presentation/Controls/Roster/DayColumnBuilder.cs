@@ -62,7 +62,8 @@ public sealed class DayColumnBuilder
         IReadOnlyList<SheetBand>? previous,
         IReadOnlyList<ResultColumnDef>? resultColumns = null,
         IReadOnlyList<BusinessLogic.Models.CustomField>? customFields = null,
-        bool showRelay = false)
+        bool showRelay = false,
+        bool showRankings = false)
     {
         var bands = new List<SheetBand>();
 
@@ -155,6 +156,10 @@ public sealed class DayColumnBuilder
         bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Result", nameof(ParticipantDayRowViewModel.ResultText_), fixedWidth: 100));
         bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Place", nameof(ParticipantDayRowViewModel.PlaceText),
             sortPath: nameof(ParticipantDayRowViewModel.PlaceSort), fixedWidth: 70));
+        // «Інші заліки»: the team's places besides its own group's, on a day that ranks teams together.
+        if (showRankings)
+            bands.Add(Identity(SheetCellKind.RowResultText, "ResultColumn.RankingPlaces",
+                nameof(ParticipantDayRowViewModel.OtherRankingsText), fixedWidth: 170));
         if (showScore)
         {
             // Editable points correction («Бонус») sits before the computed «Бали», so the cause reads left

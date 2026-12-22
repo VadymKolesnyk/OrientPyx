@@ -59,7 +59,11 @@ public sealed record OnlineResultsSnapshot(
 /// <summary>One extra result column of the day: its stable key (<c>"&lt;pluginId&gt;.&lt;key&gt;"</c> or
 /// <c>"field.&lt;key&gt;"</c>), its spectator-facing label, and whether a plugin declared it (a plugin column is shown
 /// online until switched off; an additional field only once switched on).</summary>
-public sealed record OnlineExtraColumn(string Key, string Label, bool IsPlugin = true);
+public sealed record OnlineExtraColumn(string Key, string Label, bool IsPlugin = true)
+{
+    /// <summary>Shown until switched off: a plugin column, «Інші заліки».</summary>
+    public bool ShownByDefault { get; init; } = IsPlugin;
+}
 
 /// <summary>One relay team on the published day (§11.1): identity, computed team result and its legs in order.</summary>
 public sealed record OnlineTeamRow(

@@ -101,6 +101,8 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
             CheckParticipants();
             CheckStarts();
             CheckRelay();
+            CheckTeamsWithoutLegs();
+            CheckTeamRankings();
             CheckNumberVariants();
             CheckTeamStandings();
             return _issues;
@@ -210,7 +212,8 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 DayId = _day.Id,
                 GroupId = team.GroupId,
                 GroupSettingsId = gs?.Id,
-                TeamId = team.Id
+                TeamId = team.Id,
+                TeamHasLegs = gs is null || StrategyOf(gs).Competitors != CompetitorModel.Team
             };
         }
 
@@ -386,7 +389,18 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 if (gs is not null)
                 {
                     var group = _groups[gs.GroupId];
-                    if (Group.CheckAgeWindow(p.BirthDate?.Year, group.MinBirthYear, group.MaxBirthYear) is { } age)
+                    // A rogaine goes by the age on the day of the start, the other formats by the birth year.
+                    var ageRule = AgeOnDayRule.For(StrategyOf(gs), group.Name, _day.Date);
+                    if (ageRule?.Check(p.BirthDate) is { } onDay)
+                        Add(ForParticipant(ReadinessKind.BirthYearOutOfGroup, link, ReadinessField.BirthDate,
+                            onDay.TooOld ? "Participants.AgeOnDay.TooOld" : "Participants.AgeOnDay.TooYoung",
+                            GroupName(gs.GroupId), Num(onDay.Bound), Num(onDay.Age)));
+                    if (StrategyOf(gs).Competitors == CompetitorModel.Team && _day.Date is { } date
+                        && AgeOnDayRule.AgeRange(p.BirthDate, DateOnly.FromDateTime(date.Date)) is { } years
+                        && years.High < TeamComposition.MinRunnerAge)
+                        Add(ForParticipant(ReadinessKind.RunnerUnder16, link, ReadinessField.BirthDate,
+                            "Readiness.Issue.RunnerUnder16", Num(years.High)));
+                    if (ageRule is null && Group.CheckAgeWindow(p.BirthDate?.Year, group.MinBirthYear, group.MaxBirthYear) is { } age)
                         Add(ForParticipant(ReadinessKind.BirthYearOutOfGroup, link, ReadinessField.BirthDate,
                             age.TooOld ? "Participants.AgeViolation.TooOld" : "Participants.AgeViolation.TooYoung",
                             GroupName(gs.GroupId), Num(age.BoundYear)));
@@ -551,6 +565,52 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                         ParticipantId = m.ParticipantId
                     });
             }
+        }
+
+        // ── Rogaine teams: who is in them (the runners' own ages and sex are checked with the participants)
+
+        private void CheckTeamsWithoutLegs()
+        {
+            var members = _links.Where(l => l.TeamId is not null).ToLookup(l => l.TeamId!.Value);
+            foreach (var team in _teams.Values)
+            {
+                if (!_settings.TryGetValue(team.GroupId, out var gs) || StrategyOf(gs).Competitors != CompetitorModel.Team)
+                    continue;
+                var group = GroupName(team.GroupId);
+                var composition = CompetitionEditorService.CompositionOf(
+                    StrategyOf(gs), gs, _day, group, members[team.Id].ToList(), _participants);
+                foreach (var issue in composition.Issues)
+                {
+                    if (issue.Kind == TeamCompositionIssueKind.Size)
+                        Add(ForTeam(ReadinessKind.TeamSize, team, "Readiness.Issue.TeamSize", Num(issue.Value)));
+                    else if (issue.Kind == TeamCompositionIssueKind.NoWoman)
+                        Add(ForTeam(ReadinessKind.RelayWithoutWoman, team, "Readiness.Issue.RelayWithoutWoman", group));
+                    else if (issue.Kind == TeamCompositionIssueKind.NoMan)
+                        Add(ForTeam(ReadinessKind.TeamWithoutMan, team, "Readiness.Issue.TeamWithoutMan", group));
+                    else if (issue.Kind == TeamCompositionIssueKind.NoAdult)
+                        Add(ForTeam(ReadinessKind.TeamWithoutAdult, team, "Readiness.Issue.TeamWithoutAdult"));
+                }
+            }
+        }
+
+        // A group added to a ranking («Заліки») whose teams do not count there: the judges marked it, so it is an error.
+        private void CheckTeamRankings()
+        {
+            foreach (var ranking in Results.TeamRankingRules.Resolve(_snapshot, _day.DefaultDiscipline, _strategies))
+                foreach (var groupId in ranking.Rejected.Keys)
+                {
+                    var gs = _settings.GetValueOrDefault(groupId);
+                    Add(new ReadinessIssue(ReadinessKind.TeamRankingConditions, ReadinessTarget.TeamRankings,
+                        "Readiness.Issue.TeamRankingConditions", [GroupName(groupId), ranking.Name])
+                    {
+                        Subject = ranking.Name,
+                        GroupName = GroupName(groupId),
+                        GroupOrder = gs?.Order ?? int.MaxValue,
+                        DayId = _day.Id,
+                        GroupId = groupId,
+                        GroupSettingsId = gs?.Id
+                    });
+                }
         }
 
         // ── The team standings counting this day

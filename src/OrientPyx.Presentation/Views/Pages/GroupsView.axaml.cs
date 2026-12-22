@@ -169,6 +169,14 @@ public partial class GroupsView : UserControl
                          enabledPath: nameof(GroupDayRowViewModel.UsesMaxLate),
                          opacityPath: nameof(GroupDayRowViewModel.UsesMaxLate));
 
+        // «Інтервал відмітки» (rogaine): how far apart the team's members may punch a control; 0 = not checked.
+        if (_vm.ShowPunchIntervalColumn)
+            builder.Text("Groups.Col.PunchInterval", nameof(GroupDayRowViewModel.PunchIntervalText),
+                         editPath: nameof(GroupDayRowViewModel.PunchIntervalText), minWidth: 110,
+                         placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time,
+                         enabledPath: nameof(GroupDayRowViewModel.UsesPunchInterval),
+                         opacityPath: nameof(GroupDayRowViewModel.UsesPunchInterval));
+
         builder
             .Text("Groups.Col.Distance", nameof(GroupDayRowViewModel.DistanceText),
                   editPath: nameof(GroupDayRowViewModel.DistanceText), minWidth: 110,

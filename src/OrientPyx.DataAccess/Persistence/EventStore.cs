@@ -214,6 +214,8 @@ public sealed partial class EventStore : IEventStore
         await db.GroupCourseVariants.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.Teams.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.LegCourseAssignments.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
+        await db.TeamRankings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
+        await db.TeamRankingGroups.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.ResultProtocolSettings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.StartProtocolSettings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
         await db.DrawSettings.Where(x => x.EventDayId == dayId).ExecuteDeleteAsync(cancellationToken);
@@ -361,6 +363,7 @@ public sealed partial class EventStore : IEventStore
         if (existing is null)
             return;
 
+        await RemoveFromTeamRankingsAsync(db, groupId, dayId: null, cancellationToken);
         db.Groups.Remove(existing);
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -411,6 +414,8 @@ public sealed partial class EventStore : IEventStore
             else
                 variant.GroupId = targetGroupId;
         }
+
+        await MergeTeamRankingsAsync(db, sourceGroupId, targetGroupId, cancellationToken);
 
         // Group-level fields the target lacks are taken from the source.
         target.EntryFee ??= source.EntryFee;
@@ -518,6 +523,7 @@ public sealed partial class EventStore : IEventStore
         existing.DisciplineOverride = settings.DisciplineOverride;
         existing.TimeLimitSeconds = settings.TimeLimitSeconds;
         existing.MaxLateSeconds = settings.MaxLateSeconds;
+        existing.PunchIntervalSeconds = settings.PunchIntervalSeconds;
         existing.RequiredControlCount = settings.RequiredControlCount;
         existing.PenaltyPerMinute = settings.PenaltyPerMinute;
         existing.CourseSetter = settings.CourseSetter;
@@ -600,6 +606,7 @@ public sealed partial class EventStore : IEventStore
         if (existing is null)
             return;
 
+        await RemoveFromTeamRankingsAsync(db, existing.GroupId, existing.EventDayId, cancellationToken);
         db.GroupDaySettings.Remove(existing);
         await db.SaveChangesAsync(cancellationToken);
     }
@@ -885,6 +892,42 @@ public sealed partial class EventStore : IEventStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetParticipantRegionAsync(string eventFolderPath, Guid participantId, Guid? regionId, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.Participants.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.RegionId = regionId;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetParticipantClubAsync(string eventFolderPath, Guid participantId, Guid? clubId, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.Participants.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.ClubId = clubId;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetParticipantDusshAsync(string eventFolderPath, Guid participantId, Guid? dusshId, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.Participants.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.DusshId = dusshId;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteParticipantAsync(string eventFolderPath, Guid participantId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);
@@ -1090,9 +1133,15 @@ public sealed partial class EventStore : IEventStore
             .Where(t => t.EventDayId == dayId).ToListAsync(cancellationToken));
         var legCourses = await db.LegCourseAssignments.AsNoTracking()
             .Where(a => a.EventDayId == dayId).ToListAsync(cancellationToken);
+        var teamRankings = await db.TeamRankings.AsNoTracking()
+            .Where(r => r.EventDayId == dayId).OrderBy(r => r.Order).ToListAsync(cancellationToken);
+        var teamRankingGroups = await db.TeamRankingGroups.AsNoTracking()
+            .Where(r => r.EventDayId == dayId).ToListAsync(cancellationToken);
 
         return new EventDaySnapshot
         {
+            TeamRankings = teamRankings,
+            TeamRankingGroups = teamRankingGroups,
             FinishReadouts = readouts,
             CourseVariants = scatterVariants,
             DisciplineSettings = disciplineSettings,
@@ -1167,6 +1216,30 @@ public sealed partial class EventStore : IEventStore
         // NOTE: ResultStatusOverride and Bonus are deliberately NOT copied — each has its own writer
         // (SetParticipantDayResultStatusAsync / SetParticipantDayBonusAsync) so this debounced row save
         // can't wipe the judge override or the points correction.
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetParticipantDayStartTimeAsync(string eventFolderPath, Guid linkId, TimeSpan? startTime, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.ParticipantDays.FirstOrDefaultAsync(p => p.Id == linkId, cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.StartTime = startTime;
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetParticipantDayOutOfCompetitionAsync(string eventFolderPath, Guid linkId, bool outOfCompetition, CancellationToken cancellationToken = default)
+    {
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        var existing = await db.ParticipantDays.FirstOrDefaultAsync(p => p.Id == linkId, cancellationToken);
+        if (existing is null)
+            return;
+
+        existing.OutOfCompetition = outOfCompetition;
         await db.SaveChangesAsync(cancellationToken);
     }
 

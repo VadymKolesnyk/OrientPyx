@@ -524,6 +524,9 @@ public sealed partial class GroupsViewModel : PageViewModelBase
     public bool ShowRequiredCountColumn => Groups.Any(r => r.UsesRequiredCount);
     public bool ShowPenaltyColumn => Groups.Any(r => r.UsesPenalty);
     public bool ShowMaxLateColumn => Groups.Any(r => r.UsesMaxLate);
+
+    /// <summary>«Інтервал відмітки» shows while some group is a rogaine.</summary>
+    public bool ShowPunchIntervalColumn => Groups.Any(r => r.UsesPunchInterval);
     public bool ShowLegCountColumn => Groups.Any(r => r.IsRelay);
     public bool ShowNeutralLegsColumn => Groups.Any(r => r.HasNeutralLegs);
 
@@ -684,6 +687,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         var showRequired = ShowRequiredCountColumn;
         var showPenalty = ShowPenaltyColumn;
         var showMaxLate = ShowMaxLateColumn;
+        var showPunchInterval = ShowPunchIntervalColumn;
         var showLegs = ShowLegCountColumn;
         var showNeutral = ShowNeutralLegsColumn;
         var courseSetter = (DefaultCourseSetter ?? string.Empty).Trim();
@@ -699,7 +703,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
 
         // A column rebuild repaints the whole grid, so a merge raises it only when the visible set moved.
         if (!merge || showRequired != ShowRequiredCountColumn || showPenalty != ShowPenaltyColumn
-            || showMaxLate != ShowMaxLateColumn || showLegs != ShowLegCountColumn
+            || showMaxLate != ShowMaxLateColumn || showPunchInterval != ShowPunchIntervalColumn || showLegs != ShowLegCountColumn
             || showNeutral != ShowNeutralLegsColumn)
             RaiseColumnVisibility();
     }
@@ -897,6 +901,7 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ShowRequiredCountColumn));
         OnPropertyChanged(nameof(ShowPenaltyColumn));
         OnPropertyChanged(nameof(ShowMaxLateColumn));
+        OnPropertyChanged(nameof(ShowPunchIntervalColumn));
         OnPropertyChanged(nameof(ShowLegCountColumn));
         OnPropertyChanged(nameof(ShowNeutralLegsColumn));
         ColumnsChanged?.Invoke(this, EventArgs.Empty);

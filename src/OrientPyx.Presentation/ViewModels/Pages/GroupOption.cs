@@ -12,7 +12,8 @@ public sealed class GroupOption
     private readonly ILocalizationService _localization;
 
     public GroupOption(Guid? id, string name, ILocalizationService localization,
-        int? minBirthYear = null, int? maxBirthYear = null, int controlCount = 0, bool isRelay = false)
+        int? minBirthYear = null, int? maxBirthYear = null, int controlCount = 0, bool isRelay = false,
+        BusinessLogic.Models.AgeOnDayRule? ageOnDay = null)
     {
         Id = id;
         _name = name;
@@ -21,6 +22,7 @@ public sealed class GroupOption
         MaxBirthYear = maxBirthYear;
         ControlCount = controlCount;
         IsRelay = isRelay;
+        AgeOnDay = ageOnDay;
         Sex = id is null ? null : BusinessLogic.Models.GroupName.Parse(name).Sex;
     }
 
@@ -28,6 +30,9 @@ public sealed class GroupOption
     /// that says nothing. Drives the red «Стать» cell of a man in a women's group (<see cref="SexViolationReason"/>)
     /// and the sex a blank one gets.</summary>
     public BusinessLogic.Models.GroupSex? Sex { get; }
+
+    /// <summary>A rogaine group's age window by the age on the day of the start; null = the birth-year window.</summary>
+    public BusinessLogic.Models.AgeOnDayRule? AgeOnDay { get; }
 
     /// <summary>The group runs a relay on the day — a team runner's whole team may be moved into it.</summary>
     public bool IsRelay { get; }
@@ -76,13 +81,26 @@ public sealed class GroupOption
             : string.Empty;
 
     /// <summary>
-    /// A localized explanation of why a participant born in <paramref name="birthYear"/> falls outside this
+    /// Whether a participant born on <paramref name="birthDate"/> falls outside this group's age window — the birth year's,
+    /// or for a rogaine group the age on the day of the start. False when the date is unset or nothing bounds it.
+    /// </summary>
+    public bool ViolatesAge(DateTimeOffset? birthDate) => AgeOnDay is { } rule
+        ? rule.Check(birthDate) is not null
+        : BusinessLogic.Entities.Group.ViolatesAgeWindow(birthDate?.Year, MinBirthYear, MaxBirthYear);
+
+    /// <summary>
+    /// A localized explanation of why a participant born on <paramref name="birthDate"/> falls outside this
     /// group's age window — naming the group and the breached bound — or an empty string when there is no
     /// violation (date/group unset, or within the window). Used as the birth-date cell's tooltip.
     /// </summary>
-    public string AgeViolationReason(int? birthYear)
+    public string AgeViolationReason(DateTimeOffset? birthDate)
     {
-        if (BusinessLogic.Entities.Group.CheckAgeWindow(birthYear, MinBirthYear, MaxBirthYear) is not { } violation)
+        if (AgeOnDay is { } rule)
+            return rule.Check(birthDate) is { } breach
+                ? string.Format(_localization.Get(breach.TooOld ? "Participants.AgeOnDay.TooOld" : "Participants.AgeOnDay.TooYoung"),
+                    Label, breach.Bound, breach.Age)
+                : string.Empty;
+        if (BusinessLogic.Entities.Group.CheckAgeWindow(birthDate?.Year, MinBirthYear, MaxBirthYear) is not { } violation)
             return string.Empty;
         return string.Format(_localization.Get(violation.TooOld
                 ? "Participants.AgeViolation.TooOld"

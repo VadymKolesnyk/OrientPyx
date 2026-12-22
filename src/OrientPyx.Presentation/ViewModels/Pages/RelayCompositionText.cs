@@ -7,6 +7,25 @@ namespace OrientPyx.Presentation.ViewModels.Pages;
 /// <summary>The «Склад» cell of «Команди»: what a relay team's composition check found, in the UI language.</summary>
 public static class RelayCompositionText
 {
+    /// <summary>A rogaine team's broken rules («учасників 4, має бути 2–3; Іваненко — 15 р.»); blank when all is well.</summary>
+    public static string Format(TeamComposition composition, ILocalizationService localization)
+    {
+        ArgumentNullException.ThrowIfNull(composition);
+        ArgumentNullException.ThrowIfNull(localization);
+        return string.Join("; ", composition.Issues.Select(i => string.Format(CultureInfo.CurrentCulture,
+            localization.Get(i.Kind switch
+            {
+                TeamCompositionIssueKind.Size => "RelayTeams.Composition.Size",
+                TeamCompositionIssueKind.NoWoman => "RelayTeams.Composition.NoWoman",
+                TeamCompositionIssueKind.NoMan => "RelayTeams.Composition.NoMan",
+                TeamCompositionIssueKind.HasMan => "RelayTeams.Composition.HasMan",
+                TeamCompositionIssueKind.Under16 => "RelayTeams.Composition.Under16",
+                TeamCompositionIssueKind.TooOld => "RelayTeams.Composition.TooOld",
+                TeamCompositionIssueKind.TooYoung => "RelayTeams.Composition.TooYoung",
+                _ => "RelayTeams.Composition.NoAdult"
+            }), i.Member, i.Value, i.Limit)));
+    }
+
     public static string Format(RelayComposition composition, ILocalizationService localization)
     {
         ArgumentNullException.ThrowIfNull(composition);

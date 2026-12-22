@@ -29,7 +29,7 @@ internal sealed partial class DayResultsCalculator
     /// <summary>One link after the evaluate stage — what the later stages need about it.</summary>
     private sealed record Evaluated(
         ParticipantDay Link, IDisciplineStrategy Strategy, GroupDaySettings? Settings,
-        FinishStatusResult Finish, bool HasReadout, TimeSpan? Elapsed, HashSet<string>? PunchedAllowed,
+        FinishStatusResult Finish, bool HasReadout, TimeSpan? Elapsed, Dictionary<string, List<DateTimeOffset?>>? PunchedAllowed,
         FinishReadout? Readout = null);
 
     /// <param name="rankCalcs">When non-null, receives the per-group rank-award derivation built by the ranks
@@ -137,7 +137,7 @@ internal sealed partial class DayResultsCalculator
                 ? evaluation.Neutral.Apply(f - rs)
                 : (TimeSpan?)null;
 
-            HashSet<string>? punchedAllowed = null;
+            Dictionary<string, List<DateTimeOffset?>>? punchedAllowed = null;
             int? score = null;
             int? scoreGross = null, scorePenalty = null;
             if (strategy.UsesControlPointPoints)
@@ -159,7 +159,7 @@ internal sealed partial class DayResultsCalculator
             {
                 // Personal breakdown (the controls this chip scored). For a teamed runner the team pass
                 // replaces this with the team's common controls so the tooltip matches the team Бали.
-                ScoreBreakdown = punchedAllowed is { } pa ? CourseCodes.ScoreLines(pa, pointsByCode) : [],
+                ScoreBreakdown = punchedAllowed is { } pa ? CourseCodes.ScoreLines(new HashSet<string>(pa.Keys, StringComparer.OrdinalIgnoreCase), pointsByCode) : [],
                 ScoreGross = scoreGross,
                 ScorePenalty = scorePenalty,
                 Bonus = link.Bonus,
@@ -257,7 +257,7 @@ internal sealed partial class DayResultsCalculator
                 bucket.Members.Add(e.HasReadout
                     ? new TeamMemberEntry(
                         link.Id, link.GroupId, teamId, link.OutOfCompetition,
-                        result.Status == FinishStatus.Ok, e.PunchedAllowed ?? [], e.Elapsed, e.Settings, link.Bonus)
+                        result.Status == FinishStatus.Ok, e.PunchedAllowed ?? new(StringComparer.OrdinalIgnoreCase), e.Elapsed, e.Settings, link.Bonus)
                     : TeamMemberEntry.Incomplete(link.Id, link.GroupId, teamId, link.OutOfCompetition, link.Bonus));
             }
             // Only OK results are placed; a non-positive result time can't be ranked by time. A поза
@@ -282,7 +282,31 @@ internal sealed partial class DayResultsCalculator
                 PointsByCode = pointsByCode,
                 Results = results
             });
-        AssignTimeDecimals(evaluated, results);
+        var rankings = new CombinedRankings(snapshot, dayDefault, _strategies);
+        foreach (var ranking in rankings.All)
+        {
+            // The same pass over every team of the ranking, on a copy: only the places are taken from it.
+            var buckets = ranking.Info.GroupIds.Select(g => byGroup.GetValueOrDefault(g)).Where(b => b.Members is not null).ToList();
+            if (buckets.Count == 0)
+                continue;
+            var members = buckets.SelectMany(b => b.Members).Select(m => m with { GroupId = ranking.Info.Key.Id }).ToList();
+            var scratch = members.ToDictionary(m => m.LinkId, m => results[m.LinkId] with { Place = null });
+            buckets[0].Strategy.Rank(new GroupRankingContext
+            {
+                GroupId = ranking.Info.Key.Id,
+                GroupName = ranking.Info.Name,
+                DisciplineSettings = SettingsOf(buckets[0].Strategy),
+                Participants = participantsByLink,
+                Settings = buckets[0].Settings,
+                TeamMembers = members,
+                PointsByCode = pointsByCode,
+                Results = scratch
+            });
+            foreach (var (id, result) in scratch)
+                ranking.Places[id] = result.Place;
+        }
+        rankings.Apply(links, results);
+        AssignTimeDecimals(evaluated, results, rankings);
         if (teams.Count > 0)
         {
             foreach (var link in relayLinks)
@@ -294,13 +318,13 @@ internal sealed partial class DayResultsCalculator
         // competition default), keyed off the place/time/score just computed. A rule this catalogue does not know
         // (made by another instance) is taken from the competition's own copy, so every instance scores the same.
         var pointsApp = app with { PointsRules = PointsRuleCopies.WithCopies(app.PointsRules, snapshot.Info?.PointsRulesJson) };
-        AwardPoints(links, settingsByGroup, dayDefault, snapshot.Info, pointsApp, results, GroupNameOf, SettingsOf, views.For);
+        AwardPoints(links, settingsByGroup, dayDefault, snapshot.Info, pointsApp, results, GroupNameOf, SettingsOf, views.For, rankings);
         AwardRelayPoints(relayInput, pointsApp, teams, results);
 
         // Ranks pass: award «виконаний розряд» (Додаток 90) per group from its rank level, the course rank
         // (sum of the placed runners' current-rank points) and each result against the leader's; a relay gives only
         // «МСУ» to its first teams.
-        AwardRanks(links, settingsByGroup, participantById, dayDefault, dayDate, app, results, rankCalcs);
+        AwardRanks(links, settingsByGroup, participantById, dayDefault, dayDate, app, results, rankCalcs, rankings);
         AwardRelayMasters(settingsByGroup, app, teams, results, participantById);
 
         if (teamResults is not null)
@@ -316,7 +340,8 @@ internal sealed partial class DayResultsCalculator
 
     // A result showing the same second (and score) as a differently placed one in its group gets the tenths that
     // tell them apart (ShownTime). Relay runners are not here — their team carries it (RankRelay).
-    private static void AssignTimeDecimals(IEnumerable<Evaluated> evaluated, Dictionary<Guid, ParticipantDayResult> results)
+    private static void AssignTimeDecimals(
+        IReadOnlyList<Evaluated> evaluated, Dictionary<Guid, ParticipantDayResult> results, CombinedRankings rankings)
     {
         foreach (var group in evaluated.GroupBy(e => e.Link.GroupId))
         {
@@ -325,6 +350,14 @@ internal sealed partial class DayResultsCalculator
                 x => x.Result.Place, x => x.Result.Score);
             foreach (var (id, d) in decimals)
                 results[id] = results[id] with { TimeDecimals = d };
+        }
+        foreach (var ranking in rankings.All)
+        {
+            var decimals = ShownTime.Decimals(ranking.Places.Select(p => (Id: p.Key, Place: p.Value, Result: results[p.Key])),
+                x => x.Id, x => x.Result.Status == FinishStatus.Ok ? x.Result.RankingTime : null, x => x.Place, x => x.Result.Score);
+            foreach (var (id, d) in decimals)
+                if (d > results[id].TimeDecimals)
+                    results[id] = results[id] with { TimeDecimals = d };
         }
     }
 
@@ -340,10 +373,9 @@ internal sealed partial class DayResultsCalculator
     /// <summary>
     /// The personal «Бали» for a read-out on a point-scoring day (the scored splits tally over the group's
     /// allowed controls, after the over-time penalty), the points collected before that penalty (<c>Gross</c>), and
-    /// the set of allowed controls the chip actually punched (first punch each), used by the team tally (a control
-    /// scores for the team only when every member's set has it).
+    /// the allowed controls the chip punched with the times of every punch, used by the team tally (<see cref="TeamControls"/>).
     /// </summary>
-    internal static (int Net, int Gross, HashSet<string> Punched) ScoreDetail(
+    internal static (int Net, int Gross, Dictionary<string, List<DateTimeOffset?>> Punched) ScoreDetail(
         IDisciplineStrategy strategy,
         FinishReadout readout,
         GroupDaySettings? gs,
@@ -370,16 +402,7 @@ internal sealed partial class DayResultsCalculator
         };
         var view = strategy.BuildSplits(context);
 
-        // The allowed controls this chip visited (intersection of punched and allowed), for the team tally.
-        var allowed = new HashSet<string>(expected.Select(c => c.Trim()), StringComparer.OrdinalIgnoreCase);
-        var punched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in punches)
-        {
-            var code = p.ControlCode.Trim();
-            if (code.Length > 0 && allowed.Contains(code))
-                punched.Add(code);
-        }
-        return (view.TotalPoints, view.GrossPoints, punched);
+        return (view.TotalPoints, view.GrossPoints, TeamControls.PunchesOf(punches, expected));
     }
 
     /// <summary>
@@ -400,7 +423,8 @@ internal sealed partial class DayResultsCalculator
         Dictionary<Guid, ParticipantDayResult> results,
         Func<Guid?, string> groupNameOf,
         Func<IDisciplineStrategy, SettingValues> settingsOf,
-        Func<Guid, ParticipantView> participantOf)
+        Func<Guid, ParticipantView> participantOf,
+        CombinedRankings rankings)
     {
         var ruleById = app.PointsRules.ToDictionary(r => r.Id);
 
@@ -439,8 +463,12 @@ internal sealed partial class DayResultsCalculator
             // finished with a valid result: status OK). N_с deliberately does NOT key off ActualStart: on a
             // mass or assigned start there is no start punch at all, which would leave it at 0 for the whole
             // group. NONE of the three counts a поза конкурсом runner. A table rule keys off place only.
-            var inCompetition = members.Where(m => !m.Result.OutOfCompetition).ToList();
-            var placed = members.Where(m => m.Result.Place is not null).ToList();
+            // A group whose teams are ranked with others' («Заліки») is scored in that whole ranking: its places, its
+            // leader, its counts.
+            var ranking = rankings.PointsRankingOf(groupId);
+            var field = ranking?.MembersOf(results) ?? members;
+            var inCompetition = field.Where(m => !m.Result.OutOfCompetition).ToList();
+            var placed = field.Where(m => m.Result.Place is not null).ToList();
             var groupSize = inCompetition.Count;
             var startedCount = inCompetition.Count(m => m.Result.WasOnCourse);
             var finishedCount = inCompetition.Count(m => m.Result.Status == FinishStatus.Ok);
@@ -448,8 +476,9 @@ internal sealed partial class DayResultsCalculator
             var leaderTime = (leader?.AdjustedTime ?? leader?.ResultTime)?.TotalSeconds;
             var leaderScore = leader?.Score;
 
-            foreach (var (linkId, result) in members)
+            foreach (var (linkId, ownResult) in members)
             {
+                var result = ranking is null ? ownResult : ownResult with { Place = ranking.Places.GetValueOrDefault(linkId) };
                 // Only a clean, in-competition finish earns points.
                 if (result.Status != FinishStatus.Ok || result.OutOfCompetition || result.UnrankedReason is not null)
                     continue;
@@ -515,7 +544,8 @@ internal sealed partial class DayResultsCalculator
         DateOnly dayDate,
         DayResultsAppData app,
         Dictionary<Guid, ParticipantDayResult> results,
-        Dictionary<Guid, GroupRankCalculation>? rankCalcs)
+        Dictionary<Guid, GroupRankCalculation>? rankCalcs,
+        CombinedRankings rankings)
     {
         if (!app.HasRankData || !settingsByGroup.Values.Any(s => s.RankLevel != GroupRankLevel.None))
             return;
@@ -547,6 +577,26 @@ internal sealed partial class DayResultsCalculator
             if (!membersByGroup.TryGetValue(gid, out var list))
                 membersByGroup[gid] = list = [];
             list.Add((link, result));
+        }
+
+        // A group ranked together with other groups' teams («Заліки») awards its ranks over the whole ranking, by its own
+        // «Рівень розрядів» and «МС (к-сть)»; an additional ranking awards none.
+        var linkById = links.ToDictionary(l => l.Id);
+        foreach (var ranking in rankings.All)
+            if (ranking.Info.Key.GroupId is { } gid)
+                membersByGroup[gid] = ranking.MembersOf(results).Select(m => (linkById[m.LinkId], m.Result)).ToList();
+
+        // A runner placed in several rankings keeps the highest rank; each other ranking remembers the one earned there.
+        void Give(Guid groupId, ParticipantDay link, string rank)
+        {
+            var result = results[link.Id];
+            results[link.Id] = result with
+            {
+                AwardedRank = RankQualificationEvaluator.Higher(result.AwardedRank, rank),
+                ExtraPlaces = link.GroupId == groupId
+                    ? result.ExtraPlaces
+                    : result.ExtraPlaces.Select(p => p.Key.GroupId == groupId ? p with { AwardedRank = rank } : p).ToList()
+            };
         }
 
         foreach (var (groupId, members) in membersByGroup)
@@ -587,13 +637,17 @@ internal sealed partial class DayResultsCalculator
                 RankQualificationEvaluator.IsJunior(PersonOf(link)?.BirthDate?.Year, dayDate.Year);
 
             // «МСУ» (adult groups): the top MasterCount places, only when the placed runners represent enough
-            // regions — «не менше восьми областей» (умови, п. 2). Too few never stops the other ranks.
+            // regions — «не менше восьми областей», in a team event (rogaine) «не менше шести» (умови, п. 2). Too few
+            // never stops the other ranks.
+            var minRegions = strategy.Competitors == CompetitorModel.Team
+                ? conditions.MinRegionsMasterRelay
+                : conditions.MinRegionsMaster;
             var masterCount = level == GroupRankLevel.Adult ? gs.MasterCount ?? 0 : 0;
             if (masterCount > 0 && placed
                     .Select(m => PersonOf(m.Link)?.RegionId)
                     .Where(region => region is not null)
                     .Distinct()
-                    .Count() < conditions.MinRegionsMaster)
+                    .Count() < minRegions)
                 masterCount = 0;
 
             // The derivation line for the protocol: the applicable bracket's attainable ranks (highest first),
@@ -624,7 +678,7 @@ internal sealed partial class DayResultsCalculator
                 // Master sporta: the top-N placed runners (adult groups only).
                 if (masterCount > 0 && result.Place <= masterCount)
                 {
-                    results[link.Id] = results[link.Id] with { AwardedRank = RankQualificationEvaluator.Master };
+                    Give(groupId, link, RankQualificationEvaluator.Master);
                     continue;
                 }
 
@@ -633,7 +687,7 @@ internal sealed partial class DayResultsCalculator
                     continue;
                 var awarded = RankQualificationEvaluator.Award(rows, rank, level, pointsBased, value, lead, JuniorOf(link));
                 if (awarded is not null)
-                    results[link.Id] = results[link.Id] with { AwardedRank = awarded };
+                    Give(groupId, link, awarded);
             }
         }
     }

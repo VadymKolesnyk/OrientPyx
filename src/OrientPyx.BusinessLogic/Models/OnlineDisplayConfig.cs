@@ -62,7 +62,7 @@ public sealed record OnlineDisplayConfig(
     /// <see cref="ResultColumnInfo.LabelKey"/> is the extra's label); an entry for an extra not offered is skipped
     /// (see <see cref="Unresolved"/>). A catalogue column the config lacks (added since it was saved) takes its
     /// <see cref="Default"/> visibility, right after the column it follows there; an extra the config lacks is
-    /// appended — a plugin column on the large screen, a field hidden.
+    /// appended — a plugin column and «Інші заліки» on the large screen, a field hidden.
     /// </summary>
     public IReadOnlyList<OnlineResolvedColumn> Resolve(IReadOnlyList<OnlineExtraColumn>? extras = null)
     {
@@ -103,7 +103,7 @@ public sealed record OnlineDisplayConfig(
         }
 
         foreach (var extra in extraByKey.Values.Where(e => !seen.Contains(e.Key)))
-            result.Add(new OnlineResolvedColumn(ExtraDef(extra), Lg: extra.IsPlugin, Sm: false));
+            result.Add(new OnlineResolvedColumn(ExtraDef(extra), Lg: extra.ShownByDefault, Sm: false));
         return result;
     }
 

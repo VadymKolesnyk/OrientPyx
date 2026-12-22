@@ -301,11 +301,11 @@ public sealed class PassagePunchViewModel
     public string RunningTotalText => _punch.RunningTotal is { } r ? r.ToString() : string.Empty;
 
     /// <summary>Team marker: ★ when this control counts toward the rogaine team result (every member
-    /// punched it); blank otherwise. Only ever set in a team context.</summary>
-    public string TeamGlyph => _punch.CountsForTeam ? "★" : string.Empty;
+    /// punched it), ☆ when every member punched it but too far apart in time; blank otherwise.</summary>
+    public string TeamGlyph => _punch.CountsForTeam ? "★" : _punch.TeamGap is null ? string.Empty : "☆";
 
     /// <summary>Tooltip explaining the team marker; blank when the control doesn't count for the team.</summary>
-    public string TeamTooltip => _punch.CountsForTeam ? _localization.Get("FinishRead.Splits.TeamCounts") : string.Empty;
+    public string TeamTooltip => _punch.CountsForTeam ? _localization.Get("FinishRead.Splits.TeamCounts") : SplitFormat.TeamGap(_punch.TeamGap, _localization);
 }
 
 /// <summary>One prescribed control (ordered layout): order, code, taken-or-missing.</summary>
@@ -340,11 +340,11 @@ public sealed class ExpectedControlViewModel
         : _control.Taken ? string.Empty : _localization.Get("FinishRead.Splits.Missing");
 
     /// <summary>Team marker: ★ when this control counts toward the rogaine team result (every member
-    /// punched it); blank otherwise. Only ever set in a team context.</summary>
-    public string TeamGlyph => _control.CountsForTeam ? "★" : string.Empty;
+    /// punched it), ☆ when every member punched it but too far apart in time; blank otherwise.</summary>
+    public string TeamGlyph => _control.CountsForTeam ? "★" : _control.TeamGap is null ? string.Empty : "☆";
 
     /// <summary>Tooltip explaining the team marker; blank when the control doesn't count for the team.</summary>
-    public string TeamTooltip => _control.CountsForTeam ? _localization.Get("FinishRead.Splits.TeamCounts") : string.Empty;
+    public string TeamTooltip => _control.CountsForTeam ? _localization.Get("FinishRead.Splits.TeamCounts") : SplitFormat.TeamGap(_control.TeamGap, _localization);
 }
 
 /// <summary>One row of the scored (score/choice/rogaine) splits panel: an allowed control + points.</summary>
@@ -377,9 +377,12 @@ public sealed class ScoreEntryViewModel
 internal static class SplitFormat
 {
     /// <summary>"m:ss" under an hour, "h:mm:ss" at or above; blank for null/negative.</summary>
-    public static string Duration(TimeSpan? span) => span is { } s && s >= TimeSpan.Zero
-        ? (s.TotalHours >= 1 ? s.ToString("h\\:mm\\:ss") : s.ToString("m\\:ss"))
-        : string.Empty;
+    public static string Duration(TimeSpan? span) => TimeFormat.Duration(span);
+
+    /// <summary>Why the team does not get the control: «1:25 between the punches, 1:00 allowed»; blank when nothing.</summary>
+    public static string TeamGap(TeamPunchGap? gap, ILocalizationService localization) => gap is null
+        ? string.Empty
+        : string.Format(localization.Get("FinishRead.Splits.TeamGap"), TimeFormat.Span(gap.Gap), TimeFormat.Span(gap.Allowed));
 
     /// <summary>Leg distance in whole metres, e.g. "420" (unit lives in the header); blank for null/zero.</summary>
     public static string DistanceMetres(decimal? km) => km is { } d && d > 0m

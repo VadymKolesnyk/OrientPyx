@@ -72,6 +72,8 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     /// default (30 min), like the penalty rate.</summary>
     [ObservableProperty]
     private string _maxLateText;
+    [ObservableProperty]
+    private string _punchIntervalText;
 
     /// <summary>«Етапів»: the relay group's leg count as typed in the grid. It is saved with the relay settings (not
     /// with the row), so a change goes to the page's own callback.</summary>
@@ -173,6 +175,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         _penaltyText = FormatDecimal(row.PenaltyPerMinute);
         _timeLimitText = FormatTime(row.TimeLimitSeconds);
         _maxLateText = FormatTime(row.MaxLateSeconds);
+        _punchIntervalText = FormatTime(row.PunchIntervalSeconds);
         _neutralLegs = row.NeutralLegs ?? string.Empty;
         _legCountText = FormatInt(row.LegCount);
         _courseSetter = row.CourseSetter;
@@ -204,6 +207,9 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         // Likewise the late-finish window: a blank one shows the default (30 min) it falls back to.
         if (_maxLateText.Length == 0 && Strategy.DefaultMaxLate is { } window)
             _maxLateText = FormatTime((int)window.TotalSeconds);
+        // And the team's punch interval (1 min); 0 stays 0 — not checked.
+        if (_punchIntervalText.Length == 0 && Strategy.DefaultPunchInterval is { } interval)
+            _punchIntervalText = FormatTime((int)interval.TotalSeconds);
 
         _initialized = true;
     }
@@ -311,6 +317,11 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
             if (maxLate.Length == 0 && Strategy.DefaultMaxLate is { } window)
                 maxLate = FormatTime((int)window.TotalSeconds);
             MaxLateText = maxLate;
+
+            var punchInterval = FormatTime(row.PunchIntervalSeconds);
+            if (punchInterval.Length == 0 && Strategy.DefaultPunchInterval is { } interval)
+                punchInterval = FormatTime((int)interval.TotalSeconds);
+            PunchIntervalText = punchInterval;
         }
         finally
         {
@@ -458,6 +469,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     public bool UsesPenalty => Strategy.UsesColumn(GroupColumn.PenaltyPerMinute);
     public bool UsesTimeLimit => Strategy.UsesColumn(GroupColumn.TimeLimit);
     public bool UsesMaxLate => Strategy.UsesColumn(GroupColumn.MaxLate);
+    public bool UsesPunchInterval => Strategy.UsesColumn(GroupColumn.PunchInterval);
 
     // «Зняті перегони» as stored; set on «Зчитка на фініші → Дистанція ▾», shown read-only here.
     private string _neutralLegs;
@@ -489,6 +501,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         MinBirthYear: ParseInt(MinBirthYearText),
         MaxBirthYear: ParseInt(MaxBirthYearText),
         MaxLateSeconds: ParseTime(MaxLateText),
+        PunchIntervalSeconds: ParseTime(PunchIntervalText),
         MinAgeSum: ParseInt(MinAgeSumText));
 
     partial void OnNameChanged(string value) => QueueSave("Groups.Col.Name");
@@ -553,6 +566,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     partial void OnPenaltyTextChanged(string value) => QueueSave("Groups.Col.Penalty");
     partial void OnTimeLimitTextChanged(string value) => QueueSave("Groups.Col.TimeLimit");
     partial void OnMaxLateTextChanged(string value) => QueueSave("Groups.Col.MaxLate");
+    partial void OnPunchIntervalTextChanged(string value) => QueueSave("Groups.Col.PunchInterval");
     partial void OnCourseSetterChanged(string value)
     {
         // The category hint only applies while the group inherits the course-setter name (see the
@@ -578,6 +592,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         OnPropertyChanged(nameof(UsesPenalty));
         OnPropertyChanged(nameof(UsesTimeLimit));
         OnPropertyChanged(nameof(UsesMaxLate));
+        OnPropertyChanged(nameof(UsesPunchInterval));
         OnPropertyChanged(nameof(IsScatter));
         OnPropertyChanged(nameof(IsRelay));
         OnPropertyChanged(nameof(LegCountDisplay));
@@ -591,6 +606,8 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
             PenaltyText = FormatDecimal(rate);
         if (MaxLateText.Length == 0 && Strategy.DefaultMaxLate is { } window)
             MaxLateText = FormatTime((int)window.TotalSeconds);
+        if (PunchIntervalText.Length == 0 && Strategy.DefaultPunchInterval is { } interval)
+            PunchIntervalText = FormatTime((int)interval.TotalSeconds);
 
         QueueSave("Groups.Col.Discipline");
     }

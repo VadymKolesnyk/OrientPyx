@@ -35,6 +35,9 @@ public static class ResultText
         : r.OutOfCompetition ? ParticipantDayResult.OutOfCompetitionMark
         : string.Empty;
 
+    /// <summary>«Інші заліки»: the team's places besides its own group's — «Ч45 – 3, Абсолют – 7»; blank for none.</summary>
+    public static string OtherRankings(ParticipantDayResult r) => ExtraResultColumn.PlacesText(r);
+
     /// <summary>Score / «Бали» (rogaine), blank for non-scoring disciplines.</summary>
     public static string Score(ParticipantDayResult r) => r.Score is { } s ? s.ToString() : string.Empty;
 

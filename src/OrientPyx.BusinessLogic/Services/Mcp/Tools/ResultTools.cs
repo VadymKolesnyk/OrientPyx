@@ -65,6 +65,7 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
             rows = rows.Select(r => new
             {
                 place = r.Result.Place,
+                other_rankings = r.Result.ExtraPlaces.Count == 0 ? null : r.Result.ExtraPlaces.Select(p => new { ranking = p.Name, place = p.Place }).ToList(),
                 bib = Blank(r.Number),
                 participant_id = r.ParticipantId == Guid.Empty ? (Guid?)null : r.ParticipantId,
                 full_name = r.FullName,

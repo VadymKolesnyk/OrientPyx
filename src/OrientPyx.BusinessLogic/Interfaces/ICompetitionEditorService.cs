@@ -112,6 +112,11 @@ public interface ICompetitionEditorService
 
     Task DeleteControlPointAsync(Guid pointId, CancellationToken cancellationToken = default);
 
+    /// <summary>«Бали за кодом»: gives the current day's controls the points their code stands for
+    /// (<see cref="ControlPoint.PointsFromCode"/>) — the ones without points, or with <paramref name="overwrite"/> every
+    /// one. Returns how many changed.</summary>
+    Task<int> SetControlPointPointsFromCodesAsync(bool overwrite, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Marks the current day's «проблемні КП»: every control whose id is in <paramref name="disabledPointIds"/>
     /// is flagged disabled, the rest are cleared. A disabled control is dropped from the prescribed/allowed
@@ -580,6 +585,22 @@ public interface ICompetitionEditorService
     /// result. Groups follow the day grid order; rows are unsorted (the protocol builder orders them).
     /// </summary>
     Task<ResultProtocolData> GetResultProtocolDataAsync(Guid dayId, CancellationToken cancellationToken = default);
+
+    /// <summary>The current day's team rankings («Рогейн → Заліки»): every group's own and the additional ones.</summary>
+    Task<TeamRankingsData> GetTeamRankingsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Changes the current day's rankings: groups counted in them, «Очки за заліком», deleted ones.</summary>
+    Task ChangeTeamRankingsAsync(TeamRankingChanges changes, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds an additional ranking (an unknown id) or renames it; nothing is written for a blank or taken name.</summary>
+    Task<TeamRankingNameResult> SaveTeamRankingNameAsync(Guid rankingId, string name, CancellationToken cancellationToken = default);
+
+    /// <summary>Moves an additional ranking up (−1) or down (+1) among the additional ones.</summary>
+    Task MoveTeamRankingAsync(Guid rankingId, int offset, CancellationToken cancellationToken = default);
+
+    /// <summary>The change that gives the current day the rankings of another day (for the groups it runs); not applied —
+    /// the caller shows it first.</summary>
+    Task<TeamRankingChanges> CopyTeamRankingsFromDayAsync(Guid sourceDayId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Loads a day's saved results-protocol template (orientation, ordered/visible columns, header text),

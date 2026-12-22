@@ -12,12 +12,31 @@ namespace OrientPyx.BusinessLogic.Models;
 /// </summary>
 public sealed record ExtraResultColumn(string Key, string LabelKey, ColumnKind Kind, ResultColumnDef? Plugin, string? FieldKey)
 {
+    /// <summary>«Група»: a team's own group, in the tables that rank several groups' teams together («Заліки»).</summary>
+    public static ExtraResultColumn RankingGroup { get; } = new("ranking.group", "ResultColumn.RankingGroup", ColumnKind.Text, null, null);
+
+    /// <summary>«Інші заліки»: the team's places besides its own group's — «Ч45 – 3, Абсолют – 7».</summary>
+    public static ExtraResultColumn RankingPlaces { get; } = new("ranking.places", "ResultColumn.RankingPlaces", ColumnKind.Text, null, null);
+
+    /// <summary>True for a column of the team rankings: the value is the team's, not the member's.</summary>
+    public bool IsRanking => ReferenceEquals(this, RankingGroup) || ReferenceEquals(this, RankingPlaces);
+
+    /// <summary>True when a template saved before the column existed shows it: a plugin's column (it is what the
+    /// discipline is about) and the group of a table that mixes groups.</summary>
+    public bool ShownByDefault => Plugin is not null || ReferenceEquals(this, RankingGroup);
+
+    /// <summary>The team's other places as one text; blank for none.</summary>
+    public static string PlacesText(ParticipantDayResult result) =>
+        string.Join(", ", result.ExtraPlaces.Select(p => $"{p.Name} – {p.Place}"));
+
     /// <summary>True for a time / number column (centred, kept on one line); false for text.</summary>
     public bool IsNumeric => Kind is ColumnKind.Number or ColumnKind.Time;
 
     /// <summary>The cell text for one result: the plugin's formatted value, or the participant's field value.</summary>
     public string Format(ParticipantDayResult result, IReadOnlyDictionary<string, string>? fields)
     {
+        if (ReferenceEquals(this, RankingPlaces))
+            return PlacesText(result);
         if (FieldKey is { } key)
             return fields is not null && fields.TryGetValue(key, out var value) ? value : string.Empty;
         if (Plugin is null || result.Extra.Count == 0)

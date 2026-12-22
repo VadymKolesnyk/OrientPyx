@@ -48,8 +48,23 @@ public enum ReadinessKind
     /// <summary>A veterans' relay team whose runners' ages add up to less than the group's «Мін. сума віку».</summary>
     RelayAgeSumTooLow,
 
-    /// <summary>A mixed relay team («МІКС») with no woman on its legs.</summary>
+    /// <summary>A mixed relay team («МІКС») with no woman on its legs, or a mixed rogaine team with none.</summary>
     RelayWithoutWoman,
+
+    /// <summary>A mixed rogaine team with no man.</summary>
+    TeamWithoutMan,
+
+    /// <summary>A rogaine team of other than 2–3 runners.</summary>
+    TeamSize,
+
+    /// <summary>A rogaine of 12 hours or longer and nobody of 18 or older in the team.</summary>
+    TeamWithoutAdult,
+
+    /// <summary>A rogaine runner younger than 16.</summary>
+    RunnerUnder16,
+
+    /// <summary>A group added to a team ranking («Заліки») ran under other conditions: its teams do not count there.</summary>
+    TeamRankingConditions,
 
     /// <summary>A «знятий перегін» of a group that its course(s) no longer have: it takes nothing off.</summary>
     NeutralLegNotOnCourse,
@@ -67,6 +82,7 @@ public enum ReadinessTarget
     Group,
     Participant,
     RelayTeam,
+    TeamRankings,
     NumberVariants,
     TeamStandings
 }
@@ -114,6 +130,9 @@ public sealed record ReadinessIssue(ReadinessKind Kind, ReadinessTarget Target, 
     public Guid? GroupSettingsId { get; init; }
     public Guid? TeamId { get; init; }
 
+    /// <summary>The team runs legs (a relay); false for a rogaine team — which «Команди» to open.</summary>
+    public bool TeamHasLegs { get; init; } = true;
+
     /// <summary>«Варіанти за номерами»: the row's number and leg.</summary>
     public int? TeamNumber { get; init; }
     public int? Leg { get; init; }
@@ -154,7 +173,8 @@ public static class ReadinessRules
             or ReadinessKind.RelayLegWithoutVariant
             or ReadinessKind.UnknownDiscipline
             or ReadinessKind.RelayLegCourse
-            or ReadinessKind.RelayRunnerWithoutLeg => ReadinessSeverity.Error,
+            or ReadinessKind.RelayRunnerWithoutLeg
+            or ReadinessKind.TeamRankingConditions => ReadinessSeverity.Error,
         ReadinessKind.ClockOffsetsActive => ReadinessSeverity.Info,
         _ => ReadinessSeverity.Warning
     };

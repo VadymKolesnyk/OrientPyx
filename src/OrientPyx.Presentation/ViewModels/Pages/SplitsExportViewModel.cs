@@ -291,6 +291,7 @@ public sealed partial class SplitsExportViewModel : PageViewModelBase
         // «Зняті перегони» — the same words as the result protocol and the read-out panel.
         NeutralLegsLabel: Localization.Get("Protocols.Section.NeutralLegs"),
         NeutralLegTip: Localization.Get("FinishRead.Splits.NeutralLeg"),
+        TeamGapTip: Localization.Get("FinishRead.Splits.TeamGap"),
         NeutralTooltip: Localization.Get("FinishRead.Splits.Neutral"),
         StartMark: Localization.Get("NeutralLegs.StartMark"),
         FinishMark: Localization.Get("NeutralLegs.FinishMark"));

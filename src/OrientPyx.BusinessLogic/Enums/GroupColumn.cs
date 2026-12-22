@@ -25,5 +25,8 @@ public enum GroupColumn
 
     /// <summary>«Макс. запізнення»: how long after the time limit a finish still counts; later is OVT (rogaine,
     /// score-by-time).</summary>
-    MaxLate
+    MaxLate,
+
+    /// <summary>«Інтервал відмітки»: how far apart the members of a team may punch a control (rogaine).</summary>
+    PunchInterval
 }

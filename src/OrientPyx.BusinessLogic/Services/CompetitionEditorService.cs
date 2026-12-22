@@ -505,6 +505,22 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             await CarryClockOffsetAsync(before, point, cancellationToken);
     }
 
+    public async Task<int> SetControlPointPointsFromCodesAsync(bool overwrite, CancellationToken cancellationToken = default)
+    {
+        await EnsureDayEditableAsync(CurrentDayId, cancellationToken);
+        var changed = 0;
+        foreach (var point in await _eventStore.GetControlPointsAsync(FolderPath, CurrentDayId, cancellationToken))
+        {
+            if (ControlPoint.PointsFromCode(point.Code, point.Type) is not { } points
+                || point.Points == points || (point.Points is not null && !overwrite))
+                continue;
+            point.Points = points;
+            await _eventStore.UpdateControlPointAsync(FolderPath, point, cancellationToken);
+            changed++;
+        }
+        return changed;
+    }
+
     public async Task DeleteControlPointAsync(Guid pointId, CancellationToken cancellationToken = default)
     {
         await EnsureDayEditableAsync(CurrentDayId, cancellationToken);
@@ -841,6 +857,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             DisciplineOverride = row.DisciplineOverride,
             TimeLimitSeconds = row.TimeLimitSeconds,
             MaxLateSeconds = row.MaxLateSeconds,
+            PunchIntervalSeconds = row.PunchIntervalSeconds,
             RequiredControlCount = row.RequiredControlCount,
             PenaltyPerMinute = row.PenaltyPerMinute,
             CourseSetter = (row.CourseSetter ?? string.Empty).Trim(),
@@ -1506,18 +1523,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         return counts;
     }
 
-    public async Task SetParticipantRegionAsync(Guid participantId, Guid? regionId, CancellationToken cancellationToken = default)
-    {
-        var folder = FolderPath;
-        var participants = await _eventStore.GetParticipantsAsync(folder, cancellationToken);
-        var participant = participants.FirstOrDefault(p => p.Id == participantId);
-        if (participant is null)
-            return;
-
-        // Competition-level, so it lives on the participant identity row.
-        participant.RegionId = regionId;
-        await _eventStore.UpdateParticipantAsync(folder, participant, cancellationToken);
-    }
+    public Task SetParticipantRegionAsync(Guid participantId, Guid? regionId, CancellationToken cancellationToken = default)
+        => _eventStore.SetParticipantRegionAsync(FolderPath, participantId, regionId, cancellationToken);
 
     public Task<IReadOnlyList<Club>> GetClubsAsync(CancellationToken cancellationToken = default)
     {
@@ -1592,17 +1599,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         return counts;
     }
 
-    public async Task SetParticipantClubAsync(Guid participantId, Guid? clubId, CancellationToken cancellationToken = default)
-    {
-        var folder = FolderPath;
-        var participants = await _eventStore.GetParticipantsAsync(folder, cancellationToken);
-        var participant = participants.FirstOrDefault(p => p.Id == participantId);
-        if (participant is null)
-            return;
-
-        participant.ClubId = clubId;
-        await _eventStore.UpdateParticipantAsync(folder, participant, cancellationToken);
-    }
+    public Task SetParticipantClubAsync(Guid participantId, Guid? clubId, CancellationToken cancellationToken = default)
+        => _eventStore.SetParticipantClubAsync(FolderPath, participantId, clubId, cancellationToken);
 
     public Task<IReadOnlyList<Dussh>> GetDusshesAsync(CancellationToken cancellationToken = default)
     {
@@ -1677,17 +1675,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         return counts;
     }
 
-    public async Task SetParticipantDusshAsync(Guid participantId, Guid? dusshId, CancellationToken cancellationToken = default)
-    {
-        var folder = FolderPath;
-        var participants = await _eventStore.GetParticipantsAsync(folder, cancellationToken);
-        var participant = participants.FirstOrDefault(p => p.Id == participantId);
-        if (participant is null)
-            return;
-
-        participant.DusshId = dusshId;
-        await _eventStore.UpdateParticipantAsync(folder, participant, cancellationToken);
-    }
+    public Task SetParticipantDusshAsync(Guid participantId, Guid? dusshId, CancellationToken cancellationToken = default)
+        => _eventStore.SetParticipantDusshAsync(FolderPath, participantId, dusshId, cancellationToken);
 
     public async Task<IReadOnlyList<ParticipantDayRow>> GetParticipantDayRowsAsync(CancellationToken cancellationToken = default)
     {
@@ -2116,19 +2105,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var collides = trimmed.Length > 0 && links.Any(l =>
             l.Id != existing.Id && TextKey.Same(l.Chip.Trim(), trimmed));
         if (collides)
-            trimmed = existing.Chip;
+            return;
 
-        await _eventStore.UpdateParticipantDayAsync(folder, new ParticipantDay
-        {
-            Id = existing.Id,
-            EventDayId = dayId,
-            ParticipantId = participantId,
-            Order = existing.Order,
-            GroupId = existing.GroupId,
-            Chip = trimmed,
-            StartTime = existing.StartTime,
-            OutOfCompetition = existing.OutOfCompetition
-        }, cancellationToken);
+        // Only the chip: the row's other cells may be saving at this very moment.
+        await _eventStore.SetParticipantDayChipsBatchAsync(folder, [(participantId, dayId, trimmed)], cancellationToken);
     }
 
     public async Task<int> SetParticipantDayChipsBatchAsync(
@@ -2160,8 +2140,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (existing is null)
             return;
 
-        existing.StartTime = startTime;
-        await _eventStore.UpdateParticipantDayAsync(folder, existing, cancellationToken);
+        await _eventStore.SetParticipantDayStartTimeAsync(folder, existing.Id, startTime, cancellationToken);
     }
 
     public async Task SetParticipantDayOutOfCompetitionAsync(Guid participantId, Guid dayId, bool outOfCompetition, CancellationToken cancellationToken = default)
@@ -2173,8 +2152,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (existing is null)
             return;
 
-        existing.OutOfCompetition = outOfCompetition;
-        await _eventStore.UpdateParticipantDayAsync(folder, existing, cancellationToken);
+        await _eventStore.SetParticipantDayOutOfCompetitionAsync(folder, existing.Id, outOfCompetition, cancellationToken);
     }
 
     public async Task SetParticipantDayResultStatusAsync(Guid participantId, Guid dayId, FinishStatus? status, CancellationToken cancellationToken = default)
@@ -2549,7 +2527,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         {
             ExtraColumns = ExtraResultColumn.ForDay(_strategies, disciplines, fieldDefs.Select(CustomField.From))
         };
-        return (data, results);
+        return (WithRankingSections(data, snapshot, day), results);
     }
 
     // The group's control count as the protocol prints it: blank order ⇒ unknown (null). For the «mixed» pattern the
@@ -3303,7 +3281,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         // Rogaine team-common controls, computed once per (group, team): a control counts for the team only
         // when every member punched it. Members of a team share this set, so cache it by team.
-        var teamCommonCache = new Dictionary<(Guid GroupId, Guid Team), IReadOnlySet<string>?>();
+        var teamCommonCache = new Dictionary<(Guid GroupId, Guid Team), TeamTally>();
 
         var views = new Dictionary<Guid, SplitsView>();
         foreach (var link in links)
@@ -3319,7 +3297,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             var discipline = gs?.DisciplineOverride ?? dayDefault;
             var strategy = _strategies.For(discipline);
 
-            IReadOnlySet<string>? teamCommon = null;
+            TeamTally? teamCommon = null;
             if (strategy.Competitors == CompetitorModel.Team)
             {
                 if (link.TeamId is { } team)
@@ -3328,7 +3306,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     if (!teamCommonCache.TryGetValue(cacheKey, out teamCommon))
                     {
                         teamCommon = ComputeTeamCommonControls(
-                            links, gid, team, settingsByGroup, latestByChip, inputs.StartFinishCodes, inputs.DisabledCodes);
+                            strategy, links, gid, team, settingsByGroup, latestByChip, inputs.StartFinishCodes, inputs.DisabledCodes);
                         teamCommonCache[cacheKey] = teamCommon;
                     }
                 }
@@ -3394,7 +3372,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     // GetFinishSplitsAsync assembles for a single readout, factored to run per member without re-querying).
     private SplitsView BuildSplitsForLink(
         DaySplitInputs inputs, GroupDaySettings? gs, DisciplineId discipline,
-        ParticipantDay link, FinishReadout readout, IReadOnlySet<string>? teamCommon,
+        ParticipantDay link, FinishReadout readout, TeamTally? teamCommon,
         IReadOnlyList<CourseVariantData> scatterVariants, ParticipantDayResult? result = null)
     {
         // §11.4: a relay leg is judged against its own named course (Р-44), when it has one.
@@ -3410,12 +3388,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var punches = DecodePunchTimes(readout.PunchTimes)
             .Where(p => !inputs.StartFinishCodes.Contains(p.ControlCode.Trim()))
             .ToList();
-        var start = _strategies.For(discipline).ResolveStart(new StartContext
-        {
-            ChipStart = readout.StartTime,
-            AssignedStart = link.StartTime,
-            FinishTime = CourseCodes.DateAnchor(readout)
-        });
+        var start = _strategies.For(discipline).ResolveStart(CourseCodes.StartOf(readout, link.StartTime, gs));
         // A relay leg runs from its start in the sequence — the previous leg's finish or the restart (Р-28, Р-29).
         if (result?.Leg is { } leg && result.Team is not null)
             start = leg.Start;
@@ -3440,47 +3413,39 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             FinishTime = readout.FinishTime,
             TimeLimit = gs?.TimeLimitSeconds is { } secs ? TimeSpan.FromSeconds(secs) : null,
             PenaltyPerMinute = gs?.PenaltyPerMinute,
-            TeamCommonControls = teamCommon,
+            TeamCommonControls = teamCommon?.Scored,
             CourseVariants = scatterVariants
         };
 
-        var view = _strategies.For(discipline).BuildSplits(context);
+        var view = TeamControls.Mark(_strategies.For(discipline).BuildSplits(context), teamCommon?.TooFar);
         return legCourse is null ? view : view with { VariantCode = legCourse.Code };
     }
 
-    // The rogaine team's common controls (every member punched them) for one (group, team) on the day —
-    // the synchronous counterpart to TeamCommonControlsAsync, over already-loaded links/readouts.
-    private IReadOnlySet<string>? ComputeTeamCommonControls(
-        IReadOnlyList<ParticipantDay> links, Guid groupId, Guid teamId,
+    /// <summary>What a rogaine team scored (<see cref="TeamControls"/>): the counted controls and those lost to the punch
+    /// interval.</summary>
+    private sealed record TeamTally(IReadOnlySet<string> Scored, IReadOnlyDictionary<string, TeamPunchGap> TooFar);
+
+    // The controls a rogaine team (one group's members on one team of the day) scored, each member by their latest
+    // read-out — the set RogaineStrategy.Rank counts. A «поза конкурсом» member's punches do not count there, so they do
+    // not here, unless the whole team runs so (nothing is scored then; the marks still need a basis).
+    private TeamTally ComputeTeamCommonControls(
+        IDisciplineStrategy strategy, IReadOnlyList<ParticipantDay> links, Guid groupId, Guid teamId,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup,
         IReadOnlyDictionary<string, FinishReadout> latestByChip,
         HashSet<string> startFinishCodes, HashSet<string> disabledCodes)
     {
         var mates = links.Where(l => l.GroupId == groupId && l.TeamId == teamId).ToList();
+        if (mates.Any(m => !m.OutOfCompetition))
+            mates.RemoveAll(m => m.OutOfCompetition);
 
-        HashSet<string>? common = null;
-        foreach (var mate in mates)
-        {
-            GroupDaySettings? gs = mate.GroupId is { } gid && settingsByGroup.TryGetValue(gid, out var s) ? s : null;
-            var allowed = new HashSet<string>(
-                CourseControls(gs?.CourseOrder, startFinishCodes, disabledCodes),
-                StringComparer.OrdinalIgnoreCase);
-
-            var punched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (latestByChip.TryGetValue(mate.Chip.Trim(), out var readout))
-                foreach (var p in DecodePunchTimes(readout.PunchTimes))
-                {
-                    var code = p.ControlCode.Trim();
-                    if (code.Length > 0 && allowed.Contains(code))
-                        punched.Add(code);
-                }
-
-            if (common is null)
-                common = punched;
-            else
-                common.IntersectWith(punched);
-        }
-        return common;
+        var settings = settingsByGroup.GetValueOrDefault(groupId);
+        var allowed = CourseControls(settings?.CourseOrder, startFinishCodes, disabledCodes);
+        var (scored, tooFar) = TeamControls.Of(
+            mates.Select(mate => TeamControls.PunchesOf(
+                latestByChip.TryGetValue(mate.Chip.Trim(), out var readout) ? DecodePunchTimes(readout.PunchTimes) : [],
+                allowed)).ToList(),
+            TeamControls.IntervalOf(strategy, settings));
+        return new TeamTally(scored, tooFar);
     }
 
     // Counts the running controls in a free-form course order ("S1 31 32 33 F"), excluding the day's
@@ -4210,27 +4175,15 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         return settings.Any(s => _strategies.For(s.DisciplineOverride ?? dayDefault).UsesControlPointPoints);
     }
 
-    // The controls every member of the given link's rogaine team punched (the team's common set), so the
-    // splits panel/printout can mark which controls count toward the team. The team is the day members
-    // of the same group on the same team of the day (ParticipantDay.TeamId). Null when the runner has no team (then
-    // there is no team annotation), or when only that one member's set is available. Each teammate's set is
-    // built from their latest read-out, the same way ScoreDetailFor does for the day results.
-    private async Task<IReadOnlySet<string>?> TeamCommonControlsAsync(
-        string folder, Guid dayId, ParticipantDay link, IReadOnlyList<ParticipantDay> links,
+    // The controls the given link's rogaine team scored, for the splits panel / printout (TeamCommonControls). Null when
+    // the runner has no team — поза конкурсом, nothing to annotate.
+    private async Task<TeamTally?> TeamCommonControlsAsync(
+        IDisciplineStrategy strategy, string folder, Guid dayId, ParticipantDay link, IReadOnlyList<ParticipantDay> links,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup, HashSet<string> startFinishCodes,
         HashSet<string> disabledCodes, CancellationToken cancellationToken)
     {
-        if (link.TeamId is not { } teamId)
-            return null; // teamless runner — поза конкурсом, nothing to annotate
-
-        var mates = links.Where(l => l.GroupId == link.GroupId && l.TeamId == teamId).ToList();
-
-        // A поза конкурсом member's punches don't count toward the team total, so they don't shape the
-        // common-controls annotation either. Drop them unless the whole team is поза конкурсом (then there
-        // is nothing scoring to intersect, so fall back to all mates so the annotation still has a basis).
-        var scoring = mates.Where(m => !m.OutOfCompetition).ToList();
-        if (scoring.Count > 0)
-            mates = scoring;
+        if (link.GroupId is not { } groupId || link.TeamId is not { } teamId)
+            return null;
 
         var readouts = await ReadJudgedReadoutsAsync(folder, dayId, cancellationToken);
         var latestByChip = new Dictionary<string, FinishReadout>(TextKey.Comparer);
@@ -4242,31 +4195,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             if (!latestByChip.TryGetValue(key, out var cur) || r.Order > cur.Order)
                 latestByChip[key] = r;
         }
-
-        HashSet<string>? common = null;
-        foreach (var mate in mates)
-        {
-            GroupDaySettings? gs = mate.GroupId is { } gid && settingsByGroup.TryGetValue(gid, out var s) ? s : null;
-            var allowed = new HashSet<string>(
-                CourseControls(gs?.CourseOrder, startFinishCodes, disabledCodes),
-                StringComparer.OrdinalIgnoreCase);
-
-            var punched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (latestByChip.TryGetValue(mate.Chip.Trim(), out var readout))
-                foreach (var p in DecodePunchTimes(readout.PunchTimes))
-                {
-                    var code = p.ControlCode.Trim();
-                    if (code.Length > 0 && allowed.Contains(code))
-                        punched.Add(code);
-                }
-
-            if (common is null)
-                common = punched;
-            else
-                common.IntersectWith(punched);
-        }
-
-        return common;
+        return ComputeTeamCommonControls(strategy, links, groupId, teamId, settingsByGroup, latestByChip, startFinishCodes, disabledCodes);
     }
 
     public async Task<SplitsView?> GetFinishSplitsAsync(Guid readoutId, CancellationToken cancellationToken = default, Guid? forDayId = null)
@@ -4329,10 +4258,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // Rogaine team annotation: when this chip's holder runs a rogaine team, work out which controls
         // the whole team punched so the passage/course can mark the ones that count for the team. Null for
         // a non-rogaine row, an unknown chip or a teamless runner (no annotation shown).
-        IReadOnlySet<string>? teamCommon = null;
+        TeamTally? teamCommon = null;
         if (link is not null && _strategies.For(discipline).Competitors == CompetitorModel.Team)
             teamCommon = await TeamCommonControlsAsync(
-                folder, dayId, link, links, settingsByGroup, startFinishCodes, disabledCodes, cancellationToken);
+                _strategies.For(discipline), folder, dayId, link, links, settingsByGroup, startFinishCodes, disabledCodes, cancellationToken);
 
         // Scatter variants for the runner's group, so the strategy can auto-detect which order they ran.
         // Empty for a non-scatter group or an unknown chip (no group).
@@ -4352,12 +4281,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             .Where(p => !startFinishCodes.Contains(p.ControlCode.Trim()))
             .ToList();
         var start = (link is null ? _strategies.For(DisciplineId.SetCourse) : _strategies.For(discipline))
-            .ResolveStart(new StartContext
-            {
-                ChipStart = readout.StartTime,
-                AssignedStart = link?.StartTime,
-                FinishTime = CourseCodes.DateAnchor(readout)
-            });
+            .ResolveStart(CourseCodes.StartOf(readout, link?.StartTime, gs));
         // A relay leg's splits run from the leg's start in the sequence (Р-27…Р-29) — the previous leg's finish or the
         // restart; leg 1 from its start punch, own start or the mass start — for every read-out of the chip (an
         // earlier one too: the read-out log judges it the same way), against the leg's own course.
@@ -4408,7 +4332,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             // the strategy apply its default (rogaine = 1 бал/min); an unknown chip (no group) has neither.
             TimeLimit = gs?.TimeLimitSeconds is { } secs ? TimeSpan.FromSeconds(secs) : null,
             PenaltyPerMinute = gs?.PenaltyPerMinute,
-            TeamCommonControls = teamCommon,
+            TeamCommonControls = teamCommon?.Scored,
             CourseVariants = scatterVariants
         };
 
@@ -4417,7 +4341,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // list of every punch in chip order — the raw passage, which is what's wanted for an unknown chip
         // (the scored layout would instead drop every punch as "not an allowed control" and show nothing).
         var strategy = link is null ? _strategies.For(DisciplineId.SetCourse) : _strategies.For(discipline);
-        var view = strategy.BuildSplits(context);
+        var view = TeamControls.Mark(strategy.BuildSplits(context), teamCommon?.TooFar);
         return legCourse is null ? view : view with { VariantCode = legCourse.Code };
     }
 
@@ -5096,7 +5020,9 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             return null;
 
         // Take the chip away from any OTHER participant who holds it on this day, so it ends up unique.
+        // Both chips in one write, and nothing but the chips: the rows' other cells may be saving at the same moment.
         Guid? previousHolder = null;
+        List<(Guid ParticipantId, Guid DayId, string Chip)> chips = [];
         if (trimmed.Length > 0)
         {
             var other = links.FirstOrDefault(l =>
@@ -5104,32 +5030,13 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 TextKey.Same(l.Chip.Trim(), trimmed));
             if (other is not null)
             {
-                await _eventStore.UpdateParticipantDayAsync(folder, new ParticipantDay
-                {
-                    Id = other.Id,
-                    EventDayId = dayId,
-                    ParticipantId = other.ParticipantId,
-                    Order = other.Order,
-                    GroupId = other.GroupId,
-                    Chip = string.Empty,
-                    StartTime = other.StartTime,
-                    OutOfCompetition = other.OutOfCompetition
-                }, cancellationToken);
+                chips.Add((other.ParticipantId, dayId, string.Empty));
                 previousHolder = other.ParticipantId;
             }
         }
 
-        await _eventStore.UpdateParticipantDayAsync(folder, new ParticipantDay
-        {
-            Id = target.Id,
-            EventDayId = dayId,
-            ParticipantId = participantId,
-            Order = target.Order,
-            GroupId = target.GroupId,
-            Chip = trimmed,
-            StartTime = target.StartTime,
-            OutOfCompetition = target.OutOfCompetition
-        }, cancellationToken);
+        chips.Add((participantId, dayId, trimmed));
+        await _eventStore.SetParticipantDayChipsBatchAsync(folder, chips, cancellationToken);
 
         return previousHolder;
     }
@@ -5154,24 +5061,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (other is null)
             return null;
 
-        // Give the other holder the chip this participant is giving up, then take theirs. Order does
-        // not matter here — both rows are written explicitly, so no intermediate state is persisted.
-        await _eventStore.UpdateParticipantDayAsync(folder, WithChip(other, dayId, handBack), cancellationToken);
-        await _eventStore.UpdateParticipantDayAsync(folder, WithChip(target, dayId, trimmed), cancellationToken);
+        // Give the other holder the chip this participant is giving up and take theirs — one write, only the chips.
+        await _eventStore.SetParticipantDayChipsBatchAsync(folder,
+            [(other.ParticipantId, dayId, handBack), (participantId, dayId, trimmed)], cancellationToken);
         return other.ParticipantId;
     }
-
-    private static ParticipantDay WithChip(ParticipantDay source, Guid dayId, string chip) => new()
-    {
-        Id = source.Id,
-        EventDayId = dayId,
-        ParticipantId = source.ParticipantId,
-        Order = source.Order,
-        GroupId = source.GroupId,
-        Chip = chip,
-        StartTime = source.StartTime,
-        OutOfCompetition = source.OutOfCompetition
-    };
 
     public async Task<bool> ToggleRentalChipAsync(string number, CancellationToken cancellationToken = default)
     {
@@ -5837,7 +5731,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // so a competition run without numbers publishes too.
         // A plugin column may stay out of the online results (ResultColumnDef.Online — weighted relay's «T·K», which
         // the site's «Результат» already shows): neither offered in the online columns nor sent.
-        var extraColumns = data.ExtraColumns.Where(c => c.Plugin?.Online != false).ToList();
+        // The site has one row per runner, in their own group: «Інші заліки» says the other places, «Група» would only
+        // repeat the group.
+        var extraColumns = data.ExtraColumns
+            .Where(c => c.Plugin?.Online != false && !ReferenceEquals(c, ExtraResultColumn.RankingGroup))
+            .ToList();
         var rows = new List<OnlineResultRow>();
         var unnumbered = 0;
         // bib -> every holder's name. Two participants with one number (e.g. after merging people) would put two
@@ -5909,7 +5807,10 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         {
             Teams = OnlineTeams(data, extraColumns, OnlineGroupName),
             ExtraColumns = extraColumns
-                .Select(c => new OnlineExtraColumn(c.Key, c.LabelKey, IsPlugin: c.Plugin is not null))
+                .Select(c => new OnlineExtraColumn(c.Key, c.LabelKey, IsPlugin: c.Plugin is not null)
+                {
+                    ShownByDefault = c.Plugin is not null || c.IsRanking
+                })
                 .ToList(),
             InapplicableColumns = ResultColumnInfo.Inapplicable(data.Groups),
         };
@@ -6055,7 +5956,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var subtitle = !string.IsNullOrWhiteSpace(info?.Name) ? info!.Name : CurrentEvent.Name;
 
         // Pre-compute, per group, the leader's clean result so the «Відставання» (gap) column can be filled.
-        var groupsByName = data.Groups.ToDictionary(g => g.Name, TextKey.Comparer);
+        var groupsByName = data.Sections.ToDictionary(g => g.Name, TextKey.Comparer);
 
         var columns = settings!.EffectiveColumns; // one shared column layout for every file
         var documents = new List<MonitorFileDocument>(files.Count);
@@ -6084,7 +5985,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var data = await GetResultProtocolDataAsync(dayId, cancellationToken);
         var info = await _eventStore.GetCompetitionInfoAsync(FolderPath, cancellationToken);
         var subtitle = !string.IsNullOrWhiteSpace(info?.Name) ? info!.Name : CurrentEvent.Name;
-        var groupsByName = data.Groups.ToDictionary(g => g.Name, TextKey.Comparer);
+        var groupsByName = data.Sections.ToDictionary(g => g.Name, TextKey.Comparer);
 
         return BuildMonitorDocument(file, columns, data, groupsByName, subtitle, labels);
     }
@@ -6108,7 +6009,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(labels);
-        var groupsByName = source.Data.Groups.ToDictionary(g => g.Name, TextKey.Comparer);
+        var groupsByName = source.Data.Sections.ToDictionary(g => g.Name, TextKey.Comparer);
         return BuildMonitorDocument(file, columns, source.Data, groupsByName, source.Subtitle, labels);
     }
 
@@ -6121,7 +6022,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     {
         // The chosen groups in day order; an empty selection means "all groups of the day".
         var chosen = file.GroupNames.Count == 0
-            ? data.Groups
+            ? data.Sections
             : file.GroupNames
                 .Select(n => groupsByName.GetValueOrDefault(n))
                 .Where(g => g is not null)
@@ -6225,7 +6126,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 ResultColumn.Status => StatusText(res, labels),
                 ResultColumn.Score => res.Score?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 ResultColumn.Points => res.Points?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty,
-                ResultColumn.Extra => col.Extra?.Format(res, r.Fields) ?? string.Empty,
+                ResultColumn.Extra => col.Extra is { } extra ? r.Extra(extra) : string.Empty,
                 _ => string.Empty,
             });
 

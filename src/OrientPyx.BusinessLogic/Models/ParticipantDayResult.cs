@@ -98,6 +98,12 @@ public sealed record ParticipantDayResult(
     public decimal? Points { get; init; }
 
     /// <summary>
+    /// The team's places in the rankings of the day besides its own group's (<see cref="Place"/>), in the protocol's order
+    /// — «Ч45 – 3, Абсолют – 7» (a rogaine's «Заліки»); empty otherwise.
+    /// </summary>
+    public IReadOnlyList<TeamRankingPlace> ExtraPlaces { get; init; } = [];
+
+    /// <summary>
     /// The awarded sports rank («виконаний розряд», Додаток 90) earned by this result, or null when none.
     /// Computed per group from the group's rank level and the course-rank-vs-result-percentage lookup in the
     /// editable qualification table (or «МСУ» for the top-N when the group sets a master count). Blank for a

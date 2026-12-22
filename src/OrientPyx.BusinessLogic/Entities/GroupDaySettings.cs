@@ -44,6 +44,13 @@ public class GroupDaySettings
     public int? MaxLateSeconds { get; set; }
 
     /// <summary>
+    /// «Інтервал відмітки» in seconds: how far apart in time the members of a team may punch a control for it to score.
+    /// Null = the discipline's default (<see cref="IDisciplineStrategy.DefaultPunchInterval"/>, 1 min for rogaine),
+    /// 0 = not checked. Only the formats that use <see cref="GroupColumn.PunchInterval"/> read it.
+    /// </summary>
+    public int? PunchIntervalSeconds { get; set; }
+
+    /// <summary>
     /// Overrides the competition-wide course-setter (<see cref="CompetitionInfo.CourseSetter"/>) for this
     /// group on this day; blank means the group inherits the competition default. Printed in the group's
     /// protocol caption.

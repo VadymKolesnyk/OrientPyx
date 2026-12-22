@@ -1317,10 +1317,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     };
 
     private static string FormatSpan(TimeSpan? t) =>
-        t is { } v ? (v.TotalHours >= 1
-            ? v.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)
-            : v.ToString(@"m\:ss", CultureInfo.InvariantCulture))
-        : string.Empty;
+        TimeFormat.Span(t);
 
     private static string FormatClock(TimeSpan? t) =>
         t is { } v ? v.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture) : string.Empty;

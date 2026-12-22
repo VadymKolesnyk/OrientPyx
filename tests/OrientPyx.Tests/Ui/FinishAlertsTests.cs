@@ -121,6 +121,8 @@ public sealed class FinishAlertsTests
             Assert.NotEqual(Avalonia.Controls.WindowState.Minimized, await _app.OnUiAsync(() => _app.Window.WindowState));
 
             // The eye of «У програмі» pops the very toast a read-out would show, over the open dialog.
+            // Toasts of the tests before it may fill the corner (the oldest makes room, the count stays): start empty.
+            await _app.OnUiAsync(() => _app.Vm.Toasts.Items.Clear());
             var toastsBefore = _app.Vm.Toasts.Items.Count;
             await _app.OnUiAsync(() => dialog.ShowCollectChipToastCommand.Execute(null));
             await _app.WaitUntilAsync(() => _app.Vm.Toasts.Items.Count > toastsBefore, what: "example toast shown");

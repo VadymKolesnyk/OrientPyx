@@ -170,22 +170,23 @@ public partial class RelayTeamsView : UserControl
             .Combo("RelayTeams.Col.Region",
                    nameof(RelayTeamRowViewModel.RegionOptions),
                    nameof(RelayTeamRowViewModel.SelectedRegion),
-                   nameof(RegionOption.Label), minWidth: 150)
-            // A rogaine team has no team «П/К» or status ruling: each member has their own (on «Учасники»).
-            .Check("RelayTeams.Col.OutOfCompetition", nameof(RelayTeamRowViewModel.OutOfCompetition),
+                   nameof(RegionOption.Label), minWidth: 150);
+        // A rogaine team has no team «П/К» or status ruling: each member has their own (on «Учасники»).
+        if (!_vm.ShowsRogaine)
+            builder.Check("RelayTeams.Col.OutOfCompetition", nameof(RelayTeamRowViewModel.OutOfCompetition),
                    enabledPath: nameof(RelayTeamRowViewModel.HasLegs));
         // «Набір на команду» (Р-41): the team's own course set, when some group uses team sets.
         if (_vm.ShowCourseSetColumn)
             builder.Text("RelayTeams.Col.CourseSet", nameof(RelayTeamRowViewModel.CourseSetText),
                   editPath: nameof(RelayTeamRowViewModel.CourseSetText), minWidth: 110,
                   placeholderPath: nameof(RelayTeamRowViewModel.CourseSetPlaceholder));
-        builder
-            .Combo("RelayTeams.Col.StatusOverride",
+        if (!_vm.ShowsRogaine)
+            builder.Combo("RelayTeams.Col.StatusOverride",
                    nameof(RelayTeamRowViewModel.StatusOptions),
                    nameof(RelayTeamRowViewModel.SelectedStatus),
                    nameof(FinishStatusOption.Label), minWidth: 130,
-                   enabledPath: nameof(RelayTeamRowViewModel.HasLegs))
-            .Text("RelayTeams.Col.Legs", nameof(RelayTeamRowViewModel.LegsText), minWidth: 70)
+                   enabledPath: nameof(RelayTeamRowViewModel.HasLegs));
+        builder.Text(_vm.ShowsRogaine ? "RelayTeams.Col.Members" : "RelayTeams.Col.Legs", nameof(RelayTeamRowViewModel.LegsText), minWidth: 70)
             .CellTint(nameof(RelayTeamRowViewModel.HasUnplaced), Avalonia.Media.Brushes.MistyRose);
         // «Склад» (a veterans' relay's sum of ages, a women's / mixed team): red when the team breaks its group's rules.
         if (_vm.ShowCompositionColumn)

@@ -241,7 +241,17 @@ public sealed record PassagePunch(
     TimeSpan? DisplayLeg = null,
     decimal? DisplayLegKm = null,
     double? DisplayPace = null,
-    int? CourseIndex = null);
+    int? CourseIndex = null)
+{
+    /// <summary>Set when the whole rogaine team punched this control but too far apart in time, so it does not score
+    /// for the team (API 7); null otherwise.</summary>
+    public TeamPunchGap? TeamGap { get; init; }
+}
+
+/// <summary>A control the team lost to «Інтервал відмітки» (API 7).</summary>
+/// <param name="Gap">The time between the first and the last member's punch.</param>
+/// <param name="Allowed">The interval the group allows.</param>
+public sealed record TeamPunchGap(TimeSpan Gap, TimeSpan Allowed);
 
 /// <summary>
 /// One control of the prescribed course (ordered layout): its 1-based order, its code, and whether the
@@ -250,7 +260,11 @@ public sealed record PassagePunch(
 /// <see cref="CountsForTeam"/> is true when the whole rogaine team punched this control (it scores for the
 /// team); always false outside a team context.
 /// </summary>
-public sealed record ExpectedControl(int Sequence, string Code, bool Taken, int? Points = null, bool CountsForTeam = false, bool Ignored = false);
+public sealed record ExpectedControl(int Sequence, string Code, bool Taken, int? Points = null, bool CountsForTeam = false, bool Ignored = false)
+{
+    /// <summary>As <see cref="PassagePunch.TeamGap"/> (API 7).</summary>
+    public TeamPunchGap? TeamGap { get; init; }
+}
 
 /// <summary>
 /// One row of the scored (score/choice/rogaine) splits panel: an allowed control, whether it was

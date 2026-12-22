@@ -252,6 +252,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         new(RosterField.ResultStatus, "Participants.Col.ResultStatus", c => c.IsMember),
         new(RosterField.Result, "Participants.Col.Result", c => c.IsMember),
         new(RosterField.Place, "Participants.Col.Place", c => c.IsMember),
+        // «Інші заліки» — only while some day ranks teams of several groups together (DayIds, set on load).
+        new(RosterField.OtherRankings, "ResultColumn.RankingPlaces", c => c.IsMember),
         // Editable «Бонус» (cause) before the computed «Бали» (effect); both dropped on non-scoring days.
         new(RosterField.Bonus, "Participants.Col.Bonus", c => c.IsMember),
         new(RosterField.Score, "Participants.Col.Score", c => c.IsMember),
@@ -384,7 +386,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     private void RebuildDayBands()
         => DayBands = new Controls.DayColumnBuilder(Localization)
             .Build(ShowTeamColumn, ShowScoreColumn, Discounts, RaisedFeeEnabled, PaymentPerDay, _dayBands,
-                _dayResultColumns, CustomFields, _dayUsesRelay);
+                _dayResultColumns, CustomFields, _dayUsesRelay, _dayHasRankings);
 
     // Builds a row's additional-field cells from the loaded values. dayId: the day table the row is on (its undo
     // history), null for a roster row.
@@ -531,6 +533,9 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // Cached flags for the «Бали» (score) result column — true when the day (or any day, for the roster)
     // uses a point-scoring discipline (rogaine). Mirrors the team flags above.
     private bool _dayUsesScore;
+
+    // Some team of the shown day has a place in another ranking («Заліки»): the «Інші заліки» column shows.
+    private bool _dayHasRankings;
     private bool _rosterShowsScore;
 
     /// <summary>True when the current day's discipline scores points — drives the day-grid «Бали» column.</summary>
@@ -1025,7 +1030,13 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 block.DayIds = dayIds;
             }
 
-            var columnsChanged = !merge || _rosterShowsScore != showsScore || relayDaysChanged;
+            var rankingDays = roster.SelectMany(r => r.Days).Where(c => c.Result.ExtraPlaces.Count > 0)
+                .Select(c => c.DayId).Distinct().ToList();
+            var rankings = Blocks.First(b => b.Field == RosterField.OtherRankings);
+            var rankingsChanged = (rankings.DayIds is { Count: > 0 }) != (rankingDays.Count > 0);
+            rankings.DayIds = rankingDays;
+
+            var columnsChanged = !merge || _rosterShowsScore != showsScore || relayDaysChanged || rankingsChanged;
             _rosterShowsScore = showsScore;
 
             RowSync.Sync(Roster, roster,
@@ -1098,11 +1109,13 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             if (_dayResultColumns.Select(c => c.Key).SequenceEqual(resultColumns.Select(c => c.Key)))
                 resultColumns = _dayResultColumns;
 
-            var bandsChanged = !merge || _dayUsesTeam != usesTeam || _dayUsesRelay != usesRelay
+            var hasRankings = rows.Any(r => r.Result.ExtraPlaces.Count > 0);
+            var bandsChanged = !merge || _dayHasRankings != hasRankings || _dayUsesTeam != usesTeam || _dayUsesRelay != usesRelay
                 || _dayUsesScore != usesScore || !ReferenceEquals(_dayResultColumns, resultColumns);
             _dayUsesTeam = usesTeam;
             _dayUsesRelay = usesRelay;
             _dayUsesScore = usesScore;
+            _dayHasRankings = hasRankings;
             _dayResultColumns = resultColumns;
 
             RowSync.Sync(Participants, rows,
@@ -1128,6 +1141,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             _dayUsesTeam = false;
             _dayUsesRelay = false;
             _dayUsesScore = false;
+            _dayHasRankings = false;
             _dayResultColumns = [];
             OnPropertyChanged(nameof(ShowTeamColumn));
             OnPropertyChanged(nameof(ShowScoreColumn));
@@ -1168,7 +1182,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         {
             var (x, y) = (a[i], b[i]);
             if (x.Id != y.Id || x.Label != y.Label || x.MinBirthYear != y.MinBirthYear
-                || x.MaxBirthYear != y.MaxBirthYear || x.ControlCount != y.ControlCount || x.IsRelay != y.IsRelay)
+                || x.MaxBirthYear != y.MaxBirthYear || x.ControlCount != y.ControlCount || x.IsRelay != y.IsRelay || x.AgeOnDay != y.AgeOnDay)
                 return false;
         }
         return true;
@@ -1214,13 +1228,17 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         var options = new List<GroupOption>(groups.Count + (includeNone ? 1 : 0));
         if (includeNone)
             options.Add(new GroupOption(null, string.Empty, Localization));
+        DateTimeOffset? date = null;
+        if (groups.Any(g => _strategies.For(g.DisciplineOverride ?? g.DayDefaultDiscipline).Competitors == CompetitorModel.Team))
+            date = (await _editor.GetDaysAsync()).FirstOrDefault(d => d.Id == dayId)?.Date;
         foreach (var g in groups)
         {
             // The longest course a member may run that day — what their chip must be able to hold.
             var strategy = _strategies.For(g.DisciplineOverride ?? g.DayDefaultDiscipline);
             options.Add(new GroupOption(g.GroupId, g.Name, Localization, g.MinBirthYear, g.MaxBirthYear,
                 sportIdent ? ChipCapacity.NeededPunches(g, strategy) : 0,
-                isRelay: strategy.Competitors == CompetitorModel.TeamWithLegs));
+                isRelay: strategy.Competitors == CompetitorModel.TeamWithLegs,
+                ageOnDay: BusinessLogic.Models.AgeOnDayRule.For(strategy, g.Name, date)));
         }
         return options;
     }
@@ -2752,7 +2770,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     // ── Mark age-window violators "поза конкурсом"
     // Sets «поза конкурсом» (out of competition) on every shown participant whose birth year falls
     // outside their group's allowed age window — the same rule that red-tints the birth-date cell
-    // (Group.ViolatesAgeWindow). In day mode this checks the current day's group; in the roster it
+    // (GroupOption.ViolatesAge). In day mode this checks the current day's group; in the roster it
     // checks each member day's own group (a participant may breach on one day but not another, so it is
     // marked per day). Already-OOC and non-violating rows are left untouched. Each change goes through
     // the existing per-row / per-cell OOC persistence (debounced save / background write), so there is
@@ -2776,10 +2794,9 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             {
                 if (item is not ParticipantRosterRowViewModel row)
                     continue;
-                var year = row.BirthDate?.Year;
                 var cells = row.Days
                     .Where(c => c.IsMember && !c.OutOfCompetition
-                        && Group.ViolatesAgeWindow(year, c.SelectedGroup.MinBirthYear, c.SelectedGroup.MaxBirthYear))
+                        && c.SelectedGroup.ViolatesAge(row.BirthDate))
                     .ToList();
                 if (cells.Count == 0)
                     continue;

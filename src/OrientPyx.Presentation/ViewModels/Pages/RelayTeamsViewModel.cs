@@ -39,6 +39,9 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
     private readonly List<(RelayTeamRowViewModel Row, UndoEntry? Step)> _groupMoveQueue = [];
     private readonly HashSet<RelayTeamRowViewModel> _groupMoveWaiting = [];
     private IReadOnlyList<RelayRunner> _runners = [];
+    // Every team of the day, the ones of the other kind (not listed) too: numbers are unique per day over both.
+    private IReadOnlyList<TeamRow> _dayTeams = [];
+    private IReadOnlyDictionary<Guid, string> _dayGroupNames = new Dictionary<Guid, string>();
     private bool _syncingDay;
 
     public RelayTeamsViewModel(
@@ -73,7 +76,33 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
 
     public override string NavKey => "Nav.RelayTeams";
     public override string TitleKey => "Page.RelayTeams.Title";
-    public override string TextKey => "Page.RelayTeams.Text";
+    public override string TextKey => ShowsRogaine ? "Page.RelayTeams.Text.Rogaine" : "Page.RelayTeams.Text";
+
+    /// <summary>The page opened from «Змагання → Рогейн» lists the rogaine teams, from «Змагання → Естафета» the relay
+    /// ones. Set with <see cref="ShowKind"/> before the page is loaded.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Text))]
+    [NotifyPropertyChangedFor(nameof(NoGroupsText))]
+    private bool _showsRogaine;
+
+    /// <summary>The line of a day without a group of the shown kind.</summary>
+    public string NoGroupsText => Localization.Get(ShowsRogaine ? "RelayTeams.NoRogaineGroups" : "RelayTeams.NoRelayGroups");
+
+    /// <summary>Which teams the next load lists. The other kind's rows go at once, with their pending saves done.</summary>
+    public async Task ShowKind(bool rogaine)
+    {
+        if (ShowsRogaine == rogaine)
+            return;
+        await _pendingSaves.WaitAsync();
+        SelectedTeam = null;
+        Teams.Clear();
+        ShowsRogaine = rogaine;
+        ColumnsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Each kind has its own history: Ctrl+Z never changes a team that is not on the screen.</remarks>
+    public override string UndoKey => ShowsRogaine ? base.UndoKey + ".Rogaine" : base.UndoKey;
 
     public ObservableCollection<DayOption> DayOptions { get; } = [];
 
@@ -202,11 +231,18 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         var (days, data, clubs, regions) = await _busy.RunAsync(async () =>
         {
             var d = await _editor.GetDaysAsync();
-            var t = hasDay ? await _editor.GetTeamsDataAsync() : new TeamsData([], [], []);
+            var all = hasDay ? await _editor.GetTeamsDataAsync() : new TeamsData([], [], []);
             var c = await _editor.GetClubsAsync();
             var r = await _editor.GetRegionsAsync();
-            return (d, t, c, r);
+            return (d, all, c, r);
         });
+        _dayTeams = data.Teams;
+        _dayGroupNames = data.Groups.GroupBy(g => g.GroupId).ToDictionary(g => g.Key, g => g.First().GroupName);
+        data = data with
+        {
+            Groups = data.Groups.Where(g => g.HasLegs != ShowsRogaine).ToList(),
+            Teams = data.Teams.Where(t => t.HasLegs != ShowsRogaine).ToList()
+        };
 
         _syncingDay = true;
         try
@@ -255,7 +291,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             OnPropertyChanged(nameof(HasRelayGroups));
         }
         var showSet = GroupOptions.Any(g => g.CourseMode == RelayCourseMode.TeamSet);
-        var showComposition = data.Teams.Any(t => t.Composition is not null);
+        var showComposition = data.Teams.Any(t => t.Composition is not null || t.TeamComposition is not null);
         if (showSet != ShowCourseSetColumn || showComposition != ShowCompositionColumn)
         {
             ShowCourseSetColumn = showSet;
@@ -465,7 +501,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         var step = CaptureUndoAction(Localization.Get("RelayTeams.Add"));
         await _pendingSaves.WaitAsync();
         var before = Teams.Select(t => t.Id).ToHashSet();
-        var next = (Teams.Select(t => t.Model.Number).Max() ?? 0) + 1;
+        var next = (_dayTeams.Select(t => t.Number).Max() ?? 0) + 1;
         await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.CreateTeamsAsync(group.GroupId, 1, next)));
         await LoadCoreAsync(merge: true);
         if (Teams.FirstOrDefault(t => !before.Contains(t.Id)) is { } created)
@@ -498,7 +534,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         if (rows.Count == 0)
             return;
 
-        var numbers = Teams.ToDictionary(t => t.Id, t => t.Model.Number);
+        var numbers = _dayTeams.ToDictionary(t => t.Id, t => t.Number);
         var holders = new Dictionary<int, Guid>();
         foreach (var (id, number) in numbers)
             if (number is { } n)
@@ -547,7 +583,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
             return;
         }
 
-        var labels = Teams.ToDictionary(t => t.Id, LogLabel);
+        var labels = _dayTeams.ToDictionary(t => t.Id, LogLabel);
         // The whole numbering (numbers passed between teams included) is one undo step.
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AssignNumbers"));
         var saved = await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.SetTeamNumbersAsync(changes)));
@@ -570,6 +606,12 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
     {
         var name = string.IsNullOrWhiteSpace(row.Model.Name) ? "—" : row.Model.Name.Trim();
         return row.SelectedGroup is { } group ? $"{name} ({group.Label})" : name;
+    }
+
+    private string LogLabel(TeamRow team)
+    {
+        var name = string.IsNullOrWhiteSpace(team.Name) ? "—" : team.Name.Trim();
+        return _dayGroupNames.GetValueOrDefault(team.GroupId) is { Length: > 0 } group ? $"{name} ({group})" : name;
     }
 
     private void LogNumberAssignment(
@@ -684,7 +726,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
                 if (row.ToEdit() is not { } edit)
                     return;
                 var holder = edit.Number is { } typed
-                    ? Teams.FirstOrDefault(t => t.Id != row.Id && t.Model.Number == typed)
+                    ? _dayTeams.FirstOrDefault(t => t.Id != row.Id && t.Number == typed)
                     : null;
                 if (holder is not null)
                 {
@@ -735,7 +777,7 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
 
     // «Номер N уже має команда X»: «Поміняти місцями» (X gets this team's stored number, none when it has none) or
     // «Нічого не робити».
-    private Task<bool> AskSwapNumberAsync(RelayTeamRowViewModel row, RelayTeamRowViewModel holder, int number)
+    private Task<bool> AskSwapNumberAsync(RelayTeamRowViewModel row, TeamRow holder, int number)
     {
         var who = LogLabel(holder);
         var hasNumber = row.Model.Number is not null;
@@ -1032,11 +1074,14 @@ public sealed partial class RelayTeamRowViewModel : ObservableObject
     public bool HasUnplaced => Model.Unplaced.Count > 0;
 
     /// <summary>«Склад»: the sum of ages against the group's minimum and the sex rules («сума віку 128 &lt; 135; немає
-    /// жінки»); blank when the group asks nothing.</summary>
-    public string CompositionText => Model.Composition is { } c ? RelayCompositionText.Format(c, Localization) : string.Empty;
+    /// жінки»); of a rogaine team only what is wrong; blank when the group asks nothing.</summary>
+    public string CompositionText =>
+        Model.TeamComposition is { } team ? RelayCompositionText.Format(team, Localization)
+        : Model.Composition is { } c ? RelayCompositionText.Format(c, Localization)
+        : string.Empty;
 
     /// <summary>The team breaks its group's composition rules — the «Склад» cell is red (the result stands).</summary>
-    public bool CompositionBroken => Model.Composition?.IsBroken == true;
+    public bool CompositionBroken => Model.Composition?.IsBroken == true || Model.TeamComposition?.IsBroken == true;
 
     public string StatusText => Model.Result is { } r ? RelayText.TeamStatus(r, Localization) : string.Empty;
 
@@ -1217,7 +1262,7 @@ public sealed partial class RelayLegRowViewModel : ObservableObject
 /// <summary>Shared display text of relay results (the «Команди» page, the day grid, the read-out log).</summary>
 public static class RelayText
 {
-    public static string Time(TimeSpan t) => t.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture);
+    public static string Time(TimeSpan t) => TimeFormat.Result(t);
 
     public static string TeamStatus(TeamDayResult r, ILocalizationService loc)
     {

@@ -54,7 +54,7 @@ public static class McpToolCatalog
     public static readonly string[] ShowPages =
     [
         "participants", "roster", "groups", "controls", "days", "info", "finish", "results", "protocols", "start_protocols",
-        "draw", "mass_start", "relay_teams", "readiness", "dashboard", "chips", "clubs", "regions",
+        "draw", "mass_start", "relay_teams", "rogaine_teams", "team_rankings", "readiness", "dashboard", "chips", "clubs", "regions",
     ];
 
     private static readonly JsonObject ParticipantFields = Map(
@@ -223,7 +223,7 @@ public static class McpToolCatalog
             Obj(Competition, Day,
                 Opt("order", StrArr("Group names in the day's order: the listed groups first in this order, the rest keep their relative order after them.")),
                 Opt("groups", Arr(Obj(Req("name", Str("Group name (an existing one is changed)."))),
-                    "Groups. Fields: name, new_name, course, distance_km, discipline, time_limit_min, max_late_min, penalty_per_min, " +
+                    "Groups. Fields: name, new_name, course, distance_km, discipline, time_limit_min, max_late_min, punch_interval_s (rogaine; 0 = not checked), penalty_per_min, " +
                     "required_controls, min_birth_year, max_birth_year, min_age_sum, points_rule (name or id; null clears), rank_level (none/adult/junior), " +
                     "master_count, course_setter, course_setter_category, entry_fee (null clears). Null clears a value."))),
             McpToolClass.Write, Undoable: true),

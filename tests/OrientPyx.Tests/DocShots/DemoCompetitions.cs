@@ -248,16 +248,16 @@ internal static class DemoCompetitions
                 var team = TeamNames[teamIndex++];
                 var route = b.RandomCourse(codes, 14 + b.Rng.Next(10)).Split(' ').ToList();
                 var run = TimeSpan.FromHours(3) - TimeSpan.FromSeconds(b.Rng.Next(-420, 1500));   // some teams late
+                var members = new List<DemoBuilder.TeamMember>();
                 for (var m = 0; m < 2; m++)
                 {
                     var female = g.Female ?? m == 1;
                     var runner = await b.AddRunnerAsync(g.Name, female, 1980 + b.Rng.Next(25), (bib++).ToString(),
                         b.ChipNumber(7_300_000), At(10, 0), team: team);
-                    var punches = route.ToList();
-                    if (m == 1 && t == 1)
-                        punches.RemoveAt(3);                         // one member skipped a control → it does not count
-                    await b.AddReadoutAsync(1, runner.Chip, punches, At(10, 0), run + TimeSpan.FromSeconds(m * b.Rng.Next(4, 40)));
+                    members.Add(new DemoBuilder.TeamMember(runner.Chip, TimeSpan.FromSeconds(m * b.Rng.Next(4, 40)),
+                        m == 1 && t == 1 ? [route[3]] : null));      // one member skipped a control → it does not count
                 }
+                await b.AddTeamReadoutsAsync(1, route, At(10, 0), run, members);
             }
         }
     }

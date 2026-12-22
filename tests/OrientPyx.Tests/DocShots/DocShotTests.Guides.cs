@@ -57,6 +57,20 @@ public sealed partial class DocShotTests
         await _s.SettleLongAsync();
         await FinishShotAsync("rogaine-finish", "Зчитка рогейну: відмітки учасника команди.", "Змішані");
         await ProtocolPreviewShotAsync("rogaine-protocol", "Протокол рогейну: команди, бали, штраф.");
+
+        // «Заліки»: an «Абсолют» of every group. Added on the page, after the other shots: they show plain groups.
+        var rankings = await _s.PageAsync<TeamRankingsViewModel>(vm => vm.OpenTeamRankingsCommand);
+        await _s.OnUiAsync(() => rankings.AddRankingCommand.ExecuteAsync(null));
+        await _s.WaitUntilAsync(() => rankings.SelectedRow?.CanDelete == true, "«Абсолют» added");
+        await _s.OnUiAsync(() =>
+        {
+            foreach (var cell in rankings.SelectedRow!.Cells)
+                cell.IsOn = true;
+        });
+        await _s.WaitUntilAsync(() => rankings.PointsRows.All(r => r.Options.Count == 2), "every group in «Абсолют»");
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("rogaine-rankings", "«Змагання → Рогейн → Заліки»: залік кожної групи й доданий «Абсолют».");
+        await ProtocolPreviewShotAsync("rogaine-rankings-protocol", "Протокол рогейну з доданим заліком «Абсолют».", scrollTo: "Абсолют");
     }
 
     [DocShotFact]

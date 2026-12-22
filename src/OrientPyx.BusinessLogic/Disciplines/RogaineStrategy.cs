@@ -29,11 +29,18 @@ public sealed class RogaineStrategy : DisciplineStrategyBase
     /// <summary>A finish up to 30 min after the time limit still counts (losing points); later is OVT.</summary>
     public override TimeSpan? DefaultMaxLate => TimeSpan.FromMinutes(30);
 
+    /// <summary>«Інтервал часу між відмітками членів команди на КП — не більше 1 хв» (Правила, розд. XII, п. 11).</summary>
+    public override TimeSpan? DefaultPunchInterval => TimeSpan.FromMinutes(1);
+
+    /// <summary>A team is placed in the absolute and in its age class (Правила, розд. XII, п. 13.2).</summary>
+    public override bool UsesTeamRankings => true;
+
     public override bool UsesColumn(GroupColumn column) => column switch
     {
         GroupColumn.CourseOrder => true,           // the list of allowed control points
         GroupColumn.PenaltyPerMinute => true,      // points lost per (started) minute over the time limit
         GroupColumn.MaxLate => true,               // how late a finish still counts; later is OVT
+        GroupColumn.PunchInterval => true,         // how far apart the members may punch a control
         _ => base.UsesColumn(column)
     };
 
@@ -151,17 +158,17 @@ public sealed class RogaineStrategy : DisciplineStrategyBase
                 continue;
 
             // Rule 2: a control scores only when every in-competition member punched it — the intersection
-            // of their sets. A поза конкурсом member's punches do not count toward the team total.
-            var common = new HashSet<string>(scoring[0].Punched, StringComparer.OrdinalIgnoreCase);
-            for (var i = 1; i < scoring.Count; i++)
-                common.IntersectWith(scoring[i].Punched);
+            // of their sets — within the group's punch interval (TeamControls). A поза конкурсом member's punches do
+            // not count toward the team total.
+            var settings = scoring.Select(m => m.Settings).FirstOrDefault(s => s is not null);
+            var common = TeamControls.Of(
+                scoring.Select(m => m.Punched).ToList(), TeamControls.IntervalOf(this, settings)).Scored;
             var gross = common.Sum(code => pointsByCode.TryGetValue(code, out var p) ? p : 0);
 
             // Rule 2: one over-time penalty per team, measured from the largest member time — including a
             // поза конкурсом member (their time still counts toward the team penalty / tie-break). Reuse the
             // splits penalty math by feeding it a synthetic read-out whose elapsed = the max time.
             var maxElapsed = roster.Select(m => m.Elapsed).Max();
-            var settings = scoring.Select(m => m.Settings).FirstOrDefault(s => s is not null);
             var afterPenalty = ApplyTeamPenalty(gross, maxElapsed, settings);
 
             // Points correction («бонус»): the smallest bonus ENTERED by an in-competition team member (an

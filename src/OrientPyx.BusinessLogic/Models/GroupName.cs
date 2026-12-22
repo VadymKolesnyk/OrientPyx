@@ -17,7 +17,9 @@ public enum GroupSex
 /// <list type="bullet">
 /// <item>«МІКС» / «MIX» first → <see cref="GroupSex.Mixed"/> («МІКС12», «MIX 105»);</item>
 /// <item>else a letter followed by a digit: Ж / W → <see cref="GroupSex.Female"/>, Ч / М / M → <see cref="GroupSex.Male"/>
-/// («Ж21А», «M21E», «W35»); «Д» is not a sex — «Діти 10», «Дорослі»;</item>
+/// («Ж21А», «M21E», «W35»; a space before the number is allowed: «Ч 23»); «Д» is not a sex — «Діти 10», «Дорослі»;</item>
+/// <item>the letter alone or with «О» — the adult and the open class of a rogaine (Правила, Додаток 21): «Ч», «ЖО»,
+/// «Ч О» (Ukrainian letters only: a bare «W» or «M» may be any class);</item>
 /// <item>anything else (OPEN, Kids, «Відкрита») → no sex, no number.</item>
 /// </list>
 /// The number right after the prefix is an age, or — when it is 100 or more — the minimum sum of the team's ages
@@ -28,6 +30,9 @@ public sealed record GroupName(GroupSex? Sex, int? Number, string Suffix)
 {
     /// <summary>From this number on, the number of a group name is a sum of ages, not an age.</summary>
     public const int AgeSumThreshold = 100;
+
+    // «О» of the open class, as TextKey folds it (Cyrillic and Latin look-alikes are one).
+    private static readonly string OpenClass = TextKey.Of("О");
 
     /// <summary>A name that says nothing (no sex, no number).</summary>
     public static readonly GroupName None = new(null, null, string.Empty);
@@ -52,7 +57,7 @@ public sealed record GroupName(GroupSex? Sex, int? Number, string Suffix)
             (sex, position) = (GroupSex.Mixed, 4);
         else if (key.StartsWith("MIX", StringComparison.Ordinal))
             (sex, position) = (GroupSex.Mixed, 3);
-        else if (key.Length >= 2 && char.IsAsciiDigit(key[1]))
+        else
         {
             sex = key[0] switch
             {
@@ -63,11 +68,14 @@ public sealed record GroupName(GroupSex? Sex, int? Number, string Suffix)
             if (sex is null)
                 return None;
             position = 1;
+            var rest = key[1..].TrimStart(' ');
+            if ((rest.Length == 0 || rest == OpenClass) && key[0] is 'Ч' or 'Ж')
+                return new GroupName(sex, null, rest);
+            if (rest.Length == 0 || !char.IsAsciiDigit(rest[0]))
+                return None;
         }
-        else
-            return None;
 
-        if (sex == GroupSex.Mixed && position < key.Length && key[position] == ' ')
+        if (position < key.Length && key[position] == ' ')
             position++;
         var start = position;
         while (position < key.Length && char.IsAsciiDigit(key[position]))

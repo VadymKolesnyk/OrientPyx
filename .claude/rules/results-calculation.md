@@ -17,6 +17,13 @@ showing the same second and score as one with another place); every output forma
 `ShownTime.Result/Span` with it and the gap through `ShownTime.ResultGap/SpanGap` (the difference of the shown times) —
 never `TimeSpan.ToString` on a result. `ShownTime` is text-only: places, points and sums (relay team, summary
 `Aggregate.TotalTime` in exact ticks) use the precise times.
+The start's context is built only by `CourseCodes.StartOf(readout, assignedStart, settings)` (results, finish log, splits, IOF,
+relay leg 1): the assigned time of day is dated by the finish — the day before when it would be > 12 h after it (a race across midnight) —
+and with a limit ≥ 12 h by the first punch (a 24-hour rogaine finishes later in the day than it started); punches older than
+limit + 2 h before the finish are leftovers on the chip. Never build a `StartContext` by hand. The controls a rogaine team
+scored are `ComputeTeamCommonControls` for every splits view — the same set `RogaineStrategy.Rank` counts (`TeamControls`: taken by
+every member within `GroupDaySettings.PunchIntervalSeconds`, null = 1 min, 0 = not checked; a punch without a time never fails it).
+After the groups are ranked, `CombinedRankings` ranks the day's «Заліки» (`.claude/rules/team-rankings.md`).
 A read-out with no start from anywhere (no chip start, no start-protocol time, no relay leg start) is DNS in
 `FinishEvaluator` (both the calculator and the finish log go through it); «Мін. КП» is lowered by the disabled
 controls of the group's list. «Зняті перегони» (`GroupDaySettings.NeutralLegs`, own writer `SetNeutralLegsAsync`) are

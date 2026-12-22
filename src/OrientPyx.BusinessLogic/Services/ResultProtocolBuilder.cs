@@ -64,8 +64,8 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
         // table is too wide for the page. See ShrinkPriority.
         var shrinkPriority = columns.Select(c => c.Extra is { } e ? (e.IsNumeric ? 1 : 3) : ShrinkPriority(c.Column)).ToList();
 
-        var sections = new List<ResultProtocolSection>(data.Groups.Count);
-        foreach (var group in data.Groups.OrderBy(g => g.Order))
+        var sections = new List<ResultProtocolSection>(data.Sections.Count);
+        foreach (var group in data.Sections.OrderBy(g => g.Order))
         {
             // Skip empty groups — a group with no participants produces no useful section on the sheet.
             if (group.Rows.Count == 0 && group.RelayTeams is not { Count: > 0 })
@@ -418,6 +418,8 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
         ProtocolColumn.Score => ScoreFormula.Format(lead.Result),
         ProtocolColumn.Points => lead.Result.Points is { } pts ? PointsTable.Format(pts) : string.Empty,
         ProtocolColumn.Gap => GapCell(lead.Result, leader),
+        // The team's own group and its other places («Заліки»).
+        ProtocolColumn.Extra when column.Extra is { IsRanking: true } ranking => lead.Extra(ranking),
         _ => string.Empty
     };
 
@@ -431,6 +433,7 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
         ProtocolColumn.Points => string.Empty,
         // The gap belongs to the team caption above, like the place/score it is derived from.
         ProtocolColumn.Gap => string.Empty,
+        ProtocolColumn.Extra when column.Extra is { IsRanking: true } => string.Empty,
         _ => Cell(column, row, 0, leader)
     };
 
@@ -453,7 +456,7 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
         ProtocolColumn.Points => row.Result.Points is { } pts ? PointsTable.Format(pts) : string.Empty,
         ProtocolColumn.AwardedRank => row.Result.AwardedRank ?? string.Empty,
         ProtocolColumn.Gap => GapCell(row.Result, leader),
-        ProtocolColumn.Extra => column.Extra?.Format(row.Result, row.Fields) ?? string.Empty,
+        ProtocolColumn.Extra => column.Extra is { } extra ? row.Extra(extra) : string.Empty,
         _ => string.Empty
     };
 

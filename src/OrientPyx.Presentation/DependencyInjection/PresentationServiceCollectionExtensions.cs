@@ -93,6 +93,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<ParticipantsViewModel>();
         services.AddSingleton<RegionsViewModel>();
         services.AddSingleton<RelayTeamsViewModel>();
+        services.AddSingleton<TeamRankingsViewModel>();
         services.AddSingleton<ClubsViewModel>();
         services.AddSingleton<DusshViewModel>();
         services.AddSingleton<RanksViewModel>();

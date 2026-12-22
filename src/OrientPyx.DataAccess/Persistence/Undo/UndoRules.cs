@@ -38,6 +38,11 @@ internal static class UndoReferenceRules
         new(typeof(Team), nameof(Team.RegionId), typeof(Region)),
         new(typeof(LegCourseAssignment), nameof(LegCourseAssignment.EventDayId), typeof(EventDay)),
         new(typeof(LegCourseAssignment), nameof(LegCourseAssignment.GroupId), typeof(Group)),
+        new(typeof(TeamRanking), nameof(TeamRanking.EventDayId), typeof(EventDay)),
+        new(typeof(TeamRankingGroup), nameof(TeamRankingGroup.EventDayId), typeof(EventDay)),
+        new(typeof(TeamRankingGroup), nameof(TeamRankingGroup.RankingId), typeof(TeamRanking)),
+        new(typeof(TeamRankingGroup), nameof(TeamRankingGroup.TargetGroupId), typeof(Group)),
+        new(typeof(TeamRankingGroup), nameof(TeamRankingGroup.GroupId), typeof(Group)),
         new(typeof(ResultProtocolSettingsRow), nameof(ResultProtocolSettingsRow.EventDayId), typeof(EventDay)),
         new(typeof(StartProtocolSettingsRow), nameof(StartProtocolSettingsRow.EventDayId), typeof(EventDay)),
         new(typeof(DrawSettingsRow), nameof(DrawSettingsRow.EventDayId), typeof(EventDay)),
@@ -78,5 +83,7 @@ internal static class UndoUniqueRules
         new(typeof(Region), nameof(Region.Name), null),
         new(typeof(Club), nameof(Club.Name), null),
         new(typeof(Dussh), nameof(Dussh.Name), null),
+        // An additional team ranking is named once within a day.
+        new(typeof(TeamRanking), nameof(TeamRanking.Name), nameof(TeamRanking.EventDayId)),
     ];
 }

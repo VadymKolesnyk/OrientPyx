@@ -65,6 +65,9 @@ public sealed record TeamRow(
     /// <summary>The group's composition rules for the team's runners on legs (sum of ages, sex); null when the group asks
     /// none.</summary>
     public RelayComposition? Composition { get; init; }
+
+    /// <summary>A rogaine team's composition (2–3 runners, sexes, ages); null for a relay team.</summary>
+    public TeamComposition? TeamComposition { get; init; }
 }
 
 /// <summary>

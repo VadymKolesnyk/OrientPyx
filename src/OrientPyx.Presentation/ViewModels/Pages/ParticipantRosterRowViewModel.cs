@@ -554,7 +554,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     /// </summary>
     public bool BirthDateViolatesAge =>
         Days.Where(d => d.IsMember && d.SelectedGroup.Id is not null)
-            .Any(d => Group.ViolatesAgeWindow(BirthDate?.Year, d.SelectedGroup.MinBirthYear, d.SelectedGroup.MaxBirthYear));
+            .Any(d => d.SelectedGroup.ViolatesAge(BirthDate));
 
     /// <summary>
     /// Localized explanation of every breached day-group age window (one line per distinct group), shown as
@@ -566,7 +566,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         {
             var reasons = Days
                 .Where(d => d.IsMember && d.SelectedGroup.Id is not null)
-                .Select(d => d.SelectedGroup.AgeViolationReason(BirthDate?.Year))
+                .Select(d => d.SelectedGroup.AgeViolationReason(BirthDate))
                 .Where(r => !string.IsNullOrEmpty(r))
                 .Distinct()
                 .ToList();
@@ -1314,6 +1314,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
     public string CollapsedResultStatus => MergedResult(c => c.ResultStatusText);
     public string CollapsedResult => MergedResult(c => c.ResultText_);
     public string CollapsedPlace => MergedResult(c => c.PlaceText);
+    public string CollapsedOtherRankings => MergedResult(c => c.OtherRankingsText);
     public string CollapsedScore => MergedResult(c => c.ScoreText);
     public string CollapsedPoints => MergedResult(c => c.PointsText);
     public string CollapsedAwardedRank => MergedResult(c => c.AwardedRankText);
@@ -1370,6 +1371,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
         OnPropertyChanged(nameof(CollapsedResultStatus));
         OnPropertyChanged(nameof(CollapsedResult));
         OnPropertyChanged(nameof(CollapsedPlace));
+        OnPropertyChanged(nameof(CollapsedOtherRankings));
         OnPropertyChanged(nameof(CollapsedScore));
         OnPropertyChanged(nameof(CollapsedPoints));
         OnPropertyChanged(nameof(CollapsedAwardedRank));
@@ -1425,6 +1427,7 @@ public sealed partial class ParticipantRosterRowViewModel : ObservableObject
             case nameof(RosterDayCellViewModel.FinishText):
             case nameof(RosterDayCellViewModel.ResultText_):
             case nameof(RosterDayCellViewModel.PlaceText):
+            case nameof(RosterDayCellViewModel.OtherRankingsText):
             case nameof(RosterDayCellViewModel.ScoreText):
             case nameof(RosterDayCellViewModel.PointsText):
                 RaiseResultAggregates();

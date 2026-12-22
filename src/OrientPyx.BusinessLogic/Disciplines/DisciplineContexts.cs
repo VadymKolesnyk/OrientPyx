@@ -12,18 +12,18 @@ public sealed record RankEntry(Guid LinkId, bool Scored, int Score, TimeSpan Tim
 /// One team-format (rogaine) member's contribution to the team tally. A team is the members of the same group on the
 /// same team of the day (<see cref="GroupId"/>, <see cref="TeamId"/>; null = on no team). <see cref="Ok"/> false (a problem status, or — via
 /// <see cref="Incomplete"/> — no read-out at all) makes the whole team unplaced; <see cref="Punched"/> is this
-/// member's set of visited allowed controls (intersected across the team for the team score);
+/// member's punches on the allowed controls, code → times (<c>TeamControls</c> finds the ones the team scores);
 /// <see cref="Elapsed"/> feeds the team penalty (max time) and the tie-break (last finisher).
 /// </summary>
 public sealed record TeamMemberEntry(
     Guid LinkId, Guid? GroupId, Guid? TeamId, bool OutOfCompetition, bool Ok,
-    IReadOnlySet<string> Punched, TimeSpan? Elapsed, GroupDaySettings? Settings, int? Bonus)
+    IReadOnlyDictionary<string, List<DateTimeOffset?>> Punched, TimeSpan? Elapsed, GroupDaySettings? Settings, int? Bonus)
 {
     /// <summary>A member with no read-out: present in the team but not finished, so the team is incomplete
     /// (unless they are поза конкурсом, in which case they don't drop the team).</summary>
     public static TeamMemberEntry Incomplete(Guid linkId, Guid? groupId, Guid? teamId, bool outOfCompetition, int? bonus) =>
         new(linkId, groupId, teamId, outOfCompetition, Ok: false,
-            Punched: new HashSet<string>(StringComparer.OrdinalIgnoreCase), Elapsed: null, Settings: null,
+            Punched: new Dictionary<string, List<DateTimeOffset?>>(StringComparer.OrdinalIgnoreCase), Elapsed: null, Settings: null,
             Bonus: bonus);
 }
 

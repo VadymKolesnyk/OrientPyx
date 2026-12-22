@@ -20,7 +20,10 @@ public static class NetworkProtocol
     // 21: «data only» archives for the auto-backup (IEventArchiveService.ExportAsync content, GET /files/archive?content=data),
     // station clock offsets (IEventStore.SetClockOffsetsAsync, EventDay.ClockOffsetsJson), the pursuit gap
     // (ParticipantDay.HandicapGap; SetParticipantDayStartTimesBatchAsync takes DrawStartAssignment).
-    public const int Version = 21;
+    // 22: writers of one field — IEventStore.SetParticipant{Region,Club,Dussh}Async, SetParticipantDay{StartTime,OutOfCompetition}Async;
+    // GroupDayRow / GroupDaySettings.PunchIntervalSeconds; team rankings (IEventStore.ChangeTeamRankingsAsync,
+    // EventDaySnapshot.TeamRankings / TeamRankingGroups).
+    public const int Version = 22;
 
     /// <summary>UDP port of the host discovery broadcast (the same on every machine).</summary>
     public const int DiscoveryPort = 47831;

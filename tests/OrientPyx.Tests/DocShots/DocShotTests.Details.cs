@@ -248,14 +248,20 @@ public sealed partial class DocShotTests
     }
 
     /// <summary>The «Протоколи результатів» preview card alone, from a tall window so the document fits.</summary>
-    private async Task ProtocolPreviewShotAsync(string name, string description)
+    private async Task ProtocolPreviewShotAsync(string name, string description, string? scrollTo = null)
     {
         await _s.ResizeAsync(DocShooter.Width, 1500);
         var protocols = await _s.PageAsync<ProtocolsViewModel>(vm => vm.OpenProtocolsCommand);
         await _s.OnUiAsync(() => protocols.IsLandscape = true);       // the default portrait page is too narrow to read
         await _s.SettleLongAsync();
+        if (scrollTo is not null)
+        {
+            var target = await _s.FindTextAsync(scrollTo, c => c is TextBlock);
+            await _s.OnUiAsync(() => target.BringIntoView(new Avalonia.Rect(0, -40, target.Bounds.Width, 700)));
+            await _s.SettleLongAsync();
+        }
         var title = await _s.FindTextAsync(L("Protocols.Preview.Title"), c => c is TextBlock);
-        await _s.ShotAsync(name, description, crop: await _s.CardOfAsync(title));
+        await _s.ShotAsync(name, description, crop: scrollTo is null ? await _s.CardOfAsync(title) : null);
         await _s.ResizeAsync(DocShooter.Width, DocShooter.Height);
     }
 }

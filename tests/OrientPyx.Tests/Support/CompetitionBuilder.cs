@@ -109,6 +109,9 @@ public sealed class CompetitionBuilder
                 Order = _groupOrder++,
                 CourseOrder = courseByDay(day.Number),
                 DistanceKm = 3.0m,
+                // The builder spreads each runner's punches over their own run, so team-mates never punch together: the
+                // rogaine interval is off unless a test is about it.
+                PunchIntervalSeconds = 0,
             };
             configure?.Invoke(settings);
             await _store.AddGroupDaySettingsAsync(Folder, settings);

@@ -146,6 +146,9 @@ public sealed class RosterColumnBuilder
             // The «Бали» (score) and editable «Бонус» blocks only appear on point-scoring days.
             if (block.Field is RosterField.Score or RosterField.Bonus && !showScore)
                 continue;
+            // «Інші заліки» only while some day ranks teams of several groups together.
+            if (block.Field == RosterField.OtherRankings && block.DayIds is not { Count: > 0 })
+                continue;
             // «Оплата» is a per-day block only while the competition charges per day; otherwise it is the
             // identity column kept above.
             if (block.Field == RosterField.Payment && !paymentPerDay)
@@ -555,6 +558,7 @@ public sealed class RosterColumnBuilder
         RosterField.Finish => nameof(RosterDayCellViewModel.FinishText),
         RosterField.Result => nameof(RosterDayCellViewModel.ResultText_),
         RosterField.Place => nameof(RosterDayCellViewModel.PlaceText),
+        RosterField.OtherRankings => nameof(RosterDayCellViewModel.OtherRankingsText),
         RosterField.Score => nameof(RosterDayCellViewModel.ScoreText),
         RosterField.Points => nameof(RosterDayCellViewModel.PointsText),
         RosterField.AwardedRank => nameof(RosterDayCellViewModel.AwardedRankText),
@@ -577,6 +581,7 @@ public sealed class RosterColumnBuilder
         RosterField.ResultStatus => 90.0,
         RosterField.Place or RosterField.Score or RosterField.Points => 70.0,
         RosterField.AwardedRank => 120.0,
+        RosterField.OtherRankings => 170.0,
         RosterField.Bonus => 80.0,
         RosterField.Payment => 100.0,
         RosterField.RaisedFee => 120.0,
@@ -604,6 +609,7 @@ public sealed class RosterColumnBuilder
         RosterField.ResultStatus => nameof(ParticipantRosterRowViewModel.CollapsedResultStatus),
         RosterField.Result => nameof(ParticipantRosterRowViewModel.CollapsedResult),
         RosterField.Place => nameof(ParticipantRosterRowViewModel.CollapsedPlace),
+        RosterField.OtherRankings => nameof(ParticipantRosterRowViewModel.CollapsedOtherRankings),
         RosterField.Score => nameof(ParticipantRosterRowViewModel.CollapsedScore),
         RosterField.Points => nameof(ParticipantRosterRowViewModel.CollapsedPoints),
         RosterField.AwardedRank => nameof(ParticipantRosterRowViewModel.CollapsedAwardedRank),

@@ -44,6 +44,9 @@
         <DataTemplate DataType="pages:PluginReportViewModel">
             <views:PluginReportView />
         </DataTemplate>
+        <DataTemplate DataType="pages:TeamRankingsViewModel">
+            <views:TeamRankingsView />
+        </DataTemplate>
         <DataTemplate DataType="pages:RelayTeamsViewModel">
             <views:RelayTeamsView />
         </DataTemplate>

@@ -395,6 +395,52 @@ internal sealed class DemoBuilder
         ]);
     }
 
+    /// <summary>
+    /// The read-outs of a team that runs together: one set of leg times over <paramref name="route"/>, every member
+    /// <see cref="TeamMember.Behind"/> the first one at each control and at the finish, without the controls they skipped.
+    /// </summary>
+    public async Task AddTeamReadoutsAsync(int dayNumber, IReadOnlyList<string> route, TimeSpan start, TimeSpan run,
+        IReadOnlyList<TeamMember> members, bool startPunch = true)
+    {
+        var startAt = DayDate(dayNumber) + start;
+        var weights = Enumerable.Range(0, route.Count + 1).Select(_ => 0.55 + Rng.NextDouble()).ToList();
+        var total = weights.Sum();
+        var at = startAt;
+        var times = new List<(string Code, DateTimeOffset At)>();
+        for (var i = 0; i < route.Count; i++)
+        {
+            at += TimeSpan.FromSeconds(Math.Round(run.TotalSeconds * weights[i] / total));
+            times.Add((route[i], at));
+        }
+        foreach (var m in members)
+        {
+            var order = _readoutOrder[dayNumber] = _readoutOrder.GetValueOrDefault(dayNumber) + 1;
+            var own = times.Where(t => m.Skipped?.Contains(t.Code) != true)
+                .Select(t => (t.Code, At: t.At + m.Behind + (t.Code == m.LateAt ? m.LateBy : TimeSpan.Zero))).ToList();
+            var finishAt = startAt + run + m.Behind;
+            await _store.AddFinishReadoutsAsync(Folder,
+            [
+                new FinishReadout
+                {
+                    EventDayId = Day(dayNumber).Id,
+                    Order = order,
+                    ChipNumber = m.Chip,
+                    StartTime = startPunch ? startAt : null,
+                    FinishTime = finishAt,
+                    Punches = string.Join(' ', own.Select(t => t.Code)),
+                    PunchTimes = string.Join(',', own.Select(t => $"{t.Code}@{t.At.UtcTicks}")),
+                    ContentKey = $"{Summary.Identifier}-{dayNumber}-{m.Chip}-{order}",
+                    CreatedAt = finishAt,
+                },
+            ]);
+        }
+    }
+
+    /// <summary>A member's chip in <see cref="AddTeamReadoutsAsync"/>; at <paramref name="LateAt"/> they punched
+    /// <paramref name="LateBy"/> later than they would have.</summary>
+    public sealed record TeamMember(string Chip, TimeSpan Behind, IReadOnlyCollection<string>? Skipped = null,
+        string? LateAt = null, TimeSpan LateBy = default);
+
     /// <summary>A run time around <paramref name="minutes"/> (−10 % … +45 %), whole seconds.</summary>
     public TimeSpan RunTime(double minutes) =>
         TimeSpan.FromSeconds(Math.Round(minutes * 60 * (0.9 + Rng.NextDouble() * 0.55)));

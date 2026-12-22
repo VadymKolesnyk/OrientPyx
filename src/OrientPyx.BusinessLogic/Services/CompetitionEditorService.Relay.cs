@@ -218,6 +218,8 @@ public sealed partial class CompetitionEditorService
             .ToDictionary(g => g.Key, g => g.ToList());
         var legCountByGroup = groups.ToDictionary(g => g.GroupId, g => g.LegCount);
 
+        var settingsByGroup = snapshot.GroupDaySettings.GroupBy(s => s.GroupId).ToDictionary(g => g.Key, g => g.First());
+
         var teams = new List<TeamRow>(snapshot.Teams.Count);
         RelayUnplacedRunner Runner(ParticipantDay m) => new(m.Id, m.ParticipantId,
             participants.TryGetValue(m.ParticipantId, out var who) ? who.FullName : string.Empty, m.Chip);
@@ -233,6 +235,10 @@ public sealed partial class CompetitionEditorService
                 {
                     HasLegs = false,
                     Members = members.OrderBy(m => m.Order).Select(Runner).ToList(),
+                    TeamComposition = settingsByGroup.TryGetValue(team.GroupId, out var gs)
+                        ? CompositionOf(_strategies.For(gs.DisciplineOverride ?? day.DefaultDiscipline), gs, day,
+                            groupNames.GetValueOrDefault(team.GroupId), members, participants)
+                        : null,
                 });
                 continue;
             }
@@ -282,6 +288,17 @@ public sealed partial class CompetitionEditorService
 
         return new TeamsData(groups, teams, runners);
     }
+
+    // A rogaine team's composition check; the day readiness check asks the same.
+    internal static TeamComposition CompositionOf(
+        IDisciplineStrategy strategy, GroupDaySettings settings, EventDay day, string? groupName,
+        IReadOnlyCollection<ParticipantDay> members, IReadOnlyDictionary<Guid, Participant> participants) =>
+        TeamComposition.Check(strategy, groupName, settings.TimeLimitSeconds, day.Date, members
+            .Where(m => !m.OutOfCompetition || members.All(x => x.OutOfCompetition))
+            .Where(m => participants.ContainsKey(m.ParticipantId))
+            .Select(m => participants[m.ParticipantId])
+            .Select(p => new TeamCompositionMember(p.FullName.Trim(), p.Sex, p.BirthDate))
+            .ToList());
 
     public async Task<RelayGroupSettings?> GetRelayGroupSettingsAsync(Guid groupId, CancellationToken cancellationToken = default)
     {

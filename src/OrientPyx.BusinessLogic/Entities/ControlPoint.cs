@@ -50,6 +50,18 @@ public class ControlPoint
     public int? Points { get; set; }
 
     /// <summary>
+    /// The points a rogaine code stands for — its tens: «35» → 3, «107» → 10; null for a start / finish, a code that is
+    /// not a number or one below 10.
+    /// </summary>
+    public static int? PointsFromCode(string? code, ControlPointType type) =>
+        type == ControlPointType.Regular
+        && int.TryParse((code ?? string.Empty).Trim(), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var number)
+        && number >= 10
+            ? number / 10
+            : null;
+
+    /// <summary>
     /// True when this control stopped working during the day («проблемний КП»). A disabled control is
     /// dropped from the prescribed/allowed course everywhere it is required: a set-course runner who
     /// missed it is not penalised (no MP), and a scored control no longer counts toward points. Edited

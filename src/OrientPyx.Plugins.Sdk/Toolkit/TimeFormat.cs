@@ -11,9 +11,10 @@ public static class TimeFormat
     /// <summary>"m:ss" under an hour, "h:mm:ss" above; empty for null.</summary>
     public static string Span(TimeSpan? span) => span is { } s ? Short(s) : string.Empty;
 
-    /// <summary>"h:mm:ss" — a result time in the protocols; empty for null or negative.</summary>
+    /// <summary>"h:mm:ss" — a result time in the protocols, the hours counted past a day ("24:20:00"); empty for
+    /// null or negative.</summary>
     public static string Result(TimeSpan? span) =>
-        span is { } s && s >= TimeSpan.Zero ? s.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : string.Empty;
+        span is { } s && s >= TimeSpan.Zero ? Hours(s) : string.Empty;
 
     /// <summary>"hh:mm:ss" — a time of day (start minute, clock); empty for null.</summary>
     public static string Clock(TimeSpan? span) =>
@@ -24,6 +25,10 @@ public static class TimeFormat
         $"{(int)span.TotalHours:00}:{span.Minutes:00}:{span.Seconds:00}";
 
     private static string Short(TimeSpan s) => s.TotalHours >= 1
-        ? s.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)
+        ? Hours(s)
         : s.ToString(@"m\:ss", CultureInfo.InvariantCulture);
+
+    // Total hours: the "h" specifier drops whole days, and a 24-hour rogaine may take longer than one.
+    private static string Hours(TimeSpan s) =>
+        string.Create(CultureInfo.InvariantCulture, $"{(int)s.TotalHours}:{s.Minutes:00}:{s.Seconds:00}");
 }

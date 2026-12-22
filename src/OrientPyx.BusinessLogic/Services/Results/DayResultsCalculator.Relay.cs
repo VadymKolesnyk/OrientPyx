@@ -199,12 +199,8 @@ internal sealed partial class DayResultsCalculator
     {
         restarted = false;
         if (leg == 1)
-            return strategy.ResolveStart(new StartContext
-            {
-                ChipStart = readout?.StartTime,
-                AssignedStart = link.StartTime ?? gs?.MassStartTime,
-                FinishTime = (readout is null ? null : CourseCodes.DateAnchor(readout)) ?? anyDate
-            });
+            return strategy.ResolveStart(CourseCodes.StartOf(readout, link.StartTime ?? gs?.MassStartTime,
+                settings: null, anyDate)); // the limit is the team's (Р-31), it says nothing about one leg
         if (previousFinish is { } pf)
         {
             restarted = restartAt is { } ra && ra < pf;

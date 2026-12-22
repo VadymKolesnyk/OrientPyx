@@ -29,6 +29,8 @@ public enum RosterField
     ResultStatus,
     Result,
     Place,
+    // «Інші заліки» — the team's places besides its own group's, only when some day ranks teams together (DayIds).
+    OtherRankings,
     // Editable points correction («бонус»), only on point-scoring days; sits before Score (cause→effect).
     Bonus,
     Score,

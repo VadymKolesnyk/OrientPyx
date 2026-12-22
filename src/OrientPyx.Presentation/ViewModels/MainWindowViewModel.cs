@@ -68,6 +68,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ParticipantsViewModel _participants;
     private readonly RegionsViewModel _regions;
     private readonly RelayTeamsViewModel _relayTeams;
+    private readonly TeamRankingsViewModel _teamRankings;
     private readonly ClubsViewModel _clubs;
     private readonly DusshViewModel _dussh;
     private readonly RanksViewModel _ranks;
@@ -115,6 +116,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ParticipantsViewModel participants,
         RegionsViewModel regions,
         RelayTeamsViewModel relayTeams,
+        TeamRankingsViewModel teamRankings,
         ClubsViewModel clubs,
         DusshViewModel dussh,
         RanksViewModel ranks,
@@ -183,6 +185,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _participants = participants;
         _regions = regions;
         _relayTeams = relayTeams;
+        _teamRankings = teamRankings;
         _clubs = clubs;
         _dussh = dussh;
         _ranks = ranks;
@@ -308,7 +311,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         foreach (var page in new PageViewModelBase[]
                  {
                      _dashboard, _competitionInfo, _competitionDays, _controlPoints, _groups, _chips,
-                     _finishRead, _participants, _relayTeams, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
+                     _finishRead, _participants, _relayTeams, _teamRankings, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
                      _protocols, _summaryProtocols, _teamStandings, _startProtocols, _onlineResults, _monitorResults,
                      _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _actionLog, _numberVariants, _plugins, _pluginSettings, Settings, _network,
                      _autoExport, _backups, _pluginReport,
@@ -478,8 +481,25 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
     private async Task OpenRelayTeamsAsync()
     {
+        await _relayTeams.ShowKind(rogaine: false);
         await _relayTeams.LoadAsync();
         _shell.SelectedPage = _relayTeams;
+    }
+
+    /// <summary>«Рогейн → Команди»: the same page with the rogaine teams.</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private async Task OpenRogaineTeamsAsync()
+    {
+        await _relayTeams.ShowKind(rogaine: true);
+        await _relayTeams.LoadAsync();
+        _shell.SelectedPage = _relayTeams;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private async Task OpenTeamRankingsAsync()
+    {
+        await _teamRankings.LoadAsync();
+        _shell.SelectedPage = _teamRankings;
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
@@ -643,7 +663,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 await RevealAsync(_groups, settings, ReadinessColumns.Groups(issue), OpenGroupsAsync);
                 break;
             case BusinessLogic.Models.ReadinessTarget.RelayTeam when issue.TeamId is { } team:
-                await RevealAsync(_relayTeams, team, null, OpenRelayTeamsAsync);
+                await RevealAsync(_relayTeams, team, null, issue.TeamHasLegs ? OpenRelayTeamsAsync : OpenRogaineTeamsAsync);
+                break;
+            case BusinessLogic.Models.ReadinessTarget.TeamRankings:
+                await OpenTeamRankingsAsync();
                 break;
             case BusinessLogic.Models.ReadinessTarget.Day when issue.DayId is { } day:
                 await RevealAsync(_competitionDays, day, ReadinessColumns.Days, OpenCompetitionDaysAsync);
@@ -688,7 +711,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             case "start_protocols": await OpenStartProtocolAsync(); break;
             case "draw": await OpenDrawAsync(); break;
             case "mass_start": await OpenMassStartDrawAsync(); break;
-            case "relay_teams": await OpenRelayTeamsAsync(); break;
+            case "relay_teams":
+                await (HasRelayGroups || !HasRogaineGroups ? OpenRelayTeamsAsync() : OpenRogaineTeamsAsync());
+                break;
+            case "rogaine_teams": await OpenRogaineTeamsAsync(); break;
+            case "team_rankings": await OpenTeamRankingsAsync(); break;
             case "readiness": await OpenDayReadinessAsync(); break;
             case "dashboard": Navigate(_dashboard); break;
             case "chips": await OpenChipsAsync(); break;
@@ -731,13 +758,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     // ── «Змагання → Естафета»: «Команди» only while some group runs a relay; «Варіанти за номерами» also serves a scatter
     // whose variants OCAD handed out by number, so the submenu stays while any number has a variant — then, with no relay
-    // group at all, it is «Змагання → Розсіювання».
+    // group at all, it is «Змагання → Розсіювання». «Змагання → Рогейн» («Команди», «Заліки») is a menu of its own, shown
+    // while some group runs a rogaine.
 
     /// <summary>Some group of the open competition runs a relay on some day.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRelayMenuVisible))]
     [NotifyPropertyChangedFor(nameof(RelayMenuHeader))]
-    [NotifyPropertyChangedFor(nameof(HasTeamGroups))]
     [NotifyPropertyChangedFor(nameof(IsNumberVariantsMenuVisible))]
     private bool _hasRelayGroups;
 
@@ -747,26 +774,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsNumberVariantsMenuVisible))]
     private bool _hasNumberedVariants;
 
-    /// <summary>Some group of the open competition runs a rogaine (teams without legs) on some day.</summary>
+    /// <summary>Some group of the open competition runs a rogaine (teams without legs) on some day: the «Рогейн» submenu.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRelayMenuVisible))]
-    [NotifyPropertyChangedFor(nameof(RelayMenuHeader))]
-    [NotifyPropertyChangedFor(nameof(HasTeamGroups))]
     private bool _hasRogaineGroups;
 
-    /// <summary>Some group runs teams (relay or rogaine): the «Команди» item.</summary>
-    public bool HasTeamGroups => HasRelayGroups || HasRogaineGroups;
-
     /// <summary>The «Естафета» submenu (its «Команди» and «Варіанти за номерами» items).</summary>
-    public bool IsRelayMenuVisible => HasTeamGroups || HasNumberedVariants;
+    public bool IsRelayMenuVisible => HasRelayGroups || HasNumberedVariants;
 
     /// <summary>«Варіанти за номерами»: a relay, or numbers handed course variants.</summary>
     public bool IsNumberVariantsMenuVisible => HasRelayGroups || HasNumberedVariants;
 
-    /// <summary>«Естафета» while some group runs a relay, «Рогейн» while only rogaine teams, else «Розсіювання» (only the
-    /// numbers' variants are left).</summary>
+    /// <summary>«Естафета» while some group runs a relay, else «Розсіювання» (only the numbers' variants are left).</summary>
     public string RelayMenuHeader => Localization.Get(
-        HasRelayGroups ? "Menu.Competition.Relay" : HasRogaineGroups ? "Menu.Competition.Rogaine" : "Menu.Competition.Scatter");
+        HasRelayGroups ? "Menu.Competition.Relay" : "Menu.Competition.Scatter");
 
     private bool _relayMenuRefreshing;
     private bool _relayMenuRefreshAgain;
@@ -1244,6 +1264,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenParticipantsCommand.NotifyCanExecuteChanged();
         OpenRegionsCommand.NotifyCanExecuteChanged();
         OpenRelayTeamsCommand.NotifyCanExecuteChanged();
+        OpenRogaineTeamsCommand.NotifyCanExecuteChanged();
+        OpenTeamRankingsCommand.NotifyCanExecuteChanged();
         OpenNumberVariantsCommand.NotifyCanExecuteChanged();
         OpenMapCountsCommand.NotifyCanExecuteChanged();
         OpenClubsCommand.NotifyCanExecuteChanged();
