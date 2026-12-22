@@ -189,7 +189,7 @@ internal sealed partial class DayResultsCalculator
         // Relay (b)+(c): every team's legs in order, adjusted per leg.
         var views = new ParticipantViews(snapshot);
         var relayInput = new RelayInputs(day, snapshot, settingsByGroup, variantsByGroup, startFinishCodes, disabledCodes,
-            latestByChip, SettingsOf, views, dayDate);
+            latestByChip, SettingsOf, views, dayDate, GroupNameOf);
         var teams = relayLinks.Count > 0 || snapshot.Teams.Count > 0
             ? EvaluateRelay(relayInput, relayLinks, results)
             : [];

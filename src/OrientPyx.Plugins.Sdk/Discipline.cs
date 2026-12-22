@@ -89,7 +89,8 @@ public abstract class Discipline
     public virtual IEnumerable<string> RequiredFields => [];
 
     /// <summary>The discipline awards ranking points «Очки» itself through <see cref="Points"/> (API 6): the group's
-    /// points rule is then ignored, and points are given even when the group has no rule. Individual formats only.</summary>
+    /// points rule is then ignored, and points are given even when the group has no rule. Individual formats and, since
+    /// API 8, a relay (one call per team, its runners get the team's points); never a rogaine.</summary>
     public virtual bool AwardsPoints => false;
 
     /// <summary>The «Очки» of one placeable result (OK, in competition, not marked unranked) when

@@ -13,7 +13,7 @@
 | `OrientPyx.Plugins.Sdk.Toolkit` | готові алгоритми, якими користується й сама програма |
 | `OrientPyx.Plugins.Sdk.Toolkit.Patterns` | розбір і перевірка шаблонів змішаного напрямку |
 
-Версія API — `ApiVersion.Current` = 7 (див. [`ApiVersion`](#apiversion)). Що з цього випливає для сумісності — у
+Версія API — `ApiVersion.Current` = 8 (див. [`ApiVersion`](#apiversion)). Що з цього випливає для сумісності — у
 [Поширення і версії](sharing.md#versions).
 
 ## Плагін {#plugin}
@@ -69,9 +69,10 @@
 | 5 | «Макс. запізнення» групи в перевірці відміток (`FinishContext.MaxLate`) |
 | 6 | вид змагань сам дає «Очки» (`Discipline.AwardsPoints`, `Points`, `PointsContext`), спільні налаштування двох видів змагань плагіна (`Discipline.SharesSettingsWith`), назва групи в `AdjustContext.Group` |
 | 7 | від чого датується призначений старт у змаганнях через північ (`StartContext.DateAnchor`) |
+| 8 | власні «Очки» (`Discipline.AwardsPoints`) і в естафеті — на команду |
 
 Плагін, який користується можливостями версії 2, ставить `MinApiVersion: 2` (версії 3 — `MinApiVersion: 3`, версії 4 —
-`MinApiVersion: 4`, версії 5 — `MinApiVersion: 5`, версії 6 — `MinApiVersion: 6`, версії 7 — `MinApiVersion: 7`) — тоді
+`MinApiVersion: 4`, версії 5 — `MinApiVersion: 5`, версії 6 — `MinApiVersion: 6`, версії 7 — `MinApiVersion: 7`, версії 8 — `MinApiVersion: 8`) — тоді
 старіша програма чесно скаже «Needs plugin API 2» на сторінці «Плагіни», замість помилки під час запуску.
 
 ### `ParticipantFieldDef`
@@ -99,7 +100,7 @@
 | `IEnumerable<ResultColumnDef> Columns` | порожньо | власні колонки результатів |
 | `IEnumerable<SettingDef> Settings` | порожньо | власні налаштування |
 | `IEnumerable<string> RequiredFields` | порожньо | ключі полів учасника, які потрібні виду змагань. У таблицях учасників порожнє таке поле червоніє в учасників груп із цим видом змагань; на результати це не впливає. Саме поле однаково треба оголосити через `AddParticipantField` |
-| `bool AwardsPoints` | `false` | API 6. Вид змагань сам дає «Очки» через `Points`: правило «Очки» групи тоді не діє, а очки нараховуються й без правила. Лише для особистих основ (не рогейн і не естафета) |
+| `bool AwardsPoints` | `false` | API 6. Вид змагань сам дає «Очки» через `Points`: правило «Очки» групи тоді не діє, а очки нараховуються й без правила. Для особистих основ і, з API 8, для естафети (не для рогейну) |
 | `decimal? Points(PointsContext ctx)` | null | API 6. «Очки» одного результату, якому можна дати місце (OK, не поза конкурсом, без `MarkUnranked`), коли `AwardsPoints`; null — без очок. Виняток — без очок |
 | `string? SharesSettingsWith` | null | API 6. `Id` іншого виду змагань **цього самого плагіна**, чиї налаштування цей використовує: власні `Settings` тоді не діють, на сторінці плагіна — одна картка на обидва. Невідомий `Id` чи вид змагань іншого плагіна — власні налаштування |
 | `void Attach(IDisciplineHost host)` | — | службовий: програма під'єднує вбудовану основу. Не викликайте |
@@ -301,6 +302,9 @@ public override FinishStatusResult EvaluateFinish(FinishContext ctx)
 
 API 6. Що бачить `Discipline.Points` для одного результату — уже після розстановки місць. Лічильники й переможець ті
 самі, що бачить формула правила «Очки»; поза конкурсом ніде не рахуються.
+
+В естафеті (API 8) `Points` викликається раз на команду: `Row` — результат команди (`Participant` — null), лічильники й
+переможець — теж команди, а очки отримує команда і кожен її учасник.
 
 | Член | Опис |
 |---|---|

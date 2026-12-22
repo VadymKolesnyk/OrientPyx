@@ -124,7 +124,7 @@ public sealed partial class CompetitionEditorService
     {
         var strategy = _strategies.For(group.Discipline);
         var hasRule = !strategy.IsUnknown
-            && ((group.Competitors != CompetitorModel.TeamWithLegs && strategy.AwardsOwnPoints)
+            && (strategy.AwardsOwnPoints
                 || GroupPointsRule.RuleOf(settings, info, rules) is not null);
 
         IReadOnlyList<TeamStandingsEntry> individuals = [];

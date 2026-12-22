@@ -32,7 +32,7 @@ public sealed class PluginDisciplineStrategy : IDisciplineStrategy
             .Select(c => c with { Label = PluginStrings.Key(pluginId, c.Label) }).ToList(), []);
         RequiredFields = Guard(nameof(Discipline.RequiredFields), () => discipline.RequiredFields.ToList(), []);
         AwardsRanks = Guard(nameof(Discipline.AwardsRanks), () => discipline.AwardsRanks, basedOn.AwardsRanks);
-        AwardsOwnPoints = basedOn.Competitors == CompetitorModel.Individual
+        AwardsOwnPoints = basedOn.Competitors != CompetitorModel.Team
             && Guard(nameof(Discipline.AwardsPoints), () => discipline.AwardsPoints, false);
         SharesSettingsWith = Guard(nameof(Discipline.SharesSettingsWith), () => discipline.SharesSettingsWith, (string?)null);
         SettingsOwnerId = Id;

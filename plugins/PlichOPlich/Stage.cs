@@ -1,3 +1,4 @@
+using System.Globalization;
 using OrientPyx.Plugins.Sdk;
 using OrientPyx.Plugins.Sdk.Toolkit;
 using PlichOPlich.Rules;
@@ -45,11 +46,19 @@ public sealed class StageTeam
     public List<Entry> Members { get; } = [];
 
     /// <summary>The counted results per discipline (in day order), each padded to the count with nulls.</summary>
-    public List<(string Discipline, IReadOnlyList<Scored?> Counted)> Disciplines { get; } = [];
+    public List<(int Day, string Discipline, IReadOnlyList<Scored?> Counted)> Disciplines { get; } = [];
 
     public bool OutOfScoring { get; set; }
 
-    public IReadOnlyList<Issue> Issues => Admission.Team(Age, Members);
+    /// <summary>The school's relay teams on the day: the group of participants and what is wrong with the team.</summary>
+    public List<(string Section, IReadOnlyList<Issue> Issues)> RelayTeams { get; } = [];
+
+    public IReadOnlyList<Issue> Issues =>
+    [
+        .. Admission.Team(Age, Members),
+        .. Admission.RelayTeamCount(RelayTeams.Select(t => t.Section)),
+        .. RelayTeams.SelectMany(t => t.Issues)
+    ];
 
     public decimal Total => Disciplines.Sum(d => d.Counted.Sum(r => r?.Points ?? 0m));
 
@@ -57,14 +66,17 @@ public sealed class StageTeam
     public IEnumerable<int> Places => Disciplines.SelectMany(d => d.Counted).OfType<Scored>().Select(r => r.Place);
 }
 
-/// <summary>A stage (one day) as the team scoring sees it.</summary>
+/// <summary>A stage as the team scoring sees it: one day (<see cref="Of"/>) or a stage held over several days of the
+/// program (<see cref="OverDays"/>).</summary>
 public sealed class Stage
 {
-    public required ReportDay Day { get; init; }
     public required IReadOnlyList<StageTeam> Teams { get; init; }
 
-    /// <summary>Children in groups that are not «Пліч-о-пліч» groups (relays left out): the group → its count.</summary>
+    /// <summary>Children in groups that are not «Пліч-о-пліч» groups (other relays left out): the group → its count.</summary>
     public required IReadOnlyList<(string Group, int Count)> OtherGroups { get; init; }
+
+    /// <summary>Relay teams with runners of different schools: they score for none.</summary>
+    public required IReadOnlyList<string> MixedSchoolTeams { get; init; }
 
     /// <summary>Schools listed as «поза заліком» that have no team on the day (a typo in the table).</summary>
     public required IReadOnlyList<string> UnknownExclusions { get; init; }
@@ -87,12 +99,30 @@ public sealed class Stage
         var results = new Dictionary<(string, AgeGroup, string), List<Scored>>();
         var disciplines = new List<string>();
         var other = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+        var mixedSchools = new List<string>();
+
+        StageTeam TeamOf(string school, AgeGroup age)
+        {
+            var key = (TextKey.Of(school), age);
+            if (!teams.TryGetValue(key, out var team))
+                teams[key] = team = new StageTeam { School = school, SchoolKey = key.Item1, Age = age };
+            return team;
+        }
+
+        void AddResult(StageTeam team, string discipline, Scored result)
+        {
+            var key = (team.SchoolKey, team.Age, discipline);
+            if (!results.TryGetValue(key, out var list))
+                results[key] = list = [];
+            list.Add(result);
+        }
 
         foreach (var group in day.Groups)
         {
-            if (group.Teams.Count > 0)
-                continue;                                    // a relay — not covered
-            var cls = GroupNames.Classify(group.Name);
+            var isRelay = group.Discipline == RelayDiscipline.RelayId;
+            if (group.Teams.Count > 0 && !isRelay)
+                continue;                                    // another relay — not covered
+            var cls = ClassOf(group);
             var inCompetition = group.Results.Where(r => !r.OutOfCompetition).ToList();
             if (cls is null)
             {
@@ -105,20 +135,39 @@ public sealed class Stage
 
             foreach (var r in inCompetition)
             {
-                var school = r.Participant.Club.Trim();
-                var key = (TextKey.Of(school), cls.Age);
-                if (!teams.TryGetValue(key, out var team))
-                    teams[key] = team = new StageTeam { School = school, SchoolKey = key.Item1, Age = cls.Age };
-                team.Members.Add(new Entry(r.Participant.FullName, group.Name, cls,
-                    Fields.SexOf(r.Participant.Field(Fields.Gender)), Fields.GradeOf(r.Participant.Field(Fields.Grade))));
+                var team = TeamOf(r.Participant.Club.Trim(), cls.Age);
+                team.Members.Add(EntryOf(r.Participant, group.Name, cls));
 
+                if (isRelay)
+                    continue;                                // the team scores, not its runners
                 if (r.Place is not { } place || r.Status != FinishStatus.Ok || r.UnrankedReason is not null)
                     continue;
                 var points = r.Points ?? PlacePoints.For(place, table, step);
-                var resultKey = (key.Item1, cls.Age, group.Discipline);
-                if (!results.TryGetValue(resultKey, out var list))
-                    results[resultKey] = list = [];
-                list.Add(new Scored(r.Participant.FullName, group.Name, place, points));
+                AddResult(team, group.Discipline, new Scored(r.Participant.FullName, group.Name, place, points));
+            }
+
+            if (!isRelay)
+                continue;
+            foreach (var relay in group.Teams.Where(t => !t.OutOfCompetition))
+            {
+                var runners = relay.Legs.OfType<ReportResult>().Select(l => l.Participant).ToList();
+                if (runners.Count == 0)
+                    continue;
+                var name = relay.Name.Trim() is { Length: > 0 } written ? written
+                    : relay.Number > 0 ? relay.Number.ToString(CultureInfo.CurrentCulture) : "—";
+                if (runners.Select(p => TextKey.Of(p.Club)).Distinct().Count() > 1)
+                {
+                    mixedSchools.Add($"{name} ({group.Name})");
+                    continue;
+                }
+                var team = TeamOf(runners[0].Club.Trim(), cls.Age);
+                team.RelayTeams.Add((cls.Section,
+                    Admission.RelayTeam(name, runners.Select(p => EntryOf(p, group.Name, cls)).ToList())));
+                if (relay.Place is not { } place || relay.Status != FinishStatus.Ok)
+                    continue;
+                var points = relay.Points ?? PlacePoints.RelayFactor * PlacePoints.For(place, table, step);
+                AddResult(team, group.Discipline, new Scored(
+                    $"{name}: {string.Join(", ", runners.Select(p => p.FullName))}", group.Name, place, points));
             }
         }
 
@@ -127,9 +176,9 @@ public sealed class Stage
             {
                 var own = results.GetValueOrDefault((team.SchoolKey, team.Age, discipline)) ?? [];
                 // A discipline the age group did not run counts nothing (п. 3.5) — not a row of zeros.
-                if (!day.Groups.Any(g => g.Discipline == discipline && GroupNames.Classify(g.Name)?.Age == team.Age))
+                if (!day.Groups.Any(g => g.Discipline == discipline && ClassOf(g)?.Age == team.Age))
                     continue;
-                team.Disciplines.Add((discipline, TeamScoring.Best(own, GroupNames.CountedResults(team.Age))));
+                team.Disciplines.Add((day.Number, discipline, TeamScoring.Best(own, Counted(discipline, team.Age))));
             }
 
         var unknown = new List<string>();
@@ -144,16 +193,57 @@ public sealed class Stage
 
         return new Stage
         {
-            Day = day,
             Teams = teams.Values.OrderBy(t => t.School, StringComparer.CurrentCultureIgnoreCase).ToList(),
             OtherGroups = other.Select(kv => (kv.Key, kv.Value)).OrderBy(x => x.Key, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            MixedSchoolTeams = mixedSchools,
             UnknownExclusions = unknown,
             Disciplines = disciplines
         };
     }
 
+    /// <summary>The stage held over several days (п. 5.2: its team scoring is the sum of its disciplines): every day with a
+    /// «Пліч-о-пліч» discipline is scored on its own and a school's counted results are put together, so the total and the
+    /// tie-break of п. 5.9 are over all of them. A school out of the scoring on one day is out of it.</summary>
+    public static Stage OverDays(IEnumerable<ReportDay> days)
+    {
+        var stages = days.Where(d => PluginSettings(d) is not null).Select(Of).ToList();
+        var teams = new List<StageTeam>();
+        foreach (var same in stages.SelectMany(s => s.Teams).GroupBy(t => (t.SchoolKey, t.Age)))
+        {
+            var first = same.First();
+            var team = new StageTeam
+            {
+                School = first.School, SchoolKey = first.SchoolKey, Age = first.Age, OutOfScoring = same.Any(t => t.OutOfScoring)
+            };
+            team.Disciplines.AddRange(same.SelectMany(t => t.Disciplines));
+            teams.Add(team);
+        }
+        return new Stage
+        {
+            Teams = teams.OrderBy(t => t.School, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            OtherGroups = stages.SelectMany(s => s.OtherGroups).GroupBy(g => g.Group, StringComparer.CurrentCultureIgnoreCase)
+                .Select(g => (g.Key, g.Sum(x => x.Count))).ToList(),
+            MixedSchoolTeams = stages.SelectMany(s => s.MixedSchoolTeams).Distinct().ToList(),
+            UnknownExclusions = stages.SelectMany(s => s.UnknownExclusions).Distinct().ToList(),
+            Disciplines = stages.SelectMany(s => s.Disciplines).Distinct().ToList()
+        };
+    }
+
+    /// <summary>How many results of a discipline count for a school: relay teams (п. 5.6) or personal ones (п. 5.3).</summary>
+    public static int Counted(string discipline, AgeGroup age) => discipline == RelayDiscipline.RelayId
+        ? GroupNames.CountedRelayTeams(age)
+        : GroupNames.CountedResults(age);
+
+    private static GroupClass? ClassOf(ReportGroup group) => group.Discipline == RelayDiscipline.RelayId
+        ? GroupNames.ClassifyRelay(group.Name)
+        : GroupNames.Classify(group.Name);
+
+    private static Entry EntryOf(ParticipantView participant, string group, GroupClass cls) =>
+        new(participant.FullName, group, cls,
+            Fields.SexOf(participant.Field(Fields.Gender)), Fields.GradeOf(participant.Field(Fields.Grade)));
+
     /// <summary>The plugin's settings on the day, as any of its groups on a «Пліч-о-пліч» discipline sees them
-    /// (both disciplines share them); null when no group runs one.</summary>
+    /// (all the disciplines share them); null when no group runs one.</summary>
     private static SettingValues? PluginSettings(ReportDay day) =>
         day.Groups.FirstOrDefault(g => g.Discipline.StartsWith("plich.", StringComparison.Ordinal))?.Settings;
 

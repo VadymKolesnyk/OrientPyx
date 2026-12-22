@@ -23,6 +23,7 @@ internal static class ReportText
     {
         "plich.set" => ctx.Text("name.set"),
         "plich.choice" => ctx.Text("name.choice"),
+        RelayDiscipline.RelayId => ctx.Text("name.relay"),
         "SetCourse" => ctx.Text("report.builtin.set"),
         "ScoreByCount" => ctx.Text("report.builtin.choice"),
         _ => id
@@ -34,6 +35,9 @@ internal static class ReportText
         if (stage.UnknownExclusions.Count > 0)
             notes.Add(string.Format(CultureInfo.CurrentCulture, ctx.Text("report.unknownExclusions"),
                 string.Join(", ", stage.UnknownExclusions)));
+        if (stage.MixedSchoolTeams.Count > 0)
+            notes.Add(string.Format(CultureInfo.CurrentCulture, ctx.Text("report.mixedSchools"),
+                string.Join(", ", stage.MixedSchoolTeams)));
         if (stage.OtherGroups.Count > 0)
             notes.Add(string.Format(CultureInfo.CurrentCulture, ctx.Text("report.otherGroups"),
                 string.Join(", ", stage.OtherGroups.Select(g => $"{g.Group} ({g.Count})"))));
@@ -132,7 +136,7 @@ public sealed class AdmissionReport : Report
 
 /// <summary>
 /// «Загальнокомандний залік етапу»: per age group, each school's best personal results in every discipline of the
-/// day (6 for 5–9, 4 for 9–12, regardless of the protocol; an empty position is 0), their sum, the place by the sum
+/// day (6 for 5–9, 4 for 9–12, regardless of the protocol) and best relay teams (3 and 2); an empty position is 0. Their sum, the place by the sum
 /// and п. 5.9; the teams taken out of the scoring follow without a place.
 /// </summary>
 public sealed class StageReport : Report
@@ -145,8 +149,34 @@ public sealed class StageReport : Report
 
     public override ReportDocument Build(ReportContext ctx)
     {
-        var stage = ctx.Day is { } day ? Stage.Of(day) : null;
-        var several = stage?.Disciplines.Count > 1;
+        return StageDocument.Build(ctx, ctx.Day is { } day ? Stage.Of(day) : null, "report.stage.name", severalDays: false);
+    }
+}
+
+/// <summary>
+/// «Залік за всі дні»: a stage whose disciplines are held on several days of the program — the sum of every day's
+/// team scoring (п. 5.2), a tie broken over the counted results of all the days (п. 5.9).
+/// </summary>
+public sealed class TotalReport : Report
+{
+    public override string Id => "plich.total";
+
+    public override string Name => "report.total.name";
+
+    public override string Description => "report.total.description";
+
+    public override ReportScope Scope => ReportScope.Competition;
+
+    public override ReportDocument Build(ReportContext ctx) =>
+        StageDocument.Build(ctx, Stage.OverDays(ctx.Days), "report.total.name", severalDays: true);
+}
+
+/// <summary>The document of a team scoring: per age group the schools by place, each over its counted results.</summary>
+internal static class StageDocument
+{
+    public static ReportDocument Build(ReportContext ctx, Stage? stage, string titleKey, bool severalDays)
+    {
+        var several = severalDays || stage?.Disciplines.Count > 1;
         var sections = new List<ReportSection>();
         foreach (var age in stage?.Ages ?? [])
         {
@@ -155,11 +185,11 @@ public sealed class StageReport : Report
             {
                 rows.Add(ReportRow.Caption(place?.ToString(CultureInfo.CurrentCulture) ?? ctx.Text("report.outShort"),
                     ReportText.School(ctx, team.School), null, null, ReportText.Num(team.Total)));
-                foreach (var (discipline, counted) in team.Disciplines)
+                foreach (var (day, discipline, counted) in team.Disciplines)
                     foreach (var result in counted)
                         rows.Add(ReportRow.Sub(null,
                             result?.Name ?? "—",
-                            several ? $"{result?.Group} · {ReportText.Discipline(ctx, discipline)}".TrimStart(' ', '·')
+                            several ? $"{result?.Group} · {Of(ctx, day, discipline, severalDays)}".TrimStart(' ', '·')
                                 : result?.Group,
                             result?.Place,
                             ReportText.Num(result?.Points ?? 0m)));
@@ -167,8 +197,7 @@ public sealed class StageReport : Report
             sections.Add(new ReportSection
             {
                 Title = ReportText.Age(ctx, age),
-                Subtitle = string.Format(CultureInfo.CurrentCulture, ctx.Text("report.counted"),
-                    GroupNames.CountedResults(age)),
+                Subtitle = Counted(ctx, stage, age),
                 Note = stage.Teams.Any(t => t.Age == age && t.OutOfScoring) ? ctx.Text("report.outNote") : string.Empty,
                 Rows = rows
             });
@@ -178,7 +207,7 @@ public sealed class StageReport : Report
 
         return new ReportDocument
         {
-            Title = ctx.Text("report.stage.name"),
+            Title = ctx.Text(titleKey),
             Subtitle = stage is null ? string.Empty
                 : string.Join(", ", stage.Disciplines.Select(d => ReportText.Discipline(ctx, d))),
             Columns =
@@ -191,5 +220,21 @@ public sealed class StageReport : Report
             ],
             Sections = sections
         };
+    }
+
+    private static string Of(ReportContext ctx, int day, string discipline, bool severalDays) => severalDays
+        ? $"{string.Format(CultureInfo.CurrentCulture, ctx.Text("report.day"), day)}, {ReportText.Discipline(ctx, discipline)}"
+        : ReportText.Discipline(ctx, discipline);
+
+    // «Зараховується 6 кращих результатів у кожній дисципліні», for a relay — «… 3 кращі естафетні команди».
+    private static string Counted(ReportContext ctx, Stage stage, AgeGroup age)
+    {
+        var disciplines = stage.Teams.Where(t => t.Age == age).SelectMany(t => t.Disciplines).Select(d => d.Discipline).ToList();
+        var parts = new List<string>();
+        if (disciplines.Any(d => d != RelayDiscipline.RelayId))
+            parts.Add(string.Format(CultureInfo.CurrentCulture, ctx.Text("report.counted"), GroupNames.CountedResults(age)));
+        if (disciplines.Contains(RelayDiscipline.RelayId))
+            parts.Add(string.Format(CultureInfo.CurrentCulture, ctx.Text("report.countedRelay"), GroupNames.CountedRelayTeams(age)));
+        return string.Join("; ", parts);
     }
 }

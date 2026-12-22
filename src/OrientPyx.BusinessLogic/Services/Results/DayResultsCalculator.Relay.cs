@@ -23,7 +23,8 @@ internal sealed partial class DayResultsCalculator
         IReadOnlyDictionary<string, FinishReadout> LatestByChip,
         Func<IDisciplineStrategy, SettingValues> SettingsOf,
         ParticipantViews Views,
-        DateOnly DayDate);
+        DateOnly DayDate,
+        Func<Guid?, string> GroupNameOf);
 
     /// <summary>The relay team a link runs for, when that team's group runs a relay discipline on the day.</summary>
     private Team? RelayTeamOf(
@@ -425,6 +426,7 @@ internal sealed partial class DayResultsCalculator
             Time = time,
             Date = input.DayDate,
             Leg = legNumber,
+            Group = input.GroupNameOf(link.GroupId),
             Row = row,
             Settings = input.SettingsOf(strategy)
         });
@@ -485,39 +487,70 @@ internal sealed partial class DayResultsCalculator
 
     /// <summary>
     /// (e) Р-37: the group's points rule scores the team's place (a formula — the team time against the winner's);
-    /// every runner of the team gets the same points. «П/К» and non-OK teams earn none.
+    /// every runner of the team gets the same points. «П/К» and non-OK teams earn none. A discipline that awards
+    /// «Очки» itself (API 8) ignores the rule and scores the team without one.
     /// </summary>
     private void AwardRelayPoints(
         RelayInputs input, DayResultsAppData app, Dictionary<Guid, TeamDayResult> teams,
         Dictionary<Guid, ParticipantDayResult> results)
     {
-        if (app.PointsRules.Count == 0 || teams.Count == 0)
+        if (teams.Count == 0)
             return;
         var ruleById = app.PointsRules.ToDictionary(r => r.Id);
 
         foreach (var byGroup in teams.Values.GroupBy(t => t.GroupId).ToList())
         {
             var gs = input.SettingsByGroup.TryGetValue(byGroup.Key, out var s) ? s : null;
-            if (GroupPointsRule.RuleOf(gs, input.Snapshot.Info, ruleById) is not { } rule)
+            var strategy = _strategies.For(gs?.DisciplineOverride ?? input.Day.DefaultDiscipline);
+            var ownPoints = strategy.AwardsOwnPoints;
+            var rule = GroupPointsRule.RuleOf(gs, input.Snapshot.Info, ruleById);
+            if (!ownPoints && rule is null)
                 continue;
 
             var group = byGroup.ToList();
             var inCompetition = group.Where(t => !t.OutOfCompetition).ToList();
             var leader = group.FirstOrDefault(t => t.Place == 1);
+            var startedCount = inCompetition.Count(t => t.Legs.Any(l =>
+                l.LinkId is { } lid && results.TryGetValue(lid, out var r) && r.WasOnCourse));
+            var finishedCount = inCompetition.Count(t => t.Status == FinishStatus.Ok);
             foreach (var team in group)
             {
                 if (team.Status != FinishStatus.Ok || team.OutOfCompetition || team.UnrankedReason is not null)
                     continue;
-                var points = PointsRuleEvaluator.Evaluate(rule, new PointsRuleInput(
+                if (ownPoints)
+                {
+                    var own = strategy.OwnPoints(new PointsContext
+                    {
+                        Group = input.GroupNameOf(byGroup.Key),
+                        Row = new ResultRow
+                        {
+                            Id = team.TeamId,
+                            Status = team.Status,
+                            Time = team.Time,
+                            AdjustedTime = team.Time,
+                            Place = team.Place,
+                            OutOfCompetition = team.OutOfCompetition
+                        },
+                        GroupSize = inCompetition.Count,
+                        StartedCount = startedCount,
+                        FinishedCount = finishedCount,
+                        LeaderTime = leader?.Time,
+                        Settings = input.SettingsOf(strategy)
+                    });
+                    if (own is { } value)
+                        teams[team.TeamId] = teams[team.TeamId] with { Points = PointsTable.Normalize(value) };
+                    continue;
+                }
+
+                var points = PointsRuleEvaluator.Evaluate(rule!, new PointsRuleInput(
                     Place: team.Place,
                     ResultTimeSeconds: team.Time?.TotalSeconds,
                     Score: null,
                     LeaderTimeSeconds: leader?.Time?.TotalSeconds,
                     LeaderScore: null,
                     GroupSize: inCompetition.Count,
-                    StartedCount: inCompetition.Count(t => t.Legs.Any(l =>
-                        l.LinkId is { } lid && results.TryGetValue(lid, out var r) && r.WasOnCourse)),
-                    FinishedCount: inCompetition.Count(t => t.Status == FinishStatus.Ok)));
+                    StartedCount: startedCount,
+                    FinishedCount: finishedCount));
                 if (points is not null)
                     teams[team.TeamId] = teams[team.TeamId] with { Points = points };
             }

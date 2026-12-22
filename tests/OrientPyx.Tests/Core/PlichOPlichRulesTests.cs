@@ -27,6 +27,31 @@ public sealed class PlichOPlichRulesTests
     public void Classify_RejectsOtherNames(string? name) => Assert.Null(GroupNames.Classify(name));
 
     [Theory]
+    [InlineData("5-6", "5-6", AgeGroup.Grades5To9)]
+    [InlineData("Мікс 7–8", "7-8", AgeGroup.Grades5To9)]
+    [InlineData("MIX9", "9", AgeGroup.Grades5To9)]
+    [InlineData("11 - 12", "11-12", AgeGroup.Grades9To12)]
+    public void ClassifyRelay_ReadsGroupsWithoutAProtocol(string name, string section, AgeGroup age) =>
+        Assert.Equal(new GroupClass(null, section, age), GroupNames.ClassifyRelay(name));
+
+    [Theory]
+    [InlineData("Ч5-6")]
+    [InlineData("Мікс")]
+    [InlineData("5-9")]
+    [InlineData(null)]
+    public void ClassifyRelay_RejectsOtherNames(string? name) => Assert.Null(GroupNames.ClassifyRelay(name));
+
+    [Fact]
+    public void RelayTeam_NeedsTwoRunnersAndAGirl()
+    {
+        Assert.Empty(Admission.RelayTeam("T", [Kid("5-6", "Ч", 5), Kid("5-6", "Ж", 5)]));
+        Assert.Empty(Admission.RelayTeam("T", [Kid("5-6", "Ж", 5), Kid("5-6", "Ж", 5)]));      // a girl for the boy
+        Assert.Equal(["issue.relayNoGirl"], Keys(Admission.RelayTeam("T", [Kid("5-6", "Ч", 5), Kid("5-6", "Ч", 5)])));
+        Assert.Equal(["issue.relayRunners"], Keys(Admission.RelayTeam("T", [Kid("5-6", "Ж", 5)])));
+        Assert.Equal(["issue.manyRelayTeams"], Keys(Admission.RelayTeamCount(["5-6", "5-6", "5-6", "9", "9"])));
+    }
+
+    [Theory]
     [InlineData("5-9", AgeGroup.Grades5To9)]
     [InlineData("9 – 12", AgeGroup.Grades9To12)]
     public void ParseAge(string text, AgeGroup age) => Assert.Equal(age, GroupNames.ParseAge(text));

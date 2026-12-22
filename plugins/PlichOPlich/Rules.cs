@@ -22,8 +22,9 @@ public enum AgeGroup
 }
 
 /// <summary>What a strict group name says: the protocol (учні / учениці), the group of participants
-/// («5-6», «7-8», «9», «9-10», «11-12») and the age group it belongs to.</summary>
-public sealed record GroupClass(Sex Protocol, string Section, AgeGroup Age);
+/// («5-6», «7-8», «9», «9-10», «11-12») and the age group it belongs to. A mixed relay group has no protocol of its own
+/// (<see cref="Protocol"/> null: pupils of both sexes run in it, п. 2.6).</summary>
+public sealed record GroupClass(Sex? Protocol, string Section, AgeGroup Age);
 
 /// <summary>The strict group names: «Ч5-6», «Ж5-6» … «Ч11-12», «Ж11-12».</summary>
 public static class GroupNames
@@ -36,6 +37,9 @@ public static class GroupNames
 
     /// <summary>How many personal results count per discipline (п. 5.3): 6 for 5–9, 4 for 9–12.</summary>
     public static int CountedResults(AgeGroup age) => age == AgeGroup.Grades5To9 ? 6 : 4;
+
+    /// <summary>How many relay teams count (п. 5.6): 3 for 5–9, 2 for 9–12.</summary>
+    public static int CountedRelayTeams(AgeGroup age) => age == AgeGroup.Grades5To9 ? 3 : 2;
 
     /// <summary>At most this many people in a stage application (п. 2.2): 12 for 5–9, 8 for 9–12.</summary>
     public static int MaxTeam(AgeGroup age) => age == AgeGroup.Grades5To9 ? 12 : 8;
@@ -66,13 +70,26 @@ public static class GroupNames
         };
         if (protocol is null)
             return null;
-        var section = key[1..];
-        if (Junior.Contains(section))
-            return new GroupClass(protocol.Value, section, AgeGroup.Grades5To9);
-        if (Senior.Contains(section))
-            return new GroupClass(protocol.Value, section, AgeGroup.Grades9To12);
-        return null;
+        return ClassOf(protocol, key[1..]);
     }
+
+    /// <summary>The class of a mixed relay group (п. 2.6): the group of participants alone («5-6») or after «Мікс» / «Mix»
+    /// («Мікс5-6»); null for any other name.</summary>
+    public static GroupClass? ClassifyRelay(string? name)
+    {
+        var key = Normalize(name);
+        foreach (var prefix in RelayPrefixes)
+            if (key.StartsWith(prefix, StringComparison.Ordinal))
+                return ClassOf(null, key[prefix.Length..]);
+        return ClassOf(null, key);
+    }
+
+    private static readonly string[] RelayPrefixes = [TextKey.Of("Мікс"), TextKey.Of("Mix")];
+
+    private static GroupClass? ClassOf(Sex? protocol, string section) =>
+        Junior.Contains(section) ? new GroupClass(protocol, section, AgeGroup.Grades5To9)
+        : Senior.Contains(section) ? new GroupClass(protocol, section, AgeGroup.Grades9To12)
+        : null;
 
     /// <summary>The grades a group of participants admits (пп. 1.5, 1.7): 7–8 may run in «9», a 9th-grader in «9-10».</summary>
     public static (int Min, int Max) Grades(string section) => section switch
@@ -133,6 +150,9 @@ public static class PlacePoints
 
     public const decimal DefaultStep = 1m;
 
+    /// <summary>A relay team's points are the table's for its place times this (п. 5.6).</summary>
+    public const decimal RelayFactor = 2m;
+
     /// <summary>The points for <paramref name="place"/>: the table's value for it; past (or between) the listed
     /// places — the nearest listed place above minus <paramref name="step"/> per place; above the first — its value.
     /// A blank or unreadable table is the default one.</summary>
@@ -185,12 +205,14 @@ public sealed record Entry(string Name, string Group, GroupClass? Class, Sex? Ge
 public static class Admission
 {
     /// <summary>What is wrong with one child's entry.</summary>
-    public static IReadOnlyList<Issue> Child(Entry entry)
+    public static IReadOnlyList<Issue> Child(Entry entry, bool relay = false)
     {
         var issues = new List<Issue>();
         if (entry.Class is not { } cls)
         {
-            issues.Add(new Issue("issue.unknownGroup", "1.2", entry.Group));
+            issues.Add(relay
+                ? new Issue("issue.unknownRelayGroup", "2.6", entry.Group)
+                : new Issue("issue.unknownGroup", "1.2", entry.Group));
             return issues;
         }
         if (entry.Gender is null)
@@ -211,6 +233,27 @@ public static class Admission
         }
         return issues;
     }
+
+    /// <summary>Relay teams of one school in one group of participants (п. 2.7).</summary>
+    public const int MaxRelayTeams = 2;
+
+    /// <summary>What is wrong with a relay team (п. 2.5): two runners, a boy and a girl — a girl may run instead of the
+    /// boy, so only a pair without a girl is wrong. A runner of unknown gender is reported on their own.</summary>
+    public static IReadOnlyList<Issue> RelayTeam(string name, IReadOnlyCollection<Entry> runners)
+    {
+        var issues = new List<Issue>();
+        if (runners.Count != 2)
+            issues.Add(new Issue("issue.relayRunners", "2.5", name, runners.Count));
+        if (runners.Count > 0 && runners.All(r => r.Gender == Sex.Male))
+            issues.Add(new Issue("issue.relayNoGirl", "2.5", name));
+        return issues;
+    }
+
+    /// <summary>The groups of participants a school has more than <see cref="MaxRelayTeams"/> relay teams in; one
+    /// section per team in <paramref name="sections"/>.</summary>
+    public static IReadOnlyList<Issue> RelayTeamCount(IEnumerable<string> sections) =>
+        sections.GroupBy(s => s).Where(g => g.Count() > MaxRelayTeams)
+            .Select(g => new Issue("issue.manyRelayTeams", "2.7", g.Key, g.Count())).ToList();
 
     /// <summary>What is wrong with a school's application in one age group (its children of that age group,
     /// «поза конкурсом» left out by the caller).</summary>
@@ -243,8 +286,8 @@ public static class Admission
     }
 }
 
-/// <summary>A placed personal result of a school's child in one discipline: the place in the personal protocol and
-/// its «Очки».</summary>
+/// <summary>A placed result of a school in one discipline — a child's personal one or a relay team's: the place in the
+/// protocol and its «Очки».</summary>
 public sealed record Scored(string Name, string Group, int Place, decimal Points);
 
 /// <summary>The team scoring (пп. 5.2–5.4, 5.7, 5.9).</summary>

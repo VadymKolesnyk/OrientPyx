@@ -121,7 +121,8 @@ public sealed class AdjustContext
 }
 
 /// <summary>What <see cref="Discipline.Points"/> sees for one placeable result, after ranking (API 6). The counts
-/// and the leader are the ones a points formula sees; none of them counts a «поза конкурсом» runner.</summary>
+/// and the leader are the ones a points formula sees; none of them counts a «поза конкурсом» runner. In a relay (API 8)
+/// the result, the counts and the leader are teams, and the row has no participant.</summary>
 public sealed class PointsContext
 {
     /// <summary>The group's name.</summary>

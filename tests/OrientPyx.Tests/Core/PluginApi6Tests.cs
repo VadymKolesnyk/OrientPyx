@@ -59,6 +59,14 @@ public sealed class PluginApi6Tests
         public override bool AwardsPoints => true;
     }
 
+    private sealed class RogainePoints : Discipline
+    {
+        public override string Id => "t6.rogaine";
+        public override string Name => "Rogaine";
+        public override BuiltinDiscipline BasedOn => BuiltinDiscipline.Rogaine;
+        public override bool AwardsPoints => true;
+    }
+
     private sealed class OtherOwner : Discipline
     {
         public override string Id => "other.owner";
@@ -86,7 +94,7 @@ public sealed class PluginApi6Tests
         Sp.GetServices<IDisciplineStrategy>(),
         Sp.GetRequiredService<ICourseDistanceCalculator>(),
         new Catalog(
-            Plugin("t6", new Owner(), new Sharer(), new Stray(), new Throws(), new RelayPoints()),
+            Plugin("t6", new Owner(), new Sharer(), new Stray(), new Throws(), new RelayPoints(), new RogainePoints()),
             Plugin("other", new OtherOwner())),
         Sp.GetRequiredService<PluginRuntimeErrors>(),
         log: null);
@@ -143,9 +151,9 @@ public sealed class PluginApi6Tests
     }
 
     [Fact]
-    public void OwnPoints_AreForIndividualFormatsOnly()
+    public void OwnPoints_AreForIndividualFormatsAndRelays()
     {
-        var relay = Provider().For(new DisciplineId("t6.relay"));
-        Assert.False(relay.AwardsOwnPoints);
+        Assert.True(Provider().For(new DisciplineId("t6.relay")).AwardsOwnPoints);      // API 8
+        Assert.False(Provider().For(new DisciplineId("t6.rogaine")).AwardsOwnPoints);
     }
 }

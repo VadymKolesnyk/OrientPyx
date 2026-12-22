@@ -11,10 +11,11 @@ namespace OrientPyx.Plugins.Sdk;
 /// another discipline's settings (<see cref="Discipline.SharesSettingsWith"/>) and sees the group in
 /// <see cref="AdjustContext.Group"/>.
 /// 7 — what dates the assigned start in a race past midnight (<see cref="StartContext.DateAnchor"/>);
-/// a control the team punched too far apart (<see cref="PassagePunch.TeamGap"/>).</remarks>
+/// a control the team punched too far apart (<see cref="PassagePunch.TeamGap"/>).
+/// 8 — a relay discipline awards «Очки» itself too, per team (<see cref="Discipline.AwardsPoints"/>).</remarks>
 public static class ApiVersion
 {
-    public const int Current = 7;
+    public const int Current = 8;
 }
 
 /// <summary>

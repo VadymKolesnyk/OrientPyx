@@ -4,14 +4,15 @@ using PlichOPlich.Rules;
 namespace PlichOPlich;
 
 /// <summary>
-/// «Пліч-о-пліч»: the school orienteering events of 2026–2027 (Додаток №9 до Регламенту). The personal disciplines
+/// «Пліч-о-пліч»: the school orienteering events of 2026–2027 (Додаток №9 до Регламенту). The disciplines
 /// give «Очки» by place (a table edited on the plugin's page); the reports check the stage applications and compute
 /// the team scoring of the stage.
-/// The two-leg mixed relay is not covered.
+/// A day has a scoring of its own; a stage held over several days (the final: two personal disciplines and the two-leg
+/// mixed relay) is their sum.
 /// </summary>
 public sealed class PlichOPlichPlugin : IOrientPyxPlugin
 {
-    public PluginInfo Info => new("plich", "Пліч-о-пліч", "1.0", MinApiVersion: 6,
+    public PluginInfo Info => new("plich", "Пліч-о-пліч", "1.1", MinApiVersion: 8,
         Author: "OrientPyx",
         Description: "Шкільні змагання «Пліч-о-пліч»: очки за місця, мандатна перевірка, загальнокомандний залік етапу.");
 
@@ -22,8 +23,10 @@ public sealed class PlichOPlichPlugin : IOrientPyxPlugin
         p.AddParticipantField(Fields.Grade, "Клас", FieldKind.Number, Import.Grade);
         p.AddDiscipline<SetCourseDiscipline>();
         p.AddDiscipline<ChoiceDiscipline>();
+        p.AddDiscipline<RelayDiscipline>();
         p.AddReport<AdmissionReport>();
         p.AddReport<StageReport>();
+        p.AddReport<TotalReport>();
         p.AddStrings("uk-UA", Strings.Uk);
         p.AddStrings("en-US", Strings.En);
     }
@@ -49,6 +52,7 @@ internal static class Strings
     {
         ["name.set"] = "Пліч-о-пліч: заданий напрямок",
         ["name.choice"] = "Пліч-о-пліч: за вибором",
+        ["name.relay"] = "Пліч-о-пліч: мікс-естафета",
         ["column.admission"] = "Допуск",
         ["setting.points"] = "Очки за місця",
         ["setting.step"] = "Далі мінус очок за кожне місце",
@@ -56,7 +60,7 @@ internal static class Strings
         ["table.school"] = "Школа (як у полі «Клуб»)",
         ["table.age"] = "Вікова група (5-9 або 9-12; порожньо — обидві)",
         ["report.admission"] = "Мандатна перевірка",
-        ["report.admission.description"] = "Заявка кожної школи на етап (вибраний день змагання): кількість у групах учасників і зауваження за пп. 1.4–1.9, 2.2–2.3. Лише попередження — вивести команду із заліку можна в таблиці «Поза загальнокомандним заліком» на сторінці плагіна.",
+        ["report.admission.description"] = "Заявка кожної школи на етап (вибраний день змагання): кількість у групах учасників і зауваження за пп. 1.4–1.9, 2.2–2.7. Лише попередження — вивести команду із заліку можна в таблиці «Поза загальнокомандним заліком» на сторінці плагіна.",
         ["report.onlyProblems"] = "Лише школи й учасники із зауваженнями",
         ["report.noRemarks"] = "без зауважень",
         ["report.outOfScoring"] = "поза заліком (рішення комісії)",
@@ -64,9 +68,14 @@ internal static class Strings
         ["report.notes"] = "Примітки",
         ["report.count"] = "{0}: {1} (Ж {2})",
         ["report.stage.name"] = "Загальнокомандний залік етапу",
-        ["report.stage.description"] = "Залік рахується за вибраний день. У кожній дисципліні зараховуються кращі особисті результати школи незалежно від протоколу (6 — для 5-9 класів, 4 — для 9-12), порожня позиція — 0 очок; рівність — за кількістю перших, других… місць (п. 5.9).",
+        ["report.stage.description"] = "Залік рахується за вибраний день. У кожній дисципліні зараховуються кращі особисті результати школи незалежно від протоколу (6 — для 5-9 класів, 4 — для 9-12), у мікс-естафеті — кращі команди (3 і 2), порожня позиція — 0 очок; рівність — за кількістю перших, других… місць (п. 5.9).",
+        ["report.total.name"] = "Залік за всі дні",
+        ["report.total.description"] = "Для етапу, види якого проходять у різні дні змагання: сума заліків усіх днів з видами «Пліч-о-пліч» (п. 5.2); рівність — за місцями всіх зарахованих результатів разом (п. 5.9). Школа, виведена із заліку хоча б в один день, — поза заліком.",
+        ["report.day"] = "день {0}",
         ["report.ageGroup"] = "{0} класи",
         ["report.counted"] = "Зараховується {0} кращих результатів у кожній дисципліні",
+        ["report.countedRelay"] = "Естафетних команд зараховується: {0}",
+        ["report.mixedSchools"] = "Естафетні команди з учасників різних шкіл (у заліку не враховані): {0}.",
         ["report.outShort"] = "п/з",
         ["report.outNote"] = "п/з — поза загальнокомандним заліком (рішення мандатної комісії), без місця.",
         ["report.noSchool"] = "(школу не вказано)",
@@ -87,6 +96,10 @@ internal static class Strings
         ["table.place"] = "Місце",
         ["table.points"] = "Очки",
         ["issue.unknownGroup"] = "група «{0}» не є групою «Пліч-о-пліч» (Ч5-6 … Ж11-12)",
+        ["issue.unknownRelayGroup"] = "група «{0}» не є групою мікс-естафети (5-6 … 11-12)",
+        ["issue.relayRunners"] = "естафетна команда «{0}»: учасників на етапах — {1} (потрібно 2)",
+        ["issue.relayNoGirl"] = "в естафетній команді «{0}» немає учениці",
+        ["issue.manyRelayTeams"] = "у групі {0} естафетних команд — {1} (не більше 2)",
         ["issue.noGender"] = "не вказано стать",
         ["issue.boyInGirls"] = "учень у протоколі учениць",
         ["issue.noGrade"] = "не вказано клас",
@@ -105,6 +118,7 @@ internal static class Strings
     {
         ["name.set"] = "Пліч-о-пліч: set course",
         ["name.choice"] = "Пліч-о-пліч: score by count",
+        ["name.relay"] = "Пліч-о-пліч: mixed relay",
         ["column.admission"] = "Admission",
         ["setting.points"] = "Points by place",
         ["setting.step"] = "Then minus points per place",
@@ -112,7 +126,7 @@ internal static class Strings
         ["table.school"] = "School (as in the «Club» field)",
         ["table.age"] = "Age group (5-9 or 9-12; blank — both)",
         ["report.admission"] = "Mandate check",
-        ["report.admission.description"] = "Each school's application for the stage (the picked day of the competition): head-counts per group and the remarks of §§ 1.4–1.9, 2.2–2.3. Warnings only — take a team out of the scoring in the «Out of the team scoring» table on the plugin's page.",
+        ["report.admission.description"] = "Each school's application for the stage (the picked day of the competition): head-counts per group and the remarks of §§ 1.4–1.9, 2.2–2.7. Warnings only — take a team out of the scoring in the «Out of the team scoring» table on the plugin's page.",
         ["report.onlyProblems"] = "Only schools and runners with remarks",
         ["report.noRemarks"] = "no remarks",
         ["report.outOfScoring"] = "out of the scoring (commission's decision)",
@@ -120,9 +134,14 @@ internal static class Strings
         ["report.notes"] = "Notes",
         ["report.count"] = "{0}: {1} (F {2})",
         ["report.stage.name"] = "Stage team scoring",
-        ["report.stage.description"] = "The scoring is for the picked day. In each discipline the school's best personal results count regardless of the protocol (6 for grades 5-9, 4 for 9-12); an empty position is 0; a tie — by the number of first, second… places (§ 5.9).",
+        ["report.stage.description"] = "The scoring is for the picked day. In each discipline the school's best personal results count regardless of the protocol (6 for grades 5-9, 4 for 9-12), in the mixed relay — the best teams (3 and 2); an empty position is 0; a tie — by the number of first, second… places (§ 5.9).",
+        ["report.total.name"] = "Scoring over all days",
+        ["report.total.description"] = "For a stage whose disciplines are on different days: the sum of the scoring of every day with a «Пліч-о-пліч» discipline (§ 5.2); a tie — by the places of all the counted results together (§ 5.9). A school out of the scoring on any day is out of it.",
+        ["report.day"] = "day {0}",
         ["report.ageGroup"] = "Grades {0}",
         ["report.counted"] = "The best {0} results count in each discipline",
+        ["report.countedRelay"] = "Relay teams counted: {0}",
+        ["report.mixedSchools"] = "Relay teams with runners of different schools (not counted): {0}.",
         ["report.outShort"] = "o/s",
         ["report.outNote"] = "o/s — out of the team scoring (mandate commission's decision), no place.",
         ["report.noSchool"] = "(no school)",
@@ -143,6 +162,10 @@ internal static class Strings
         ["table.place"] = "Place",
         ["table.points"] = "Points",
         ["issue.unknownGroup"] = "group «{0}» is not a «Пліч-о-пліч» group (Ч5-6 … Ж11-12)",
+        ["issue.unknownRelayGroup"] = "group «{0}» is not a mixed relay group (5-6 … 11-12)",
+        ["issue.relayRunners"] = "relay team «{0}»: runners on the legs — {1} (2 needed)",
+        ["issue.relayNoGirl"] = "no girl in the relay team «{0}»",
+        ["issue.manyRelayTeams"] = "relay teams in group {0} — {1} (at most 2)",
         ["issue.noGender"] = "no gender",
         ["issue.boyInGirls"] = "a boy in the girls' protocol",
         ["issue.noGrade"] = "no grade",

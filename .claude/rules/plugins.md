@@ -56,7 +56,7 @@ the format's structure comes from it, the plugin overrides rules: `EvaluateFinis
   (`IDialogService.ShowSettingTableAsync` restores the previous dialog). `Toolkit.RangeTable` reads a «range × key →
   number» table (nearest row outside the ranges, last row open — Р-47).
 - **Own points / shared settings** (API 6): `Discipline.AwardsPoints` + `Points(PointsContext)` →
-  `IDisciplineStrategy.AwardsOwnPoints`/`OwnPoints` (individual formats only, guarded); `DayResultsCalculator.AwardPoints`
+  `IDisciplineStrategy.AwardsOwnPoints`/`OwnPoints` (individual formats and, API 8, relays — `AwardRelayPoints` asks once per team; never a rogaine; guarded); `DayResultsCalculator.AwardPoints`
   then ignores the group's rule and scores even without one. `SharesSettingsWith` (same plugin, owner keeps its own) →
   `DisciplineStrategyProvider.ShareSettings` sets `SettingsOwnerId` + the owner's `Settings`; `DisciplineSettings.Resolve`
   and `SaveDisciplineSettingsAsync` work under `SettingsOwnerId`. `AdjustContext.Group` = the group's name.
