@@ -1740,7 +1740,8 @@
   "Chips.AutoRead.File": "Файл зчитування",
   "Chips.AutoRead.Pick": "Обрати файл…",
   "Chips.AutoRead.Interval": "Інтервал, с",
-  "Chips.AutoRead.Enabled": "Увімкнено",
+  "Chips.AutoRead.Start": "Запустити зчитку",
+  "Chips.AutoRead.Stop": "Зупинити зчитку",
   "Chips.AutoRead.Note": "Помітка для зчитаних чіпів",
 
   "ReadoutSource.Label": "Джерело зчитки",

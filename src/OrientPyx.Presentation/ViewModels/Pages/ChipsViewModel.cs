@@ -133,6 +133,16 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     /// <summary>Default read-out file name, in this machine's rental-chip folder (<see cref="IEventFiles.LocalReadoutDirectory"/>).</summary>
     private const string DefaultReadoutFileName = "rentchip.csv";
 
+    // Which rows of the watched file are new since the watch started: the last of them is the chip to show. Replaced
+    // when auto-read is switched on or gets another file; an interval change or a pause keeps it.
+    private NewReadTracker _reads = new();
+
+    /// <summary>
+    /// Raised when auto-read picked up a chip that is in the table (just added, or already in the base): the view marks
+    /// its row and scrolls to it.
+    /// </summary>
+    public event Action<RentalChipRowViewModel>? ChipRead;
+
     /// <summary>Whether the auto-read card is expanded (collapsible to save vertical space).</summary>
     [ObservableProperty]
     private bool _isAutoReadExpanded;
@@ -160,6 +170,10 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     /// <summary>Note stamped on each chip picked up by auto-read (e.g. who is reading them in).</summary>
     [ObservableProperty]
     private string _autoReadNote = string.Empty;
+
+    /// <summary>«Запустити зчитку» / «Зупинити зчитку».</summary>
+    [RelayCommand]
+    private void StartStopAutoRead() => AutoReadEnabled = !AutoReadEnabled;
 
     [RelayCommand]
     private void ToggleAutoRead() => IsAutoReadExpanded = !IsAutoReadExpanded;
@@ -393,6 +407,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     {
         if (value)
         {
+            _reads = new NewReadTracker();
             StartAutoRead();
             ShowActivity();
         }
@@ -407,6 +422,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     // restart while paused — the poller is intentionally stopped and Resume will pick up the new value.
     partial void OnAutoReadFilePathChanged(string value)
     {
+        _reads = new NewReadTracker();
         if (AutoReadEnabled && !IsAutoReadPaused)
             StartAutoRead();
         UpdateActivityStatus();
@@ -448,27 +464,54 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     // stay off the UI thread; only the reload hops back. Silent: it just merges new chips.
     private async Task OnPolledContentAsync(string content)
     {
-        if (string.IsNullOrWhiteSpace(content) || _session.CurrentEvent is null)
+        if (_session.CurrentEvent is null)
             return;
+        var reads = _reads;
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            // An empty file has no history: the first chip written to it is already a new read.
+            reads.Extract(new BusinessLogic.Models.ChipReadData());
+            return;
+        }
 
         try
         {
             var parser = await _readoutParsers.GetCurrentAsync();
             var data = parser.Parse(content);
             var result = await _editor.ImportRentalChipsAsync(data, note: AutoReadNote);
+            var latest = reads.Extract(data).LastOrDefault();
             // Merge the new chips into the table (same competition, same machine): the rows being edited keep
             // their pending saves and the table does not repaint.
-            if (result.Added > 0)
+            if (result.Added > 0 || latest is not null)
                 await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    await _pendingSaves.WaitAsync();
-                    await LoadCoreAsync(merge: true);
+                    if (result.Added > 0)
+                    {
+                        await _pendingSaves.WaitAsync();
+                        await LoadCoreAsync(merge: true);
+                    }
+                    ShowReadChip(latest);
                 });
         }
         catch (ReadoutFormatException)
         {
             // Not a readable readout file right now (e.g. half-written); skip this tick.
         }
+    }
+
+    // Marks the chip just read and scrolls to it: rows are sorted by number, so a new one can land anywhere. A chip
+    // already in the base is shown too. Never while a cell is being edited: the row must not move away under the typing.
+    private void ShowReadChip(string? number)
+    {
+        if (number is null || IsEditingCell)
+            return;
+        var key = BusinessLogic.Models.ChipText.Clean(number);
+        var row = Chips.FirstOrDefault(r =>
+            OrientPyx.Plugins.Sdk.Toolkit.TextKey.Comparer.Equals((r.Number ?? string.Empty).Trim(), key));
+        if (row is null)
+            return;
+        SelectedChip = row;
+        ChipRead?.Invoke(row);
     }
 
     // Used on competition switch: turning the toggle off runs OnAutoReadEnabledChanged → Stop, which

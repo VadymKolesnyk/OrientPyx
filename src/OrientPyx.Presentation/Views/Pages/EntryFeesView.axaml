@@ -14,12 +14,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="20">
 
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Spacing="4">
+            <Grid Classes="pageHeader" ColumnDefinitions="*,Auto">
+                <WrapPanel Grid.Column="0" Classes="pageHeading" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" Classes="h1"
                                FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                     <TextBlock Text="{Binding Text}" Classes="subtitle" />
-                </StackPanel>
+                </WrapPanel>
                 <Button Grid.Column="1" Classes="help" VerticalAlignment="Center"
                         Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />

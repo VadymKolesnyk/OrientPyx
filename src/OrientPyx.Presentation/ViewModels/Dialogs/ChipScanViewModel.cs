@@ -45,11 +45,8 @@ public sealed partial class ChipScanViewModel : ObservableObject
     private readonly IFileReadoutPoller? _poller;
     private readonly IReadoutParserSelector? _parsers;
 
-    // Read-out rows already in the watched file, keyed by chip + read mark + occurrence (see FinishRead's
-    // repeat-read logic): the first tick only primes this set, so chips read before the dialog opened are
-    // history, not scans. Touched on the poller's thread only.
-    private readonly HashSet<string> _seenInFile = new(StringComparer.Ordinal);
-    private bool _filePrimed;
+    // Which rows of the watched file are new: chips read before the dialog opened are history, not scans.
+    private NewReadTracker _reads = new();
     private bool _suppressRefresh;
 
     public ChipScanViewModel(
@@ -539,8 +536,7 @@ public sealed partial class ChipScanViewModel : ObservableObject
 
     private void StartWatch()
     {
-        _seenInFile.Clear();
-        _filePrimed = false;
+        _reads = new NewReadTracker();
         if (_poller is null || _parsers is null || string.IsNullOrWhiteSpace(FilePath))
         {
             _poller?.Stop();
@@ -603,30 +599,7 @@ public sealed partial class ChipScanViewModel : ObservableObject
     /// read mark + occurrence, so a chip touched to the station again (a new read mark, or a second identical row)
     /// counts as a new scan. The first call only primes the seen set and returns nothing.
     /// </summary>
-    public IReadOnlyList<string> ExtractNewScans(ChipReadData data)
-    {
-        const char separator = '\u001F';
-        var occurrence = new Dictionary<string, int>(StringComparer.Ordinal);
-        var fresh = new List<string>();
-        foreach (var record in data.Records)
-        {
-            var number = (record.ChipNumber ?? string.Empty).Trim();
-            if (number.Length == 0)
-                continue;
-            var baseKey = number + separator + record.ReadMark;
-            var n = occurrence.TryGetValue(baseKey, out var seen) ? seen + 1 : 1;
-            occurrence[baseKey] = n;
-            if (_seenInFile.Add($"{baseKey}{separator}{n}") && _filePrimed)
-                fresh.Add(number);
-        }
-
-        if (!_filePrimed)
-        {
-            _filePrimed = true;
-            return [];
-        }
-        return fresh;
-    }
+    public IReadOnlyList<string> ExtractNewScans(ChipReadData data) => _reads.Extract(data);
 
     // ── Completion
 

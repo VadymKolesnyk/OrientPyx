@@ -33,7 +33,7 @@ public sealed class UiScaleService : IUiScaleService
     // Fixed design type ramp. The whole UI is scaled by the root LayoutTransform, so these
     // stay constant — multiplying them by Scale here would double-scale text.
     public double ScaledFontSize => 14.0;
-    public double TitleFontSize => 26.0;
+    public double TitleFontSize => 20.0;
     public double SectionFontSize => 16.0;
     public double BrandFontSize => 22.0;
     public double SmallFontSize => 13.0;

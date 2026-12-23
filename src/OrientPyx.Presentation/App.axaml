@@ -231,6 +231,21 @@
         <Style Selector="Button.menu:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
         </Style>
+        <!-- The top of a page, kept compact so more of the content fits: Grid.pageHeader holds the heading and the page's
+             buttons (lower than elsewhere), WrapPanel.pageHeading the title with the subtitle beside it — below it when
+             the line is too short. -->
+        <Style Selector="Grid.pageHeader Button:not(.help):not(.menu)">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="12,5" />
+        </Style>
+        <Style Selector="WrapPanel.pageHeading > TextBlock.h1">
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style Selector="WrapPanel.pageHeading > TextBlock.subtitle">
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,16,2" />
+        </Style>
         <!-- Clickable stat tile / card: looks like a Border.card but is a Button (navigates on click).
              Left-aligned content, card surface, subtle lift on hover. Used by the dashboard tiles. -->
         <Style Selector="Button.tile">

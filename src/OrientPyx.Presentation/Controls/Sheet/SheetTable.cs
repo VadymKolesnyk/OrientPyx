@@ -1145,6 +1145,28 @@ public sealed partial class SheetTable : TemplatedControl
         return true;
     }
 
+    /// <summary>
+    /// Selects <paramref name="row"/> and scrolls to it from a background event (a chip just read), also when it is selected
+    /// already but scrolled away. Unlike <see cref="RevealRow"/> it keeps the filters and the search, and the focus moves only
+    /// when it is on the table's cells, so typing elsewhere on the page goes on. False when the row is not shown.
+    /// </summary>
+    public bool ShowRow(object row)
+    {
+        if (_body is null)
+            return false;
+        var index = RowIndexOf(row);
+        if (index < 0)
+            return false;
+        var focusCell = _body.IsKeyboardFocusWithin;
+        SelectedItem = row;
+        _body.SelectedItem = row;
+        CollapseRange(index, Math.Clamp(_focusedColumn, 0, Math.Max(0, LeafColumnCount() - 1)));
+        ScheduleScrollToSelected();
+        if (focusCell)
+            Dispatcher.UIThread.Post(FocusSelectedRowCell, DispatcherPriority.Loaded);
+        return true;
+    }
+
     // Drops the search term now, without the debounced pass (the caller re-applies the view itself).
     private void ClearSearchNow()
     {

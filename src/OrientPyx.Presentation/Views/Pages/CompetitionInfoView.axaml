@@ -13,7 +13,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
 
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid Classes="pageHeader" ColumnDefinitions="*,Auto">
             <TextBlock Grid.Column="0" Text="{Binding Title}" Classes="h1" VerticalAlignment="Center"
                        FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
             <Button Grid.Column="1" Classes="help" Command="{Binding ShowHelpCommand}"

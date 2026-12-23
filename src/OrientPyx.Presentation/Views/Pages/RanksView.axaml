@@ -22,12 +22,12 @@
             </Border>
 
             <!-- Heading + add-rank action -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" Spacing="4">
+            <Grid Classes="pageHeader" ColumnDefinitions="*,Auto">
+                <WrapPanel Grid.Column="0" Classes="pageHeading" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" Classes="h1"
                                FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                     <TextBlock Text="{Binding Text}" Classes="subtitle" />
-                </StackPanel>
+                </WrapPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                             VerticalAlignment="Center">
                     <Button Classes="help" Command="{Binding ShowHelpCommand}"

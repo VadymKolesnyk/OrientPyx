@@ -106,6 +106,7 @@ public partial class ChipsView : UserControl
         _vm.Localization.PropertyChanged += OnLocalizationChanged;
         _vm.FocusGridRequested += OnFocusGridRequested;
         _vm.PropertyChanged += OnVmPropertyChanged;
+        _vm.ChipRead += OnChipRead;
         BuildBands();
     }
 
@@ -116,6 +117,9 @@ public partial class ChipsView : UserControl
     // runs once the overlay has been torn down and the grid is interactive again.
     private void OnFocusGridRequested(object? sender, EventArgs e)
         => Avalonia.Threading.Dispatcher.UIThread.Post(() => Sheet.Focus());
+
+    // Auto-read picked up a chip: its row is marked and scrolled to.
+    private void OnChipRead(RentalChipRowViewModel row) => Sheet.ShowRow(row);
 
     // Builds the table's columns. Headers are baked into the band model, so a language switch is
     // handled by rebuilding. The chip number is digits-only; this page is the rental database itself,
@@ -172,6 +176,7 @@ public partial class ChipsView : UserControl
             _vm.Localization.PropertyChanged -= OnLocalizationChanged;
             _vm.FocusGridRequested -= OnFocusGridRequested;
             _vm.PropertyChanged -= OnVmPropertyChanged;
+            _vm.ChipRead -= OnChipRead;
         }
         _vm = null;
     }

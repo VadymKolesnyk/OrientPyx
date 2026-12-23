@@ -159,13 +159,13 @@
              scrollbars). Instead the padded Border fills the area with a bounded height, so grid
              pages let the DataGrid scroll itself. Tall static pages add their own ScrollViewer. -->
         <Panel>
-            <Border Padding="28">
+            <Border Padding="28,12,28,28">
                 <ContentControl Content="{Binding SelectedPage}"
                                 IsEnabled="{Binding NetworkNotices.IsOnline}" />
             </Border>
-            <!-- Network: writes waiting for the host through a short outage. A pill over the top padding, so it neither
+            <!-- Network: writes waiting for the host through a short outage. A pill over the bottom padding, so it neither
                  shifts the page nor covers it, and editing goes on — the writes retry by themselves. -->
-            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,28,0"
+            <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,3"
                     Background="#FEF3C7" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="11"
                     Padding="10,2"
                     IsVisible="{Binding NetworkNotices.IsSaving}">
