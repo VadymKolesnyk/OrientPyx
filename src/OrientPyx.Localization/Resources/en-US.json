@@ -3728,7 +3728,7 @@
   "Help.Settings.Mcp.How": "Switch it on and choose what is allowed. Claude Desktop: «Connect to Claude Desktop» (or «Add to its settings» and restart it). Other clients: pick the client and «Copy the settings», paste them into its config. Modes: «Read only», «Changes with confirmation» (every change waits), «Confirm only risky changes» (those that cannot be undone and large batches wait), «No confirmation» (nothing waits). Confirming is the «Allow» button in the bar at the top of the window. New token — when the token got somewhere it should not.",
   "Help.Settings.Archives.Title": "Files .opyx",
   "Help.Settings.Archives.What": "Shows which program opens competition archives (.opyx) on a double click.",
-  "Help.Settings.Archives.Why": "The association may point to another copy, for example after switching to the portable version or moving it to another folder.",
+  "Help.Settings.Archives.Why": "Installing the program associates the archives with it. A launched copy takes the association only when no existing program opens them, so after switching to the portable version or another copy it still points to the previous one.",
   "Help.Settings.Archives.How": "If another program opens the archives, click «Open with this program».\n«Check» refreshes the state after you change the association in the system.",
   "Help.TeamRankings.Title": "Rankings",
   "Help.TeamRankings.What": "The rogaine rankings of the chosen day. A row is a ranking, a column a class, a check mark means the class's teams count in the ranking. Every rogaine class has a ranking of its own and always counts in it. Below are the added rankings, such as «Overall».",

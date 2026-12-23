@@ -118,6 +118,28 @@ public sealed class EventsFolderUiTests
     }
 
     [Fact]
+    public void ALaunchTakesTheArchivesOnlyWhenNoExistingProgramHasThem()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "orientpyx-tests", "archives-" + Guid.NewGuid().ToString("N"));
+        var install = Path.Combine(root, "OrientPyx");
+        var otherCopy = Path.Combine(root, "Portable", "OrientPyx", "current", "OrientPyx.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(otherCopy)!);
+        File.WriteAllText(otherCopy, "");
+        try
+        {
+            Assert.True(ArchiveAssociation.ClaimsOnLaunch(null, install));                                              // nothing opens them
+            Assert.True(ArchiveAssociation.ClaimsOnLaunch(Path.Combine(install, "current", "OrientPyx.exe"), install)); // this copy already
+            Assert.True(ArchiveAssociation.ClaimsOnLaunch(Path.Combine(root, "Deleted", "OrientPyx.exe"), install));    // a copy that is gone
+            Assert.False(ArchiveAssociation.ClaimsOnLaunch(otherCopy, install));                // another copy keeps them until the button
+            Assert.False(ArchiveAssociation.ClaimsOnLaunch("notepad.exe", install));            // no folder to check: left alone
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void MacHandlerQueryAnswers()
     {
         if (!OperatingSystem.IsMacOS())

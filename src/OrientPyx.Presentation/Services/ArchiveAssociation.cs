@@ -74,4 +74,13 @@ public sealed class ArchiveAssociation : IArchiveAssociation
         string.IsNullOrWhiteSpace(handler) ? new(ArchiveAssociationState.None)
         : AppDatabasePaths.IsSameOrInside(handler, installDirectory) ? new(ArchiveAssociationState.ThisProgram, handler)
         : new(ArchiveAssociationState.Other, handler);
+
+    /// <summary>
+    /// Whether a launch of this copy points <c>.opyx</c> at itself (Windows): only when nothing opens the archives, the
+    /// program that did is gone (a deleted copy, an unplugged flash drive) or it is this copy already (the path refreshed).
+    /// Another existing program or copy keeps them until «Відкривати цією програмою»; the install takes them anyway.
+    /// </summary>
+    internal static bool ClaimsOnLaunch(string? handler, string installDirectory) =>
+        Compare(handler, installDirectory).State != ArchiveAssociationState.Other
+        || (Path.IsPathFullyQualified(handler!) && !File.Exists(handler));
 }

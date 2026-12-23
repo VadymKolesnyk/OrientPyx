@@ -63,12 +63,13 @@ internal static class Program
         var velopack = VelopackApp.Build()
             .OnFirstRun(_ => IsFirstRun = true)
             .OnRestarted(version => UpdatedToVersion = version.ToString());
-        // The (Windows-only) install/update/uninstall hooks also (un)register the .opyx file association.
+        // The (Windows-only) install/uninstall hooks also (un)register the .opyx file association. An update does not:
+        // the relaunch decides like any launch (RedirectDataRootIfInstalled), so it never takes the archives from a copy
+        // the user pointed them at.
         if (OperatingSystem.IsWindows())
         {
             velopack = velopack
                 .OnAfterInstallFastCallback(_ => FileAssociation.Register(Environment.ProcessPath))
-                .OnAfterUpdateFastCallback(_ => FileAssociation.Register(Environment.ProcessPath))
                 .OnBeforeUninstallFastCallback(_ =>
                 {
                     FileAssociation.Unregister();
@@ -173,13 +174,16 @@ internal static class Program
                 return;
 
             // The whole program folder (Windows: the parent of «current», macOS: the .app bundle).
-            AppDatabasePaths.UseInstallDirectory(OperatingSystem.IsMacOS()
+            var installDirectory = OperatingSystem.IsMacOS()
                 ? Path.GetFullPath(Path.Combine(appDir, "..", ".."))
-                : Directory.GetParent(appDir)?.FullName ?? appDir);
+                : Directory.GetParent(appDir)?.FullName ?? appDir;
+            AppDatabasePaths.UseInstallDirectory(installDirectory);
 
-            // Re-assert the .opyx association on every installed launch, so installs made before it existed
-            // pick it up. Dev builds never register (the association belongs to the installed app).
-            FileAssociation.Register(Environment.ProcessPath);
+            // A launch takes .opyx only when no existing program opens it (an install made before the association
+            // existed, a deleted copy, an unplugged flash drive) or it is this copy already; another copy keeps it until
+            // «Налаштування → Файли .opyx → Відкривати цією програмою». Dev builds never register.
+            if (OperatingSystem.IsWindows() && ArchiveAssociation.ClaimsOnLaunch(FileAssociation.CurrentHandler(), installDirectory))
+                FileAssociation.Register(Environment.ProcessPath);
 
             var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string root;

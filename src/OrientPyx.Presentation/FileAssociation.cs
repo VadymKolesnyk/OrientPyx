@@ -17,7 +17,8 @@ internal static class FileAssociation
     private static string ExtensionKey => $@"Software\Classes\.{EventArchiveConstants.Extension}";
     private const string ProgIdKey = @"Software\Classes\" + ProgId;
 
-    /// <summary>Points <c>.opyx</c> at <paramref name="exePath"/>. Idempotent, so it is safe on every launch.</summary>
+    /// <summary>Points <c>.opyx</c> at <paramref name="exePath"/>. Idempotent. A launch calls it only when
+    /// <see cref="Services.ArchiveAssociation.ClaimsOnLaunch"/> agrees; the install and the settings button always do.</summary>
     public static void Register(string? exePath)
     {
         if (!OperatingSystem.IsWindows() || string.IsNullOrEmpty(exePath))

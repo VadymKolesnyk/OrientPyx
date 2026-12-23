@@ -41,6 +41,9 @@ services expose `IsSupported`); keyboard shortcuts go through `Presentation/Serv
 monospace text uses the `MonoFont` resource (`App.axaml`); reveal/open
 files through `Presentation/Services/FileReveal.cs`, never by launching `explorer.exe` directly. On macOS the
 installed layout is the `.app` bundle with `UpdateMac` beside the exe (`Program.IsVelopackInstallLayout`) and
-data goes to `~/Library/Application Support/OrientPyx/data-root`. The `.opyx` association on macOS is the
+data goes to `~/Library/Application Support/OrientPyx/data-root`. The `.opyx` association on Windows (`FileAssociation`,
+HKCU, one ProgID `OrientPyx.Archive` shared by every copy): the Velopack install hook takes it, an update doesn't; a launch
+takes it only when `ArchiveAssociation.ClaimsOnLaunch` agrees (nothing opens `.opyx`, the handler is gone, or it is this
+copy) — another existing copy keeps it until «Налаштування → Файли .opyx → Відкривати цією програмою». The `.opyx` association on macOS is the
 bundle's `build/mac/Info.plist` (copied as-is by `vpk pack --plist`, so keep its standard keys complete) and the
 file arrives as an `IActivatableLifetime` file activation handled in `App.axaml.cs`, not in `args`.
