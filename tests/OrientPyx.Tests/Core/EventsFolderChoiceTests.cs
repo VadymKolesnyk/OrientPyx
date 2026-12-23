@@ -8,10 +8,16 @@ namespace OrientPyx.Tests.Core;
 /// The competitions folder of the first start and of «Шляхи даних»: suggested beside the program, refused inside it (an
 /// update or an uninstall erases that folder), and checking never leaves anything on the disk.
 /// </summary>
-public sealed class EventsFolderChoiceTests
+public sealed class EventsFolderChoiceTests : IDisposable
 {
-    private static string Scratch() =>
-        Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "OrientPyx.EventsFolder", Guid.NewGuid().ToString("N"))).FullName;
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "orientpyx-tests", "events-folder-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+    }
+
+    private string Scratch() => Directory.CreateDirectory(Path.Combine(_root, Guid.NewGuid().ToString("N"))).FullName;
 
     [Fact]
     public void SuggestedBesideTheProgram()
