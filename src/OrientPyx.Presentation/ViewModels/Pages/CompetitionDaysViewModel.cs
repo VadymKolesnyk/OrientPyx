@@ -163,8 +163,9 @@ public sealed partial class CompetitionDaysViewModel : PageViewModelBase
     [RelayCommand]
     private async Task AddDayAsync()
     {
-        await _busy.RunAsync(() => _editor.AddDayAsync());
+        var day = await _busy.RunAsync(() => _editor.AddDayAsync());
         await LoadAsync();
+        ShowAddedRow(Days.FirstOrDefault(d => d.Id == day.Id));
     }
 
     /// <summary>

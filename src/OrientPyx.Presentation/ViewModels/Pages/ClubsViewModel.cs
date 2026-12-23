@@ -129,7 +129,9 @@ public sealed partial class ClubsViewModel : PageViewModelBase
 
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var club = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddClubRowAsync()));
-        Clubs.Add(CreateRow(club));
+        var row = CreateRow(club);
+        Clubs.Add(row);
+        ShowAddedRow(row);
     }
 
     /// <summary>«Імпорт з IOF XML»: the new clubs and regions of an IOF OrganisationList (preview first, one undo step).</summary>

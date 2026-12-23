@@ -133,7 +133,9 @@ public sealed partial class RegionsViewModel : PageViewModelBase
         // Persist immediately so the new row carries its real id for later debounced updates.
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var region = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddRegionRowAsync()));
-        Regions.Add(CreateRow(region));
+        var row = CreateRow(region);
+        Regions.Add(row);
+        ShowAddedRow(row);
     }
 
 

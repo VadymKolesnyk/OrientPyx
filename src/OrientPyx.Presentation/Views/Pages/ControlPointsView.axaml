@@ -65,6 +65,7 @@
                                  IsLocked="{Binding IsDayLocked}"
                                  LockedEditAttempted="OnLockedEditAttempted"
                                  ItemsSource="{Binding Points}"
+                                 AddedRow="{Binding AddedRow}"
                                  Localization="{Binding Localization}"
                                  SelectedItem="{Binding SelectedPoint, Mode=TwoWay}"
                                  LayoutStore="{Binding LayoutStore}"

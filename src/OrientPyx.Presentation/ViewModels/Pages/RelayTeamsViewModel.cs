@@ -505,7 +505,10 @@ public sealed partial class RelayTeamsViewModel : PageViewModelBase
         await RunUndoAsync(step, () => _busy.RunAsync(() => _editor.CreateTeamsAsync(group.GroupId, 1, next)));
         await LoadCoreAsync(merge: true);
         if (Teams.FirstOrDefault(t => !before.Contains(t.Id)) is { } created)
+        {
             SelectedTeam = created;
+            ShowAddedRow(created);
+        }
     }
 
     /// <summary>The teams «Присвоєння номерів» numbers: the filtered rows, or — when several rows are selected and

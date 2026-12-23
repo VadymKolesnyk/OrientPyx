@@ -304,7 +304,9 @@ public sealed partial class ControlPointsViewModel : PageViewModelBase
         // Persist immediately so the new row carries its real id for later debounced updates.
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var entity = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddControlPointAsync()));
-        Points.Add(new ControlPointRowViewModel(entity, Localization, RequestRowSave));
+        var row = new ControlPointRowViewModel(entity, Localization, RequestRowSave);
+        Points.Add(row);
+        ShowAddedRow(row);
     }
 
     /// <summary>

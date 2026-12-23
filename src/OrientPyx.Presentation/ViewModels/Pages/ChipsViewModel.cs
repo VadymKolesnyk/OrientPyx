@@ -71,6 +71,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
             OnPropertyChanged(nameof(ShowAutoReadInterval));
             UpdateActivityStatus();
         };
+        Localization.PropertyChanged += (_, _) => OnPropertyChanged(nameof(PendingFileChipsText));
         UseUndo(undo);
         LayoutStore = layoutStore;
         _appSettings = appSettings;
@@ -253,6 +254,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
             removed: row => row.PropertyChanged -= OnRowPropertyChanged);
 
         RefreshDuplicates();
+        RefreshPendingFileChips();
     }
 
     // Flags every row whose number collides with another chip (numbers must be unique per competition).
@@ -301,10 +303,21 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         if (_session.CurrentEvent is null)
             return;
 
+        // Numbers are unique in the base, a blank one included: a number just typed is saved first, and while a row still
+        // has none, that row is shown instead of a second blank one.
+        await FlushPendingWritesAsync();
+        if (Chips.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Number)) is { } blank)
+        {
+            ShowAddedRow(blank);
+            return;
+        }
+
         // Persist immediately so the new row carries its real id for later debounced updates.
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var chip = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddRentalChipAsync()));
-        Chips.Add(CreateRow(chip));
+        var row = CreateRow(chip);
+        Chips.Add(row);
+        ShowAddedRow(row);
     }
 
     [RelayCommand]
@@ -320,10 +333,12 @@ public sealed partial class ChipsViewModel : PageViewModelBase
 
         // One undo step for the whole range. The rows are merged in afterwards (ReloadAsync), so an edit still being
         // saved is written, not dropped.
+        var before = Chips.Select(r => r.Id).ToHashSet();
         var step = CaptureUndoAction(Localization.Get("Chips.BulkAdd"));
         await _busy.RunAsync(() => RunUndoAsync(step, () =>
             _editor.AddRentalChipRangeAsync(result.StartNumber, result.Count, result.Note)));
         await ReloadAsync();
+        ShowAddedRow(Chips.FirstOrDefault(r => !before.Contains(r.Id)));
     }
 
     // Wipes the whole rental-chip database for the current competition after a confirmation. Cancels
@@ -414,6 +429,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         else
         {
             _poller.Stop();
+            DismissPendingFileChips();
             HideActivity();
         }
     }
@@ -423,6 +439,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     partial void OnAutoReadFilePathChanged(string value)
     {
         _reads = new NewReadTracker();
+        DismissPendingFileChips();
         if (AutoReadEnabled && !IsAutoReadPaused)
             StartAutoRead();
         UpdateActivityStatus();
@@ -478,25 +495,89 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         {
             var parser = await _readoutParsers.GetCurrentAsync();
             var data = parser.Parse(content);
-            var result = await _editor.ImportRentalChipsAsync(data, note: AutoReadNote);
-            var latest = reads.Extract(data).LastOrDefault();
+            // Only the rows that appeared since the last tick go to the base: a chip deleted or renumbered there must not
+            // come back from its old row. What the file held before the watch is offered, never added silently.
+            if (!reads.IsPrimed)
+            {
+                reads.Extract(data);
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (!ReferenceEquals(reads, _reads))
+                        return;
+                    _pendingFileChips = data.Records.Select(r => BusinessLogic.Models.ChipText.Clean(r.ChipNumber)).ToList();
+                    RefreshPendingFileChips();
+                });
+                return;
+            }
+            var fresh = reads.Peek(data);
+            if (fresh.Count == 0)
+                return;
+            var result = await _editor.ImportRentalChipsAsync(ChipsOf(fresh), note: AutoReadNote);
+            reads.Extract(data);
+            var latest = fresh[^1];
             // Merge the new chips into the table (same competition, same machine): the rows being edited keep
             // their pending saves and the table does not repaint.
-            if (result.Added > 0 || latest is not null)
-                await Dispatcher.UIThread.InvokeAsync(async () =>
+            await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (result.Added > 0)
                 {
-                    if (result.Added > 0)
-                    {
-                        await _pendingSaves.WaitAsync();
-                        await LoadCoreAsync(merge: true);
-                    }
-                    ShowReadChip(latest);
-                });
+                    await _pendingSaves.WaitAsync();
+                    await LoadCoreAsync(merge: true);
+                }
+                ShowReadChip(latest);
+            });
         }
         catch (ReadoutFormatException)
         {
             // Not a readable readout file right now (e.g. half-written); skip this tick.
         }
+    }
+
+    // The chips the watched file held when the watch started and the base did not. Only ever shrinks: a chip deleted
+    // from the table while the bar is shown is not offered back.
+    private IReadOnlyList<string> _pendingFileChips = [];
+
+    /// <summary>«У файлі є чіпи, яких немає в базі: N».</summary>
+    public string PendingFileChipsText => string.Format(Localization.Get("Chips.AutoRead.Pending"), _pendingFileChips.Count);
+
+    public bool HasPendingFileChips => _pendingFileChips.Count > 0;
+
+    /// <summary>The first numbers, so the user recognises a chip they deleted themselves.</summary>
+    public string PendingFileChipsNumbers => string.Join(", ", _pendingFileChips.Take(8)) + (_pendingFileChips.Count > 8 ? "…" : string.Empty);
+
+    private static BusinessLogic.Models.ChipReadData ChipsOf(IEnumerable<string> numbers) => new()
+    {
+        Records = numbers.Select(n => new BusinessLogic.Models.ChipReadRecord { ChipNumber = n }).ToList(),
+    };
+
+    private void RefreshPendingFileChips()
+    {
+        var known = new HashSet<string>(Chips.Select(r => (r.Number ?? string.Empty).Trim()), OrientPyx.Plugins.Sdk.Toolkit.TextKey.Comparer);
+        _pendingFileChips = _pendingFileChips.Where(n => n.Length > 0 && known.Add(n)).ToList();
+        OnPropertyChanged(nameof(HasPendingFileChips));
+        OnPropertyChanged(nameof(PendingFileChipsText));
+        OnPropertyChanged(nameof(PendingFileChipsNumbers));
+    }
+
+    [RelayCommand]
+    private async Task AddPendingFileChipsAsync()
+    {
+        var numbers = _pendingFileChips;
+        if (_session.CurrentEvent is null || numbers.Count == 0)
+            return;
+        var before = Chips.Select(r => r.Id).ToHashSet();
+        var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
+        await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.ImportRentalChipsAsync(ChipsOf(numbers), note: AutoReadNote)));
+        DismissPendingFileChips();
+        await ReloadAsync();
+        ShowAddedRow(Chips.FirstOrDefault(r => !before.Contains(r.Id)));
+    }
+
+    [RelayCommand]
+    private void DismissPendingFileChips()
+    {
+        _pendingFileChips = [];
+        RefreshPendingFileChips();
     }
 
     // Marks the chip just read and scrolls to it: rows are sorted by number, so a new one can land anywhere. A chip

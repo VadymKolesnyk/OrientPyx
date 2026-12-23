@@ -70,6 +70,7 @@
                                      IsLocked="{Binding IsDayLocked}"
                                      LockedEditAttempted="OnLockedEditAttempted"
                                      ItemsSource="{Binding Teams}"
+                                     AddedRow="{Binding AddedRow}"
                                      Localization="{Binding Localization}"
                                      SelectedItem="{Binding SelectedTeam, Mode=TwoWay}"
                                      LayoutStore="{Binding LayoutStore}"

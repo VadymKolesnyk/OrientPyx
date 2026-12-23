@@ -40,6 +40,10 @@ public sealed partial class SettingTableViewModel : ObservableObject
     [ObservableProperty]
     private SettingTableRowViewModel? _selectedRow;
 
+    /// <summary>The row just added, for the table to scroll to and focus (<c>SheetTable.AddedRow</c>).</summary>
+    [ObservableProperty]
+    private AddedRow? _addedRow;
+
     public Task<TableValue?> Completion => _completion.Task;
 
     private void Load(TableValue value)
@@ -56,6 +60,7 @@ public sealed partial class SettingTableViewModel : ObservableObject
         var at = SelectedRow is { } selected ? Rows.IndexOf(selected) + 1 : Rows.Count;
         Rows.Insert(Math.Clamp(at, 0, Rows.Count), row);
         SelectedRow = row;
+        AddedRow = new AddedRow(row);
     }
 
     /// <summary>Removes a row (the sheet's Delete key and the row's delete button).</summary>

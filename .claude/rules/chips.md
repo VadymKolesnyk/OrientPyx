@@ -18,3 +18,9 @@ rental-note mismatch. **All of it is gated on the app-level «Тип відмі�
 say nothing about the card): `ParticipantsViewModel.UsesSportIdentCardsAsync` feeds `ControlCount` = 0 otherwise,
 `ChipsViewModel.ShowCardColumns` / `ChipScanViewModel.ShowCardColumn` hide the columns; a Settings change applies on
 the next page load.
+
+## «Чіпи»: auto-read adds only new rows
+
+The watched file is read whole on every tick, so `ChipsViewModel` imports only the rows `NewReadTracker` has not seen
+(`Peek` → import → `Extract`): importing the whole file brought a deleted or renumbered chip back a second later. What the file
+held when the watch started is offered in a bar («Додати до бази» / «Не додавати»), never added silently; a pause keeps the tracker.

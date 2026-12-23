@@ -179,7 +179,9 @@ public sealed partial class RanksViewModel : PageViewModelBase
             return;
         // Persist immediately so the new row carries its real id for later debounced updates.
         var rank = await _busy.RunAsync(() => _appStore.AddRankAsync());
-        Ranks.Add(CreateRow(rank));
+        var row = CreateRow(rank);
+        Ranks.Add(row);
+        ShowAddedRow(row);
     }
 
     [RelayCommand]
@@ -188,7 +190,9 @@ public sealed partial class RanksViewModel : PageViewModelBase
         if (IsReadOnly)
             return;
         var row = await _busy.RunAsync(() => _appStore.AddRankQualificationRowAsync());
-        Qual.Add(CreateQualRow(row));
+        var added = CreateQualRow(row);
+        Qual.Add(added);
+        ShowAddedRow(added);
     }
 
     // The grid's delete button binds to this command. A plain click confirms first; Ctrl+Click and

@@ -41,6 +41,7 @@
         <Border Classes="card" ClipToBounds="True">
             <controls:SheetTable Name="Sheet"
                                  ItemsSource="{Binding Regions}"
+                                 AddedRow="{Binding AddedRow}"
                                  Localization="{Binding Localization}"
                                  SelectedItem="{Binding SelectedRegion, Mode=TwoWay}"
                                  LayoutStore="{Binding LayoutStore}"

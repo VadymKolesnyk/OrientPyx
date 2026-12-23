@@ -274,7 +274,7 @@ public sealed partial class TeamRankingsViewModel : PageViewModelBase
         }));
         await LoadCoreAsync();
         SelectedRow = Rows.FirstOrDefault(r => r.Key.RankingId == id) ?? SelectedRow;
-        RequestGridFocus();
+        ShowAddedRow(SelectedRow);
     }
 
     private bool CanDelete => SelectedRow?.CanDelete == true;

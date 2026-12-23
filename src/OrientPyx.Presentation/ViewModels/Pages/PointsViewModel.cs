@@ -294,8 +294,10 @@ public sealed partial class PointsViewModel : PageViewModelBase
             return;
         if (!IsTableEditor)
             return;
-        TableRows.Add(new PointsTableRowViewModel(TableRows.Count + 1, 0m, OnTableEdited));
+        var row = new PointsTableRowViewModel(TableRows.Count + 1, 0m, OnTableEdited);
+        TableRows.Add(row);
         QueueSave();
+        ShowAddedRow(row);
     }
 
     /// <summary>Removes the last place row from the table editor.</summary>

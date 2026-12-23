@@ -80,6 +80,7 @@
                 <Border Classes="card" ClipToBounds="True" MinHeight="240">
                     <controls:SheetTable Name="Sheet"
                                          ItemsSource="{Binding Rows}"
+                                         AddedRow="{Binding AddedRow}"
                                          Localization="{Binding Localization}"
                                          SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                          DeleteRequested="OnDeleteRequested" />

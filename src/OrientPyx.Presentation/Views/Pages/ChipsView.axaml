@@ -134,11 +134,28 @@
             </StackPanel>
         </Border>
 
+        <!-- Chips the file already held when the watch started: offered, never added silently. -->
+        <Border DockPanel.Dock="Top" Classes="card" Padding="12,8" Margin="0,0,0,8"
+                IsVisible="{Binding HasPendingFileChips}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                <controls:Icon Kind="CircleAlert" Size="17" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding PendingFileChipsText}" FontWeight="Medium" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding PendingFileChipsNumbers}" Classes="label" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="ghost" Command="{Binding DismissPendingFileChipsCommand}"
+                        Content="{Binding Localization[Chips.AutoRead.Pending.Skip]}" VerticalAlignment="Center" />
+                <Button Grid.Column="3" Classes="accent" Command="{Binding AddPendingFileChipsCommand}"
+                        Content="{Binding Localization[Chips.AutoRead.Pending.Add]}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
         <!-- Spreadsheet-style table; the card border supplies the rounded frame. Columns are built in
              code-behind (SheetColumnBuilder) and handed to the shared SheetTable via Bands. -->
         <Border Classes="card" ClipToBounds="True">
             <controls:SheetTable Name="Sheet"
                                  ItemsSource="{Binding Chips}"
+                                 AddedRow="{Binding AddedRow}"
                                  Localization="{Binding Localization}"
                                  SelectedItem="{Binding SelectedChip, Mode=TwoWay}"
                                  LayoutStore="{Binding LayoutStore}"

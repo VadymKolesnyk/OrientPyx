@@ -1389,10 +1389,12 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             if (roster is null)
                 return;
             var groupsByDay = await _busy.RunAsync(() => LoadGroupsByDayAsync());
-            Roster.Add(CreateRosterRow(roster, groupsByDay));
+            var rosterRow = CreateRosterRow(roster, groupsByDay);
+            Roster.Add(rosterRow);
             // The per-day columns are derived from the day set; raise so they appear when this was the
             // first row added to a previously empty roster.
             RosterColumnsChanged?.Invoke(this, EventArgs.Empty);
+            ShowAddedRow(rosterRow);
             return;
         }
 
@@ -1411,7 +1413,9 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 confirmKey: "Common.Ok", cancelKey: "Common.Ok"));
             return;
         }
-        Participants.Add(CreateDayRow(row, groupOptions));
+        var dayRow = CreateDayRow(row, groupOptions);
+        Participants.Add(dayRow);
+        ShowAddedRow(dayRow);
     }
 
     // A day row whose group was set to "не участвує": drop it from the grid and delete the link in the

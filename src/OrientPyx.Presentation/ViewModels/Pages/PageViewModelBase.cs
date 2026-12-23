@@ -341,6 +341,25 @@ public abstract class PageViewModelBase : ViewModelBase
             RevealRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    // ── A row just added by the user
+
+    private AddedRow? _addedRow;
+
+    /// <summary>The row the user has just added, for the page's tables (<c>SheetTable.AddedRow</c>).</summary>
+    public AddedRow? AddedRow
+    {
+        get => _addedRow;
+        private set => SetProperty(ref _addedRow, value);
+    }
+
+    /// <summary>Scrolls to a row the user has just added and puts the focus on it (whichever table of the page holds it).
+    /// Only for the user's own action — never for rows a reload or a chip read brings.</summary>
+    protected void ShowAddedRow(object? row)
+    {
+        if (row is not null)
+            AddedRow = new AddedRow(row);
+    }
+
     // ── Live data (the change bus)
     // A page that shows competition data calls ObserveData(areas) in its constructor and overrides ReloadAsync with
     // its load path. While the page is shown (IsActive, set by the shell), a change in one of its areas — a write by

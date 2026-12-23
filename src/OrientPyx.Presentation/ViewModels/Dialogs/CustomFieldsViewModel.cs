@@ -82,6 +82,10 @@ public sealed partial class CustomFieldsViewModel : ObservableObject
 
     public bool HasWarning => Warning.Length > 0;
 
+    /// <summary>The row just added, for the table to scroll to and focus (<c>SheetTable.AddedRow</c>).</summary>
+    [ObservableProperty]
+    private AddedRow? _addedRow;
+
     public Task Completion => _completion.Task;
 
     public async Task LoadAsync()
@@ -111,6 +115,7 @@ public sealed partial class CustomFieldsViewModel : ObservableObject
         var row = NewRow(field, locked: false);
         Rows.Add(row);
         SelectedRow = row;
+        AddedRow = new AddedRow(row);
     }
 
     /// <summary>Asks to delete a row (the table's delete button / Delete key); confirmed inline.</summary>

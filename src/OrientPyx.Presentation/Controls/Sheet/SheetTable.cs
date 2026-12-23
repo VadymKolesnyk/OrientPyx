@@ -119,6 +119,13 @@ public sealed partial class SheetTable : TemplatedControl
         AvaloniaProperty.Register<SheetTable, bool>(nameof(FollowNewRows));
 
     /// <summary>
+    /// The row the user has just added (<see cref="ViewModels.AddedRow"/>): the table scrolls to it and focuses its first
+    /// editable cell. Several tables of a page may bind the same request — the one holding the row takes it.
+    /// </summary>
+    public static readonly StyledProperty<ViewModels.AddedRow?> AddedRowProperty =
+        AvaloniaProperty.Register<SheetTable, ViewModels.AddedRow?>(nameof(AddedRow));
+
+    /// <summary>
     /// True while a cell of this table is being edited: from <c>BeginEdit</c> on a lazy cell until its editor retires
     /// (commit, cancel, focus moved away), and while a bare combo's dropdown the table opened is up. Set by the
     /// table itself; pages mirror it into <c>PageViewModelBase.IsEditingCell</c> (see <c>Views/Pages/SheetEditing</c>)
@@ -369,6 +376,12 @@ public sealed partial class SheetTable : TemplatedControl
     {
         get => GetValue(FollowNewRowsProperty);
         set => SetValue(FollowNewRowsProperty, value);
+    }
+
+    public ViewModels.AddedRow? AddedRow
+    {
+        get => GetValue(AddedRowProperty);
+        set => SetValue(AddedRowProperty, value);
     }
 
     /// <summary>See <see cref="IsEditingProperty"/>. Only the table sets it.</summary>
@@ -634,6 +647,10 @@ public sealed partial class SheetTable : TemplatedControl
         else if (change.Property == StatusInfoProperty)
         {
             UpdateStatusBar();
+        }
+        else if (change.Property == AddedRowProperty && AddedRow is { Row: not null } added)
+        {
+            ShowAddedRow(added, AddedRowAttempts);
         }
         else if (change.Property == IsLockedProperty && _body is not null)
         {
@@ -1143,6 +1160,32 @@ public sealed partial class SheetTable : TemplatedControl
         // The row may need a layout pass to realize; focus its cell once it exists (as MoveRow).
         Dispatcher.UIThread.Post(FocusSelectedRowCell, DispatcherPriority.Loaded);
         return true;
+    }
+
+    // A table shown a moment ago may not have its body or rows yet: try a few layout passes later.
+    private const int AddedRowAttempts = 3;
+
+    // Posted, so the add has finished (bands rebuilt, a dialog or the busy overlay closed) before the focus moves.
+    private void ShowAddedRow(ViewModels.AddedRow added, int attempts) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            // Superseded by a newer row, or shown by another table of the page.
+            if (!ReferenceEquals(AddedRow, added) || added.Row is not { } row)
+                return;
+            if (RevealRow(row, FirstEditableColumnKey(row)))
+                added.Done();
+            else if (attempts > 1)
+                ShowAddedRow(added, attempts - 1);
+        }, DispatcherPriority.Background);
+
+    // The first visible column the user can type into on this row (not a flag), or null.
+    private string? FirstEditableColumnKey(object row)
+    {
+        foreach (var band in _visibleBands)
+            foreach (var col in band.Columns)
+                if (col is { PastePath: not null, CheckPaste: false } && IsCellEnabled(col, row))
+                    return col.Key;
+        return null;
     }
 
     /// <summary>

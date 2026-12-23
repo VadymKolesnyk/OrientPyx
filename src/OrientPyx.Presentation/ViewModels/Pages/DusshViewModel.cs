@@ -133,7 +133,9 @@ public sealed partial class DusshViewModel : PageViewModelBase
         // Persist immediately so the new row carries its real id for later debounced updates.
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var dussh = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddDusshRowAsync()));
-        Dusshes.Add(CreateRow(dussh));
+        var row = CreateRow(dussh);
+        Dusshes.Add(row);
+        ShowAddedRow(row);
     }
 
     // The grid's delete button binds to this command. A plain click confirms first; Ctrl+Click and

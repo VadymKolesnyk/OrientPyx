@@ -254,11 +254,11 @@
                             <TextBlock Grid.Column="0" Text="{Binding PunchesLabel}" Classes="label"
                                        VerticalAlignment="Center" />
                             <Button Grid.Column="1" Classes="ghost small"
-                                    Command="{Binding AddPunchCommand}"
+                                    Command="{Binding AddPunchCommand}" Click="OnAddPunchClick"
                                     Content="{Binding Localization[FinishRead.Edit.AddPunch]}" />
                         </Grid>
 
-                        <ItemsControl ItemsSource="{Binding Punches}">
+                        <ItemsControl Name="PunchList" ItemsSource="{Binding Punches}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="dialogs:PunchEditViewModel">
                                     <Grid ColumnDefinitions="26,*,120,Auto" ColumnSpacing="8" Margin="0,3">

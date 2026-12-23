@@ -50,6 +50,12 @@ green (`DayColumnBuilder.CheckedInBrush`), the toggle marks all selected rows wh
 them, written by `SetParticipantsCheckedInAsync` (its own writer — `UpdateParticipantAsync` leaves the flag
 alone, like `PaysRaisedFee`); the roster's `StatusInfo` adds «Мандатка: пройшли X з Y». No column of its own; the «Номер» column's filter has a «За станом» mode (`CheckedInStatus`).
 
+**A row the user adds** is scrolled to and its first editable cell focused: every «Додати…» command calls
+`ShowAddedRow(row)` (`PageViewModelBase`; a dialog sets its own `AddedRow`) after the row is in the collection, and the table
+binds `AddedRow="{Binding AddedRow}"` — several tables of a page may, the one holding the row takes it. Filters / search hiding
+the row are cleared (`RevealRow`). A one-time request (`ViewModels/AddedRow`), never for rows a reload, an import on a timer or a
+chip read brings (that is `ShowRow`, which steals no focus). A new add command does the same. Tests: `Ui/AddedRowTests`.
+
 **Fill handle** (`SheetTable.Fill.cs`, `SheetFillSeries`): a dot on the selection's bottom-right corner, drawn on the
 template's `PART_FillLayer` (a `Canvas` over the body, clipped to its viewport) and placed from the realized corner cell on
 every `LayoutUpdated` (subscribed only while attached) — never a part of a cell, and no field holds a row or a cell. Shown

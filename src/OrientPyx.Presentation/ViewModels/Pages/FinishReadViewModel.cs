@@ -296,6 +296,10 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     private bool _syncingDay;
 
 // --- Split printout
+    /// <summary>«Запустити зчитку» / «Зупинити зчитку».</summary>
+    [RelayCommand]
+    private void StartStopAutoRead() => AutoReadEnabled = !AutoReadEnabled;
+
     [RelayCommand]
     private void ToggleAutoRead() => IsAutoReadExpanded = !IsAutoReadExpanded;
 
@@ -786,7 +790,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
             ResetSeenInFile();
             _autoReadDay = null;
             _autoReadEvent = null;
-            // Off: its switch is in the unfolded panel.
+            // Off: its start button is in the unfolded panel.
             IsAutoReadExpanded = true;
         }
         RaiseAutoReadDayNote();

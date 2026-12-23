@@ -16,8 +16,16 @@ public sealed class NewReadTracker
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
     private bool _primed;
 
+    /// <summary>False until the first call: the rows it gets are what the file already held.</summary>
+    public bool IsPrimed => _primed;
+
     /// <summary>The chip numbers of the rows not seen on an earlier call, in file order.</summary>
-    public IReadOnlyList<string> Extract(ChipReadData data)
+    public IReadOnlyList<string> Extract(ChipReadData data) => Extract(data, commit: true);
+
+    /// <summary>The same rows without marking them as seen, so rows whose import failed still count as new.</summary>
+    public IReadOnlyList<string> Peek(ChipReadData data) => Extract(data, commit: false);
+
+    private IReadOnlyList<string> Extract(ChipReadData data, bool commit)
     {
         var occurrence = new Dictionary<string, int>(StringComparer.Ordinal);
         var fresh = new List<string>();
@@ -29,11 +37,13 @@ public sealed class NewReadTracker
             var baseKey = number + Separator + record.ReadMark;
             var n = occurrence.TryGetValue(baseKey, out var seen) ? seen + 1 : 1;
             occurrence[baseKey] = n;
-            if (_seen.Add($"{baseKey}{Separator}{n}") && _primed)
+            var key = $"{baseKey}{Separator}{n}";
+            if ((commit ? _seen.Add(key) : !_seen.Contains(key)) && _primed)
                 fresh.Add(number);
         }
 
-        _primed = true;
+        if (commit)
+            _primed = true;
         return fresh;
     }
 }

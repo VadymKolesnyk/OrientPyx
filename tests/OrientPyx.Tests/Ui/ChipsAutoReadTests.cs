@@ -151,6 +151,108 @@ public sealed class ChipsAutoReadTests
         AssertNoUiErrors();
     }
 
+    [Fact]
+    public async Task DeletedChipStaysDeletedAndTheFilesOldChipsAreOffered()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_chipdeleted"));
+        await Store.AddRentalChipsAsync(c.Folder,
+            Enumerable.Range(0, 8).Select(i => new RentalChip { Number = (8001000 + i).ToString(), Note = "Прокат" }).ToList());
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenChipsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<ChipsViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.Chips.Count == 8, what: "chips shown");
+        var dir = Directory.CreateTempSubdirectory("orientpyx-chips-").FullName;
+        var path = Path.Combine(dir, "rentchip.csv");
+        await File.WriteAllTextAsync(path, new SportIdentCsvReadoutParser().NewFileHeader
+            + Line(1, "8001002") + Line(2, "8001020") + Line(3, "8001021") + Line(4, "8001022"));
+        try
+        {
+            await _app.OnUiAsync(() => { page.AutoReadFilePath = path; page.AutoReadEnabled = true; });
+            await _app.WaitUntilAsync(() => page.HasPendingFileChips, what: "old chips offered");
+            await _app.SettleAsync();
+            Assert.Equal(8, page.Chips.Count);
+            await _app.ScreenshotAsync("chips-pending-start");
+            await _app.OnUiAsync(() => page.AddPendingFileChipsCommand.ExecuteAsync(null));
+            await _app.SettleAsync();
+            Assert.Equal(11, page.Chips.Count);
+            Assert.False(page.HasPendingFileChips);
+            await File.AppendAllTextAsync(path, Line(5, "8001030"));
+            await _app.WaitUntilAsync(() => page.SelectedChip?.Number == "8001030", what: "new chip");
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("chips-pending-read");
+            await _app.OnUiAsync(() => page.DeleteSelectedChipAsync(skipConfirm: true));
+            await Task.Delay(3500);
+            await _app.SettleAsync();
+            Assert.DoesNotContain(page.Chips, r => r.Number == "8001030");
+            await _app.ScreenshotAsync("chips-pending-deleted");
+            await File.AppendAllTextAsync(path, Line(6, "8001030"));
+            await _app.WaitUntilAsync(() => page.SelectedChip?.Number == "8001030", what: "read again");
+            await _app.OnUiAsync(() => page.DeleteSelectedChipAsync(skipConfirm: true));
+            await _app.OnUiAsync(() => page.AutoReadEnabled = false);
+            await _app.OnUiAsync(() => page.AutoReadEnabled = true);
+            await _app.WaitUntilAsync(() => page.HasPendingFileChips, what: "deleted chip offered after a restart");
+            await _app.SettleAsync();
+            Assert.Equal(11, page.Chips.Count);
+            await _app.ScreenshotAsync("chips-pending-restart");
+        }
+        finally
+        {
+            await _app.OnUiAsync(() => page.AutoReadEnabled = false);
+            Directory.Delete(dir, recursive: true);
+        }
+        AssertNoUiErrors();
+    }
+
+    /// <summary>The old row of a renumbered chip, or of a cleared base, brings nothing back; what was read during a pause
+    /// is added on resume, and «Не додавати» hides the offer.</summary>
+    [Fact]
+    public async Task RenumberedAndClearedChipsStayAwayAndAPauseLosesNothing()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_chippause"));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenChipsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<ChipsViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.Chips.Count == 0, what: "empty base shown");
+        var dir = Directory.CreateTempSubdirectory("orientpyx-chips-").FullName;
+        var path = Path.Combine(dir, "rentchip.csv");
+        await File.WriteAllTextAsync(path, new SportIdentCsvReadoutParser().NewFileHeader + Line(1, "8001001"));
+        async Task<List<string>> StoredAsync() =>
+            (await Store.GetRentalChipsAsync(c.Folder)).Select(x => x.Number).Order().ToList();
+        try
+        {
+            await _app.OnUiAsync(() => { page.AutoReadFilePath = path; page.AutoReadEnabled = true; });
+            await _app.WaitUntilAsync(() => page.HasPendingFileChips, what: "old chip offered");
+            await _app.OnUiAsync(() => page.DismissPendingFileChipsCommand.Execute(null));
+            Assert.False(page.HasPendingFileChips);
+
+            await File.AppendAllTextAsync(path, Line(2, "8001002"));
+            await _app.WaitUntilAsync(() => page.SelectedChip?.Number == "8001002", what: "chip read");
+            await _app.OnUiAsync(() => page.SelectedChip!.Number = "8001003");
+            await Task.Delay(3500);
+            Assert.Equal(["8001003"], await StoredAsync());
+
+            await _app.OnUiAsync(() => _app.Vm.Activities.Activities.Single().TogglePauseCommand.Execute(null));
+            await File.AppendAllTextAsync(path, Line(3, "8001004"));
+            await Task.Delay(2500);
+            Assert.Equal(["8001003"], await StoredAsync());
+            await _app.OnUiAsync(() => _app.Vm.Activities.Activities.Single().TogglePauseCommand.Execute(null));
+            await _app.WaitUntilAsync(() => page.SelectedChip?.Number == "8001004", what: "chip read during the pause");
+            Assert.Equal(["8001003", "8001004"], await StoredAsync());
+
+            await Store.DeleteAllRentalChipsAsync(c.Folder);
+            await Task.Delay(2500);
+            Assert.Empty(await StoredAsync());
+        }
+        finally
+        {
+            await _app.OnUiAsync(() => page.AutoReadEnabled = false);
+            Directory.Delete(dir, recursive: true);
+        }
+        AssertNoUiErrors();
+    }
+
     // The keys of the popup's visible buttons in order; an unknown or missing text fails the lookup.
     private Task<List<string>> PopupButtonsAsync(Button owner, string state) => _app.OnUiAsync(() =>
     {
@@ -172,6 +274,61 @@ public sealed class ChipsAutoReadTests
             what: $"{number} selected and on screen");
         await _app.SettleAsync();
         Assert.True(await _app.OnUiAsync(() => IsOnScreen(table, page.SelectedChip!)), $"{number} left the screen");
+    }
+
+    /// <summary>«Зчитка на фініші» has the same start button: one for each system, and it starts and stops the watch.</summary>
+    [Fact]
+    public async Task FinishPageStartButtonIsShownOnceAndStartsAndStops()
+    {
+        var settings = Core.GetRequiredService<IAppSettingsService>();
+        var original = await settings.GetReadoutTypeAsync();
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_finishstart"));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        FinishReadViewModel? page = null;
+        var folder = Directory.CreateTempSubdirectory("orientpyx-finish-").FullName;
+        try
+        {
+            foreach (var type in new[] { ReadoutType.SportTime, ReadoutType.SportIdent })
+            {
+                await settings.SaveReadoutTypeAsync(type);
+                await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));
+                await _app.SettleAsync();
+                await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+                await _app.SettleAsync();
+                page = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+                await _app.OnUiAsync(() =>
+                {
+                    page.AutoReadFilePath = Path.Combine(folder, $"{type}.csv");
+                    page.IsAutoReadExpanded = true;
+                });
+                await _app.WaitUntilAsync(() => page.ReadoutSource.IsSportIdent == (type == ReadoutType.SportIdent), what: "timing system applied");
+                await _app.SettleAsync();
+                var shown = await _app.OnUiAsync(() => _app.Window.GetVisualDescendants().OfType<Button>()
+                    .Where(b => b.Name is "StartButton" or "FileStartButton" && b.IsEffectivelyVisible).ToList());
+                var button = Assert.Single(shown);
+                Assert.Equal(type == ReadoutType.SportIdent ? "StartButton" : "FileStartButton", await _app.OnUiAsync(() => button.Name));
+                await _app.ScreenshotAsync($"finish-start-{type}");
+
+                await _app.OnUiAsync(() => button.Command!.Execute(null));
+                await _app.WaitUntilAsync(() => page.ShowAutoReadSummary, what: "the watch runs, the panel folded");
+                await _app.OnUiAsync(() => page.IsAutoReadExpanded = true);
+                await _app.SettleAsync();
+                await _app.ScreenshotAsync($"finish-stop-{type}");
+                await _app.OnUiAsync(() => button.Command!.Execute(null));
+                Assert.False(page.AutoReadEnabled);
+            }
+        }
+        finally
+        {
+            await _app.OnUiAsync(() =>
+            {
+                if (page is not null)
+                    page.AutoReadEnabled = false;
+            });
+            await settings.SaveReadoutTypeAsync(original);
+            Directory.Delete(folder, recursive: true);
+        }
+        AssertNoUiErrors();
     }
 
     private static ListBox Body(SheetTable table) =>

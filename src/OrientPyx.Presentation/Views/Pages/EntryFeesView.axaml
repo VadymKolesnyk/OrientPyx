@@ -116,6 +116,7 @@
                 <Border Classes="card" ClipToBounds="True">
                     <controls:SheetTable Name="ChipPricesSheet"
                                          ItemsSource="{Binding ChipPriceOverrides}"
+                                         AddedRow="{Binding AddedRow}"
                                          Localization="{Binding Localization}"
                                          SelectedItem="{Binding SelectedChipPrice, Mode=TwoWay}"
                                          LayoutStore="{Binding LayoutStore}"
@@ -145,6 +146,7 @@
                 <Border Classes="card" ClipToBounds="True">
                     <controls:SheetTable Name="DiscountsSheet"
                                          ItemsSource="{Binding Discounts}"
+                                         AddedRow="{Binding AddedRow}"
                                          Localization="{Binding Localization}"
                                          SelectedItem="{Binding SelectedDiscount, Mode=TwoWay}"
                                          LayoutStore="{Binding LayoutStore}"

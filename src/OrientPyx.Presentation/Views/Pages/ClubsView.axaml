@@ -39,6 +39,7 @@
         <Border Classes="card" ClipToBounds="True">
             <controls:SheetTable Name="Sheet"
                                  ItemsSource="{Binding Clubs}"
+                                 AddedRow="{Binding AddedRow}"
                                  Localization="{Binding Localization}"
                                  SelectedItem="{Binding SelectedClub, Mode=TwoWay}"
                                  LayoutStore="{Binding LayoutStore}"

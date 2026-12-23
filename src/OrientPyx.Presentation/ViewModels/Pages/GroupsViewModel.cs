@@ -401,10 +401,12 @@ public sealed partial class GroupsViewModel : PageViewModelBase
             var free = Enumerable.Range(1, RelayLegRowCount()).FirstOrDefault(l => !used.Contains(l));
             leg = free > 0 ? free : null;
         }
-        CourseVariants.Add(NewCourseVariantRow(string.Empty, string.Empty, leg));
+        var added = NewCourseVariantRow(string.Empty, string.Empty, leg);
+        CourseVariants.Add(added);
         OnPropertyChanged(nameof(HasNoCourseVariants));
         RefreshLegChecks();
         QueueScatterSave(Localization.Get("Groups.Scatter.Add").TrimStart('+', ' '));
+        ShowAddedRow(added);
     }
 
     [RelayCommand]
@@ -949,8 +951,10 @@ public sealed partial class GroupsViewModel : PageViewModelBase
         // persists the rename). Mirrors the control-points "add blank row" flow.
         var row = await RunUndoAsync(CaptureUndoAction(Localization.Get("Groups.Add")),
             () => _busy.RunAsync(() => _editor.AddGroupToDayAsync(string.Empty)));
-        Groups.Add(CreateRow(row));
+        var added = CreateRow(row);
+        Groups.Add(added);
         RaiseColumnVisibility();
+        ShowAddedRow(added);
     }
 
     /// <summary>

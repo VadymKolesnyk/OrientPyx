@@ -34,6 +34,7 @@
         <Border Classes="card" ClipToBounds="True">
             <controls:SheetTable Name="Sheet"
                                  ItemsSource="{Binding Days}"
+                                 AddedRow="{Binding AddedRow}"
                                  Localization="{Binding Localization}"
                                  SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                  LayoutStore="{Binding LayoutStore}"

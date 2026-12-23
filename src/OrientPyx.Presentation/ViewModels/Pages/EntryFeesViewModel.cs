@@ -230,7 +230,9 @@ public sealed partial class EntryFeesViewModel : PageViewModelBase
 
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var priceOverride = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddChipPriceOverrideRowAsync()));
-        ChipPriceOverrides.Add(new ChipPriceOverrideRowViewModel(priceOverride, Localization, RequestChipPriceSave));
+        var row = new ChipPriceOverrideRowViewModel(priceOverride, Localization, RequestChipPriceSave);
+        ChipPriceOverrides.Add(row);
+        ShowAddedRow(row);
     }
 
     [RelayCommand]
@@ -241,7 +243,9 @@ public sealed partial class EntryFeesViewModel : PageViewModelBase
 
         var step = CaptureUndoAction(Localization.Get("Undo.Label.AddRow"));
         var discount = await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.AddEntryFeeDiscountRowAsync()));
-        Discounts.Add(new EntryFeeDiscountRowViewModel(discount, Localization, RequestDiscountSave));
+        var row = new EntryFeeDiscountRowViewModel(discount, Localization, RequestDiscountSave);
+        Discounts.Add(row);
+        ShowAddedRow(row);
     }
 
 
