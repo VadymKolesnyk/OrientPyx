@@ -24,6 +24,10 @@ Measured and reworked 2026-11-23 (a double click on an `.opyx` took up to 30 s o
   Nothing slow and UI-free belongs on the UI thread before the main window: add it to `PrepareData`.
   `App.MainWindowReady` completes with the shown main window — the headless tests (`HeadlessApp`) wait on it, never on
   `lifetime.MainWindow` (that is the loading window at first).
+- **The first start asks for the competitions folder** (`EventsFolderWindow` over the loading window, before the view models):
+  `IEventsFolderChoice.IsNeededAsync` = installed layout (`AppDatabasePaths.InstallDirectory`), no stored path, no competitions in
+  the default folder. A folder inside the install directory is refused there and in «Шляхи даних»; READING a stored path keeps
+  its older, narrower rule (`IsInsideApplicationDirectory`), so nobody's existing competitions disappear from the list.
 - **`StartupTimeline`** writes «Startup +N ms: …» lines (ms since the process started) to the activity log — read them
   from `events/logs` (or the competition's `logs`) of a slow machine before guessing. Also logged: «Competition list: N
   competitions read in X ms», «Archive import: preview / unpacked and migrated / opened in …».

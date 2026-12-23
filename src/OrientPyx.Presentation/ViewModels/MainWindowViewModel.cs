@@ -1052,7 +1052,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void OpenSettings() => IsSettingsOpen = true;
+    private void OpenSettings()
+    {
+        IsSettingsOpen = true;
+        Settings.CheckArchivesCommand.Execute(null);
+    }
 
     [RelayCommand]
     private void CloseSettings() => IsSettingsOpen = false;

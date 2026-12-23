@@ -1002,7 +1002,7 @@
   "Help.Settings.Paths.Title": "Data paths",
   "Help.Settings.Paths.What": "The folder where competitions are stored (./events). Each competition is its own subfolder with its own database (event.db), imported files and saved table views.",
   "Help.Settings.Paths.Why": "Defines where all competition data physically lives. Change it to keep data on another drive, in a shared folder, or to move the archive between computers.",
-  "Help.Settings.Paths.How": "In the «Events folder» field enter the path (by default, the events folder in the app's data folder).\nClick «Save paths» — a green mark appears; the new path applies after the app restarts.\nThe competition list is built by scanning this folder, so after the restart it lists the competitions in the new folder.\nMake sure the folder exists and is writable.",
+  "Help.Settings.Paths.How": "In the «Events folder» field enter the path or pick the folder with «Browse…».\nClick «Save paths» — a green mark appears; the new path applies after the app restarts.\nThe competition list is built by scanning this folder, so after the restart it lists the competitions in the new folder. Existing competitions are not moved.\nA folder inside the program's own folder is refused: an update may erase it.",
 
 
   "Help.Settings.Readout.Title": "Readout type",
@@ -2764,6 +2764,16 @@
   "Settings.Update.Check": "Check for updates",
   "Settings.Update.Install": "Download & restart",
   "Settings.Update.DevHint": "Updates are only available in the installed build of the app.",
+  "Settings.Archives.Title": "Files .opyx",
+  "Settings.Archives.Link": "Open with this program",
+  "Settings.Archives.Check": "Check",
+  "Settings.Archives.State.Unavailable": "File association is available only in the installed or portable version of the program.",
+  "Settings.Archives.State.ThisProgram": "Double-clicking a competition archive opens this program.",
+  "Settings.Archives.State.Other": "Competition archives are opened by another program or another copy of OrientPyx: {0}",
+  "Settings.Archives.State.None": "No program is set to open competition archives.",
+  "Settings.Archives.State.MoveFirst": "macOS is running the program from a temporary copy. Move OrientPyx to the Applications folder, start it from there and check again.",
+  "Settings.Archives.Refused.Windows": "Windows kept the previous choice. Right-click an .opyx file → «Open with» → «Choose another app», pick OrientPyx and «Always».",
+  "Settings.Archives.Refused.Mac": "macOS kept the previous choice. Delete extra copies of OrientPyx, or select an .opyx file in Finder, press Cmd+I, pick OrientPyx under «Open with» and click «Change All».",
   "Page.Settings.Update.Checking": "Checking…",
   "Page.Settings.Update.UpToDate": "You are on the latest version.",
   "Page.Settings.Update.Available": "Version {0} is available.",
@@ -3716,6 +3726,10 @@
   "Help.Settings.Mcp.What": "A local MCP server: your chat client (Claude Desktop, Claude Code, Gemini CLI, VS Code, Cherry Studio…) gets access to the competition open in this window. Ask anything («who in M21 improved on day one», «at which control do people lose the most time»), ask for changes («move Ivanenko to M35») and set the competition up from the chat.",
   "Help.Settings.Mcp.Why": "The program stays the source of truth: the assistant computes nothing itself, it reads the protocols' own numbers; every change goes the way a table edit does, and shows on every station. Ordinary edits can be undone; an import, a draw, a mass start and assigning numbers or chips in bulk cannot — make an archive first. The server listens on 127.0.0.1 only — no other computer and nothing on the internet can reach it.",
   "Help.Settings.Mcp.How": "Switch it on and choose what is allowed. Claude Desktop: «Connect to Claude Desktop» (or «Add to its settings» and restart it). Other clients: pick the client and «Copy the settings», paste them into its config. Modes: «Read only», «Changes with confirmation» (every change waits), «Confirm only risky changes» (those that cannot be undone and large batches wait), «No confirmation» (nothing waits). Confirming is the «Allow» button in the bar at the top of the window. New token — when the token got somewhere it should not.",
+  "Help.Settings.Archives.Title": "Files .opyx",
+  "Help.Settings.Archives.What": "Shows which program opens competition archives (.opyx) on a double click.",
+  "Help.Settings.Archives.Why": "The association may point to another copy, for example after switching to the portable version or moving it to another folder.",
+  "Help.Settings.Archives.How": "If another program opens the archives, click «Open with this program».\n«Check» refreshes the state after you change the association in the system.",
   "Help.TeamRankings.Title": "Rankings",
   "Help.TeamRankings.What": "The rogaine rankings of the chosen day. A row is a ranking, a column a class, a check mark means the class's teams count in the ranking. Every rogaine class has a ranking of its own and always counts in it. Below are the added rankings, such as «Overall».",
   "Help.TeamRankings.Why": "One team can have places in several rankings: the 55 veterans in «M55» and in «M45», everybody in «Overall». A team's score and time are the same everywhere, only the place differs. The place in the results is the one in the team's own class, the added teams included.",
@@ -3758,5 +3772,14 @@
   "TeamRankings.Mismatch.MaxLate": "max. lateness",
   "TeamRankings.Mismatch.PunchInterval": "punch interval",
 
-  "Result.Unranked.FinishBeforeStart": "finish before start"
+  "Result.Unranked.FinishBeforeStart": "finish before start",
+
+  "EventsFolder.Title": "Competitions folder",
+  "EventsFolder.Text": "Choose where to keep the competition data. You can change the folder later in «File → Settings» → «Data paths».",
+  "EventsFolder.Browse": "Browse…",
+  "EventsFolder.Continue": "Continue",
+  "EventsFolder.Problem.Empty": "Enter a folder.",
+  "EventsFolder.Problem.NotAbsolute": "Enter the full path of the folder.",
+  "EventsFolder.Problem.InsideProgram": "This folder is inside the program's folder. Updating or uninstalling the program may erase the competitions. Choose another folder.",
+  "EventsFolder.Problem.NotWritable": "This folder cannot be written to. Choose another one."
 }

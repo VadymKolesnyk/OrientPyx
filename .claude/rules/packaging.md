@@ -28,7 +28,9 @@ while the Apple signing secrets are unset (CI is unsigned too). Needs `vpk` (`do
 goes through the SignPath Foundation (free OSS certificate, publisher «SignPath Foundation»), which signs only
 artifacts of a GitHub-hosted Actions run: the workflow packs twice (`build/signpath/vpk-sign-hook.ps1`
 collects the files `vpk` would sign, request 1; the real pack swaps the signed copies in) and signs `Setup.exe`
-after packing (request 2); on for `secrets.SIGNPATH_API_TOKEN` + `vars.SIGNPATH_ORGANIZATION_ID`, unsigned
+after packing (request 2), then `build/installer.ps1` wraps the signed Setup.exe into `OrientPyx-win-Installer.exe` (Inno Setup,
+`build/installer/OrientPyx.iss`: the folder page Velopack lacks; runs `Setup.exe --silent --installto`, registers nothing itself,
+uploaded with `gh release upload`) and it is signed too (request 3); on for `secrets.SIGNPATH_API_TOKEN` + `vars.SIGNPATH_ORGANIZATION_ID`, unsigned
 otherwise. Signed files must say product `OrientPyx` and product version = the release — keep
 `src/Directory.Build.props` / `plugins/Directory.Build.props` on every project and list a new own binary in
 `build/signpath/SigningRules.ps1` + `artifact-configuration.xml`. How-to and status: `docs/code-signing.md`.

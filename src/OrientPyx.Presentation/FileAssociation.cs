@@ -77,6 +77,23 @@ internal static class FileAssociation
         && string.Equals(Path.GetExtension(path), $".{EventArchiveConstants.Extension}", StringComparison.OrdinalIgnoreCase)
         && File.Exists(path);
 
+    /// <summary>The program Explorer opens <c>.opyx</c> with now (the user's own «Open with» choice included); null = none.</summary>
+    public static string? CurrentHandler()
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+        const int ignoreUnknown = 0x400;   // ASSOCF_INIT_IGNOREUNKNOWN: not the «how do you want to open this» picker
+        const int executable = 2;          // ASSOCSTR_EXECUTABLE
+        var buffer = new char[2048];
+        var length = (uint)buffer.Length;
+        return AssocQueryString(ignoreUnknown, executable, $".{EventArchiveConstants.Extension}", "open", buffer, ref length) == 0
+            ? new string(buffer, 0, (int)Math.Max(0, (long)length - 1))
+            : null;
+    }
+
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, EntryPoint = "AssocQueryStringW")]
+    private static extern int AssocQueryString(int flags, int str, string assoc, string? extra, [Out] char[] buffer, ref uint length);
+
     // Tells Explorer the association changed, so the new icon/handler shows without a re-login.
     private static void NotifyShell() => SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero);
 

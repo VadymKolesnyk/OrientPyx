@@ -15,12 +15,32 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     private readonly IUiScaleService _uiScale;
     private readonly IBusyService _busy;
     private readonly IUpdateService _updates;
+    private readonly IEventsFolderChoice _eventsFolder;
+    private readonly IArchiveAssociation _archives;
 
     [ObservableProperty]
     private string _eventsPath = string.Empty;
 
     [ObservableProperty]
     private bool _pathsSaved;
+
+    // Why the entered competitions folder was refused; None = nothing to say.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPathsProblem), nameof(PathsProblemText))]
+    private EventsFolderProblem _pathsProblem;
+
+    public bool HasPathsProblem => PathsProblem != EventsFolderProblem.None;
+
+    public string PathsProblemText => HasPathsProblem ? Localization.Get($"EventsFolder.Problem.{PathsProblem}") : string.Empty;
+
+    // The folder in use, which «Зберегти шляхи» never refuses.
+    private string _loadedEventsPath = string.Empty;
+
+    partial void OnEventsPathChanged(string value)
+    {
+        PathsProblem = EventsFolderProblem.None;
+        PathsSaved = false;
+    }
 
     public SettingsViewModel(
         ILocalizationService localization,
@@ -29,10 +49,19 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         IBusyService busy,
         IUpdateService updates,
         McpSettingsViewModel mcp,
-        StationReadoutService stationReadout)
+        StationReadoutService stationReadout,
+        IEventsFolderChoice eventsFolder,
+        IArchiveAssociation archives)
         : base(localization)
     {
         _stationReadout = stationReadout;
+        _eventsFolder = eventsFolder;
+        _archives = archives;
+        localization.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ArchivesText));
+            OnPropertyChanged(nameof(PathsProblemText));
+        };
         Mcp = mcp;
         Mcp.Reload();
         _settings = settings;
@@ -91,6 +120,50 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         // On success the process restarts and never reaches here; a false means it failed and we stay.
         if (!ok)
             UpdateStatus = Localization.Get("Page.Settings.Update.Failed");
+    }
+
+    // --- «Файли .opyx»: which program opens competition archives
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ArchivesText), nameof(ArchivesLinked), nameof(CanCheckArchives), nameof(CanLinkArchives))]
+    private ArchiveAssociationStatus _archivesStatus = new(ArchiveAssociationState.Unavailable);
+
+    // «Прив'язати» was pressed and the system still opens archives with something else.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ArchivesText))]
+    private bool _archivesLinkRefused;
+
+    public bool ArchivesLinked => ArchivesStatus.State == ArchiveAssociationState.ThisProgram;
+
+    public bool CanCheckArchives => ArchivesStatus.State != ArchiveAssociationState.Unavailable;
+
+    public bool CanLinkArchives => ArchivesStatus.State is ArchiveAssociationState.Other or ArchiveAssociationState.None;
+
+    public string ArchivesText
+    {
+        get
+        {
+            var text = string.Format(Localization.Get($"Settings.Archives.State.{ArchivesStatus.State}"), ArchivesStatus.Handler);
+            return ArchivesLinkRefused
+                ? text + Environment.NewLine + Localization.Get(OperatingSystem.IsMacOS() ? "Settings.Archives.Refused.Mac" : "Settings.Archives.Refused.Windows")
+                : text;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckArchivesAsync()
+    {
+        var status = await _archives.CheckAsync();
+        ArchivesLinkRefused = false;
+        ArchivesStatus = status;
+    }
+
+    [RelayCommand]
+    private async Task LinkArchivesAsync()
+    {
+        var status = await _archives.AssociateAsync();
+        ArchivesStatus = status;
+        ArchivesLinkRefused = CanLinkArchives;
     }
 
     // --- Readout type (timing system)
@@ -176,14 +249,29 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     [RelayCommand]
     private async Task SavePathsAsync()
     {
+        // Blank = back to the default folder; the folder in use is not questioned.
+        var path = EventsPath.Trim();
+        if (path.Length > 0 && path != _loadedEventsPath)
+        {
+            var problem = await Task.Run(() => _eventsFolder.Check(path));
+            if (problem != EventsFolderProblem.None)
+            {
+                PathsSaved = false;
+                PathsProblem = problem;
+                return;
+            }
+        }
+
         await _busy.RunAsync(() =>
-            _settings.SavePathsAsync(new AppPaths { EventsPath = EventsPath }));
+            _settings.SavePathsAsync(new AppPaths { EventsPath = path }));
+        PathsProblem = EventsFolderProblem.None;
         PathsSaved = true;
     }
 
     private async Task LoadPathsAsync()
     {
         var paths = await _settings.GetPathsAsync();
+        _loadedEventsPath = paths.EventsPath;
         EventsPath = paths.EventsPath;
     }
 }

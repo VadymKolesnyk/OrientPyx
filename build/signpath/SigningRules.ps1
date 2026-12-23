@@ -28,8 +28,9 @@ function Test-OrientPyxOwnBinary {
     return $false
 }
 
-# The installer Velopack builds last (OrientPyx-win-Setup.exe): signed by its own request after `vpk pack`.
+# The installers built after `vpk pack`, each signed by its own request: OrientPyx-win-Setup.exe (Velopack) and
+# OrientPyx-win-Installer.exe (build/installer.ps1).
 function Test-OrientPyxSetup {
     param([Parameter(Mandatory = $true)] [string] $Path)
-    return [System.IO.Path]::GetFileName($Path) -match '-Setup\.exe$'
+    return [System.IO.Path]::GetFileName($Path) -match '-(Setup|Installer)\.exe$'
 }

@@ -11,10 +11,11 @@
 #                                                  (build/signpath/artifact-configuration.xml)
 # Without the token and the organization id the package is built unsigned, as before.
 #
-# A signed release makes TWO signing requests — approve both in SignPath (each waits up to an hour):
+# A signed release makes THREE signing requests — approve all of them in SignPath (each waits up to an hour):
 #   1. the files Velopack signs inside the package: a throwaway `vpk pack` collects them, SignPath signs them,
 #      and the real pack swaps the signed copies in (build/signpath/vpk-sign-hook.ps1);
-#   2. OrientPyx-win-Setup.exe, which Velopack builds last (not part of the update feed's hashes).
+#   2. OrientPyx-win-Setup.exe, which Velopack builds last (not part of the update feed's hashes);
+#   3. OrientPyx-win-Installer.exe, the wizard with the folder page that wraps the signed Setup.exe (build/installer.ps1).
 # SignPath's open-source programme accepts only builds that ran entirely on GitHub-hosted runners, hence
 # windows-latest and no self-hosted steps.
 name: Release Windows
@@ -57,6 +58,12 @@ jobs:
         # Pinned: the signing hook relies on how vpk calls --signTemplate and when it signs Setup.exe
         # (checked against the 1.2.161 sources). Re-check build/signpath/vpk-sign-hook.ps1 before bumping.
         run: dotnet tool install -g vpk --version 1.2.161
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed.' }
 
       - name: Resolve version
         id: version
@@ -136,7 +143,7 @@ jobs:
           path: build/signing/unsigned/
           if-no-files-found: error
 
-      - name: Sign the package files (SignPath request 1 of 2)
+      - name: Sign the package files (SignPath request 1 of 3)
         if: env.SIGN == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
@@ -170,7 +177,7 @@ jobs:
           path: build/releases/OrientPyx-win-Setup.exe
           if-no-files-found: error
 
-      - name: Sign the installer (SignPath request 2 of 2)
+      - name: Sign the installer (SignPath request 2 of 3)
         if: env.SIGN == 'true'
         uses: signpath/github-action-submit-signing-request@v3
         with:
@@ -186,11 +193,47 @@ jobs:
           wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: build/signing/setup-signed
 
-      - name: Put the signed installer in place and check every signature
+      - name: Put the signed installer in place
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: Copy-Item build/signing/setup-signed/OrientPyx-win-Setup.exe build/releases/OrientPyx-win-Setup.exe -Force
+
+      # ---- The installer with the folder page (signed build or not) ----------------------------------------------
+
+      - name: Build the installer with the folder page
+        shell: pwsh
+        run: ./build/installer.ps1 -Version '${{ steps.version.outputs.version }}'
+
+      - name: Upload the folder installer to sign
+        id: upload-installer
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: signpath-installer-unsigned
+          path: build/releases/OrientPyx-win-Installer.exe
+          if-no-files-found: error
+
+      - name: Sign the folder installer (SignPath request 3 of 3)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'OrientPyx' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'test-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          parameters: |
+            version: "${{ steps.version.outputs.version }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/signing/installer-signed
+
+      - name: Put the signed folder installer in place and check every signature
         if: env.SIGN == 'true'
         shell: pwsh
         run: |
-          Copy-Item build/signing/setup-signed/OrientPyx-win-Setup.exe build/releases/OrientPyx-win-Setup.exe -Force
+          Copy-Item build/signing/installer-signed/OrientPyx-win-Installer.exe build/releases/OrientPyx-win-Installer.exe -Force
           ./build/signpath/Test-ReleaseSignatures.ps1 -ReleaseDir build/releases -Version '${{ steps.version.outputs.version }}'
 
       # ---- Publish -----------------------------------------------------------------------------------------------
@@ -222,3 +265,7 @@ jobs:
             --releaseName "OrientPyx $v" `
             --tag "v$v"
           if ($LASTEXITCODE -ne 0) { throw 'vpk upload failed.' }
+          # Not a Velopack asset, so vpk does not upload it.
+          $env:GH_TOKEN = $env:GITHUB_TOKEN
+          gh release upload "v$v" build/releases/OrientPyx-win-Installer.exe --clobber --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Uploading OrientPyx-win-Installer.exe failed.' }

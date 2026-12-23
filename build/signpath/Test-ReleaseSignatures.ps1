@@ -3,7 +3,7 @@
     Checks that a signed Windows release is signed throughout, before it is uploaded.
 
 .DESCRIPTION
-    Looks at OrientPyx-win-Setup.exe and at every project binary (SigningRules.ps1) inside the full package and
+    Looks at OrientPyx-win-Setup.exe, OrientPyx-win-Installer.exe and at every project binary (SigningRules.ps1) inside the full package and
     the portable zip of -Version in -ReleaseDir. A file counts as signed when it carries an Authenticode
     signature at all — a SignPath test-signing certificate is not trusted by Windows, and that is fine for a
     test run. Exits 1 (and annotates the GitHub Actions run) when anything is unsigned or missing.
@@ -30,8 +30,10 @@ function Test-Signed([string] $Path, [string] $Label) {
     }
 }
 
-$setup = Join-Path $ReleaseDir 'OrientPyx-win-Setup.exe'
-if (Test-Path -LiteralPath $setup) { Test-Signed $setup 'OrientPyx-win-Setup.exe' } else { $problems.Add('OrientPyx-win-Setup.exe is missing') }
+foreach ($name in 'OrientPyx-win-Setup.exe', 'OrientPyx-win-Installer.exe') {
+    $installer = Join-Path $ReleaseDir $name
+    if (Test-Path -LiteralPath $installer) { Test-Signed $installer $name } else { $problems.Add("$name is missing") }
+}
 
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) "orientpyx-verify-$([guid]::NewGuid().ToString('N'))"
 try {

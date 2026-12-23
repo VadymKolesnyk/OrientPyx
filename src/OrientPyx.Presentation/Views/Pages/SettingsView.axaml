@@ -87,7 +87,13 @@
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Localization[Settings.EventsPath]}" Classes="label" />
-                    <TextBox Text="{Binding EventsPath, Mode=TwoWay}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Grid.Column="0" Text="{Binding EventsPath, Mode=TwoWay}" />
+                        <Button Grid.Column="1" Classes="ghost" Click="OnPickEventsFolderClick"
+                                Content="{Binding Localization[EventsFolder.Browse]}" />
+                    </Grid>
+                    <TextBlock Text="{Binding PathsProblemText}" IsVisible="{Binding HasPathsProblem}"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="12">
@@ -101,6 +107,32 @@
                         <TextBlock Text="{Binding Localization[Settings.PathsSavedHint]}"
                                    Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" />
                     </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Competition archives (.opyx): which program opens them -->
+        <Border Classes="card" Padding="22">
+            <StackPanel Spacing="14">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Localization[Settings.Archives.Title]}" Classes="h2"
+                               VerticalAlignment="Center"
+                               FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
+                    <Button Classes="help"
+                            Command="{Binding ShowBlockHelpCommand}" CommandParameter="Help.Settings.Archives"
+                            ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                    <controls:Icon Grid.Column="0" Kind="Check" Size="17" VerticalAlignment="Top"
+                                   IsVisible="{Binding ArchivesLinked}"
+                                   Foreground="{DynamicResource SuccessBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding ArchivesText}" TextWrapping="Wrap" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding CanCheckArchives}">
+                    <Button Content="{Binding Localization[Settings.Archives.Link]}" Classes="accent"
+                            IsVisible="{Binding CanLinkArchives}" Command="{Binding LinkArchivesCommand}" />
+                    <Button Content="{Binding Localization[Settings.Archives.Check]}" Classes="ghost"
+                            Command="{Binding CheckArchivesCommand}" />
                 </StackPanel>
             </StackPanel>
         </Border>

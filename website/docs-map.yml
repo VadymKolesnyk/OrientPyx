@@ -11,6 +11,8 @@ pages:
     - src/OrientPyx.Presentation/*About*
     - src/OrientPyx.Presentation/*Update*
     - src/OrientPyx.DataAccess/*AppDatabasePaths*
+    - src/OrientPyx.*EventsFolder*
+    - src/OrientPyx.Presentation/*Association*
   start/quick-start.md:
     - src/OrientPyx.Presentation/*CreateEvent*
     - src/OrientPyx.Presentation/*EventSelection*

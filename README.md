@@ -69,7 +69,8 @@ dotnet run --project src/OrientPyx.Presentation
 
 Готові до встановлення версії збираються через Velopack — див. [`build/README.md`](build/README.md):
 
-- **Windows** — `OrientPyx-win-Setup.exe`, збирається GitHub Actions на тегу релізу (`build/publish.ps1`);
+- **Windows** — `OrientPyx-win-Installer.exe` (з вибором папки, `build/installer.ps1`) і `OrientPyx-win-Setup.exe` (без запитань,
+  `build/publish.ps1`), збираються GitHub Actions на тегу релізу;
   підпис коду — див. [Code signing policy](#code-signing-policy);
 - **macOS** — `OrientPyx-osx-arm64-Setup.pkg` (Apple Silicon) та `OrientPyx-osx-x64-Setup.pkg` (Intel), збираються
   GitHub Actions на тегу релізу (`build/publish-mac.sh`). Непідписаний пакет при першому запуску треба
@@ -86,7 +87,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 > Status: Windows releases are not signed yet — signing through SignPath Foundation is planned.
 
-Windows releases (`OrientPyx-win-Setup.exe` and the program's own files inside it) are built from this repository
+Windows releases (`OrientPyx-win-Setup.exe`, `OrientPyx-win-Installer.exe` and the program's own files inside it) are built from this repository
 by GitHub Actions ([`release-windows.yml`](.github/workflows/release-windows.yml)) and signed only from that build.
 Third-party libraries shipped with the program are not re-signed. Details: [`docs/code-signing.md`](docs/code-signing.md).
 

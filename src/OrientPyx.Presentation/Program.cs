@@ -172,6 +172,11 @@ internal static class Program
             if (!IsVelopackInstallLayout(appDir))
                 return;
 
+            // The whole program folder (Windows: the parent of «current», macOS: the .app bundle).
+            AppDatabasePaths.UseInstallDirectory(OperatingSystem.IsMacOS()
+                ? Path.GetFullPath(Path.Combine(appDir, "..", ".."))
+                : Directory.GetParent(appDir)?.FullName ?? appDir);
+
             // Re-assert the .opyx association on every installed launch, so installs made before it existed
             // pick it up. Dev builds never register (the association belongs to the installed app).
             FileAssociation.Register(Environment.ProcessPath);

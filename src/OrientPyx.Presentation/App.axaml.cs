@@ -143,6 +143,8 @@ public partial class App : Application
             // Registering the plugins' strings raises the localization service's change notification — UI thread.
             PluginStartup.RegisterStrings(services);
 
+            await AskEventsFolderAsync(services, splash);
+
             // Let the loading window paint its last status before the UI thread builds the main window.
             splash.SetStatus("Startup.Window");
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
@@ -162,6 +164,10 @@ public partial class App : Application
             return;
         }
 
+        var eventsPath = Program.IsFirstRun
+            ? (await services.GetRequiredService<IAppSettingsService>().GetPathsAsync()).EventsPath
+            : string.Empty;
+
         var windowOpened = new TaskCompletionSource();
         mainWindow.Opened += (_, _) =>
         {
@@ -177,7 +183,7 @@ public partial class App : Application
             {
                 var welcome = new WelcomeWindow(
                     AppContext.BaseDirectory,
-                    AppDatabasePaths.DefaultEventsPath);
+                    eventsPath);
                 welcome.Show(mainWindow);
             };
         }
@@ -261,6 +267,30 @@ public partial class App : Application
         Task.Run(() => autoBackup.StartAsync()).Forget();
 
         await services.GetRequiredService<StartupUpdateCheck>().RunAsync();
+    }
+
+    // The first start of an installed or portable program asks where to keep the competitions — before the view models,
+    // which read that folder. A failure here never blocks the start: the default data folder is used.
+    private static async Task AskEventsFolderAsync(IServiceProvider services, StartupWindow owner)
+    {
+        try
+        {
+            var choice = services.GetRequiredService<IEventsFolderChoice>();
+            if (!await choice.IsNeededAsync())
+                return;
+            var window = new EventsFolderWindow(services.GetRequiredService<ILocalizationService>(), choice);
+            await window.ShowDialog(owner);
+            if (window.ChosenPath is not { } path)
+                return;
+            Directory.CreateDirectory(path);
+            await services.GetRequiredService<IAppSettingsService>()
+                .SavePathsAsync(new BusinessLogic.Models.AppPaths { EventsPath = path });
+            Program.ActivityLog?.Info($"Competitions folder chosen on the first start: {path}");
+        }
+        catch (Exception ex)
+        {
+            Program.ActivityLog?.Error("Choose the competitions folder", ex);
+        }
     }
 
     // What the post-start flows wait for: the main window shown and the startup screen settled.

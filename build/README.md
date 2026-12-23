@@ -39,6 +39,8 @@ dotnet tool install -g vpk        # the Velopack CLI (only for local builds; CI 
 
 Output lands in `build/releases/`:
 - `OrientPyx-win-Setup.exe` — the installer to hand to users for a **first install**.
+- `OrientPyx-win-Installer.exe` — after `./build/installer.ps1 -Version 1.1.0` (needs Inno Setup 6): the same Setup.exe behind a
+  wizard that asks for the install folder (`installer/OrientPyx.iss`).
 - `*-full.nupkg` (+ `*-delta.nupkg` from the 2nd release on) — the **update** feed.
 
 The local package is **unsigned**. `-Upload` (needs `$env:GITHUB_TOKEN` with `repo` scope and the pushed tag)
@@ -58,11 +60,12 @@ GitHub setup, test run, troubleshooting) is [`docs/code-signing.md`](../docs/cod
 - Velopack has to sign during `vpk pack`, so the workflow packs twice from one build: a throwaway pack whose
   `--signTemplate` hook (`signpath/vpk-sign-hook.ps1 -Mode Collect`) collects the files to sign → **request 1** →
   the real pack swaps the signed copies in (`-Mode Swap`, matched by SHA-256). `OrientPyx-win-Setup.exe` is built
-  last and is not in the feed's hashes → **request 2** after packing. Then `signpath/Test-ReleaseSignatures.ps1`.
+  last and is not in the feed's hashes → **request 2** after packing. The folder wizard wraps
+  the signed Setup.exe → **request 3**. Then `signpath/Test-ReleaseSignatures.ps1`.
   With `release-signing` each request waits (up to an hour) for an Approver in SignPath.
 - Only the project's own binaries are signed (`signpath/SigningRules.ps1`, mirrored in
   `signpath/artifact-configuration.xml`): `OrientPyx.exe`, `OrientPyx*.dll`, the standard plugins, Velopack's
-  launcher stub and `Update.exe` (`Squirrel.exe`), and `Setup.exe`. They must carry product name `OrientPyx` and
+  launcher stub and `Update.exe` (`Squirrel.exe`), and the two installers. They must carry product name `OrientPyx` and
   product version = the release (`src/Directory.Build.props`, `plugins/Directory.Build.props`, plugin build with
   `-p:InformationalVersion`).
 - `vpk` is pinned in the workflow (the hook depends on how it calls the template) — re-check the hook before bumping.

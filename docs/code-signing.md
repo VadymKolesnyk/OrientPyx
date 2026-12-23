@@ -13,7 +13,7 @@
 - Підписуються лише **наші** файли. Сторонні бібліотеки (Avalonia, SkiaSharp, SQLite, ClosedXML…) за правилами
   SignPath не перепідписуються.
 
-### Чому два запити на реліз
+### Чому три запити на реліз
 
 Velopack має підписувати файли сам, під час `vpk pack`: він додає в пакет `Update.exe` (як `Squirrel.exe`) і
 стартовий exe, а одразу після підпису рахує хеші пакета для фіду оновлень. SignPath же підписує лише артефакт,
@@ -24,12 +24,14 @@ Velopack має підписувати файли сам, під час `vpk pac
 2. **Справжнє пакування** з `-Mode Swap` підставляє підписані копії (за SHA-256 непідписаних байтів).
 3. `OrientPyx-win-Setup.exe` Velopack будує останнім, і в хеші фіду він не входить. → **Запит 2**: його
    підписують після пакування.
-4. `build/signpath/Test-ReleaseSignatures.ps1` перевіряє підписи (Setup, повний пакет, portable zip), і лише
+4. `build/installer.ps1` загортає підписаний Setup у `OrientPyx-win-Installer.exe` (вікно вибору папки, Inno Setup).
+   → **Запит 3**.
+5. `build/signpath/Test-ReleaseSignatures.ps1` перевіряє підписи (обидва інсталятори, повний пакет, portable zip), і лише
    після цього `vpk upload`.
 
 Що вважається «нашим», визначає `build/signpath/SigningRules.ps1`: `OrientPyx.exe`, `OrientPyx*.dll`, стандартні
 плагіни (`plugins\<Name>\<Name>.dll`), стартовий exe Velopack (`OrientPyx_ExecutionStub.exe`), `Squirrel.exe`
-(Update.exe) і `Setup.exe`. Ті самі файли перелічено в `build/signpath/artifact-configuration.xml`.
+(Update.exe) і обидва інсталятори. Ті самі файли перелічено в `build/signpath/artifact-configuration.xml`.
 
 SignPath вимагає, щоб у підписаних файлах **назва продукту = OrientPyx**, а **версія продукту = версія релізу**:
 - `src/Directory.Build.props` задає `Product=OrientPyx` для всіх збірок і вимикає суфікс `+<commit sha>` у
@@ -84,7 +86,8 @@ SignPath вимагає, щоб у підписаних файлах **назв�
 > `.github/workflows/release-windows.yml`, triggered by a `v*` tag. The installer and updater are built with
 > Velopack.
 >
-> **What we want to sign:** the Velopack installer `OrientPyx-win-Setup.exe` and the program's own binaries
+> **What we want to sign:** the installers `OrientPyx-win-Setup.exe` (Velopack) and
+> `OrientPyx-win-Installer.exe` (an Inno Setup wizard around it), and the program's own binaries
 > inside the package: `OrientPyx.exe`, `OrientPyx*.dll`, two standard plugin DLLs, and Velopack's launcher stub and
 > updater (`Update.exe`) that are part of every installation. Third-party libraries are not signed. Artifact
 > configuration: `build/signpath/artifact-configuration.xml`.
@@ -137,7 +140,7 @@ gh run watch
 
 - [ ] Змінна `SIGNPATH_SIGNING_POLICY_SLUG` = `release-signing`.
 - [ ] Прибрати рядок «Status: …» з розділу Code signing policy у `README.md`.
-- [ ] На кожен реліз затвердити **два** запити в SignPath (сповіщення приходять на пошту Approver'а). Workflow
+- [ ] На кожен реліз затвердити **три** запити в SignPath (сповіщення приходять на пошту Approver'а). Workflow
       чекає кожен до години. Якщо не встигли, `gh run rerun <id> --failed`.
 
 ## Реліз

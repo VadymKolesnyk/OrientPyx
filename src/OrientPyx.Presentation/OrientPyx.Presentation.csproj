@@ -59,4 +59,8 @@
     <Using Include="OrientPyx.Plugins.Sdk.Toolkit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="OrientPyx.Tests" />
+  </ItemGroup>
+
 </Project>

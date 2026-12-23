@@ -33,6 +33,9 @@ public static class DataAccessServiceCollectionExtensions
             sp.GetRequiredService<IDataChangeBus>(),
             sp.GetRequiredService<IWorkspaceMode>()));
 
+        // The competitions folder: asked for on the first start, checked wherever it is changed.
+        services.AddSingleton<IEventsFolderChoice, EventsFolderChoice>();
+
         // Per-launch diagnostic log under ./events/logs (actions + exceptions).
         services.AddSingleton<IActivityLog, FileActivityLog>();
 

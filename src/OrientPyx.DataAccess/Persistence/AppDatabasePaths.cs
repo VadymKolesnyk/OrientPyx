@@ -35,6 +35,25 @@ public static class AppDatabasePaths
         _overrideBaseDirectory = path;
     }
 
+    /// <summary>
+    /// The installed (or portable) program's whole folder — on Windows the one holding <c>Update.exe</c> and <c>current</c>,
+    /// on macOS the <c>.app</c> bundle. Updates replace it and an uninstall deletes it, so no competitions may be kept there.
+    /// Null for a build run from source.
+    /// </summary>
+    public static string? InstallDirectory { get; private set; }
+
+    /// <summary>Sets <see cref="InstallDirectory"/>; called once at startup of an installed build.</summary>
+    public static void UseInstallDirectory(string? path) => InstallDirectory = path;
+
+    /// <summary>True when <paramref name="path"/> is <paramref name="folder"/> or lies in it (both full paths).</summary>
+    public static bool IsSameOrInside(string path, string folder)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        var candidate = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        return candidate.Equals(root, StringComparison.OrdinalIgnoreCase)
+            || candidate.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string[] _legacyDataRoots = [];
 
     /// <summary>
