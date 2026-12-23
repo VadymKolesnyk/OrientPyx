@@ -27,8 +27,8 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
     public DayReadiness Check(DayReadinessInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var issues = new Run(strategies, input).Issues();
-        return new DayReadiness(input.Day.Id, input.Day.Number, Sort(issues));
+        var run = new Run(strategies, input);
+        return new DayReadiness(input.Day.Id, input.Day.Number, Sort(run.Issues())) { HasParticipants = run.HasParticipants };
     }
 
     // Errors first, then by where they are fixed (the day, the starts, groups, participants, teams, numbers), then by
@@ -52,6 +52,8 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
         private readonly EventDay _day;
         private readonly EventDaySnapshot _snapshot;
         private readonly List<ReadinessIssue> _issues = [];
+
+        public bool HasParticipants => _links.Count > 0;
 
         private readonly Dictionary<Guid, Group> _groups;
         // The day's groups (a settings row whose group still exists), by group id.
@@ -232,6 +234,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
 
         private void CheckGroups()
         {
+            CheckPoints();
             var dayCodes = GroupCourseChecks.DayCodes(_snapshot.ControlPoints);
             var startCode = _snapshot.ControlPoints.FirstOrDefault(c => c.Type == ControlPointType.Start)?.Code.Trim();
             var finishCode = _snapshot.ControlPoints.FirstOrDefault(c => c.Type == ControlPointType.Finish)?.Code.Trim();
@@ -244,6 +247,9 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 if (gs.DisciplineOverride is { } own && strategy.IsUnknown)
                     Add(ForGroup(ReadinessKind.UnknownDiscipline, gs, "Banner.MissingPlugin", own.Value, PluginOf(own))
                         with { Field = ReadinessField.Discipline });
+                if (strategy.UsesControlPointPoints && strategy.UsesColumn(GroupColumn.TimeLimit) && gs.TimeLimitSeconds is not > 0)
+                    Add(ForGroup(ReadinessKind.GroupWithoutTimeLimit, gs, "Readiness.Issue.GroupWithoutTimeLimit", GroupName(gs.GroupId))
+                        with { Field = ReadinessField.TimeLimit });
                 if (!strategy.UsesColumn(GroupColumn.CourseOrder))
                     continue;
 
@@ -288,6 +294,22 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                             string.Join(", ", missing.Select(Num))));
                 }
             }
+        }
+
+        // A format that adds up the КП's points, and not one КП of the day has any.
+        private void CheckPoints()
+        {
+            var controls = _snapshot.ControlPoints.Where(c => c.Type == ControlPointType.Regular).ToList();
+            if (controls.Count == 0 || controls.Any(c => c.Points is not (null or 0)))
+                return;
+            var scored = _settings.Values
+                .Where(gs => _groupsWithMembers.Contains(gs.GroupId) && StrategyOf(gs).UsesControlPointPoints)
+                .OrderBy(gs => gs.Order)
+                .Select(gs => GroupName(gs.GroupId))
+                .ToList();
+            if (scored.Count > 0)
+                Add(ForDay(ReadinessKind.ControlPointsWithoutPoints, ReadinessTarget.ControlPoints,
+                    "Readiness.Issue.ControlPointsWithoutPoints", string.Join(", ", scored)) with { Field = ReadinessField.None });
         }
 
         // «Поправка часу станцій»: only lists what was entered (the results are judged with it), never looks for a wrong clock.
@@ -404,6 +426,10 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                         Add(ForParticipant(ReadinessKind.BirthYearOutOfGroup, link, ReadinessField.BirthDate,
                             age.TooOld ? "Participants.AgeViolation.TooOld" : "Participants.AgeViolation.TooYoung",
                             GroupName(gs.GroupId), Num(age.BoundYear)));
+                    // A rogaine ranks teams only: a runner in none has no result to show.
+                    if (StrategyOf(gs).Competitors == CompetitorModel.Team && (link.TeamId is not { } team || !_teams.ContainsKey(team)))
+                        Add(ForParticipant(ReadinessKind.RunnerWithoutTeam, link, ReadinessField.None,
+                            "Readiness.Issue.RunnerWithoutTeam", GroupName(gs.GroupId)));
                     // A man in a women's group (the red «Стать» cell): the result stands, the judge decides.
                     if (SexRules.Violates(p.Sex, Models.GroupName.Parse(group.Name).Sex))
                         Add(ForParticipant(ReadinessKind.SexOutOfGroup, link, ReadinessField.CustomField,

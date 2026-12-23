@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
+             xmlns:local="using:OrientPyx.Presentation.Views.Pages"
              xmlns:behaviors="using:OrientPyx.Presentation.Behaviors"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="720"
              x:Class="OrientPyx.Presentation.Views.Pages.DrawView"
@@ -45,17 +46,13 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Single ScrollViewer for the whole page — heading, parameters, toolbar and the
-         start-group columns all scroll together as one surface. Horizontal scrolling is off: with it on
-         the content measures at infinite width, the hint never wraps and the page grows a horizontal bar. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
+    <DockPanel LastChildFill="True">
 
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
             <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock Text="{Binding Localization[Page.Draw.Title]}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
-                <TextBlock Text="{Binding Localization[Page.Draw.Text]}" Classes="subtitle" />
+                <TextBlock Text="{Binding Localization[Page.Draw.Text]}" Classes="subtitle" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
@@ -72,6 +69,14 @@
                                       SelectedDay="{Binding SelectedDay, Mode=TwoWay}" />
             </StackPanel>
         </Grid>
+
+        <local:DrawMethodSwitchView DockPanel.Dock="Top" DataContext="{Binding MethodSwitch}" Margin="0,0,0,12" />
+
+    <!-- Parameters, toolbar and the start-group columns scroll together as one surface. Horizontal scrolling is off: with it on
+         the content measures at infinite width, the hint never wraps and the page grows a horizontal bar. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <!-- The right margin keeps the cards off the scrollbar. -->
+        <StackPanel Spacing="16" Margin="0,0,16,0">
 
             <!-- Draw parameters -->
             <Border Classes="card" Padding="22">
@@ -398,5 +403,6 @@
 
         </StackPanel>
     </ScrollViewer>
+    </DockPanel>
 
 </UserControl>

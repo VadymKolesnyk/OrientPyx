@@ -112,6 +112,12 @@ public sealed class UiPreferencesService : IUiPreferencesService
         set => Set(_data.FlashWhenInactive, value, v => _data.FlashWhenInactive = v);
     }
 
+    public StartDrawWay StartDrawWay
+    {
+        get => _data.StartDrawWay;
+        set => Set(_data.StartDrawWay, value, v => _data.StartDrawWay = v);
+    }
+
     public string? SkippedUpdateVersion
     {
         get => _data.SkippedUpdateVersion;
@@ -124,9 +130,9 @@ public sealed class UiPreferencesService : IUiPreferencesService
         }
     }
 
-    private void Set(bool current, bool value, Action<bool> assign)
+    private void Set<T>(T current, T value, Action<T> assign) where T : struct
     {
-        if (current == value)
+        if (EqualityComparer<T>.Default.Equals(current, value))
             return;
         assign(value);
         Write();
@@ -150,31 +156,46 @@ public sealed class UiPreferencesService : IUiPreferencesService
         try
         {
             if (!File.Exists(path))
-                return new PreferencesData();
+                return Fresh();
             var json = File.ReadAllText(path);
             if (string.IsNullOrWhiteSpace(json))
-                return new PreferencesData();
-            return JsonSerializer.Deserialize<PreferencesData>(json, Options) ?? new PreferencesData();
+                return Fresh();
+            var data = JsonSerializer.Deserialize<PreferencesData>(json, Options) ?? new PreferencesData();
+            // The former default written along with another preference is nobody's choice: it follows the new one. A panel
+            // moved or resized by the user stays.
+            if (!data.SplitsRightByDefault && data.SplitsDock == SplitsDock.Bottom && Math.Abs(data.SplitsSize - SplitsDefaults.Height) < 1)
+            {
+                data.SplitsDock = SplitsDock.Right;
+                data.SplitsSize = SplitsDefaults.Width;
+            }
+            data.SplitsRightByDefault = true;
+            return data;
         }
         catch
         {
-            return new PreferencesData();
+            return Fresh();
         }
     }
+
+    private static PreferencesData Fresh() => new() { SplitsRightByDefault = true };
 
     // The on-disk shape. New preferences are added as properties with a sensible default so an older
     // file (missing the key) still loads.
     private sealed class PreferencesData
     {
-        public SplitsDock SplitsDock { get; set; } = SplitsDock.Bottom;
-        public double SplitsSize { get; set; } = 200;
-        public double SplitsPrescribedWidth { get; set; } = 320;
+        public SplitsDock SplitsDock { get; set; } = SplitsDock.Right;
+        public double SplitsSize { get; set; } = SplitsDefaults.Width;
+
+        /// <summary>False in a file written while the splits panel opened below the table by default.</summary>
+        public bool SplitsRightByDefault { get; set; }
+        public double SplitsPrescribedWidth { get; set; } = SplitsDefaults.PrescribedWidth;
         public bool CollectChipToast { get; set; } = true;
         public bool CollectChipSound { get; set; } = true;
         public bool UnknownChipSound { get; set; } = true;
         public bool CollectChipSystemNotification { get; set; } = true;
         public bool UnknownChipSystemNotification { get; set; } = true;
         public bool FlashWhenInactive { get; set; } = true;
+        public StartDrawWay StartDrawWay { get; set; }
         public string? SkippedUpdateVersion { get; set; }
     }
 }

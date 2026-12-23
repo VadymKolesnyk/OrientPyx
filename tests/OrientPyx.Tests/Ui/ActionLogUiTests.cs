@@ -118,6 +118,10 @@ public sealed class ActionLogUiTests
         await store.SaveDrawSettingsJsonAsync(c.Folder, day.Id, DrawSettingsKind.Classic, Json(draw));
         draw.Separation = DrawSeparationField.Region;
         draw.Rows[0].Start = "11:30:00";
+        draw.Rows[0].Method = DrawMethod.Pursuit;
+        draw.SeedingEnabled = true;
+        draw.Seeding = new SeedingSettings { Source = SeedSource.PointsSum, Basis = DrawBasis.Points, FieldKey = "x", HigherIsStronger = false, Count = 5 };
+        draw.Pursuit = new PursuitSettings { PointSeconds = 2, MaxGap = "00:20:00", RestartAfter = "00:25:00", Rest = PursuitRestMode.Mass };
         await store.SaveDrawSettingsJsonAsync(c.Folder, day.Id, DrawSettingsKind.Classic, Json(draw));
 
         // The monitor's columns lose «Клуб».
@@ -154,6 +158,11 @@ public sealed class ActionLogUiTests
         Assert.Equal("Класичне жеребкування", drawRow.Subject);
         Assert.Contains("Рознесення: За клубом → За регіоном", drawRow.Details);
         Assert.Contains("Ч21 › Старт: 11:00:00 → 11:30:00", drawRow.Details);
+        Assert.Contains("Ч21 › Спосіб: Жереб → Гандикап", drawRow.Details);
+        Assert.Contains("Посів › Джерело посіву: Місце попереднього дня → Сума «Очок»", drawRow.Details);
+        Assert.Contains("Посів › Рахувати за: часом → очками", drawRow.Details);
+        Assert.Contains("Гандикап › Решта: хвилинний старт за сумою → масовий", drawRow.Details);
+        Assert.DoesNotMatch("[A-Za-z]{3,}", drawRow.Details);
 
         Assert.Contains("Колонки › вибрані: прибрано Клуб", Changed("Налаштування монітора").Details);
         Assert.Contains("Тип: Звичайний → Фініш", Changed("КП").Details);

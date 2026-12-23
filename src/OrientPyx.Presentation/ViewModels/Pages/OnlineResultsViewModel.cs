@@ -60,13 +60,21 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         IWorkspaceMode mode,
         IDisciplineStrategyProvider strategies,
         MopViewModel mop,
-        MeosApiViewModel api)
+        MeosApiViewModel api,
+        AutoExportViewModel autoExport)
         : base(localization)
     {
         _strategies = strategies;
         // The MOP activity's ⚙ opens this page on its tab.
         Mop = mop;
         Api = api;
+        AutoExport = autoExport;
+        // The auto-export activity's ⚙ opens this page on its tab.
+        AutoExport.OpenRequested += (_, _) =>
+        {
+            SelectedTabIndex = AutoExportTab;
+            NavigateToSelfRequested?.Invoke(this, EventArgs.Empty);
+        };
         // The API activity's ⚙ opens this page on its tab.
         Api.OpenRequested += (_, _) =>
         {
@@ -147,8 +155,9 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     public const int SiteTab = 0;
     public const int MopTab = 1;
     public const int ApiTab = 2;
+    public const int AutoExportTab = 3;
 
-    /// <summary>The tab shown: «Сайт OrientPyx», «MOP (MeOS Protocol)» or «API для табло».</summary>
+    /// <summary>The tab shown: «Сайт OrientPyx», «MOP (MeOS Protocol)», «API для табло» or «Автоекспорт».</summary>
     [ObservableProperty]
     private int _selectedTabIndex;
 
@@ -157,6 +166,9 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
 
     /// <summary>The «API для табло» tab (this computer's MeOS-style API).</summary>
     public MeosApiViewModel Api { get; }
+
+    /// <summary>The «Автоекспорт» tab (IOF XML files kept fresh in a folder of this computer).</summary>
+    public AutoExportViewModel AutoExport { get; }
 
     // --- «Підключення»: this computer's Supabase connection (app.db, shared by every competition)
 
@@ -281,7 +293,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     private string _slug = string.Empty;
 
     [ObservableProperty]
-    private string _title = string.Empty;
+    private string _siteTitle = string.Empty;
 
     [ObservableProperty]
     private string _subtitle = string.Empty;
@@ -405,7 +417,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         _previewSource = null;
         _previewSourceDay = Guid.Empty;
         RequestPreviewRefresh(immediate: true);
-        return Task.CompletedTask;
+        return AutoExport.LoadContentAsync();
     }
 
     /// <summary>Reloads the connection state, the per-competition options and the spectator links.</summary>
@@ -472,7 +484,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             if (publish is not null)
             {
                 Slug = publish.Slug;
-                Title = publish.Title;
+                SiteTitle = publish.Title;
                 Subtitle = publish.Subtitle;
                 Standings = publish.Standings;
                 Columns.Load(publish.EffectiveDisplay);
@@ -491,6 +503,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         RequestPreviewRefresh(immediate: true);
         await Mop.LoadAsync();
         Api.Refresh();
+        await AutoExport.LoadAsync();
     }
 
     // The standings' «Публікувати онлайн», read with the page (the standings page reads the setting afresh when shown).
@@ -682,7 +695,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     }
 
     // The preview mirrors the published header; keep it in step as the user edits the title/subtitle.
-    partial void OnTitleChanged(string value)
+    partial void OnSiteTitleChanged(string value)
     {
         Preview.Title = value;
         ScheduleAutoSave();
@@ -759,6 +772,13 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             return;
         }
 
+        // The slug is the site's key: blank when the competition's identifier has no Latin letters or digits.
+        if (string.IsNullOrWhiteSpace(Slug))
+        {
+            AppendLog(Localization.Get("OnlineResults.Log.NoSlug"));
+            return;
+        }
+
         if (_session.CurrentDay is null)
         {
             AppendLog(Localization.Get("OnlineResults.Log.NoDay"));
@@ -812,7 +832,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
     // The options on screen as settings. Points is always enabled: whether the «Очки» column appears is decided purely
     // by its own large/small-screen visibility in the column config (display_config), not a separate toggle.
     private OnlinePublishSettings BuildSettings(bool enabled) => new(
-        Slug.Trim(), Title.Trim(), Subtitle.Trim(), Standings, Points: true, Enabled: enabled,
+        Slug.Trim(), SiteTitle.Trim(), Subtitle.Trim(), Standings, Points: true, Enabled: enabled,
         Columns: null, Display: Columns.BuildConfig(),
         PriorityDayId: PriorityDay?.Day?.Id,
         NoPriorityDay: PriorityDay is not null && ReferenceEquals(PriorityDay, _priorityNone));
@@ -832,6 +852,15 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         var publish = await _editor.GetOnlinePublishSettingsAsync(ct);
         if (publish is null)
             return;
+        // Cleared while publishing: nothing is sent under an empty key until a slug is typed again.
+        if (string.IsNullOrWhiteSpace(publish.Slug))
+        {
+            if (!_noSlugLogged)
+                AppendLog(Localization.Get("OnlineResults.Log.NoSlug"));
+            _noSlugLogged = true;
+            return;
+        }
+        _noSlugLogged = false;
 
         var snapshot = Localize(await _editor.GetOnlineResultsSnapshotAsync(day.Id, ct)) with
         {
@@ -946,6 +975,9 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
         if (note.Length > 0)
             AppendLog(string.Format(Localization.Get("OnlineResults.Log.Standings"), note));
     }
+
+    // The «no slug» line is already in the page's log (until a slug is set again).
+    private bool _noSlugLogged;
 
     // Whether this run's first successful tick is already in the activity log.
     private bool _firstTickLogged;
@@ -1215,7 +1247,7 @@ public sealed partial class OnlineResultsViewModel : PageViewModelBase
             return;
         }
 
-        Preview.Title = Title;
+        Preview.Title = SiteTitle;
         Preview.Subtitle = Subtitle;
 
         foreach (var c in visible)

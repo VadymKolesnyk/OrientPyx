@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
+             x:Class="OrientPyx.Presentation.Views.Pages.DrawMethodSwitchView"
+             x:DataType="pages:DrawMethodSwitchViewModel">
+    <!-- Only the tab strip: every tab is a page of its own, opened by the code-behind. In the order of StartDrawWay. -->
+    <TabControl Name="Tabs" Padding="0" SelectedIndex="{Binding TabIndex, Mode=OneWay}"
+                SelectionChanged="OnTabChanged">
+        <TabItem Name="LanesTab">
+            <TabItem.Header>
+                <TextBlock Text="{Binding Localization[Draw.Way.Lanes]}" FontSize="15" />
+            </TabItem.Header>
+        </TabItem>
+        <TabItem Name="ClassicTab">
+            <TabItem.Header>
+                <TextBlock Text="{Binding Localization[Draw.Way.Classic]}" FontSize="15" />
+            </TabItem.Header>
+        </TabItem>
+        <TabItem Name="MassStartTab">
+            <TabItem.Header>
+                <TextBlock Text="{Binding Localization[Draw.Way.MassStart]}" FontSize="15" />
+            </TabItem.Header>
+        </TabItem>
+    </TabControl>
+</UserControl>

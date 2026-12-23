@@ -169,15 +169,20 @@
 
         <DockPanel LastChildFill="True">
 
-        <!-- Top bar: the menu fills the row; the background-processes block sits at the right. -->
-        <DockPanel DockPanel.Dock="Top" LastChildFill="True">
+        <!-- Top bar: the menu fills the row; the background-processes block sits at the right. On macOS the menu is
+             in the system menu bar and this row is the window's title bar (MacTitleBar): the title is drawn here. -->
+        <Panel x:Name="TopBar" DockPanel.Dock="Top">
+        <TextBlock x:Name="TopBarTitle" IsVisible="False" Text="{Binding WindowTitle}"
+                   FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <DockPanel LastChildFill="True">
 
         <!-- Running background processes: a clickable icon with a count badge, opening a popup that
              lists each active process with pause/resume, stop, and "go to its settings page". Hidden
              when nothing is running. The whole block is generic — it binds to IBackgroundActivityService
              and never knows which concrete processes exist. -->
-        <Button DockPanel.Dock="Right" Classes="ghost"
-                VerticalAlignment="Center" Margin="0,0,8,0" Padding="8,4"
+        <Button x:Name="ActivityButton" DockPanel.Dock="Right" Classes="ghost"
+                VerticalAlignment="Center" Margin="0,0,8,0" Padding="8,4,14,4" MinHeight="26"
                 IsVisible="{Binding Activities.IsAnyActive}"
                 ToolTip.Tip="{Binding Localization[Activity.Title]}">
             <Panel>
@@ -190,11 +195,11 @@
                 <controls:Icon Kind="TriangleAlert" Size="18"
                           IsVisible="{Binding Activities.HasAnyProblem}"
                           Foreground="{DynamicResource DangerBrush}" />
-                <!-- Count badge -->
+                <!-- Count badge: stays inside the button's padding, the button clips what sticks out of it -->
                 <Border Background="{DynamicResource AccentBrush}"
                         IsVisible="{Binding !Activities.HasAnyProblem}"
-                        CornerRadius="8" MinWidth="16" Height="16"
-                        Padding="4,0" Margin="0,-8,-10,0"
+                        CornerRadius="7" MinWidth="14" Height="14"
+                        Padding="3,0" Margin="0,-3,-11,0"
                         HorizontalAlignment="Right" VerticalAlignment="Top">
                     <TextBlock Text="{Binding Activities.ActiveCount}"
                                Foreground="White" FontSize="10" FontWeight="Bold"
@@ -202,8 +207,8 @@
                 </Border>
                 <Border Background="{DynamicResource DangerBrush}"
                         IsVisible="{Binding Activities.HasAnyProblem}"
-                        CornerRadius="8" MinWidth="16" Height="16"
-                        Padding="4,0" Margin="0,-8,-10,0"
+                        CornerRadius="7" MinWidth="14" Height="14"
+                        Padding="3,0" Margin="0,-3,-11,0"
                         HorizontalAlignment="Right" VerticalAlignment="Top">
                     <TextBlock Text="{Binding Activities.ActiveCount}"
                                Foreground="White" FontSize="10" FontWeight="Bold"
@@ -293,8 +298,8 @@
 
         <!-- Network role («Хост · станцій: 2» / «Станція · Головний-ноут»): shown only while this instance is a host
              or a station; opens the «Спільна робота» overlay. -->
-        <Button DockPanel.Dock="Right" Classes="ghost"
-                VerticalAlignment="Center" Margin="0,0,4,0" Padding="8,4"
+        <Button x:Name="RoleButton" DockPanel.Dock="Right" Classes="ghost"
+                VerticalAlignment="Center" Margin="0,0,4,0" Padding="8,4" MinHeight="26"
                 IsVisible="{Binding IsRoleIndicatorVisible}"
                 Command="{Binding OpenNetworkCommand}"
                 ToolTip.Tip="{Binding Localization[Page.Network.Title]}">
@@ -416,11 +421,7 @@
                           Command="{Binding OpenDayReadinessCommand}" />
                 <Separator />
                 <MenuItem Header="{Binding Localization[Menu.Start.Draw]}"
-                          Command="{Binding OpenDrawCommand}" />
-                <MenuItem Header="{Binding Localization[Menu.Start.ClassicDraw]}"
-                          Command="{Binding OpenClassicDrawCommand}" />
-                <MenuItem Header="{Binding Localization[Menu.Start.MassStartDraw]}"
-                          Command="{Binding OpenMassStartDrawCommand}" />
+                          Command="{Binding OpenStartDrawCommand}" />
                 <Separator />
                 <MenuItem Header="{Binding Localization[Menu.Start.StartProtocol]}"
                           Command="{Binding OpenStartProtocolCommand}" />
@@ -438,8 +439,6 @@
                       IsVisible="{Binding IsEventSelected}">
                 <MenuItem Header="{Binding Localization[Menu.Finish.Read]}"
                           Command="{Binding OpenFinishReadCommand}" />
-                <MenuItem Header="{Binding Localization[Menu.Finish.AutoExport]}"
-                          Command="{Binding OpenAutoExportCommand}" />
             </MenuItem>
 
             <!-- Protocols: result protocols + (later) other printed outputs, while a competition is open -->
@@ -501,6 +500,7 @@
         </Menu>
 
         </DockPanel>
+        </Panel>
 
         <!-- The assistant (MCP) asks to allow a change (plan §7.3): non-modal, above every screen. -->
         <Border DockPanel.Dock="Top" IsVisible="{Binding McpConfirm.IsVisible}"

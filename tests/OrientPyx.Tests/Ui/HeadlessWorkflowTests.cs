@@ -341,7 +341,15 @@ public sealed class HeadlessWorkflowTests
             [new ImportPreviewUpdated(1, kovalId, "Коваль Олег", "Ч21",
                 [new ImportPreviewChange("Club", null, "", "Орієнтир"), new ImportPreviewChange("Chip", 1, "", "8001"),
                  new ImportPreviewChange("Day", 2, "", ""), new ImportPreviewChange("Payment", null, "100", "250")])],
-            [new ImportPreviewMissing(Guid.NewGuid(), "Петренко Іван", "Ч21", 2001, "", "Львів", [1, 2])]);
+            [new ImportPreviewMissing(Guid.NewGuid(), "Петренко Іван", "Ч21", 2001, "", "Львів", [1, 2])])
+        {
+            Checks = new ImportPreviewChecks
+            {
+                NewGroups = [new ImportNewGroup("M21", 3, "Ч21"), new ImportNewGroup("OPEN", 1, null)],
+                ExistingGroups = ["Ж21", "Ч21"],
+                RepeatedChips = [new ImportRepeat("8001", 1, ["Коваль Олег", "Новий Учасник"])],
+            },
+        };
 
         var vm = new ImportPreviewViewModel(localization, preview);
         var shown = _app.OnUiAsync(() => _app.Vm.Dialogs.ShowImportPreviewAsync(vm));
@@ -365,6 +373,87 @@ public sealed class HeadlessWorkflowTests
         Assert.Single(decision.DeleteParticipantIds);
         Assert.False(decision.UpdatePayment);
         await shown;
+        AssertNoUiErrors();
+    }
+
+    [Fact]
+    public async Task DashboardShowsThePreparationStepsBeforeTheFirstFinish()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_steps"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Коваль Олег", "1", "", "Ч21");
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenDashboardCommand.Execute(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<DashboardViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.HasPreparationSteps && page.PreparationSteps.Count == 5, what: "the preparation steps");
+        await _app.SettleAsync();
+        await _app.ScreenshotAsync("20-dashboard-preparation");
+    }
+
+    [Fact]
+    public async Task ADayWithNobody_SaysNoDataYet_NotAllReady()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_nodata"));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenDashboardCommand.Execute(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<DashboardViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.ReadinessHasNoData, what: "the tile without data");
+        Assert.False(page.ReadinessIsClean);
+        Assert.Equal(page.Localization.Get("Dashboard.Stat.Readiness.NoData"), page.ReadinessText);
+        await _app.ScreenshotAsync("22-dashboard-no-data");
+
+        await _app.OnUiAsync(() => _app.Vm.OpenDayReadinessCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var readiness = Assert.IsType<DayReadinessViewModel>(Shell().SelectedPage);
+        Assert.False(readiness.IsClean);
+        Assert.Equal(page.Localization.Get("DayReadiness.NoData"), readiness.Summary);
+    }
+
+    [Fact]
+    public async Task ARunnerReadWithoutAStart_OpensTheWindowWithTheCaretInTheStartField()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_nostart"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Коваль Олег", "1", "8005001", "Ч21");
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+
+        var file = Path.Combine(TestEnvironment.ResultsDir, "nostart.csv");
+        await File.WriteAllTextAsync(file,
+            "No.;Read on;SIID;Start DOW;Start time;Finish DOW;Finish time;No. of records;\n" +
+            "1;2026-06-06 11:20:03;8005001;;;Sa;10:40:00;1;31;Sa;10:15:00;\n");
+        await _app.OnUiAsync(() =>
+        {
+            page.AutoReadFilePath = file;
+            page.AutoReadIntervalSeconds = 1;
+            page.AutoReadEnabled = true;
+        });
+        try
+        {
+            await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is FinishReadoutEditViewModel, TimeSpan.FromSeconds(30), "the missing start window");
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("21-finish-missing-start");
+            var vm = (FinishReadoutEditViewModel)_app.Vm.Dialogs.Current!;
+            Assert.True(vm.IsMissingStart);
+            Assert.True(await _app.OnUiAsync(() => _app.Window.FocusManager?.GetFocusedElement() is Avalonia.Controls.TextBox));
+            await _app.OnUiAsync(() =>
+            {
+                vm.StartTimeText = "10:00:00";
+                vm.ConfirmCommand.Execute(null);
+            });
+            await _app.WaitUntilAsync(() => page.Readouts.Count == 1 && page.Readouts[0].ElapsedText == "0:40:00", what: "the result after the start was typed");
+        }
+        finally
+        {
+            await _app.OnUiAsync(() => page.AutoReadEnabled = false);
+            await _app.SettleAsync();
+        }
         AssertNoUiErrors();
     }
 
@@ -396,6 +485,9 @@ public sealed class HeadlessWorkflowTests
             var added = page.Readouts.Single(r => r.ChipNumber == "8002003");
             Assert.True(added.IsKnown);
             Assert.Equal("Мельник Софія", added.FullName);
+            Assert.True(page.ShowAutoReadSummary);                      // the panel folds into its state line
+            Assert.True(page.IsAutoReadRunning);
+            await _app.ScreenshotAsync("19-finish-autoread");
             Assert.Equal("", added.StatusText);                         // an automatic OK shows no code
             Assert.False(added.StatusIsBad);
             await _app.ScreenshotAsync("15-finish-autoread");

@@ -176,7 +176,7 @@ public class AppSettingsRow
     /// <summary>The bearer token of the HTTP clients; blank = not generated yet.</summary>
     public string McpToken { get; set; } = string.Empty;
 
-    // --- «Фініш → Автоекспорт» (IOF XML into a folder), per computer
+    // --- «Онлайн-результати → Автоекспорт» (IOF XML into a folder), per computer
 
     /// <summary>The <c>AutoExportSettings</c> of this computer (folder, files, interval, command) as JSON; blank = never saved.</summary>
     public string AutoExportJson { get; set; } = string.Empty;

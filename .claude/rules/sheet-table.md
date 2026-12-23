@@ -126,6 +126,8 @@ scrolls horizontally.
 
 The header follows the body's horizontal offset and nothing else: its sort buttons are `Focusable = false` (Tab stays
 on the cells) and `SheetHeaderPanel` swallows `RequestBringIntoView`, so no header cell scrolls it off its columns.
+A column much narrower than its name draws a short one (`SheetColumn.ShortHeader` from `ShortHeaders`: «№», «Старт», «П/К»); the tooltip,
+the columns picker, copies and exports keep the full `Header`.
 A header name trims with «…» only in a slot of `SheetHeaderLabel.EllipsisMinWidth` (80 px) or more and is clipped in a
 narrower one (`tests/Ui/SheetHeaderTests`).
 

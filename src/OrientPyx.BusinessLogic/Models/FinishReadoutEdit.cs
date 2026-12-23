@@ -22,7 +22,11 @@ public sealed record FinishReadoutParticipantOption(
     string GroupName,
     Guid? GroupId = null,
     TimeSpan? StartTime = null,
-    int? Bonus = null);
+    int? Bonus = null)
+{
+    /// <summary>Another read-out of the day is already theirs: they have finished (listed after those still awaited).</summary>
+    public bool HasFinished { get; init; }
+}
 
 /// <summary>
 /// One pickable entry of a competition-level lookup (group / region / club / ДЮСШ) offered by the
@@ -71,6 +75,10 @@ public sealed class FinishReadoutEditData
 
     /// <summary>The participant who currently holds this chip on the day, or null when unrecognised.</summary>
     public Guid? CurrentHolderId { get; init; }
+
+    /// <summary>The groups whose course the punches complete (the longest such course), named above the holder; null when the
+    /// day has no group with an ordered course to compare with.</summary>
+    public IReadOnlyList<string>? MatchingGroups { get; init; }
 
     /// <summary>The day's groups, offered by the "create a new participant" form (a group is mandatory there).</summary>
     public IReadOnlyList<FinishReadoutLookupOption> Groups { get; init; } = [];

@@ -67,10 +67,10 @@ competition's / day's values in event.db, this machine's (server URLs, folders, 
   Used by `NetworkHost` (20 ports from the wanted one), `McpHttpServer` (port picked once and remembered) and
   `MeosApiHttpServer` (20 ports from the wanted one). Tests: `Core/OutputFoundationTests`.
 
-## Auto-export («Фініш → Автоекспорт», stage 2)
+## Auto-export (the «Автоекспорт» tab of «Онлайн-результати», stage 2)
 
-IOF XML into a folder of this computer for LiveResults Client / WinSplits / a site sync. Menu item next to «Зчитка на
-фініші» (`OpenAutoExportCommand`; the Mac menu bar mirrors it by itself), docs `website/content/race-day/auto-export.md`.
+IOF XML into a folder of this computer for LiveResults Client / WinSplits / a site sync. The fourth tab of
+«Онлайн-результати» (`OnlineResultsViewModel.AutoExport`, `AutoExportTab`; no menu item of its own), docs `website/content/race-day/auto-export.md`.
 - **Settings** (`Models/AutoExportSettings`: folder, prefix, which files, interval 30 s / min 5, on-change, program +
   arguments) are per machine: one JSON column `AppSettingsRow.AutoExportJson` (app migration `AutoExport`),
   `IAppStore.Get/SaveAutoExportJsonAsync`, `IAppSettingsService.Get/SaveAutoExportSettingsAsync` (always `Normalized()`:
@@ -92,7 +92,9 @@ IOF XML into a folder of this computer for LiveResults Client / WinSplits / a si
   Working directory = the folder; 2-min timeout (then killed with its tree); stdout+stderr tail captured. It never
   throws and never fails the tick; every run is in the activity log («Auto-export: command … exited with N»); a target
   whose last run failed runs again on the next tick even without a write (an upload that did not get through).
-- **Page** `AutoExportViewModel` (singleton) on an `OutputRunner` (title `Activity.AutoExport.Title` «Автоекспорт IOF»,
+- **The tab** `AutoExportViewModel` (singleton `ObservableObject`, like `MopViewModel`; view `AutoExportView`, help
+  `Help.OnlineResults.AutoExport`; the page's day picker serves it, the page calls `LoadAsync` / `LoadContentAsync`; ⚙ →
+  `OpenRequested` → the page on this tab) on an `OutputRunner` (title `Activity.AutoExport.Title` «Автоекспорт IOF»,
   log name «Auto-export: writing», `tickOnChange` = the on-change tick). App settings are read once (first open) and
   auto-saved 400 ms after a change; the settings card is disabled while running (a run keeps what it started with);
   start validates an absolute folder, a ticked file and a day. The run's day = the session's day at start; a day
@@ -201,8 +203,8 @@ is the core only; the settings, the «MOP» tab and the top-bar activity come wi
 
 ## The «MOP (MeOS Protocol)» tab (stage 3.4: settings, run, UI)
 
-Second tab of «Онлайн-результати» (the page is a `TabControl`: «Сайт OrientPyx» / «MOP (MeOS Protocol)» / «API для табло»,
-`OnlineResultsViewModel.SelectedTabIndex`, `SiteTab`/`MopTab`/`ApiTab`). Docs `website/content/race-day/mop.md`.
+Second tab of «Онлайн-результати» (the page is a `TabControl`: «Сайт OrientPyx» / «MOP (MeOS Protocol)» / «API для табло» /
+«Автоекспорт», `OnlineResultsViewModel.SelectedTabIndex`, `SiteTab`/`MopTab`/`ApiTab`/`AutoExportTab`). Docs `website/content/race-day/mop.md`.
 - **Settings, split by level.** This computer (app.db): `Models/Mop/MopConnectionSettings` — `Server` (Custom — the default and first in
   the list, event-o.tech and other receivers give their own address — / OResults / LiveResultat → `Url` = the preset or `CustomUrl`), `Compress`, `SplitsAfterReadout`, `PreviousDays`, interval
   15 s (5…3600), `OnChange`; one JSON column `AppSettingsRow.MopJson` (app migration `Mop`), `IAppStore.Get/SaveMopJsonAsync`,
@@ -223,7 +225,7 @@ Second tab of «Онлайн-результати» (the page is a `TabControl`:
   MOP answers → `Mop.Log.Error.BadPassword|BadCompetition|ServerError|NotMop`, `PublishException` →
   `Mop.Log.Error.<Kind>`, else `Unknown`. Any machine may run it; the help says one machine only.
 - Tests: `Core/MopSettingsTests` (both round trips, presets, normalisation, `FailureOf`), `Ui/OnlineResultsTabsUiTests`
-  (three tabs; MOP start against a local Kestrel MOP server — headers, status, the top-bar activity — and stop).
+  (four tabs; MOP start against a local Kestrel MOP server — headers, status, the top-bar activity — and stop).
 
 ## API for scoreboards («API для табло», stage 4: server, settings, controller, tab)
 

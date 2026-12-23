@@ -10,7 +10,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// «Фініш → Автоекспорт»: the folder writer (the file appears, an unchanged content — the IOF createTime aside — is not
+/// «Онлайн-результати → Автоекспорт»: the folder writer (the file appears, an unchanged content — the IOF createTime aside — is not
 /// rewritten, no «.tmp» is left, a wrong folder is a classified failure, a folder watcher like LiveResults Client's is told
 /// about every write), the program after a write (gets the written
 /// path, runs without a shell, a failing one is reported and retried, never thrown), the command-line split, and a tick

@@ -74,8 +74,11 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
         ILocalizationService localization,
         FinishReadoutEditData data,
         string titleKey = "FinishRead.Edit.Title",
-        bool showCancelAll = false)
+        bool showCancelAll = false,
+        bool missingStart = false)
     {
+        IsMissingStart = missingStart;
+        _matchingGroups = data.MatchingGroups;
         Localization = localization;
         _id = data.Id;
         _takenNumbers = data.TakenNumbers;
@@ -106,7 +109,7 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
         if (data.Groups.Count > 0)
             options.Add(ReassignOption.CreateNew(localization.Get("FinishRead.Edit.CreateNew")));
         foreach (var p in data.Participants)
-            options.Add(ReassignOption.ForParticipant(p));
+            options.Add(ReassignOption.ForParticipant(p, localization.Get("FinishRead.Edit.HasFinished")));
         Participants = new ObservableCollection<ReassignOption>(options);
         _selectedParticipant = data.CurrentHolderId is { } id
             ? Participants.FirstOrDefault(o => o.ParticipantId == id) ?? keep
@@ -154,6 +157,7 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(ChipLine));
+            OnPropertyChanged(nameof(MatchText));
             OnPropertyChanged(nameof(HolderLabel));
             OnPropertyChanged(nameof(HolderGroupLabel));
             OnPropertyChanged(nameof(StartLabel));
@@ -196,6 +200,23 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
 
     /// <summary>The read-only chip line shown above the editable fields, e.g. "Чіп №9007400".</summary>
     public string ChipLine => string.Format(Localization.Get("FinishRead.Edit.ChipLine"), ChipNumber);
+
+    private readonly IReadOnlyList<string>? _matchingGroups;
+
+    /// <summary>«Відмітки збігаються з дистанцією групи Ч21», or that they match none; blank when the day has no ordered
+    /// course to compare with.</summary>
+    public string MatchText => _matchingGroups switch
+    {
+        null => string.Empty,
+        { Count: 0 } => Localization.Get("FinishRead.Edit.MatchNone"),
+        { Count: 1 } g => string.Format(Localization.Get("FinishRead.Edit.MatchOne"), g[0]),
+        var g => string.Format(Localization.Get("FinishRead.Edit.MatchMany"), string.Join(", ", g))
+    };
+
+    public bool HasMatchText => _matchingGroups is not null;
+
+    /// <summary>Opened by the auto-read for a runner with no start time: says so and starts in the start field.</summary>
+    public bool IsMissingStart { get; }
 
     public string HolderLabel => Localization.Get("FinishRead.Edit.Holder");
     public string HolderGroupLabel => Localization.Get("FinishRead.Edit.Group");
@@ -516,7 +537,7 @@ public sealed partial class FinishReadoutEditViewModel : ObservableObject
     public bool ShowCancelAll => _showCancelAll;
 
     /// <summary>The label for the "cancel for the whole batch" action.</summary>
-    public string CancelAllLabel => Localization.Get("FinishRead.Unknown.CancelAll");
+    public string CancelAllLabel => Localization.Get(IsMissingStart ? "FinishRead.MissingStart.CancelAll" : "FinishRead.Unknown.CancelAll");
 
     /// <summary>
     /// Set when the operator chose "cancel for all": the caller reads this after <see cref="Completion"/>
@@ -730,6 +751,9 @@ public sealed class ReassignOption
     /// <summary>The text shown in the dropdown.</summary>
     public string Label { get; }
 
+    /// <summary>Already read out: shown muted, after everybody still awaited.</summary>
+    public bool HasFinished { get; private init; }
+
     /// <summary>True for the "+ create a new participant" entry, which reveals the identity form.</summary>
     public bool IsCreateNew { get; }
 
@@ -737,11 +761,13 @@ public sealed class ReassignOption
 
     public static ReassignOption CreateNew(string label) => new(null, label, isCreateNew: true);
 
-    public static ReassignOption ForParticipant(FinishReadoutParticipantOption p)
+    /// <summary>A day member; one who has already finished carries <paramref name="finishedMark"/>.</summary>
+    public static ReassignOption ForParticipant(FinishReadoutParticipantOption p, string finishedMark)
     {
+        var finished = p.HasFinished ? $"  ✓ {finishedMark}" : string.Empty;
         var bib = string.IsNullOrWhiteSpace(p.Number) ? string.Empty : $"#{p.Number}  ";
         var group = string.IsNullOrWhiteSpace(p.GroupName) ? string.Empty : $"  ({p.GroupName})";
-        return new ReassignOption(p.ParticipantId, $"{bib}{p.FullName}{group}");
+        return new ReassignOption(p.ParticipantId, $"{bib}{p.FullName}{group}{finished}") { HasFinished = p.HasFinished };
     }
 }
 

@@ -234,7 +234,7 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
     // ── Read-only computed result columns
     public string ActualStartText => ResultText.ActualStart(_result);
     public string FinishText => ResultText.Finish(_result);
-    public string ResultText_ => ResultText.Result(_result);
+    public string ResultText_ => ResultText.Result(_result, Localization);
     public string PlaceText => ResultText.Place(_result);
     /// <summary>«Інші заліки»: the team's places in other rankings of the day; blank for none.</summary>
     public string OtherRankingsText => ResultText.OtherRankings(_result);
@@ -582,6 +582,12 @@ public sealed partial class RosterDayCellViewModel : ObservableObject
 
     partial void OnChipChanged(string value)
     {
+        // A typed or pasted chip loses its spaces at once («90 01 234»).
+        if (_initialized && ChipText.Clean(value) is var clean && clean != value)
+        {
+            Chip = clean;
+            return;
+        }
         // Re-evaluate on every change, a silent (reverted / scanned-in) one included — the cell shows the
         // new number either way.
         OnPropertyChanged(nameof(ChipTooSmall));

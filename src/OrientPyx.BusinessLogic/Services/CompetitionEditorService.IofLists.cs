@@ -38,7 +38,7 @@ public sealed partial class CompetitionEditorService
             int? fileMax = entry.MinAge is { } minAge ? year - minAge : null;
             var hasWindow = fileMin is not null || fileMax is not null;
 
-            var group = groups.FirstOrDefault(g => TextKey.Same(g.Name, name));
+            var group = GroupNameMatch.Find(groups, name, g => g.Name);
             var fills = group is not null && group.MinBirthYear is null && group.MaxBirthYear is null && hasWindow;
             if (group is not null && onDay.Contains(group.Id))
             {

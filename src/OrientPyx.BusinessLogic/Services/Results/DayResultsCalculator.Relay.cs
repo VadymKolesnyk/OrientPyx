@@ -131,7 +131,7 @@ internal sealed partial class DayResultsCalculator
 
             var (result, row) = EvaluateLeg(input, link, gs, team.GroupId, strategy, leg, start, useLegStart: true,
                 course: legCourses is null ? null : legCourse ?? LegCourse.Undetermined);
-            if (row is not null && result.UnrankedReason is { } reason)
+            if ((row is not null || result.FinishBeforeStart) && result.UnrankedReason is { } reason)
                 unranked ??= reason;   // Р-48: a leg withheld from ranking withholds the team
 
             cumulative = cumulative is { } c && result.AdjustedTime is { } at ? c + at : null;
@@ -403,7 +403,8 @@ internal sealed partial class DayResultsCalculator
             Missed = finish.Missed,
             StatusDetail = finish.Detail,
             StatusDetailKind = finish.DetailKind,
-            Neutral = evaluation.Neutral
+            Neutral = evaluation.Neutral,
+            UnrankedReason = status == FinishStatus.Ok && evaluation.FinishBeforeStart(readout) ? ParticipantDayResult.FinishBeforeStartReason : null
         };
         if (legTime is not { } time)
             return (result, null);

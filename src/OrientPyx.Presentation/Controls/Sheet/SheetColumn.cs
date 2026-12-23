@@ -143,6 +143,12 @@ public sealed partial class SheetColumn : ObservableObject
     /// <summary>Resolved (already localized) sub-header text — e.g. "День 2", or an identity label.</summary>
     public string Header { get; set; } = string.Empty;
 
+    /// <summary>
+    /// A shorter caption drawn in the header instead of <see cref="Header"/> («№», «П/К»); null = the full name. Only the
+    /// header shows it: its tooltip, the columns picker, the filter, copies and exports keep the full name.
+    /// </summary>
+    public string? ShortHeader { get; set; }
+
     /// <summary>The header's localization key when the column was built from one (<see cref="SheetColumnBuilder"/>);
     /// empty otherwise. Lets a page name a column by intent («Перейти» to the course cell).</summary>
     public string HeaderKey { get; set; } = string.Empty;

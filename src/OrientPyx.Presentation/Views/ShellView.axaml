@@ -62,9 +62,6 @@
         <DataTemplate DataType="pages:FinishReadViewModel">
             <views:FinishReadView />
         </DataTemplate>
-        <DataTemplate DataType="pages:AutoExportViewModel">
-            <views:AutoExportView />
-        </DataTemplate>
         <DataTemplate DataType="pages:BackupsViewModel">
             <views:BackupsView />
         </DataTemplate>

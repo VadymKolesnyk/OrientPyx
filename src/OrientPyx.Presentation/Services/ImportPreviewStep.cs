@@ -14,9 +14,9 @@ namespace OrientPyx.Presentation.Services;
 /// </summary>
 internal static class ImportPreviewStep
 {
-    /// <summary>The scope to import with (rows left out) and the athletes to delete after the import, or null
-    /// when the user cancelled.</summary>
-    public static async Task<(ParticipantImportScope Scope, IReadOnlyList<Guid> DeleteIds)?> ResolveAsync(
+    /// <summary>The rows to import (a new group pointed at an existing one is already renamed), the scope to import with
+    /// (rows left out) and the athletes to delete after the import, or null when the user cancelled.</summary>
+    public static async Task<(UofParticipantData Data, ParticipantImportScope Scope, IReadOnlyList<Guid> DeleteIds)?> ResolveAsync(
         UofParticipantData data,
         bool clearFirst,
         ParticipantImportScope scope,
@@ -26,18 +26,30 @@ internal static class ImportPreviewStep
         ILocalizationService localization)
     {
         if (scope.Mode != ParticipantImportMode.AllDays || clearFirst)
-            return (scope, []);
+            return (data, scope, []);
 
         var preview = await busy.RunAsync(() => editor.PreviewParticipantImportAsync(data, scope));
         if (preview.IsEmpty)
-            return (scope, []);
+            return (data, scope, []);
 
         var decision = await dialogs.ShowImportPreviewAsync(new ImportPreviewViewModel(localization, preview));
         if (decision is null)
             return null;
 
-        return (scope.WithExcludedRows(decision.ExcludedRows).WithUpdatePayment(decision.UpdatePayment),
+        return (WithGroups(data, decision.GroupNames), scope.WithExcludedRows(decision.ExcludedRows).WithUpdatePayment(decision.UpdatePayment),
             decision.DeleteParticipantIds);
+    }
+
+    // «M21» → «Ч21»: the rows of a group the user pointed at an existing one go into that group.
+    private static UofParticipantData WithGroups(UofParticipantData data, IReadOnlyDictionary<string, string> names)
+    {
+        if (names.Count == 0)
+            return data;
+        string Of(string group) => names.GetValueOrDefault(GroupNameMatch.Key(group), group);
+        return data with
+        {
+            Participants = data.Participants.Select(p => p with { Group = Of(p.Group), RelayGroup = Of(p.RelayGroup) }).ToList()
+        };
     }
 
     /// <summary>Deletes the athletes the user ticked in the «missing from the file» block (after the import).</summary>

@@ -78,8 +78,8 @@ the protocols show — and upserts it via `IResultPublisher`/`SupabaseResultPubl
 **connection keys** (Supabase URL, secret service-role key, public frontend URL, interval) are app-level: columns on
 `AppSettingsRow`, edited in the «Підключення» block at the top of the page's «Сайт OrientPyx» tab — folded to one line
 once complete, locked while publishing (`IAppSettingsService.Get/SaveOnlineApiSettingsAsync`, `OnlineApiSettings`; the
-Settings page no longer has them). The page is a `TabControl` of three tabs — «Сайт OrientPyx», «MOP (MeOS Protocol)» (`MopViewModel`),
-«API для табло» (`MeosApiViewModel`); those two are in `live-outputs.md`. The **per-competition publish options** (slug, title, subtitle, standings/points flags) live
+Settings page no longer has them). The page is a `TabControl` of four tabs — «Сайт OrientPyx», «MOP (MeOS Protocol)» (`MopViewModel`),
+«API для табло» (`MeosApiViewModel`), «Автоекспорт» (`AutoExportViewModel`); the last three are in `live-outputs.md`. The **per-competition publish options** (slug, title, subtitle, standings/points flags) live
 per competition in `event.db` (`OnlinePublishSettingsRow`, JSON) via
 `ICompetitionEditorService.Get/SaveOnlinePublishSettingsAsync` (`OnlinePublishSettings`), seeded from the
 competition metadata. The service-role key never leaves the local app DB. Start numbers are optional: a runner
@@ -130,5 +130,5 @@ schema `tests/OrientPyx.Tests/Iof/IOF.xsd` (`Checks.IsIofXml`) and compare `Gold
 from their source) and writes the files to `tests/TestResults/<run>/consumers`; the real parsers run over them with
 `scripts/consumers/rg2-check.mjs` (an rg2 checkout) and `scripts/consumers/lr-check` (LiveResults' parser compiled
 from a checkout) — usage and the known limits (one day per file for RouteGadget / LiveResults / MeOS, the relay-leg
-classes mapped by hand in RouteGadget) in `tests/README.md`. «Фініш → Автоекспорт» keeps the same
+classes mapped by hand in RouteGadget) in `tests/README.md`. «Онлайн-результати → Автоекспорт» keeps the same
 ResultList / StartList fresh in a folder of this computer: `live-outputs.md`.)

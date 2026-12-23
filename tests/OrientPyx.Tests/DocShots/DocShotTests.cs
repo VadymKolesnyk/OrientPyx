@@ -115,10 +115,10 @@ public sealed partial class DocShotTests
         await _s.ShotAsync("draw", "«Старт → Жеребкування».");
 
         await _s.PageAsync<ClassicDrawViewModel>(vm => vm.OpenClassicDrawCommand);
-        await _s.ShotAsync("classic-draw", "«Старт → Класичне жеребкування».");
+        await _s.ShotAsync("classic-draw", "«Старт → Жеребкування», вкладка «Класичне».");
 
         await _s.PageAsync<MassStartDrawViewModel>(vm => vm.OpenMassStartDrawCommand);
-        await _s.ShotAsync("mass-start-draw", "«Старт → Масовий старт»: один старт на групу.");
+        await _s.ShotAsync("mass-start-draw", "«Старт → Жеребкування → Масовий старт»: один старт на групу.");
 
         await _s.PageAsync<StartProtocolsViewModel>(vm => vm.OpenStartProtocolCommand);
         await _s.ShotAsync("start-protocol", "«Старт → Стартовий протокол»: налаштування і попередній перегляд.");
@@ -177,13 +177,16 @@ public sealed partial class DocShotTests
         await _s.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.ApiTab);
         await _s.SettleLongAsync();
         await _s.ShotAsync("online-api", "«Онлайн-результати → API для табло».");
-        await _s.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.SiteTab);
 
         // A made-up folder: never a real path on a shot.
-        var autoExport = await _s.PageAsync<AutoExportViewModel>(vm => vm.OpenAutoExportCommand);
-        await _s.OnUiAsync(() => autoExport.Folder = @"D:\LiveResults");
+        await _s.OnUiAsync(() =>
+        {
+            online.SelectedTabIndex = OnlineResultsViewModel.AutoExportTab;
+            online.AutoExport.Folder = @"D:\LiveResults";
+        });
         await _s.SettleLongAsync();
-        await _s.ShotAsync("auto-export", "«Фініш → Автоекспорт»: папка, файли, інтервал і програма після запису.");
+        await _s.ShotAsync("auto-export", "«Онлайн-результати → Автоекспорт»: папка, файли, інтервал і програма після запису.");
+        await _s.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.SiteTab);
 
         await _s.PageAsync<PointsViewModel>(vm => vm.OpenPointsCommand);
         await _s.ShotAsync("points", "«Змагання → Глобальні довідники → Очки».");

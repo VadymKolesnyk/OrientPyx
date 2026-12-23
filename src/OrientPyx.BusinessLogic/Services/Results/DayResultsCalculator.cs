@@ -132,8 +132,10 @@ internal sealed partial class DayResultsCalculator
                 || readout.FinishTime is not null
                 || CourseCodes.SplitCodes(readout.Punches).Any(c => !startFinishCodes.Contains(c));
 
+            var finishBeforeStart = evaluation.FinishBeforeStart(readout);
+
             // «Зняті перегони» are not counted.
-            var resultTime = status == FinishStatus.Ok && resolvedStart is { } rs && readout.FinishTime is { } f
+            var resultTime = status == FinishStatus.Ok && !finishBeforeStart && resolvedStart is { } rs && readout.FinishTime is { } f
                 ? evaluation.Neutral.Apply(f - rs)
                 : (TimeSpan?)null;
 
@@ -169,7 +171,8 @@ internal sealed partial class DayResultsCalculator
                 OutOfCompetition = !isTeam && link.OutOfCompetition,
                 AdjustedTime = resultTime,
                 Missed = finish.Missed,
-                Neutral = evaluation.Neutral
+                Neutral = evaluation.Neutral,
+                UnrankedReason = finishBeforeStart && status == FinishStatus.Ok ? ParticipantDayResult.FinishBeforeStartReason : null
             };
 
             // The elapsed time (finish − start) feeds a team's over-time penalty (max member time) and
@@ -257,7 +260,7 @@ internal sealed partial class DayResultsCalculator
                 bucket.Members.Add(e.HasReadout
                     ? new TeamMemberEntry(
                         link.Id, link.GroupId, teamId, link.OutOfCompetition,
-                        result.Status == FinishStatus.Ok, e.PunchedAllowed ?? new(StringComparer.OrdinalIgnoreCase), e.Elapsed, e.Settings, link.Bonus)
+                        result.Status == FinishStatus.Ok && !result.FinishBeforeStart, e.PunchedAllowed ?? new(StringComparer.OrdinalIgnoreCase), e.Elapsed, e.Settings, link.Bonus)
                     : TeamMemberEntry.Incomplete(link.Id, link.GroupId, teamId, link.OutOfCompetition, link.Bonus));
             }
             // Only OK results are placed; a non-positive result time can't be ranked by time. A поза

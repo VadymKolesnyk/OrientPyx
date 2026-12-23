@@ -1366,7 +1366,7 @@ public sealed partial class EventStore : IEventStore
         {
             if (!byKey.TryGetValue((participantId, dayId), out var link))
                 continue;
-            link.Chip = (chip ?? string.Empty).Trim();
+            link.Chip = ChipText.Clean(chip);
             updated++;
         }
 
@@ -2380,7 +2380,8 @@ public sealed partial class EventStore : IEventStore
         {
             var trimmed = name.Trim();
             if (trimmed.Length == 0) return null;
-            var existing = groups.FirstOrDefault(g => TextKey.Same(g.Name, trimmed));
+            // «Ч 21» in the file is the competition's «Ч21».
+            var existing = GroupNameMatch.Find(groups, trimmed, g => g.Name);
             if (existing is null)
             {
                 var (min, max) = Group.DeriveAgeWindow(trimmed, startYear);
@@ -2439,6 +2440,10 @@ public sealed partial class EventStore : IEventStore
             .GroupBy(p => ParticipantNameKey.Of(p.FullName), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
         var byId = existingParticipants.ToDictionary(p => p.Id);
+        // All days: a row its FOU code does not find is the athlete of the same name and birth year (as the preview showed).
+        var byPerson = currentDayOnly
+            ? new Dictionary<int, Participant>()
+            : ImportPersonMatch.ByNameAndYear(data.Participants, existingParticipants, clubs.ToDictionary(c => c.Id, c => c.Name));
         var linksByParticipant = existingLinks
             .GroupBy(l => l.ParticipantId)
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -2459,7 +2464,7 @@ public sealed partial class EventStore : IEventStore
         var total = data.Participants.Count;
         var relayDays = relayDayNumbers is null ? new HashSet<int>() : new HashSet<int>(relayDayNumbers);
         // The rogaine group-days (by day number + the group's name key): a row's «Команда» is its team of the day there.
-        var rogaineGroupDays = (teamGroupDays ?? []).Select(t => (t.DayNumber, TextKey.Of(t.GroupName))).ToHashSet();
+        var rogaineGroupDays = (teamGroupDays ?? []).Select(t => (t.DayNumber, GroupNameMatch.Key(t.GroupName))).ToHashSet();
         var rogaineRows = new List<RogaineImportRow>();
         var relayRows = new List<RelayImportRow>();
         var relayWithoutTeam = 0;
@@ -2503,6 +2508,15 @@ public sealed partial class EventStore : IEventStore
             else if (code.Length > 0 && byFsouCode.TryGetValue(code, out var matched))
             {
                 participant = matched;
+            }
+            else if (byPerson.TryGetValue(rowIndex, out var samePerson))
+            {
+                participant = samePerson;
+                if (code.Length > 0)
+                {
+                    samePerson.FsouCode = code;
+                    byFsouCode.TryAdd(code, samePerson);
+                }
             }
 
             // The payment cell may simply be absent from the file (an unmapped CSV column, a blank cell);
@@ -2726,7 +2740,7 @@ public sealed partial class EventStore : IEventStore
                         dayLink, day.Id, group?.Id, teamNumber, src.RelayTeamName.Trim(), src.RelayLeg));
                 }
                 else if (group is not null && src.Team.Trim() is { Length: > 0 } rogaineTeam
-                         && rogaineGroupDays.Contains((dayNumber, TextKey.Of(group.Name))))
+                         && rogaineGroupDays.Contains((dayNumber, GroupNameMatch.Key(group.Name))))
                 {
                     // A rogaine group of the day: the row's «Команда» is the runner's team there. A runner already on a
                     // team keeps it in a day-scoped import unless «Команда» is ticked (or they are new).
@@ -2819,7 +2833,7 @@ public sealed partial class EventStore : IEventStore
         foreach (var mark in marks)
         {
             if (!dayByNumber.TryGetValue(mark.DayNumber, out var day)
-                || groups.FirstOrDefault(g => TextKey.Same(g.Name, mark.GroupName.Trim())) is not { } group)
+                || GroupNameMatch.Find(groups, mark.GroupName, g => g.Name) is not { } group)
                 continue;
             if (settings.FirstOrDefault(s => s.EventDayId == day.Id && s.GroupId == group.Id) is { } row)
                 row.DisciplineOverride = DisciplineId.Relay;
@@ -2828,7 +2842,7 @@ public sealed partial class EventStore : IEventStore
     }
 
     // The chip an import row carries, or null when it carries none ("" and "0" both mean "no chip").
-    private static string? ImportedChip(string? raw) => ImportedNumber(raw);
+    private static string? ImportedChip(string? raw) => ImportedNumber(ChipText.Clean(raw));
 
     // The bib number an import row carries, or null when it carries none — the same rule as the chip: a blank
     // or "0" cell is "no information", so the number given at the desk survives a re-import of the entries.

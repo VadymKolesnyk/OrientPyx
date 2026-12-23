@@ -76,6 +76,13 @@ public sealed record FinishReadoutRow(
     /// <summary>The day's «поправка часу станцій» entries that moved this read-out's times (already in the times shown); empty when none.</summary>
     public IReadOnlyList<ClockOffsetEntry> ClockOffsets { get; init; } = [];
 
+    /// <summary>The finish is earlier than the start the run is timed from: no result and no place (in a relay — most
+    /// likely the chips of two legs were swapped).</summary>
+    public bool FinishBeforeStart { get; init; }
+
+    /// <summary>Relay: a leg that finished before the previous one — the two chips a swap would exchange; null otherwise.</summary>
+    public RelayChipSwap? ChipSwap { get; init; }
+
     /// <summary>Relay: the runner's team number; null outside a relay (then the relay fields below are unused).</summary>
     public int? RelayTeamNumber { get; init; }
 
@@ -89,3 +96,9 @@ public sealed record FinishReadoutRow(
     /// <summary>Relay: the leg's named course («дистанція B», Р-44); null when none is named or determined.</summary>
     public string? RelayCourseCode { get; init; }
 }
+
+/// <summary>Two neighbouring legs of a relay team whose chips look swapped: the runner of leg <paramref name="Leg"/>
+/// and the one of the leg before.</summary>
+public sealed record RelayChipSwap(
+    Guid DayId, int Leg, Guid ParticipantId, string FullName, string Chip,
+    Guid PreviousParticipantId, string PreviousFullName, string PreviousChip);

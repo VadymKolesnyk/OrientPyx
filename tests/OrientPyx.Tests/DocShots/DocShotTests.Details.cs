@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels;
 using OrientPyx.Presentation.ViewModels.Dialogs;
@@ -93,7 +94,7 @@ public sealed partial class DocShotTests
         var unknown = finish.Readouts.First(r => r.ChipNumber == "1099999");
         _ = _s.OnUiAsync(() => (Task)typeof(FinishReadViewModel)
             .GetMethod("PromptUnknownReadAsync", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-            .Invoke(finish, [unknown.Id])!);
+            .Invoke(finish, [UnknownReadOf(unknown.Id)])!);
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is not null, "unknown chip window open");
         await _s.SettleLongAsync();
         await _s.ShotAsync("finish-unknown-chip", "«Невідомий чіп — присвоєння учасника»: кому належить зчитаний чіп.");
@@ -161,6 +162,26 @@ public sealed partial class DocShotTests
         await _s.ShotAsync("statement", "«Відомість»: список учасників з чіпами для видачі й підпису.");
         await _s.OnUiAsync(() => ((StatementViewModel)_s.Vm.Dialogs.Current!).CloseCommand.Execute(null));
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is null, "statement closed");
+
+        await _s.PageAsync<ActionLogViewModel>(vm => vm.OpenActionLogCommand);
+        await _s.ShotAsync("action-log", "«Довідка → Журнал дій»: хто, коли й що змінив.");
+
+        // «Класичне» on day 2 with Ч21 as a handicap after day 1: the «Посів і гандикап» strip (put back afterwards).
+        var draw = await _s.PageAsync<ClassicDrawViewModel>(vm => vm.OpenClassicDrawCommand);
+        var men = draw.Groups.First(g => g.Group.Name == "Ч21");
+        await _s.OnUiAsync(() =>
+        {
+            men.SelectedMethod = men.MethodOptions.First(o => o.Value == DrawMethod.Pursuit);
+            draw.Seeding.Days[0].IsChecked = true;
+        });
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("draw-handicap", "«Жеребкування», вкладка «Класичне», день 2: група Ч21 — «Гандикап» за сумою дня 1.");
+        await _s.OnUiAsync(() =>
+        {
+            draw.Seeding.Days[0].IsChecked = false;
+            men.SelectedMethod = men.MethodOptions.First(o => o.Value == DrawMethod.Draw);
+        });
+        await _s.SettleLongAsync();
         await _s.SetDayAsync(1);
     }
 
@@ -239,11 +260,16 @@ public sealed partial class DocShotTests
         await _s.SettleLongAsync();
     }
 
+    // The page's private record of a read waiting for its window.
+    private object UnknownReadOf(Guid readoutId) =>
+        Activator.CreateInstance(
+            typeof(FinishReadViewModel).GetNestedType("UnknownRead", System.Reflection.BindingFlags.NonPublic)!,
+            readoutId, _s.Session.CurrentDay!.Id, _s.Session.CurrentEvent!.FolderPath, false)!;
+
     private async Task SelectReadoutAsync(FinishReadViewModel finish, FinishReadRowViewModel row)
     {
         await _s.OnUiAsync(() => finish.SelectedReadout = row);
         await _s.SettleLongAsync();
-        await _s.SetBottomPaneHeightAsync(430);   // the splits panel as tall as a judge drags it
         await _s.ScrollTableToAsync("Sheet", row);
     }
 

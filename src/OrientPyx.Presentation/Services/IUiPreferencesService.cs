@@ -1,12 +1,30 @@
 namespace OrientPyx.Presentation.Services;
 
+/// <summary>The finish-read splits panel until the user resizes it.</summary>
+public static class SplitsDefaults
+{
+    /// <summary>The panel's width to the right of the log (the default side) and its height below it.</summary>
+    public const double Width = 520;
+    /// <summary>The «Правильний порядок» column until it is dragged.</summary>
+    public const double PrescribedWidth = 320;
+    public const double Height = 200;
+}
+
+/// <summary>The tabs of «Старт → Жеребкування», in their order on the page.</summary>
+public enum StartDrawWay
+{
+    Lanes,
+    Classic,
+    MassStart,
+}
+
 /// <summary>Where the finish-read splits/passage panel is docked relative to the log table.</summary>
 public enum SplitsDock
 {
-    /// <summary>Below the table (default).</summary>
+    /// <summary>Below the table.</summary>
     Bottom,
 
-    /// <summary>To the right of the table.</summary>
+    /// <summary>To the right of the table (default).</summary>
     Right
 }
 
@@ -59,6 +77,9 @@ public interface IUiPreferencesService
     /// minimized or inactive.
     /// </summary>
     bool FlashWhenInactive { get; set; }
+
+    /// <summary>The tab «Старт → Жеребкування» opens: the one used last on this computer.</summary>
+    StartDrawWay StartDrawWay { get; set; }
 
     /// <summary>
     /// The version «Пропустити цю версію» was pressed for in the «Доступна нова версія» dialog: the start-up check

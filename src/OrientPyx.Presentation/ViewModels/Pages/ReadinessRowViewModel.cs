@@ -105,6 +105,7 @@ public sealed partial class ReadinessRowViewModel : ObservableObject
     private static string WhereKey(ReadinessTarget target) => target switch
     {
         ReadinessTarget.Day => "Menu.Competition.Days",
+        ReadinessTarget.ControlPoints => "Menu.Competition.ControlPoints",
         ReadinessTarget.Draw => "Menu.Start.Draw",
         ReadinessTarget.MassStart => "Menu.Start.MassStartDraw",
         ReadinessTarget.Group => "Menu.Competition.Groups",

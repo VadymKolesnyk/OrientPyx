@@ -29,8 +29,8 @@ the normal archive import. Docs `website/content/race-day/backups.md`. Tests: `C
 - **One backup** = `BusinessLogic/Services/AutoBackup/AutoBackupEngine` over `IBackupFolder` (DataAccess `BackupFolder`: the
   folder's files, the content hash): export to `<folder>\<id>\.new-<guid>.opyx` → `ContentHash` (the entries' names + bytes,
   with the two SQLite header change counters zeroed, so an unchanged competition hashes the same) → the same as the newest copy
-  (plain: any kind; marked: only marked ones; manual: never) = no file → name `<id> yyyy-MM-dd HH-mm-ss[ [mark]].opyx`
-  (`BackupNaming`; marks «день N закрито» / «вихід» / «вручну») → prune (`BackupRetention`: plain copies only — last
+  (plain: any kind; marked: only marked ones; manual / before clearing: never) = no file → name `<id> yyyy-MM-dd HH-mm-ss[ [mark]].opyx`
+  (`BackupNaming`; marks «день N закрито» / «вихід» / «вручну» / «перед очищенням») → prune (`BackupRetention`: plain copies only — last
   `KeepLast` + with `Hourly` the last of each hour; marked copies are never deleted).
 - **The service** `Presentation/Services/AutoBackupService` (singleton; started from `App` after the API, `BackupOnExit(15 s)`
   in `desktop.Exit` and first in `MainWindowViewModel.ShutdownNetworkAsync` — a station is still connected then). It listens
@@ -42,6 +42,8 @@ the normal archive import. Docs `website/content/race-day/backups.md`. Tests: `C
   Failures: `Classify` → `AutoBackup.Log.Error.<Kind>`, once per kind in the activity log, the competition stays dirty (retried at
   the next tick), success after failures = «recovered». Own `OutputActivity` (not `OutputRunner`: it spans competitions);
   ⏸ pauses, ⏹ = `Enabled = false`, ⚙ opens the page. A role switch clears the state.
+- **Before «Очистити базу зчитки…»** `BackupBeforeClearAsync` makes a `BeforeClear` copy whether or not the copies are on (no folder chosen →
+  `<data root>/backups`); a failure asks whether to clear without one.
 - **Page** `BackupsViewModel` / `BackupsView` (menu «Файл → Резервні копії…» declared once in `MainWindow.axaml`): the
   settings card autosaves 400 ms after a change (`ApplyAsync` saves + reconciles the running service), the folder + the
   explicit `ToggleSwitch` (disabled without a folder), the list of the open competition's copies (`SheetTable`,

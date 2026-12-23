@@ -40,6 +40,8 @@ public partial class MainWindow : Window, IArchiveFilePicker
             // macOS: the menus move to the system menu bar.
             MacWindowMenu.Attach(this, _topMenu);
         }
+        // macOS: the top bar becomes the title bar, so the indicators sit in it.
+        MacTitleBar.Attach(this, TopBar, TopBarTitle, ActivityButton, RoleButton);
 
         // A click on a toast's body runs its action (if it has one); its ✕ only closes it.
         this.FindControl<ItemsControl>("ToastStack")?.AddHandler(InputElement.TappedEvent, OnToastTapped);

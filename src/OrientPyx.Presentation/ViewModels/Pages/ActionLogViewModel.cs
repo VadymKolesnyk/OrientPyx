@@ -223,6 +223,10 @@ public sealed partial class ActionLogViewModel : PageViewModelBase
         (_, "Mode") => EnumText<SummaryMode>("SummaryProtocol.Mode.", value),
         (_, "SortOrder") => EnumText<StatementSortOrder>("ActionLog.Value.SortOrder.", value),
         (_, "Separation") => EnumText<DrawSeparationField>("Draw.Separation.", value),
+        (nameof(DrawSettingsRow), "Method") => EnumText<DrawMethod>("ClassicDraw.Method.", value),
+        (nameof(DrawSettingsRow), "Source") => EnumText<SeedSource>("Seeding.Source.", value),
+        (nameof(DrawSettingsRow), "Basis") => EnumText<DrawBasis>("Seeding.Basis.", value),
+        (nameof(DrawSettingsRow), "Rest") => EnumText<PursuitRestMode>("Pursuit.Rest.", value),
         (_, "Organisation") => EnumText<IofOrganisationSource>("IofExport.Organisation.", value),
         (nameof(MonitorSettingsRow) or nameof(OnlinePublishSettingsRow), "Keys" or "Key")
             => ResultColumnInfo.ByKey(value) is { } column ? Localization.Get(column.LabelKey) : null,

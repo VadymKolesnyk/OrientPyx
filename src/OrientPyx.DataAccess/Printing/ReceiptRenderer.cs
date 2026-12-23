@@ -194,6 +194,9 @@ internal sealed class ReceiptRenderer : IPageRenderer
         if (_doc.NeutralText.Length > 0 && _labels.NeutralLabel.Length > 0)
             y = DrawCentred(g, $"{_labels.NeutralLabel}: -{_doc.NeutralText}", font, centreX, y);
 
+        if (_doc.FinishBeforeStart && _labels.FinishBeforeStartLabel.Length > 0)
+            y = DrawCentred(g, _labels.FinishBeforeStartLabel, font, centreX, y);
+
         // Status when it isn't a plain OK; for MP we also spell out what it means (the missing/out-of-order
         // control), so the slip reads e.g. "Статус: MP - Бракує КП або порушено порядок: 33".
         if (_doc.StatusText.Length > 0 && _doc.StatusText != "OK")

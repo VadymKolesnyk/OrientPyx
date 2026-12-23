@@ -9,7 +9,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Ui;
 
 /// <summary>
-/// «Фініш → Автоекспорт» through the real window: without a folder it does not start; with one it writes the files,
+/// «Онлайн-результати → Автоекспорт» through the real window: without a folder it does not start; with one it writes the files,
 /// shows «Автоекспорт IOF» in the top-bar block and its status line, and «Зупинити» removes the activity.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -32,11 +32,18 @@ public sealed class AutoExportUiTests
         await OpenCompetitionAsync(c.Summary.Identifier);
         var loc = _app.Vm.Localization;
 
-        await _app.OnUiAsync(() => _app.Vm.OpenAutoExportCommand.ExecuteAsync(null));
+        await _app.OnUiAsync(() => _app.Vm.OpenOnlineResultsCommand.ExecuteAsync(null));
+        var online = Assert.IsType<OnlineResultsViewModel>(Shell().SelectedPage);
+        await _app.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.AutoExportTab);
         await _app.SettleAsync();
-        var page = Assert.IsType<AutoExportViewModel>(Shell().SelectedPage);
-        Assert.Equal(loc.Get("Page.AutoExport.Title"), page.Title);
-        Assert.Equal("Help.AutoExport", page.HelpKeyPrefix);
+        var page = online.AutoExport;
+        Assert.NotEmpty(page.ContentText);
+
+        // The tab's «?» reaches the page's block help through the enclosing view.
+        var help = await _app.OnUiAsync(() => _app.Window.GetVisualDescendants().OfType<AutoExportView>().Single()
+            .GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("help")));
+        Assert.Same(online.ShowBlockHelpCommand, await _app.OnUiAsync(() => help.Command));
+        Assert.Equal("Help.OnlineResults.AutoExport", await _app.OnUiAsync(() => help.CommandParameter));
 
         // No folder: nothing starts, the log says why.
         await _app.OnUiAsync(() => page.Folder = string.Empty);
@@ -66,6 +73,14 @@ public sealed class AutoExportUiTests
             var activity = await _app.OnUiAsync(() =>
                 _app.Vm.Activities.Activities.SingleOrDefault(a => a.Title == loc.Get("Activity.AutoExport.Title")));
             Assert.NotNull(activity);
+            // The activity's ⚙ comes back to this tab.
+            await _app.OnUiAsync(() =>
+            {
+                online.SelectedTabIndex = OnlineResultsViewModel.SiteTab;
+                activity.OpenSettingsCommand.Execute(null);
+            });
+            await _app.WaitUntilAsync(() => online.SelectedTabIndex == OnlineResultsViewModel.AutoExportTab, what: "the auto-export tab shown");
+            await _app.SettleAsync();
             await _app.WaitUntilAsync(() => page.StatusText.Contains("ui_startlist.xml") || page.StatusText.Contains("ui_results.xml"),
                 what: "the status line names the written file");
             await _app.ScreenshotAsync("auto-export-running");
@@ -81,6 +96,7 @@ public sealed class AutoExportUiTests
         finally
         {
             await _app.OnUiAsync(() => page.StopCommand.Execute(null));
+            await _app.OnUiAsync(() => online.SelectedTabIndex = OnlineResultsViewModel.SiteTab);
         }
 
         Assert.False(page.IsRunning);

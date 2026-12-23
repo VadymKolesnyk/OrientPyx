@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
              xmlns:shared="using:OrientPyx.Presentation.ViewModels.Shared"
+             xmlns:views="using:OrientPyx.Presentation.Views.Pages"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
              mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="640"
              x:Class="OrientPyx.Presentation.Views.Pages.OnlineResultsView"
@@ -35,7 +36,7 @@
         </Grid>
 
 
-        <!-- Three tabs: the o-results site (Supabase), MOP (liveresultat / OResults), the MeOS-style API. The day picker
+        <!-- Four tabs: the o-results site (Supabase), MOP (liveresultat / OResults), the MeOS-style API, the auto-export. The day picker
              above serves them all. -->
         <TabControl Grid.Row="1" Padding="0" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <TabItem x:Name="SiteTab">
@@ -175,7 +176,7 @@
 
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="{Binding Localization[OnlineResults.Title]}" Classes="label" />
-                                    <TextBox Text="{Binding Title, Mode=TwoWay}" />
+                                    <TextBox Text="{Binding SiteTitle, Mode=TwoWay}" />
                                 </StackPanel>
 
                                 <StackPanel Spacing="6">
@@ -785,6 +786,13 @@
 
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+
+            <TabItem x:Name="AutoExportTab">
+                <TabItem.Header>
+                    <TextBlock Text="{Binding Localization[OnlineResults.Tab.AutoExport]}" FontSize="15" />
+                </TabItem.Header>
+                <views:AutoExportView DataContext="{Binding AutoExport}" />
             </TabItem>
         </TabControl>
     </Grid>

@@ -1289,6 +1289,8 @@ public static class RelayText
             parts.Add(Time(t));
         if (r.Cumulative is { } c)
             parts.Add("Σ " + Time(c));
+        if (r.FinishBeforeStart)
+            parts.Add(loc.Get("Relay.Leg.FinishBeforeStart"));
         if (r.Restarted)
             parts.Add(loc.Get("Relay.Restart"));
         return string.Join(" · ", parts);

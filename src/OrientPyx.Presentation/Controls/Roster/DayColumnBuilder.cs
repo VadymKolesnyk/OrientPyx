@@ -67,7 +67,7 @@ public sealed class DayColumnBuilder
     {
         var bands = new List<SheetBand>();
 
-        var numberBand = Identity(SheetCellKind.IdentityText, "Participants.Col.Number", nameof(ParticipantDayRowViewModel.Number));
+        var numberBand = Identity(SheetCellKind.IdentityText, "Participants.Col.Number", nameof(ParticipantDayRowViewModel.Number), fixedWidth: 70);
         numberBand.Columns[0].ShowCount = true; // the status bar renders the row count under «Номер»
         numberBand.Columns[0].UniqueValues = true; // numbers are unique per competition: the fill handle counts on
         bands.Add(numberBand);
@@ -134,9 +134,9 @@ public sealed class DayColumnBuilder
         chipBand.Columns[0].CellBackgroundTooltipPath = nameof(ParticipantDayRowViewModel.ChipCapacityTooltip);
         bands.Add(chipBand);
         // This day's start time (HH:mm text) and out-of-competition flag.
-        bands.Add(Identity(SheetCellKind.StartTimeText, "Participants.Col.StartTime", nameof(ParticipantDayRowViewModel.StartTimeText),
+        bands.Add(Identity(SheetCellKind.StartTimeText, "Participants.Col.StartTime", nameof(ParticipantDayRowViewModel.StartTimeText), fixedWidth: 100,
             sortPath: nameof(ParticipantDayRowViewModel.StartTime)));
-        bands.Add(Identity(SheetCellKind.IdentityBool, "Participants.Col.OutOfCompetition", nameof(ParticipantDayRowViewModel.OutOfCompetition), fixedWidth: 110));
+        bands.Add(Identity(SheetCellKind.IdentityBool, "Participants.Col.OutOfCompetition", nameof(ParticipantDayRowViewModel.OutOfCompetition), fixedWidth: 64));
 
         // The competition's additional participant fields (Р-13), one column each.
         CustomFieldColumns.Append(bands, customFields, _loc);
@@ -270,6 +270,7 @@ public sealed class DayColumnBuilder
         var col = new SheetColumn(kind)
         {
             Header = header,
+            ShortHeader = ShortHeaders.For(headerKey, _loc),
             IdentityPath = path,
             SortPath = sortPath ?? path,
             // Key off the header KEY (stable across languages) so a hidden column survives a language

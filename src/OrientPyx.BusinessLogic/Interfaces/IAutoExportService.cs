@@ -3,7 +3,7 @@ using OrientPyx.BusinessLogic.Models;
 namespace OrientPyx.BusinessLogic.Interfaces;
 
 /// <summary>
-/// One tick of «Фініш → Автоекспорт»: the IOF XML files of the run's day (<see cref="IIofExportService"/> — the same
+/// One tick of «Онлайн-результати → Автоекспорт»: the IOF XML files of the run's day (<see cref="IIofExportService"/> — the same
 /// content as «Результати й спліти (IOF XML)» / «Стартовий протокол (IOF XML)»), written into the folder through
 /// <see cref="IAutoExportWriter"/>, then the program after a write. Works on the open competition, like the IOF pages.
 /// </summary>

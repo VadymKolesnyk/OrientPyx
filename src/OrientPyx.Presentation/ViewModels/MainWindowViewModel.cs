@@ -62,7 +62,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly GroupsViewModel _groups;
     private readonly ChipsViewModel _chips;
     private readonly FinishReadViewModel _finishRead;
-    private readonly AutoExportViewModel _autoExport;
     private readonly BackupsViewModel _backups;
     private readonly Services.AutoBackupService _autoBackup;
     private readonly ParticipantsViewModel _participants;
@@ -84,6 +83,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IofExportViewModel _iofExport;
     private readonly DrawViewModel _draw;
     private readonly ClassicDrawViewModel _classicDraw;
+    private readonly IUiPreferencesService _preferences;
     private readonly MassStartDrawViewModel _massStartDraw;
     private readonly MapCountsViewModel _mapCounts;
     private readonly DayReadinessViewModel _dayReadiness;
@@ -110,7 +110,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         GroupsViewModel groups,
         ChipsViewModel chips,
         FinishReadViewModel finishRead,
-        AutoExportViewModel autoExport,
         BackupsViewModel backups,
         Services.AutoBackupService autoBackup,
         ParticipantsViewModel participants,
@@ -132,6 +131,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IofExportViewModel iofExport,
         DrawViewModel draw,
         ClassicDrawViewModel classicDraw,
+        IUiPreferencesService preferences,
         MassStartDrawViewModel massStartDraw,
         MapCountsViewModel mapCounts,
         DayReadinessViewModel dayReadiness,
@@ -179,7 +179,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _groups = groups;
         _chips = chips;
         _finishRead = finishRead;
-        _autoExport = autoExport;
         _backups = backups;
         _autoBackup = autoBackup;
         _participants = participants;
@@ -201,6 +200,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _iofExport = iofExport;
         _draw = draw;
         _classicDraw = classicDraw;
+        _preferences = preferences;
+        classicDraw.MethodSwitch.Requested += async (_, way) => await OpenDrawWayAsync(way);
         _massStartDraw = massStartDraw;
         _mapCounts = mapCounts;
         _dayReadiness = dayReadiness;
@@ -256,9 +257,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _chips.NavigateToSelfRequested += async (_, _) => await OpenChipsAsync();
         // Same for the finish-read auto-read activity.
         _finishRead.NavigateToSelfRequested += async (_, _) => await OpenFinishReadAsync();
-        // The auto-export activity's «go to the page», and its «змінити» of the IOF content.
-        _autoExport.NavigateToSelfRequested += async (_, _) => await OpenAutoExportAsync();
-        _autoExport.OpenIofSettingsRequested += async (_, _) => await OpenIofExportAsync();
+        // «Змінити» of the IOF content on the auto-export tab.
+        _onlineResults.AutoExport.OpenIofSettingsRequested += async (_, _) => await OpenIofExportAsync();
         // «Файл → Резервні копії»: the top-bar activity's «go to the page»; «Відновити…» runs the archive import of a copy.
         _backups.NavigateToSelfRequested += async (_, _) => await OpenBackupsAsync();
         _backups.RestoreRequested += async (_, path) => await ImportCompetitionFileAsync(path);
@@ -314,7 +314,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                      _finishRead, _participants, _relayTeams, _teamRankings, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
                      _protocols, _summaryProtocols, _teamStandings, _startProtocols, _onlineResults, _monitorResults,
                      _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _actionLog, _numberVariants, _plugins, _pluginSettings, Settings, _network,
-                     _autoExport, _backups, _pluginReport,
+                     _backups, _pluginReport,
                  })
         {
             page.HelpRequested += OnPageHelpRequested;
@@ -462,13 +462,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         await _finishRead.LoadAsync();
         _shell.SelectedPage = _finishRead;
-    }
-
-    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
-    private async Task OpenAutoExportAsync()
-    {
-        await _autoExport.LoadAsync();
-        _shell.SelectedPage = _autoExport;
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
@@ -621,8 +614,24 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task OpenDrawAsync()
     {
         await _draw.LoadAsync();
+        _preferences.StartDrawWay = _draw.MethodSwitch.Way = StartDrawWay.Lanes;
         _shell.SelectedPage = _draw;
     }
+
+    // «Старт → Жеребкування»: the tab used last on this computer (by start groups, classic, mass start).
+    [RelayCommand(CanExecute = nameof(CanChangeEvent))]
+    private Task OpenStartDrawAsync() => OpenDrawWayAsync(_preferences.StartDrawWay);
+
+    // Where minutes are drawn (a readiness problem, the assistant): the way used last, never the mass start tab.
+    private Task OpenMinuteDrawAsync() =>
+        OpenDrawWayAsync(_preferences.StartDrawWay == StartDrawWay.Classic ? StartDrawWay.Classic : StartDrawWay.Lanes);
+
+    private Task OpenDrawWayAsync(StartDrawWay way) => way switch
+    {
+        StartDrawWay.Classic => OpenClassicDrawAsync(),
+        StartDrawWay.MassStart => OpenMassStartDrawAsync(),
+        _ => OpenDrawAsync(),
+    };
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]
     private async Task OpenMapCountsAsync()
@@ -671,8 +680,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             case BusinessLogic.Models.ReadinessTarget.Day when issue.DayId is { } day:
                 await RevealAsync(_competitionDays, day, ReadinessColumns.Days, OpenCompetitionDaysAsync);
                 break;
+            case BusinessLogic.Models.ReadinessTarget.ControlPoints:
+                await OpenControlPointsAsync();
+                break;
             case BusinessLogic.Models.ReadinessTarget.Draw:
-                await OpenDrawAsync();
+                await OpenMinuteDrawAsync();
                 break;
             case BusinessLogic.Models.ReadinessTarget.MassStart:
                 await OpenMassStartDrawAsync();
@@ -709,7 +721,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             case "finish": await OpenFinishReadAsync(); break;
             case "results" or "protocols": await OpenProtocolsAsync(); break;
             case "start_protocols": await OpenStartProtocolAsync(); break;
-            case "draw": await OpenDrawAsync(); break;
+            case "draw": await OpenMinuteDrawAsync(); break;
             case "mass_start": await OpenMassStartDrawAsync(); break;
             case "relay_teams":
                 await (HasRelayGroups || !HasRogaineGroups ? OpenRelayTeamsAsync() : OpenRogaineTeamsAsync());
@@ -746,6 +758,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task OpenClassicDrawAsync()
     {
         await _classicDraw.LoadAsync();
+        _preferences.StartDrawWay = _classicDraw.MethodSwitch.Way = StartDrawWay.Classic;
         _shell.SelectedPage = _classicDraw;
     }
 
@@ -753,6 +766,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private async Task OpenMassStartDrawAsync()
     {
         await _massStartDraw.LoadAsync();
+        _preferences.StartDrawWay = _massStartDraw.MethodSwitch.Way = StartDrawWay.MassStart;
         _shell.SelectedPage = _massStartDraw;
     }
 
@@ -888,7 +902,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 await OpenFinishReadAsync();
                 break;
             case DashboardQuickAction.Draw:
-                await OpenDrawAsync();
+                await OpenStartDrawAsync();
                 break;
             case DashboardQuickAction.StartProtocol:
                 await OpenStartProtocolAsync();
@@ -922,6 +936,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 break;
             case DashboardQuickAction.OnlineResults:
                 await OpenOnlineResultsAsync();
+                break;
+            case DashboardQuickAction.ControlPoints:
+                await OpenControlPointsAsync();
                 break;
             case DashboardQuickAction.DayReadiness:
                 await OpenDayReadinessAsync();
@@ -1259,7 +1276,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenGroupsCommand.NotifyCanExecuteChanged();
         OpenChipsCommand.NotifyCanExecuteChanged();
         OpenFinishReadCommand.NotifyCanExecuteChanged();
-        OpenAutoExportCommand.NotifyCanExecuteChanged();
         OpenBackupsCommand.NotifyCanExecuteChanged();
         OpenParticipantsCommand.NotifyCanExecuteChanged();
         OpenRegionsCommand.NotifyCanExecuteChanged();
@@ -1284,6 +1300,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         OpenIofExportCommand.NotifyCanExecuteChanged();
         OpenIofStartListCommand.NotifyCanExecuteChanged();
         OpenDrawCommand.NotifyCanExecuteChanged();
+        OpenStartDrawCommand.NotifyCanExecuteChanged();
         OpenClassicDrawCommand.NotifyCanExecuteChanged();
         OpenMassStartDrawCommand.NotifyCanExecuteChanged();
         OpenDayReadinessCommand.NotifyCanExecuteChanged();

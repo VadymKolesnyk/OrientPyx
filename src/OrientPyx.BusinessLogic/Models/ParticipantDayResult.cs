@@ -151,6 +151,12 @@ public sealed record ParticipantDayResult(
     /// place and no points, the time still shows. Null when it is ranked normally.</summary>
     public string? UnrankedReason { get; init; }
 
+    /// <summary>The <see cref="UnrankedReason"/> of a run whose finish is earlier than its start (a localization key).</summary>
+    public const string FinishBeforeStartReason = "Result.Unranked.FinishBeforeStart";
+
+    /// <summary>The finish is earlier than the start: no time, no place until the start, the finish or the chip is corrected.</summary>
+    public bool FinishBeforeStart => UnrankedReason == FinishBeforeStartReason;
+
     /// <summary>Relay: the team this runner ran for (Р-21); null outside a relay. Its place/points are the
     /// runner's <see cref="Place"/>/<see cref="Points"/>.</summary>
     public TeamDayResult? Team { get; init; }

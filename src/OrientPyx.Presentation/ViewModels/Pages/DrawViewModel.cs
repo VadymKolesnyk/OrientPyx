@@ -53,9 +53,11 @@ public sealed partial class DrawViewModel : PageViewModelBase
         IDialogService dialogs,
         IDayLockService dayLock,
         IDataChangeBus bus,
-        IWorkspaceMode mode)
+        IWorkspaceMode mode,
+        DrawMethodSwitchViewModel methodSwitch)
         : base(localization)
     {
+        MethodSwitch = methodSwitch;
         UseDayLock(dayLock);
         _editor = editor;
         _session = session;
@@ -82,6 +84,9 @@ public sealed partial class DrawViewModel : PageViewModelBase
         ObserveData(bus, session, mode,
             DataArea.Participants, DataArea.ParticipantDays, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Days, DataArea.Settings, DataArea.Relay);
     }
+
+    /// <summary>The «Спосіб» switch shared by the two draw pages.</summary>
+    public DrawMethodSwitchViewModel MethodSwitch { get; }
 
     public override string NavKey => "Nav.Draw";
     public override string TitleKey => "Page.Draw.Title";
@@ -877,13 +882,8 @@ public sealed partial class DrawViewModel : PageViewModelBase
             return;
         }
 
-        var confirmed = await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
-            Localization,
-            titleKey: "Draw.Run.ConfirmTitle",
-            messageKey: "Draw.Run.ConfirmMessage",
-            confirmKey: "Draw.Run.Confirm",
-            cancelKey: "Common.Cancel"));
-        if (!confirmed)
+        if (_settingsDayId is not { } drawDay
+            || await DrawRunQuestion.AskAsync(_dialogs, Localization, _editor, _busy, drawDay, "Draw.Run.ConfirmMessage") is not { } answer)
             return;
 
         IReadOnlyDictionary<Guid, DrawRating>? ratings = null;
@@ -899,7 +899,7 @@ public sealed partial class DrawViewModel : PageViewModelBase
             ratings = all;
         }
 
-        BuildResults(start, interval, ratings);
+        BuildResults(start, interval, ratings, answer.Missing);
 
         if (Results.Count == 0)
         {
@@ -916,17 +916,24 @@ public sealed partial class DrawViewModel : PageViewModelBase
     }
 
     // Runs the draw for the current arrangement and fills the result table (ordered by start time). Pure
-    // computation — does not persist anything.
-    private void BuildResults(TimeSpan start, TimeSpan interval, IReadOnlyDictionary<Guid, DrawRating>? ratings = null)
+    // computation — does not persist anything. rerun = only the runners without a start time, each lane going on after
+    // its last start.
+    private void BuildResults(TimeSpan start, TimeSpan interval, IReadOnlyDictionary<Guid, DrawRating>? ratings = null,
+        BusinessLogic.Services.DrawRerun? rerun = null)
     {
         var separation = SelectedSeparation.Value;
         var startGroups = StartGroups
             .Select(c => (IReadOnlyList<DrawGroup>)c.Groups.Select(g => g.Group).ToList())
             .ToList();
 
-        var assignments = _draw.Draw(
-            startGroups, start, interval, separation, GapSlots, considerPreviousDays: ConsiderPreviousDays,
+        IReadOnlyList<DrawStartAssignment> Draw(IReadOnlyList<IReadOnlyList<DrawGroup>> lanes, TimeSpan from) => _draw.Draw(
+            lanes, from, interval, separation, GapSlots, considerPreviousDays: ConsiderPreviousDays,
             ratings: ratings?.ToDictionary(kv => kv.Key, kv => kv.Value.Rank), seedCount: ratings is null ? null : Seeding.Count);
+        var assignments = rerun is null
+            ? Draw(startGroups, start)
+            : startGroups
+                .SelectMany(lane => Draw([lane.Select(rerun.Only).ToList()], rerun.FirstFree(lane, start, interval)))
+                .ToList();
 
         // Map each assignment back to the participant for display (group name, number, name, sep value).
         var memberByLink = _loadedGroups

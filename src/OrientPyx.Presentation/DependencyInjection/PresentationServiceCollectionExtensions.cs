@@ -113,6 +113,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<DayReadinessViewModel>();
         services.AddSingleton<ActionLogViewModel>();
         services.AddSingleton<NumberVariantsViewModel>();
+        services.AddSingleton<DrawMethodSwitchViewModel>();
         services.AddSingleton<DrawViewModel>();
         services.AddSingleton<ClassicDrawViewModel>();
         services.AddSingleton<MassStartDrawViewModel>();

@@ -122,7 +122,7 @@ public sealed class ParticipantImportFlow : IParticipantImportFlow
             data, clearFirst, importScope, _editor, _dialogs, _busy, _localization);
         if (previewed is null)
             return false; // cancelled in the preview modal
-        var (finalScope, deleteIds) = previewed.Value;
+        (data, var finalScope, var deleteIds) = previewed.Value;
 
         var imported = await _busy.RunAsync(reporter =>
             _editor.ImportParticipantsAsync(data, clearFirst, finalScope, new ProgressRelay(this, reporter)));

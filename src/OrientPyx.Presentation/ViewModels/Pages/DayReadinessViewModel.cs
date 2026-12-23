@@ -157,7 +157,7 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
             update: (row, i) => row.Apply(i, Localization, _dayNumber));
         if (SelectedRow is { } selected && !Rows.Contains(selected))
             SelectedRow = null;
-        RefreshSummary(day is not null, readiness.Errors, readiness.Warnings, readiness.Infos);
+        RefreshSummary(day is not null, readiness.HasParticipants, readiness.Errors, readiness.Warnings, readiness.Infos);
     }
 
     private string MissingPluginText(DisciplineId id) =>
@@ -196,16 +196,18 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
         _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
-    private (bool HasDay, int Errors, int Warnings, int Infos) _counts;
+    private (bool HasDay, bool HasParticipants, int Errors, int Warnings, int Infos) _counts;
 
-    private void RefreshSummary(bool hasDay, int errors, int warnings, int infos)
+    private void RefreshSummary(bool hasDay, bool hasParticipants, int errors, int warnings, int infos)
     {
-        _counts = (hasDay, errors, warnings, infos);
+        _counts = (hasDay, hasParticipants, errors, warnings, infos);
         HasRows = errors + warnings + infos > 0;
         HasErrors = errors > 0;
         HasOnlyWarnings = errors == 0 && warnings > 0;
-        IsClean = hasDay && errors == 0 && warnings == 0;
+        var noProblems = errors == 0 && warnings == 0;
+        IsClean = hasDay && hasParticipants && noProblems;
         Summary = !hasDay ? string.Empty
+            : noProblems && !hasParticipants ? Localization.Get("DayReadiness.NoData")
             : IsClean ? (infos == 0
                 ? Localization.Get("DayReadiness.Empty")
                 : string.Format(CultureInfo.CurrentCulture, Localization.Get("DayReadiness.Empty.Reminders"), infos))
@@ -219,6 +221,6 @@ public sealed partial class DayReadinessViewModel : PageViewModelBase
     {
         foreach (var row in Rows)
             row.Refresh(Localization, _dayNumber);
-        RefreshSummary(_counts.HasDay, _counts.Errors, _counts.Warnings, _counts.Infos);
+        RefreshSummary(_counts.HasDay, _counts.HasParticipants, _counts.Errors, _counts.Warnings, _counts.Infos);
     }
 }

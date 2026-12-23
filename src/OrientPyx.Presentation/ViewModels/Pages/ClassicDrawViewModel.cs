@@ -57,9 +57,11 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         ITableLayoutStore layoutStore,
         IDayLockService dayLock,
         IDataChangeBus bus,
-        IWorkspaceMode mode)
+        IWorkspaceMode mode,
+        DrawMethodSwitchViewModel methodSwitch)
         : base(localization)
     {
+        MethodSwitch = methodSwitch;
         UseDayLock(dayLock);
         LayoutStore = layoutStore;
         _editor = editor;
@@ -95,6 +97,9 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
 
     /// <summary>Per-competition table-view store; persists this page's table column order/width/visibility.</summary>
     public ITableLayoutStore LayoutStore { get; }
+
+    /// <summary>The «Спосіб» switch shared by the two draw pages.</summary>
+    public DrawMethodSwitchViewModel MethodSwitch { get; }
 
     public override string NavKey => "Nav.ClassicDraw";
     public override string TitleKey => "Page.ClassicDraw.Title";
@@ -454,16 +459,11 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
             classicGroups.Add(PrepareGroup(row, start, interval, standings, pursuit));
         }
 
-        var confirmed = await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
-            Localization,
-            titleKey: "Draw.Run.ConfirmTitle",
-            messageKey: "ClassicDraw.Run.ConfirmMessage",
-            confirmKey: "Draw.Run.Confirm",
-            cancelKey: "Common.Cancel"));
-        if (!confirmed)
+        if (_settingsDayId is not { } drawDay
+            || await DrawRunQuestion.AskAsync(_dialogs, Localization, _editor, _busy, drawDay, "ClassicDraw.Run.ConfirmMessage") is not { } answer)
             return;
 
-        BuildResults(classicGroups);
+        BuildResults(classicGroups, answer.Missing);
 
         if (Results.Count == 0)
         {
@@ -480,8 +480,16 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
     }
 
     // Runs the classic draw for the supplied groups and fills the result table (ordered by start time).
-    private void BuildResults(IReadOnlyList<ClassicDrawGroup> classicGroups)
+    // rerun = only the runners without a start time, each group going on after its last start; a handicap group keeps its
+    // computed starts (they come from the whole group's totals).
+    private void BuildResults(IReadOnlyList<ClassicDrawGroup> classicGroups, DrawRerun? rerun = null)
     {
+        if (rerun is not null)
+            classicGroups = classicGroups
+                .Select(g => g.Method == DrawMethod.Pursuit
+                    ? g
+                    : g with { Group = rerun.Only(g.Group), Start = rerun.FirstFree([g.Group], g.Start, g.Interval) })
+                .ToList();
         var separation = SelectedSeparation.Value;
         var assignments = _draw.DrawClassic(classicGroups, separation, considerPreviousDays: ConsiderPreviousDays);
 
@@ -494,7 +502,7 @@ public sealed partial class ClassicDrawViewModel : PageViewModelBase
         var rows = new List<DrawResultRowViewModel>(assignments.Count);
         foreach (var a in assignments)
         {
-            if (!memberByLink.TryGetValue(a.LinkId, out var info))
+            if (!memberByLink.TryGetValue(a.LinkId, out var info) || rerun?.Missing.Contains(a.LinkId) == false)
                 continue;
             rows.Add(new DrawResultRowViewModel(
                 a.LinkId,

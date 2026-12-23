@@ -77,6 +77,7 @@ public sealed class RosterColumnBuilder
             var col = new SheetColumn(kind)
             {
                 Header = _loc.Get(headerKey),
+                ShortHeader = ShortHeaders.For(headerKey, _loc),
                 IdentityPath = path,
                 SortPath = path,
                 // A stable key (the header KEY, not its localized text) so a hidden column survives a
@@ -169,6 +170,7 @@ public sealed class RosterColumnBuilder
                 var col = new SheetColumn(LeafKind(block.Field))
                 {
                     Header = blockLabel,
+                    ShortHeader = ShortHeaders.For(block.LabelKey, _loc),
                     DayIndex = 0,
                     // Result-text leaves carry the day-cell property to bind under Days[0].; other leaves ignore it.
                     IdentityPath = ResultTextPath(block.Field),
@@ -206,6 +208,7 @@ public sealed class RosterColumnBuilder
                 cols.Add(new SheetColumn(MergedKind(block.Field))
                 {
                     Header = string.Empty,
+                    ShortHeader = ShortHeaders.For(block.LabelKey, _loc),
                     // Merged read-only result cells carry the row's merged-value property to bind.
                     IdentityPath = CollapsedResultPath(block.Field),
                     Width = fieldWidth,

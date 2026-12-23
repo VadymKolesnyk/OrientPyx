@@ -112,12 +112,14 @@ pages:
     - src/OrientPyx.*Winners*
     - src/OrientPyx.*SplitsExport*
     - src/OrientPyx.*SplitsHtml*
+    - src/OrientPyx.*Docx*
+  race-day/iof-export.md:
     - src/OrientPyx.*IofExport*
     - src/OrientPyx.*IofXmlWriter*
     - src/OrientPyx.BusinessLogic/Services/Iof/*
-    - src/OrientPyx.*Docx*
-  race-day/monitor-online.md:
+  race-day/monitor.md:
     - src/OrientPyx.*Monitor*
+  race-day/monitor-online.md:
     - src/OrientPyx.*OnlineResults*
     - src/OrientPyx.*OnlinePublish*
     - src/OrientPyx.*Supabase*

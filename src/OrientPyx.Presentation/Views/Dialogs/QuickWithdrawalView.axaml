@@ -65,6 +65,7 @@
                 <Border Classes="card" ClipToBounds="True" MinHeight="240">
                     <controls:SheetTable Name="Sheet"
                                          ItemsSource="{Binding Rows}"
+                                         RowHighlightPath="IsUnknownNumber"
                                          Localization="{Binding Localization}"
                                          SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                          LayoutKey="participants.quickwithdrawal"

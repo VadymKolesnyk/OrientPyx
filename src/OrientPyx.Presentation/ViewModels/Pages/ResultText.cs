@@ -26,6 +26,10 @@ public static class ResultText
     /// (<see cref="ShownTime"/>) — blank when no valid OK result.</summary>
     public static string Result(ParticipantDayResult r) => ShownTime.Result(r.RankingTime, r.TimeDecimals);
 
+    /// <summary><see cref="Result(ParticipantDayResult)"/>, or «фініш раніше за старт» where no time can be measured.</summary>
+    public static string Result(ParticipantDayResult r, ILocalizationService loc) =>
+        r.FinishBeforeStart ? loc.Get(ParticipantDayResult.FinishBeforeStartReason) : Result(r);
+
     /// <summary>The standard short status code (OK / MP / …), blank for None.</summary>
     public static string Status(ParticipantDayResult r) => FinishStatusOptions.ShortCode(r.Status);
 

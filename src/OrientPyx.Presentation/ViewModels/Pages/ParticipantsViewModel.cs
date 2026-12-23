@@ -120,6 +120,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         // Ctrl+Z / Ctrl+Y: one history per day table and one for «Мандатка» (UndoDayId).
         UseUndo(undo);
         UseDayLock(dayLock);
+        Participants.CollectionChanged += (_, _) => ScheduleStatusInfo();
+        Roster.CollectionChanged += (_, _) => ScheduleStatusInfo();
         _appSettings = appSettings;
         LayoutStore = layoutStore;
         _editor = editor;
@@ -1581,7 +1583,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     private async Task ResolveDayRowChipAsync(ParticipantDayRowViewModel row, UndoEntry? step, SheetFillBatch? fill)
     {
-        var newChip = (row.Chip ?? string.Empty).Trim();
+        var newChip = ChipText.Clean(row.Chip);
         // The row's own day (normally the session's): the chip belongs to the day it was typed on.
         var (participantId, dayId) = (row.ParticipantId, row.DayId);
 
@@ -1620,6 +1622,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         finally
         {
             _chipGate.Release();
+            ScheduleStatusInfo();
         }
         // The chip decides which read-out is the runner's (and the other holder's): their results and the day's places.
         if (written)
@@ -4066,6 +4069,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     private async Task RefreshDaysResultsAsync(IEnumerable<Guid> dayIds)
     {
+        ScheduleStatusInfo();
         foreach (var dayId in dayIds.Distinct().ToList())
             await RefreshDayResultsAsync(dayId);
     }
@@ -4109,7 +4113,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     private async Task ResolveCellChipAsync(RosterDayCellViewModel cell, UndoEntry? step, SheetFillBatch? fill)
     {
-        var newChip = (cell.Chip ?? string.Empty).Trim();
+        var newChip = ChipText.Clean(cell.Chip);
         var (participantId, dayId) = (cell.ParticipantId, cell.DayId);
 
         var written = false;
@@ -4145,6 +4149,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         finally
         {
             _chipGate.Release();
+            ScheduleStatusInfo();
         }
         // As on the day grid: the chip decides the runner's read-out, so the day's results follow.
         if (written)
@@ -4166,7 +4171,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
             foreach (var cell in row.Days)
             {
                 if (cell.DayId == dayId && cell.IsMember &&
-                    OrientPyx.Plugins.Sdk.Toolkit.TextKey.Same((cell.Chip ?? string.Empty).Trim(), chip))
+                    OrientPyx.Plugins.Sdk.Toolkit.TextKey.Same(ChipText.Clean(cell.Chip), chip))
                 {
                     cell.SetChipSilently(handBack);
                     cell.MarkChipCommitted(handBack);
@@ -4199,7 +4204,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
                 // Joining a day may have copied a chip from another member day (see
                 // ParticipantRosterRowViewModel.CopyChipOnJoin); ApplyMembership ran with saves
                 // suppressed, so persist the (possibly copied) chip now — part of the same step.
-                var chip = (cell.Chip ?? string.Empty).Trim();
+                var chip = ChipText.Clean(cell.Chip);
                 if (chip.Length > 0)
                     await RunUndoAsync(step, () => _editor.SetParticipantDayChipAsync(participantId, dayId, chip));
             }
@@ -4860,11 +4865,27 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     private void ClearRosterRows() => Roster.Clear();
 
+    private bool _statusInfoScheduled;
+
+    // The line follows a row added, deleted or given a chip at once; a reload's burst of row changes counts once.
+    private void ScheduleStatusInfo()
+    {
+        if (_statusInfoScheduled)
+            return;
+        _statusInfoScheduled = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_statusInfoScheduled)
+                RecomputeStatusInfo();
+        }, DispatcherPriority.Background);
+    }
+
     // Builds the status bar's system-info line: how many chips are in the rental pool, how many
     // participants in the current view still lack a chip, and — in day mode — the day's member count.
     // Recomputed after the rows load and whenever the rental set changes (a toggle).
     private void RecomputeStatusInfo()
     {
+        _statusInfoScheduled = false;
         if (_session.CurrentEvent is null)
         {
             StatusInfo = string.Empty;

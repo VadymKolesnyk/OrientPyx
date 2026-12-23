@@ -6,6 +6,7 @@
              xmlns:controls="using:OrientPyx.Presentation.Controls"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="640"
              x:Class="OrientPyx.Presentation.Views.Pages.DashboardView"
+             Name="Root"
              x:DataType="pages:DashboardViewModel">
 
     <UserControl.Styles>
@@ -72,13 +73,14 @@
              page reflows cleanly at any window width without ragged, mismatched-height columns. -->
         <ScrollViewer IsVisible="{Binding Info.HasSelection}"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="20">
+            <!-- The right margin keeps the cards off the scrollbar. -->
+            <StackPanel Spacing="20" Margin="0,0,16,0">
 
-                <!-- Quick actions: kept at the top — the most-used shortcuts while running a competition -->
+                <!-- Quick actions: the most-used shortcuts while running a competition -->
                 <Border Classes="card" Padding="20">
                     <StackPanel Spacing="14">
                         <TextBlock Text="{Binding Localization[Dashboard.Section.QuickActions]}" Classes="label" />
-                        <WrapPanel Orientation="Horizontal">
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,-10,-10">
                             <Button Classes="accent" Margin="0,0,10,10"
                                     Command="{Binding QuickActionCommand}"
                                     CommandParameter="{x:Static pages:DashboardQuickAction.Participants}"
@@ -115,8 +117,132 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Info cards: competition overview, current day, start window, finished breakdown.
-                     Same fixed 232px tile width as the stat tiles below (Finished spans two columns);
+                <!-- What the desk watches all day, one row at any width: problems, who is still out, who has finished -->
+                <Grid ColumnDefinitions="*,*,2*" ColumnSpacing="14">
+
+                    <!-- Day's problems → Старт → Перевірка готовності дня -->
+                    <Button Classes="tile" Grid.Column="0" MinHeight="136"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Command="{Binding QuickActionCommand}"
+                            CommandParameter="{x:Static pages:DashboardQuickAction.DayReadiness}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[Dashboard.Stat.Readiness]}" Classes="subtitle" />
+                            <TextBlock Text="{Binding ReadinessText}" Classes="muted" FontSize="20" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" IsVisible="{Binding ReadinessHasNoData}" />
+                            <TextBlock Text="{Binding ReadinessText}" Classes="h1" FontSize="30"
+                                       IsVisible="{Binding !ReadinessHasNoData}"
+                                       Classes.readinessError="{Binding ReadinessHasErrors}"
+                                       Classes.readinessWarning="{Binding ReadinessHasOnlyWarnings}"
+                                       Classes.readinessOk="{Binding ReadinessIsClean}" />
+                            <TextBlock Text="{Binding ReadinessDetail}" Classes="muted" FontSize="12"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding HasReadinessDetail}" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Not finished yet → Учасники (filtered: no chip start, finish or status) -->
+                    <Button Classes="tile" Grid.Column="1" MinHeight="136"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Command="{Binding QuickActionCommand}"
+                            CommandParameter="{x:Static pages:DashboardQuickAction.ParticipantsOnCourse}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding Localization[Dashboard.Stat.OnCourse]}" Classes="subtitle" />
+                            <TextBlock Text="{Binding Info.OnCourse}" Classes="h1" FontSize="30"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="{Binding OnCourseLastStartLabel}" Classes="muted" FontSize="12"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding HasOnCourseLastStart}" />
+                            <TextBlock Text="{Binding OnCourseElapsedLabel}" Classes="muted" FontSize="12"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding HasOnCourseElapsed}" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Finished: big total + per-status breakdown badges → Зчитка на фініші. Twice as wide. -->
+                    <Button Classes="tile" Grid.Column="2" MinHeight="136"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Command="{Binding QuickActionCommand}"
+                            CommandParameter="{x:Static pages:DashboardQuickAction.FinishRead}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[Dashboard.Stat.Finished]}" Classes="subtitle" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <TextBlock Text="{Binding Info.FinishedTotal}" Classes="h1" FontSize="30"
+                                           Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" />
+                                <!-- Uniform status badges: same fixed size, one per occurring status (OK/MP/OVT…). -->
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding FinishedBadges}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:DashboardStatusBadge">
+                                            <Border Width="52" Height="48" Margin="0,0,6,6" CornerRadius="6"
+                                                    Background="{DynamicResource SurfaceSubtle}"
+                                                    BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="1">
+                                                    <TextBlock Text="{Binding Count}" FontSize="18" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Code}" FontSize="11" HorizontalAlignment="Center"
+                                                               Foreground="{DynamicResource SuccessBrush}"
+                                                               IsVisible="{Binding IsOk}" />
+                                                    <TextBlock Text="{Binding Code}" FontSize="11" HorizontalAlignment="Center"
+                                                               Foreground="{DynamicResource DangerBrush}"
+                                                               IsVisible="{Binding !IsOk}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- «Підготовка дня»: until the first finish — a click opens the step's page -->
+                <Border Classes="card" Padding="20" IsVisible="{Binding HasPreparationSteps}">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="{Binding Localization[Dashboard.Section.Prepare]}" Classes="label" />
+                        <ItemsControl ItemsSource="{Binding PreparationSteps}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="pages:DashboardPreparationStep">
+                                    <Button Classes="tile" Margin="0,0,10,10" Padding="14,10" MinHeight="58"
+                                            VerticalContentAlignment="Center"
+                                            Command="{Binding #Root.((pages:DashboardViewModel)DataContext).QuickActionCommand}"
+                                            CommandParameter="{Binding Action}">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <Panel Width="24" Height="24" VerticalAlignment="Center">
+                                                <Border CornerRadius="12" Background="{DynamicResource SuccessBrush}"
+                                                        IsVisible="{Binding Done}">
+                                                    <controls:Icon Kind="Check" Size="14" Foreground="White"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border CornerRadius="12" BorderThickness="1.5"
+                                                        BorderBrush="{DynamicResource TextMuted}" IsVisible="{Binding !Done}">
+                                                    <TextBlock Text="{Binding Number}" FontSize="12" FontWeight="SemiBold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Panel>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" FontWeight="Medium" />
+                                                <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12"
+                                                           IsVisible="{Binding HasDetail}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Info cards: competition overview, current day, start window.
+                     Same fixed 232px tile width as the stat tiles below ;
                      WrapPanel reflows them and the shared 176px Height keeps every card in a row equal
                      height, so nothing sits taller than its neighbour. -->
                 <WrapPanel Orientation="Horizontal">
@@ -178,67 +304,10 @@
                         </StackPanel>
                     </Button>
 
-                    <!-- Finished: big total + per-status breakdown badges → Зчитка на фініші.
-                         Spans two tile columns so the status badges have room to sit in one tidy row. -->
-                    <Button Classes="tile" Margin="0,0,14,14" Padding="18" Height="176" Width="478"
-                            VerticalContentAlignment="Top"
-                            Command="{Binding QuickActionCommand}"
-                            CommandParameter="{x:Static pages:DashboardQuickAction.FinishRead}">
-                        <StackPanel Spacing="10">
-                            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Localization[Dashboard.Stat.Finished]}" Classes="label"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Info.FinishedTotal}" Classes="h1" FontSize="30"
-                                           Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <!-- Uniform status badges: same fixed size, one per occurring status (OK/MP/OVT…). -->
-                            <ItemsControl ItemsSource="{Binding FinishedBadges}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="pages:DashboardStatusBadge">
-                                        <Border Width="60" Height="48" Margin="0,0,8,8" CornerRadius="6"
-                                                Background="{DynamicResource SurfaceSubtle}"
-                                                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="1">
-                                                <TextBlock Text="{Binding Count}" FontSize="18" FontWeight="Bold"
-                                                           HorizontalAlignment="Center" />
-                                                <TextBlock Text="{Binding Code}" FontSize="11" HorizontalAlignment="Center"
-                                                           Foreground="{DynamicResource SuccessBrush}"
-                                                           IsVisible="{Binding IsOk}" />
-                                                <TextBlock Text="{Binding Code}" FontSize="11" HorizontalAlignment="Center"
-                                                           Foreground="{DynamicResource DangerBrush}"
-                                                           IsVisible="{Binding !IsOk}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Button>
                 </WrapPanel>
 
                 <!-- Stat tiles: same 232px rhythm, uniform 120px height so every tile in a row lines up. -->
                 <WrapPanel Orientation="Horizontal">
-
-                    <!-- Day's problems → Старт → Перевірка готовності дня -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
-                            Command="{Binding QuickActionCommand}"
-                            CommandParameter="{x:Static pages:DashboardQuickAction.DayReadiness}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Localization[Dashboard.Stat.Readiness]}" Classes="subtitle" />
-                            <TextBlock Text="{Binding ReadinessText}" Classes="h1" FontSize="30"
-                                       Classes.readinessError="{Binding ReadinessHasErrors}"
-                                       Classes.readinessWarning="{Binding ReadinessHasOnlyWarnings}"
-                                       Classes.readinessOk="{Binding ReadinessIsClean}" />
-                            <TextBlock Text="{Binding ReadinessDetail}" Classes="muted" FontSize="12"
-                                       TextWrapping="Wrap"
-                                       IsVisible="{Binding HasReadinessDetail}" />
-                        </StackPanel>
-                    </Button>
 
                     <!-- Participants → Учасники -->
                     <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
@@ -271,7 +340,7 @@
                         <StackPanel Spacing="6">
                             <TextBlock Text="{Binding Localization[Dashboard.Stat.WithoutChip]}" Classes="subtitle" />
                             <TextBlock Text="{Binding Info.WithoutChip}" Classes="h1" FontSize="30"
-                                       Foreground="{DynamicResource DangerBrush}" />
+                                       Classes.readinessError="{Binding HasWithoutChip}" />
                         </StackPanel>
                     </Button>
 
@@ -281,7 +350,8 @@
                             CommandParameter="{x:Static pages:DashboardQuickAction.ParticipantsWithoutGroup}">
                         <StackPanel Spacing="6">
                             <TextBlock Text="{Binding Localization[Dashboard.Stat.WithoutGroup]}" Classes="subtitle" />
-                            <TextBlock Text="{Binding Info.WithoutGroup}" Classes="h1" FontSize="30" />
+                            <TextBlock Text="{Binding Info.WithoutGroup}" Classes="h1" FontSize="30"
+                                       Classes.readinessError="{Binding HasWithoutGroup}" />
                         </StackPanel>
                     </Button>
 
@@ -316,24 +386,6 @@
                         </StackPanel>
                     </Button>
 
-                    <!-- On course → Учасники (filtered to still-running: no start/finish/status).
-                         MinHeight (not a fixed Height like its siblings) so the two optional caption
-                         lines — last drawn start + elapsed — can grow the tile when both are shown. -->
-                    <Button Classes="tile" Width="232" MinHeight="120" Margin="0,0,14,14"
-                            Command="{Binding QuickActionCommand}"
-                            CommandParameter="{x:Static pages:DashboardQuickAction.ParticipantsOnCourse}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="{Binding Localization[Dashboard.Stat.OnCourse]}" Classes="subtitle" />
-                            <TextBlock Text="{Binding Info.OnCourse}" Classes="h1" FontSize="30"
-                                       Foreground="{DynamicResource AccentBrush}" />
-                            <TextBlock Text="{Binding OnCourseLastStartLabel}" Classes="muted" FontSize="12"
-                                       TextWrapping="Wrap"
-                                       IsVisible="{Binding HasOnCourseLastStart}" />
-                            <TextBlock Text="{Binding OnCourseElapsedLabel}" Classes="muted" FontSize="12"
-                                       TextWrapping="Wrap"
-                                       IsVisible="{Binding HasOnCourseElapsed}" />
-                        </StackPanel>
-                    </Button>
                 </WrapPanel>
 
             </StackPanel>

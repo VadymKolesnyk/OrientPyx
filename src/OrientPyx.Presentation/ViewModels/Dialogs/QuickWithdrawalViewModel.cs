@@ -147,6 +147,8 @@ public sealed partial class QuickWithdrawalViewModel : ObservableObject
         r.NumberChanged -= OnRowNumberChanged;
         if (ReferenceEquals(SelectedRow, r))
             SelectedRow = null;
+        if (r.IsUnknownNumber)
+            Warning = string.Empty;
         // Deleting a row that was seeded from an existing override means the override is being removed —
         // remember to clear it on save. (A still-listed row for the same participant wins in Confirm.)
         if (r.IsSeeded && r.Member is { } member)
@@ -157,6 +159,14 @@ public sealed partial class QuickWithdrawalViewModel : ObservableObject
     [RelayCommand]
     private void Confirm()
     {
+        // A number nobody has is a typo, and saving would silently leave that runner in the race: keep the dialog open.
+        var unknown = Rows.Where(r => r.IsUnknownNumber).Select(r => r.Number!.Trim()).Distinct().ToList();
+        if (unknown.Count > 0)
+        {
+            Warning = string.Format(Localization.Get("Participants.QuickWithdrawal.UnknownNumbers"), string.Join(", ", unknown));
+            return;
+        }
+
         var assignments = new List<QuickWithdrawalAssignment>();
         var seen = new HashSet<Guid>();
         foreach (var row in Rows)
@@ -235,7 +245,11 @@ public sealed partial class QuickWithdrawalRowViewModel : ObservableObject
     public bool IsSeeded { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUnknownNumber))]
     private string? _number;
+
+    /// <summary>A typed number no runner of the day has: the row is red and the dialog can't be saved with it.</summary>
+    public bool IsUnknownNumber => Member is null && !string.IsNullOrWhiteSpace(Number);
 
     [ObservableProperty]
     private string _fullName = string.Empty;
@@ -287,7 +301,10 @@ public sealed partial class QuickWithdrawalRowViewModel : ObservableObject
     public void Resolve(QuickWithdrawalMember? member)
     {
         Member = member;
-        FullName = member?.FullName ?? string.Empty;
+        FullName = member?.FullName ?? (string.IsNullOrWhiteSpace(Number)
+            ? string.Empty
+            : string.Format(Localization.Get("Participants.QuickWithdrawal.UnknownNumber"), Number.Trim()));
+        OnPropertyChanged(nameof(IsUnknownNumber));
     }
 
     /// <summary>Sets the number without firing the change handler (used when seeding rows).</summary>

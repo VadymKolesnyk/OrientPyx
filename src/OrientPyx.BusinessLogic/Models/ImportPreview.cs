@@ -17,6 +17,9 @@ public sealed record ImportPreview(
     /// <summary>The additional fields' labels by key (a <c>field.&lt;key&gt;</c> change is shown under its label).</summary>
     public IReadOnlyDictionary<string, string> FieldLabels { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>What deserves a look before importing: new groups, repeated rows, chips and numbers.</summary>
+    public ImportPreviewChecks Checks { get; init; } = ImportPreviewChecks.None;
+
     public bool IsEmpty => Added.Count == 0 && Updated.Count == 0 && Missing.Count == 0;
 }
 
@@ -37,7 +40,11 @@ public sealed record ImportPreviewUpdated(
     Guid ParticipantId,
     string FullName,
     string Group,
-    IReadOnlyList<ImportPreviewChange> Changes);
+    IReadOnlyList<ImportPreviewChange> Changes)
+{
+    /// <summary>Recognised by name and birth year, not by the ФСОУ code (<see cref="ImportPersonMatch"/>).</summary>
+    public bool MatchedByName { get; init; }
+}
 
 /// <summary>
 /// One field an update would change. <see cref="Field"/> is a stable token the UI labels: a participant-level

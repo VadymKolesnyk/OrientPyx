@@ -63,7 +63,7 @@
                             <Border Classes="card" Padding="22">
                                 <StackPanel Spacing="10">
                                     <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding Title}" Classes="h2"
+                                        <TextBlock Text="{Binding Title}" Classes="h2" TextWrapping="Wrap"
                                                    FontSize="{ReflectionBinding SectionFontSize, Source={StaticResource UiScale}}" />
                                         <TextBlock Text="{Binding Note}" Classes="muted" TextWrapping="Wrap"
                                                    IsVisible="{Binding HasNote}" />

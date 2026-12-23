@@ -690,7 +690,7 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
     /// <summary>Finish time as "HH:mm:ss"; blank when none.</summary>
     public string FinishText => ResultText.Finish(_result);
     /// <summary>Result time (finish − start) as "H:mm:ss"; blank unless a valid OK result.</summary>
-    public string ResultText_ => ResultText.Result(_result);
+    public string ResultText_ => ResultText.Result(_result, Localization);
     /// <summary>Place within the group on the day; blank when unplaced.</summary>
     public string PlaceText => ResultText.Place(_result);
     /// <summary>«Інші заліки»: the team's places in other rankings of the day; blank for none.</summary>
@@ -1043,6 +1043,12 @@ public sealed partial class ParticipantDayRowViewModel : ObservableObject
     // page owns it via a dedicated callback.
     partial void OnChipChanged(string value)
     {
+        // A typed or pasted chip loses its spaces at once («90 01 234»).
+        if (_initialized && ChipText.Clean(value) is var clean && clean != value)
+        {
+            Chip = clean;
+            return;
+        }
         // The capacity check reads the chip, so re-evaluate on every change — a silent (reverted /
         // scanned-in) one included, since the cell shows the new number either way.
         OnPropertyChanged(nameof(ChipTooSmall));

@@ -470,7 +470,7 @@ public sealed class AppStore : IAppStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    // ── «Фініш → Автоекспорт»
+    // ── «Онлайн-результати → Автоекспорт»
 
     public async Task<string?> GetAutoExportJsonAsync(CancellationToken cancellationToken = default)
     {

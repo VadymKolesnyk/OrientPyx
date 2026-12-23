@@ -115,7 +115,7 @@ public interface IAppStore
 
     Task SaveMcpSettingsAsync(McpSettings settings, CancellationToken cancellationToken = default);
 
-    // ── «Фініш → Автоекспорт» (this computer's folder, files, interval and command)
+    // ── «Онлайн-результати → Автоекспорт» (this computer's folder, files, interval and command)
 
     /// <summary>The auto-export settings JSON of this computer; null/blank when never saved.</summary>
     Task<string?> GetAutoExportJsonAsync(CancellationToken cancellationToken = default);

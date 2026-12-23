@@ -50,6 +50,11 @@ Also from IOF: a chip per race (`Chips`, `ChipOn(day)`), a `ResultList` read lik
 Every XML import first classifies the root element (`XmlImportPages`) and, for another page's file, shows
 `WrongXmlFileHint` («Import.WrongPage.*») instead of a format error.
 
+**Before writing** every import (`ImportPreviewChecker` → `ImportPreviewChecks`, the preview's «Перевірте перед імпортом») points out new
+groups with the one probably meant (`GroupNameMatch.Suggest`: «M21» → «Ч21»), repeated rows, chips and numbers. A group is found without
+looking at spaces (`GroupNameMatch.Find`), a chip is stored without them (`ChipText.Clean`, at every store write), and a row the
+ФСОУ code did not find is matched by name + birth year (`ImportPersonMatch`, shared by the store and the preview).
+
 **System fields** «Стать» (`gender`), «№ команди» (`team_number`) and «ФСТ» (`fst`) are not `CustomFieldDef` rows: they
 are the participant columns `Participant.Sex` / `ScoringTeamNumber` / `SportsSociety` shown as fields (`CustomField.SystemFields`, `IsSystem`;
 `SystemFieldValues` merges their values into every field read; the store's field writers route a system key to the

@@ -96,6 +96,7 @@ nav:
       - start/undo.md
       - start/action-log.md
       - start/assistant.md
+      - start/glossary.md
   - Підготовка змагань:
       - prepare/competition.md
       - prepare/courses.md
@@ -108,6 +109,8 @@ nav:
       - race-day/finish.md
       - race-day/withdrawals.md
       - race-day/results.md
+      - race-day/iof-export.md
+      - race-day/monitor.md
       - race-day/monitor-online.md
       - race-day/online-site.md
       - race-day/mop.md
@@ -115,7 +118,7 @@ nav:
       - race-day/auto-export.md
       - race-day/backups.md
       - race-day/network.md
-  - Гайди за типом змагань:
+  - Гайди за видом змагань:
       - guides/index.md
       - guides/set-course.md
       - guides/score-count.md

@@ -266,6 +266,7 @@ public sealed class SheetColumnBuilder
         var column = new SheetColumn(SheetCellKind.Custom)
         {
             Header = header,
+            ShortHeader = ShortHeaders.For(headerKey, _loc),
             // The columns picker and the filter menu both key off PickerLabel; flat pages get it from
             // the header so every data column is hideable and filterable (the roster builder sets its own).
             PickerLabel = header,
@@ -302,6 +303,7 @@ public sealed class SheetColumnBuilder
     {
         var column = _bands[^1].Columns[^1];
         column.Header = text;
+        column.ShortHeader = null;
         column.PickerLabel = text;
         _bands[^1].Header = text;
         return this;

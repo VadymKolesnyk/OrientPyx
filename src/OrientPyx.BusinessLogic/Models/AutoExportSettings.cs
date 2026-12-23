@@ -1,7 +1,7 @@
 namespace OrientPyx.BusinessLogic.Models;
 
 /// <summary>
-/// «Фініш → Автоекспорт» of this computer: the folder the IOF XML files are kept fresh in (for LiveResults Client,
+/// «Онлайн-результати → Автоекспорт» of this computer: the folder the IOF XML files are kept fresh in (for LiveResults Client,
 /// WinSplits, a site sync), which files, how often, and an optional program run after a write. Per machine (app.db) —
 /// every computer writes into its own folder; what goes into the files is the competition's
 /// <see cref="IofExportSettings"/>.

@@ -86,6 +86,7 @@ public sealed class BackupTools(McpContext ctx) : IMcpToolHandler
         BackupKind.DayClosed => "day_closed",
         BackupKind.Exit => "exit",
         BackupKind.Manual => "manual",
+        BackupKind.BeforeClear => "before_clear",
         _ => "regular",
     };
 }

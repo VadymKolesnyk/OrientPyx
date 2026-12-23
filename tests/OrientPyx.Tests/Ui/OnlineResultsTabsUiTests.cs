@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.BusinessLogic.Models.Mop;
 using OrientPyx.DataAccess.Network;
 using OrientPyx.Presentation.Services;
@@ -20,7 +22,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Ui;
 
 /// <summary>
-/// «Онлайн-результати» through the real window: three tabs («Сайт OrientPyx», «MOP (MeOS Protocol)», «API для табло»); MOP started against
+/// «Онлайн-результати» through the real window: four tabs («Сайт OrientPyx», «MOP (MeOS Protocol)», «API для табло», «Автоекспорт»); MOP started against
 /// a local fake MOP server (headers, «Онлайн MOP» in the top bar, the status line) and stopped; the API switched on for
 /// this computer only, answering a request that the tab then lists, and off again; the Settings page no longer holds the
 /// Supabase connection.
@@ -37,7 +39,7 @@ public sealed class OnlineResultsTabsUiTests
     private sealed record MopPost(string Competition, string Password, string ContentType, long Length);
 
     [Fact]
-    public async Task ThreeTabs_MopSendsToALocalServer_ApiServesWhileOn()
+    public async Task FourTabs_MopSendsToALocalServer_ApiServesWhileOn()
     {
         var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_online_tabs"), name: "Онлайн вкладки");
         await c.AddControlsAsync(1, "S1", "31", "32", "F1");
@@ -51,15 +53,22 @@ public sealed class OnlineResultsTabsUiTests
         await _app.SettleAsync();
         var page = Assert.IsType<OnlineResultsViewModel>(Shell().SelectedPage);
 
-        // ---- the three tabs
+        // The header is the page's name; the competition's name goes to the site's «Назва» field.
+        Assert.Equal(loc.Get("Page.OnlineResults.Title"), page.Title);
+        Assert.Equal("Онлайн вкладки", page.SiteTitle);
+        Assert.Contains(loc.Get("Page.OnlineResults.Title"), await _app.OnUiAsync(ShownTexts));
+
+        // ---- the four tabs
         var headers = await _app.OnUiAsync(() => Tabs().Items.OfType<TabItem>()
             .Select(t => (t.Header as TextBlock)?.Text).ToList());
-        Assert.Equal([loc.Get("OnlineResults.Tab.Site"), loc.Get("OnlineResults.Tab.Mop"), loc.Get("OnlineResults.Tab.Api")], headers);
+        Assert.Equal([loc.Get("OnlineResults.Tab.Site"), loc.Get("OnlineResults.Tab.Mop"), loc.Get("OnlineResults.Tab.Api"),
+            loc.Get("OnlineResults.Tab.AutoExport")], headers);
         (int Index, string Key)[] marks =
         [
             (OnlineResultsViewModel.SiteTab, "OnlineResults.Connection.Title"),
             (OnlineResultsViewModel.MopTab, "Mop.Competition.Title"),
             (OnlineResultsViewModel.ApiTab, "OnlineResults.Api.Title"),
+            (OnlineResultsViewModel.AutoExportTab, "AutoExport.Settings.Title"),
         ];
         foreach (var (index, key) in marks)
         {
@@ -161,6 +170,40 @@ public sealed class OnlineResultsTabsUiTests
         await _app.WaitUntilAsync(() => _app.Vm.Activities.Activities.All(a => a.Title != loc.Get("Activity.MeosApi.Title")),
             what: "the API activity is gone");
         AssertNoUiErrors();
+    }
+
+    /// <summary>A competition whose identifier is all Cyrillic has a blank slug: publishing must not start under it.</summary>
+    [Fact]
+    public async Task PublishingDoesNotStart_WithoutASlug()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_online_noslug"));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        var settings = (IAppSettingsService)typeof(OnlineResultsViewModel)
+            .GetField("_appSettings", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(await OpenPageAsync())!;
+        var before = await settings.GetOnlineApiSettingsAsync();
+        await settings.SaveOnlineApiSettingsAsync(new OnlineApiSettings("http://127.0.0.1:1", "key", string.Empty, 10));
+        try
+        {
+            var page = await OpenPageAsync();
+            await _app.OnUiAsync(() => page.Slug = "  ");
+            await _app.OnUiAsync(() => page.StartPublishingCommand.ExecuteAsync(null));
+            await _app.SettleAsync();
+            Assert.False(page.IsPublishing);
+            Assert.Contains(page.LogLines, l => l.Contains(_app.Vm.Localization.Get("OnlineResults.Log.NoSlug")));
+        }
+        finally
+        {
+            await settings.SaveOnlineApiSettingsAsync(before);
+        }
+        AssertNoUiErrors();
+    }
+
+    private async Task<OnlineResultsViewModel> OpenPageAsync()
+    {
+        await _app.OnUiAsync(() => _app.Vm.OpenOnlineResultsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        return Assert.IsType<OnlineResultsViewModel>(Shell().SelectedPage);
     }
 
     [Fact]

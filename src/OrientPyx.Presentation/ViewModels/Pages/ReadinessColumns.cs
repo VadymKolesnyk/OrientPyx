@@ -28,6 +28,7 @@ internal static class ReadinessColumns
     {
         ReadinessField.Discipline => "Groups.Col.Discipline",
         ReadinessField.CourseOrder => "Groups.Col.CourseOrder",
+        ReadinessField.TimeLimit => "Groups.Col.TimeLimit",
         _ => null
     };
 }

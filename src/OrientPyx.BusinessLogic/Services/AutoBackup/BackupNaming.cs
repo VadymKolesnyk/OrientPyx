@@ -6,7 +6,7 @@ namespace OrientPyx.BusinessLogic.Services.AutoBackup;
 
 /// <summary>
 /// The file names of the backups: «&lt;identifier&gt; yyyy-MM-dd HH-mm-ss.opyx», with a mark for the permanent copies
-/// («… [день 2 закрито].opyx», «… [вихід].opyx», «… [вручну].opyx»). The name is the only record of a copy's time and kind.
+/// («… [день 2 закрито].opyx», «… [вихід].opyx», «… [вручну].opyx», «… [перед очищенням].opyx»). The name is the only record of a copy's time and kind.
 /// </summary>
 public static class BackupNaming
 {
@@ -14,6 +14,7 @@ public static class BackupNaming
     private const string TimeFormat = "yyyy-MM-dd HH-mm-ss";
     private const string ExitMark = "вихід";
     private const string ManualMark = "вручну";
+    private const string BeforeClearMark = "перед очищенням";
 
     private static readonly Regex NamePattern = new(
         @"^(?<id>.+) (?<time>\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2})(?: \[(?<mark>[^\]]+)\])?\.opyx$",
@@ -28,6 +29,7 @@ public static class BackupNaming
             BackupKind.DayClosed => $" [день {dayNumber ?? 0} закрито]",
             BackupKind.Exit => $" [{ExitMark}]",
             BackupKind.Manual => $" [{ManualMark}]",
+            BackupKind.BeforeClear => $" [{BeforeClearMark}]",
             _ => string.Empty,
         };
         return $"{identifier} {time.ToString(TimeFormat, CultureInfo.InvariantCulture)}{mark}{Extension}";
@@ -52,6 +54,8 @@ public static class BackupNaming
             kind = BackupKind.Exit;
         else if (mark.Value == ManualMark)
             kind = BackupKind.Manual;
+        else if (mark.Value == BeforeClearMark)
+            kind = BackupKind.BeforeClear;
         else if (DayMark.Match(mark.Value) is { Success: true } day)
         {
             kind = BackupKind.DayClosed;

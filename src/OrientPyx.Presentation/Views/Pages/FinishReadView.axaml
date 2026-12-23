@@ -49,13 +49,34 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-                <Button Classes="ghost" VerticalAlignment="Center"
-                        Command="{Binding OpenPrintSettingsCommand}"
-                        Content="{Binding Localization[Print.Settings.Title]}" />
-                <Button Classes="ghost danger" VerticalAlignment="Center"
-                        IsEnabled="{Binding !IsDayLocked}"
-                        Command="{Binding ClearReadoutsCommand}"
-                        Content="{Binding Localization[FinishRead.Clear]}" />
+                <!-- «Ще ▾»: what is set once, and the clearing kept away from a stray click -->
+                <Button Name="MoreButton" Classes="ghost" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Localization[FinishRead.MoreMenu]}" />
+                        <controls:Icon Kind="ChevronDown" Size="12" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <LayoutTransformControl>
+                                <LayoutTransformControl.LayoutTransform>
+                                    <ScaleTransform ScaleX="{ReflectionBinding Scale, Source={StaticResource UiScale}}"
+                                                    ScaleY="{ReflectionBinding Scale, Source={StaticResource UiScale}}" />
+                                </LayoutTransformControl.LayoutTransform>
+                                <StackPanel Spacing="2" Margin="4" MinWidth="240">
+                                    <Button Click="OnPrintSettingsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            Content="{Binding Localization[Print.Settings.Title]}" />
+                                    <Button Click="OnAlertSettingsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="{Binding Localization[FinishRead.AutoRead.Alerts.Tooltip]}"
+                                            Content="{Binding Localization[FinishRead.AutoRead.Alerts]}" />
+                                    <Separator Margin="0,4" />
+                                    <Button Click="OnClearReadoutsClick" Classes="menu danger" HorizontalAlignment="Stretch"
+                                            IsEnabled="{Binding !IsDayLocked}"
+                                            Content="{Binding Localization[FinishRead.Clear]}" />
+                                </StackPanel>
+                            </LayoutTransformControl>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
                 <controls:DaySelector VerticalAlignment="Center"
                                       ShowDays="{Binding ShowDaySelector}"
                                       ShowLock="{Binding CanToggleDayLock}"
@@ -70,7 +91,7 @@
         </Grid>
 
         <!-- Auto-read panel: watch a finish readout file and append new reads every N seconds. Collapsible. -->
-        <Border DockPanel.Dock="Top" Classes="card" Padding="14" Margin="0,0,0,16">
+        <Border DockPanel.Dock="Top" Classes="card" Padding="14,10" Margin="0,0,0,12">
             <StackPanel Spacing="10">
 
                 <Button Command="{Binding ToggleAutoReadCommand}" Classes="ghost"
@@ -82,7 +103,14 @@
                         <controls:Icon Kind="ChevronDown" Size="13"
                                   IsVisible="{Binding IsAutoReadExpanded}" />
                         <TextBlock Text="{Binding Localization[FinishRead.AutoRead]}" Classes="h2"
-                                   VerticalAlignment="Center" />
+                                   VerticalAlignment="Center" IsVisible="{Binding !ShowAutoReadSummary}" />
+                        <!-- Folded while it runs: its state in one line (a click unfolds the settings) -->
+                        <Panel Width="10" Height="10" VerticalAlignment="Center" IsVisible="{Binding ShowAutoReadSummary}">
+                            <Border CornerRadius="5" Background="{DynamicResource SuccessBrush}" IsVisible="{Binding IsAutoReadRunning}" />
+                            <Border CornerRadius="5" Background="#B45309" IsVisible="{Binding !IsAutoReadRunning}" />
+                        </Panel>
+                        <TextBlock Text="{Binding AutoReadSummary}" FontWeight="Medium"
+                                   VerticalAlignment="Center" IsVisible="{Binding ShowAutoReadSummary}" />
                     </StackPanel>
                 </Button>
 
@@ -153,8 +181,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Enable toggles: auto-read on/off, auto-print of each new read, and «Сповіщення…» — the
-                         rental-chip / unknown-chip alerts (toast, sounds, taskbar flash; remembered on this computer) -->
+                    <!-- Enable toggles: auto-read on/off, auto-print of each new read -->
                     <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="2" VerticalAlignment="Bottom" Margin="12,0,0,0" Spacing="2">
                         <ToggleSwitch IsChecked="{Binding AutoReadEnabled, Mode=TwoWay}"
                                       OnContent="{Binding Localization[FinishRead.AutoRead.Enabled]}"
@@ -162,14 +189,6 @@
                         <ToggleSwitch IsChecked="{Binding AutoPrintEnabled, Mode=TwoWay}"
                                       OnContent="{Binding Localization[FinishRead.AutoRead.AutoPrint]}"
                                       OffContent="{Binding Localization[FinishRead.AutoRead.AutoPrint]}" />
-                        <Button Classes="ghost" HorizontalAlignment="Left" Margin="0,4,0,0"
-                                Command="{Binding OpenAlertSettingsCommand}"
-                                ToolTip.Tip="{Binding Localization[FinishRead.AutoRead.Alerts.Tooltip]}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <controls:Icon Kind="Bell" Size="15" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Localization[FinishRead.AutoRead.Alerts]}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
                     </StackPanel>
                 </Grid>
 
@@ -200,7 +219,7 @@
                                      ItemsSource="{Binding Readouts}"
                                      SelectedItem="{Binding SelectedReadout, Mode=TwoWay}"
                                      Localization="{Binding Localization}"
-                                     RowHighlightPath="IsUnknown"
+                                     RowHighlightPath="IsRowAlert"
                                      FollowNewRows="True"
                                      StatusInfo="{Binding StatusInfo}"
                                      RentalChips="{Binding RentalChips}"

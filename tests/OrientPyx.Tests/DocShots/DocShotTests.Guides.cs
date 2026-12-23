@@ -123,7 +123,7 @@ public sealed partial class DocShotTests
         await _s.ShotAsync("relay-teams", "«Змагання → Естафета → Команди»: команди і їхні етапи.");
 
         await _s.PageAsync<MassStartDrawViewModel>(vm => vm.OpenMassStartDrawCommand);
-        await _s.ShotAsync("relay-mass-start", "«Старт → Масовий старт» для естафети: старт 1-го етапу і перезапуски етапів.");
+        await _s.ShotAsync("relay-mass-start", "«Старт → Жеребкування → Масовий старт» для естафети: старт 1-го етапу і перезапуски етапів.");
 
         // The participants' day table: «Номер етапу» beside «Номер», «Команда» / «Номер команди» / «Етап» after «Група» — only the
         // columns that tell the story (the view is reset afterwards).
@@ -162,7 +162,7 @@ public sealed partial class DocShotTests
             cell.GetType().GetMethod("BeginEdit")!.Invoke(cell, [true, null]);
         });
         await _s.SettleLongAsync();
-        await _s.ShotAsync("days-discipline", "«Змагання → Дні»: тип змагань вибирається для кожного дня.");
+        await _s.ShotAsync("days-discipline", "«Змагання → Дні»: вид змагань вибирається для кожного дня.");
         await _s.CloseDropDownsAsync();
     }
 

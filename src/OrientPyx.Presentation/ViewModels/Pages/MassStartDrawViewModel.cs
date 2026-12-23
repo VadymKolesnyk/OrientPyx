@@ -46,9 +46,11 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
         ITableLayoutStore layoutStore,
         IDayLockService dayLock,
         IDataChangeBus bus,
-        IWorkspaceMode mode)
+        IWorkspaceMode mode,
+        DrawMethodSwitchViewModel methodSwitch)
         : base(localization)
     {
+        MethodSwitch = methodSwitch;
         UseDayLock(dayLock);
         LayoutStore = layoutStore;
         _editor = editor;
@@ -65,6 +67,9 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
 
     /// <summary>Per-competition table-view store; persists this page's column order/width/visibility.</summary>
     public ITableLayoutStore LayoutStore { get; }
+
+    /// <summary>The tabs «За стартовими групами» / «Класичне» / «Масовий старт».</summary>
+    public DrawMethodSwitchViewModel MethodSwitch { get; }
 
     public override string NavKey => "Nav.MassStartDraw";
     public override string TitleKey => "Page.MassStartDraw.Title";

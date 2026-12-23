@@ -42,8 +42,59 @@ public sealed partial class ImportPreviewViewModel : ObservableObject
             new ImportPreviewItem(-1, m.ParticipantId, m.FullName, m.Groups,
                 Details(m.BirthYear, m.Club, m.Region, m.DayNumbers), [], isChecked: false, OnItemChanged)));
 
+        NewGroups = preview.Checks.NewGroups
+            .Select(g => new ImportNewGroupItem(localization, g, preview.Checks.ExistingGroups))
+            .ToList();
+
         Localization.PropertyChanged += (_, _) => OnPropertyChanged(string.Empty);
     }
+
+    // ── «Перевірте перед імпортом»
+
+    /// <summary>Anything to look at before importing (<see cref="ImportPreviewChecks"/>).</summary>
+    public bool HasChecks => _preview.Checks.Any;
+
+    /// <summary>The groups the import would create, each with a choice to use an existing one instead.</summary>
+    public IReadOnlyList<ImportNewGroupItem> NewGroups { get; }
+
+    public bool HasNewGroups => NewGroups.Count > 0;
+
+    /// <summary>Repeated rows, chips and numbers, and the athletes recognised by name and birth year — one line each.</summary>
+    public IReadOnlyList<string> CheckLines
+    {
+        get
+        {
+            var checks = _preview.Checks;
+            var lines = new List<string>();
+            if (checks.RepeatedRows.Count > 0)
+                lines.Add(Line("RepeatedRows", checks.RepeatedRows.Count, Some(checks.RepeatedRows)));
+            foreach (var chip in checks.RepeatedChips.Take(MaxListed))
+                lines.Add(chip.DayNumber is { } day && _preview.Checks.RepeatedChips.Count(c => c.Value == chip.Value) > 1
+                    ? Line("RepeatedChipDay", chip.Value, Some(chip.Names), day)
+                    : Line("RepeatedChip", chip.Value, Some(chip.Names)));
+            if (checks.RepeatedChips.Count > MaxListed)
+                lines.Add(Line("MoreChips", checks.RepeatedChips.Count - MaxListed));
+            foreach (var number in checks.RepeatedNumbers.Take(MaxListed))
+                lines.Add(Line("RepeatedNumber", number.Value, Some(number.Names)));
+            if (checks.RepeatedNumbers.Count > MaxListed)
+                lines.Add(Line("MoreNumbers", checks.RepeatedNumbers.Count - MaxListed));
+            if (checks.MatchedByName.Count > 0)
+                lines.Add(Line("MatchedByName", checks.MatchedByName.Count, Some(checks.MatchedByName)));
+            return lines;
+        }
+    }
+
+    public bool HasCheckLines => CheckLines.Count > 0;
+
+    // A long list would push the rest of the window away.
+    private const int MaxListed = 8;
+
+    private string Line(string key, params object[] args) =>
+        string.Format(CultureInfo.CurrentCulture, Localization.Get("ParticipantsImport.Check." + key), args);
+
+    private string Some(IReadOnlyList<string> names) => names.Count <= MaxListed
+        ? string.Join(", ", names)
+        : string.Join(", ", names.Take(MaxListed)) + " " + Line("More", names.Count - MaxListed);
 
     public ILocalizationService Localization { get; }
 
@@ -96,7 +147,8 @@ public sealed partial class ImportPreviewViewModel : ObservableObject
                 unchanged++;
                 continue;
             }
-            Updated.Add(new ImportPreviewItem(u.RowIndex, u.ParticipantId, u.FullName, u.Group, string.Empty,
+            Updated.Add(new ImportPreviewItem(u.RowIndex, u.ParticipantId, u.FullName, u.Group,
+                u.MatchedByName ? Localization.Get("ParticipantsImport.Check.ByName") : string.Empty,
                 changes.Select(ChangeText).ToList(), isChecked: !unticked.Contains(u.RowIndex), OnItemChanged));
         }
         UnchangedCount = unchanged;
@@ -206,7 +258,10 @@ public sealed partial class ImportPreviewViewModel : ObservableObject
             .Select(i => i.RowIndex)
             .ToHashSet();
         var delete = Missing.Where(i => i.IsChecked).Select(i => i.ParticipantId!.Value).ToList();
-        _completion.TrySetResult(new ImportPreviewDecision(excluded, delete, UpdatePayment));
+        _completion.TrySetResult(new ImportPreviewDecision(excluded, delete, UpdatePayment)
+        {
+            GroupNames = NewGroups.Where(g => g.Existing is not null).ToDictionary(g => GroupNameMatch.Key(g.Name), g => g.Existing!)
+        });
     }
 
     [RelayCommand]
@@ -267,4 +322,43 @@ public sealed partial class ImportPreviewItem : ObservableObject
 /// <summary>The user's choices: file rows to leave out, database athletes to delete, and whether existing
 /// athletes' «Оплата» is updated from the file.</summary>
 public sealed record ImportPreviewDecision(
-    IReadOnlySet<int> ExcludedRows, IReadOnlyList<Guid> DeleteParticipantIds, bool UpdatePayment = true);
+    IReadOnlySet<int> ExcludedRows, IReadOnlyList<Guid> DeleteParticipantIds, bool UpdatePayment = true)
+{
+    /// <summary>A new group's key (<see cref="GroupNameMatch.Key"/>) → the existing group its rows go into instead.</summary>
+    public IReadOnlyDictionary<string, string> GroupNames { get; init; } = new Dictionary<string, string>();
+}
+
+/// <summary>A group the file brings and the competition does not have: create it, or put its rows into an existing one.
+/// «M21» beside an existing «Ч21» asks «M21 → Ч21?»; creating stays the default.</summary>
+public sealed partial class ImportNewGroupItem : ObservableObject
+{
+    private readonly ILocalizationService _localization;
+    private readonly ImportNewGroup _group;
+
+    public ImportNewGroupItem(ILocalizationService localization, ImportNewGroup group, IReadOnlyList<string> existing)
+    {
+        _localization = localization;
+        _group = group;
+        // The probable group comes right after «create».
+        Choices = [Format("CreateGroup", group.Name), .. existing.OrderBy(g => g != group.Suggestion).ThenBy(g => g, StringComparer.CurrentCulture)];
+        _selected = Choices[0];
+    }
+
+    public string Name => _group.Name;
+
+    /// <summary>«M21 → Ч21?», or «Нова група «Ч35»», with the number of rows.</summary>
+    public string Text => _group.Suggestion is { } suggestion
+        ? Format("GroupSuggestion", _group.Name, suggestion, _group.Rows)
+        : Format("NewGroup", _group.Name, _group.Rows);
+
+    public IReadOnlyList<string> Choices { get; }
+
+    [ObservableProperty]
+    private string? _selected;
+
+    /// <summary>The existing group picked, or null to create the new one.</summary>
+    public string? Existing => Selected is null || ReferenceEquals(Selected, Choices[0]) ? null : Selected;
+
+    private string Format(string key, params object[] args) =>
+        string.Format(CultureInfo.CurrentCulture, _localization.Get("ParticipantsImport.Check." + key), args);
+}

@@ -16,6 +16,7 @@ public sealed class BackupRowViewModel : ObservableObject
             BackupKind.DayClosed => string.Format(localization.Get("Backups.Kind.DayClosed"), file.DayNumber),
             BackupKind.Exit => localization.Get("Backups.Kind.Exit"),
             BackupKind.Manual => localization.Get("Backups.Kind.Manual"),
+            BackupKind.BeforeClear => localization.Get("Backups.Kind.BeforeClear"),
             _ => localization.Get("Backups.Kind.Regular"),
         };
         SizeText = file.Bytes >= 1024 * 1024

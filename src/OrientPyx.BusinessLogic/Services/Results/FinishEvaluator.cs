@@ -24,6 +24,11 @@ internal static class FinishEvaluator
             result = Result;
             resolvedStart = ResolvedStart;
         }
+
+        /// <summary>The finish punch is earlier than the start the run is timed from: no time can be measured, so the
+        /// result is never placed (the status stays the judge's to rule on).</summary>
+        public bool FinishBeforeStart(FinishReadout readout) =>
+            ResolvedStart is { } start && readout.FinishTime is { } finish && finish < start;
     }
 
     public static Evaluation Evaluate(

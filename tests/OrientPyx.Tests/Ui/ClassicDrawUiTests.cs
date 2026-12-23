@@ -1,3 +1,6 @@
+using OrientPyx.Presentation.Views.Pages;
+using Avalonia.VisualTree;
+using Avalonia.Controls;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using OrientPyx.BusinessLogic.Interfaces;
@@ -73,6 +76,43 @@ public sealed class ClassicDrawUiTests
         await _app.OnUiAsync(() => row.SelectedMethod = row.MethodOptions.Single(o => o.Value == DrawMethod.Draw));
         Assert.False(page.ShowSeedingCard);
     }
+
+    [Fact]
+    public async Task OneMenuItem_OpensTheTabUsedLast_AndEveryTabOpensItsPage()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_draw_switch"));
+        await c.SelectAsync();
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenDrawCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        Assert.IsType<DrawViewModel>(Shell().SelectedPage);
+
+        await ClickTabAsync(1);
+        await _app.WaitUntilAsync(() => Shell().SelectedPage is ClassicDrawViewModel, what: "the classic tab");
+        await _app.SettleAsync();
+        Assert.Equal(1, await _app.OnUiAsync(() => Tabs().SelectedIndex));
+
+        await ClickTabAsync(2);
+        await _app.WaitUntilAsync(() => Shell().SelectedPage is MassStartDrawViewModel, what: "the mass start tab");
+        await _app.SettleAsync();
+        Assert.Equal(2, await _app.OnUiAsync(() => Tabs().SelectedIndex));
+
+        await _app.OnUiAsync(() => _app.Vm.OpenGroupsCommand.ExecuteAsync(null));
+        await _app.OnUiAsync(() => _app.Vm.OpenStartDrawCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        Assert.IsType<MassStartDrawViewModel>(Shell().SelectedPage);
+
+        await ClickTabAsync(0);
+        await _app.WaitUntilAsync(() => Shell().SelectedPage is DrawViewModel, what: "by start groups");
+        await _app.SettleAsync();
+        Assert.Equal(0, await _app.OnUiAsync(() => Tabs().SelectedIndex));
+    }
+
+    // The tab strip of the draw page on screen.
+    private TabControl Tabs() => _app.Window.GetVisualDescendants().OfType<DrawMethodSwitchView>()
+        .Single(v => v.IsEffectivelyVisible).GetVisualDescendants().OfType<TabControl>().Single();
+
+    private Task ClickTabAsync(int index) => _app.OnUiAsync(() => { Tabs().SelectedIndex = index; });
 
     [Fact]
     public async Task LanesDraw_RatingColumnComesWithSeeding_AndGoesWithout()

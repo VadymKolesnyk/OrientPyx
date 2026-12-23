@@ -108,6 +108,9 @@ public sealed class SplitPrintDocument
     /// place line.</summary>
     public int? ReadOutCount { get; init; }
 
+    /// <summary>The finish is earlier than the start: the slip says so instead of a result.</summary>
+    public bool FinishBeforeStart { get; init; }
+
     public DateTimeOffset PrintedAt { get; init; } = DateTimeOffset.Now;
 
     // ── Body
@@ -165,7 +168,9 @@ public sealed record SplitPrintLabels(
     string NoCourseDetailLabel = "",
     string PlaceLabel = "",
     /// <summary>Caption of the «зняті перегони» line ("Зняті перегони"); blank = the line is not printed.</summary>
-    string NeutralLabel = "");
+    string NeutralLabel = "",
+    /// <summary>The line of a run that finished before it started; blank = the line is not printed.</summary>
+    string FinishBeforeStartLabel = "");
 
 /// <summary>
 /// One printed passage row: the 1-based index (blank for start/finish markers), the control code, the

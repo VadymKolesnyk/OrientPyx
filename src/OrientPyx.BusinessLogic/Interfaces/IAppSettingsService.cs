@@ -74,7 +74,7 @@ public interface IAppSettingsService
 
     Task SaveStationReadoutAsync(StationReadoutSettings settings, CancellationToken cancellationToken = default);
 
-    /// <summary>«Фініш → Автоекспорт» of this computer, normalized (defaults when never saved or unreadable).</summary>
+    /// <summary>«Онлайн-результати → Автоекспорт» of this computer, normalized (defaults when never saved or unreadable).</summary>
     Task<AutoExportSettings> GetAutoExportSettingsAsync(CancellationToken cancellationToken = default);
 
     Task SaveAutoExportSettingsAsync(AutoExportSettings settings, CancellationToken cancellationToken = default);

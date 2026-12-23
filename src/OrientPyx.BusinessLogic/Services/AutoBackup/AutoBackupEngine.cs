@@ -50,7 +50,7 @@ public sealed class AutoBackupEngine
             var hash = _folder.ContentHash(temp);
 
             var existing = _folder.List(settings.Folder, identifier);
-            if (kind != BackupKind.Manual && IsDuplicate(existing, hash, kind))
+            if (kind is not (BackupKind.Manual or BackupKind.BeforeClear) && IsDuplicate(existing, hash, kind))
                 return new BackupOutcome(false, null, 0, 0, elapsed);
 
             var time = DateTime.Now;

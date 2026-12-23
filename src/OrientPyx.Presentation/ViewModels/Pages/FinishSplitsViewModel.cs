@@ -121,7 +121,12 @@ public sealed partial class FinishSplitsViewModel : ObservableObject
 
     /// <summary>Toggles the dock side (the View's "move right / move down" button).</summary>
     [RelayCommand]
-    private void ToggleDock() => IsDockedRight = !IsDockedRight;
+    private void ToggleDock()
+    {
+        // One size serves both sides: a width makes no sense as a height.
+        PanelSize = IsDockedRight ? SplitsDefaults.Height : SplitsDefaults.Width;
+        IsDockedRight = !IsDockedRight;
+    }
 
     /// <summary>Hides the panel (the View's close button). Selecting another log row shows it again.</summary>
     [RelayCommand]

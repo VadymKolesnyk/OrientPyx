@@ -43,7 +43,7 @@
                         <Button Content="{Binding Localization[Common.Cancel]}"
                                 Classes="ghost"
                                 Command="{Binding CancelCommand}" />
-                        <Button behaviors:AutoFocus.OnOpen="True" Content="{Binding Localization[Common.Save]}"
+                        <Button behaviors:AutoFocus.OnOpen="{Binding !IsMissingStart}" Content="{Binding Localization[Common.Save]}"
                                 Classes="accent"
                                 Command="{Binding ConfirmCommand}" />
                     </StackPanel>
@@ -55,7 +55,18 @@
                 <StackPanel Margin="22,18" Spacing="14">
 
                     <!-- Chip number, read-only, shown as a plain line above the editable fields -->
-                    <TextBlock Text="{Binding ChipLine}" FontWeight="Medium" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding ChipLine}" FontWeight="Medium" />
+                        <!-- Whose course the punches complete -->
+                        <TextBlock Text="{Binding MatchText}" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasMatchText}" />
+                    </StackPanel>
+
+                    <!-- The auto-read's prompt for a runner without a start time -->
+                    <Border IsVisible="{Binding IsMissingStart}" Background="{DynamicResource AccentSurface}"
+                            CornerRadius="8" Padding="12,8">
+                        <TextBlock Text="{Binding Localization[FinishRead.MissingStart.Hint]}" TextWrapping="Wrap" />
+                    </Border>
 
                     <!-- Reassign chip holder + the holder's group on the day (hidden while there is no
                          holder, e.g. an unknown chip left unassigned, or the new-participant form is open). -->
@@ -68,7 +79,7 @@
                                       HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="dialogs:ReassignOption">
-                                        <TextBlock Text="{Binding Label}" />
+                                        <TextBlock Text="{Binding Label}" Classes.muted="{Binding HasFinished}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </controls:SearchableComboBox>
@@ -201,6 +212,7 @@
                         <StackPanel Grid.Column="0" Spacing="6">
                             <TextBlock Text="{Binding StartLabel}" Classes="label" />
                             <TextBox Text="{Binding StartTimeText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     behaviors:AutoFocus.OnOpen="{Binding IsMissingStart}"
                                      behaviors:NumericInput.Time="True" PlaceholderText="—" />
                             <!-- The holder's start by the start protocol, for comparison (read-only). -->
                             <TextBlock Text="{Binding ProtocolStartText}" Classes="subtitle"

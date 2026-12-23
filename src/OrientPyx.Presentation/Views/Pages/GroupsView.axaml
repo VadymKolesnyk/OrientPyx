@@ -45,40 +45,56 @@
                         <TextBlock Text="{Binding Localization[Import]}" />
                     </StackPanel>
                 </Button>
-                <Button Name="ExportCoursesButton" Classes="ghost" Click="OnExportCoursesClick"
-                        Margin="0,0,8,8"
-                        ToolTip.Tip="{Binding Localization[Groups.ExportCourses.Hint]}">
+                <!-- «Дії ▾»: what a competition needs once or twice -->
+                <Button Name="ActionsButton" Classes="ghost" Margin="0,0,8,8">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                        <controls:Icon Kind="Upload" Size="15" />
-                        <TextBlock Text="{Binding Localization[Groups.ExportCourses]}" />
+                        <TextBlock Text="{Binding Localization[Participants.ActionsMenu]}" />
+                        <controls:Icon Kind="ChevronDown" Size="12" />
                     </StackPanel>
-                </Button>
-                <Button Command="{Binding RecalculateAgeWindowsCommand}" Classes="ghost"
-                        Margin="0,0,8,8"
-                        IsEnabled="{Binding !IsDayLocked}"
-                        ToolTip.Tip="{Binding Localization[Groups.RecalcAge.Hint]}">
-                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                        <controls:Icon Kind="RefreshCw" Size="15" />
-                        <TextBlock Text="{Binding Localization[Groups.RecalcAge]}" />
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding ReorderGroupsCommand}" Classes="ghost"
-                        Margin="0,0,8,8"
-                        IsEnabled="{Binding !IsDayLocked}"
-                        ToolTip.Tip="{Binding Localization[Groups.Order.ButtonHint]}">
-                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                        <controls:Icon Kind="ListOrdered" Size="15" />
-                        <TextBlock Text="{Binding Localization[Groups.Order]}" />
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding PullAllGroupsCommand}" Classes="ghost"
-                        Margin="0,0,8,8"
-                        IsEnabled="{Binding !IsDayLocked}"
-                        ToolTip.Tip="{Binding Localization[Groups.PullAll.Hint]}">
-                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                        <controls:Icon Kind="Upload" Size="15" />
-                        <TextBlock Text="{Binding Localization[Groups.PullAll]}" />
-                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <LayoutTransformControl>
+                                <LayoutTransformControl.LayoutTransform>
+                                    <ScaleTransform ScaleX="{ReflectionBinding Scale, Source={StaticResource UiScale}}"
+                                                    ScaleY="{ReflectionBinding Scale, Source={StaticResource UiScale}}" />
+                                </LayoutTransformControl.LayoutTransform>
+                                <StackPanel Spacing="2" Margin="4" MinWidth="280">
+                                    <Button Click="OnPullAllGroupsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            IsEnabled="{Binding !IsDayLocked}"
+                                            ToolTip.Tip="{Binding Localization[Groups.PullAll.Hint]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:Icon Kind="Upload" Size="16" />
+                                            <TextBlock Text="{Binding Localization[Groups.PullAll]}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="OnReorderGroupsClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            IsEnabled="{Binding !IsDayLocked}"
+                                            ToolTip.Tip="{Binding Localization[Groups.Order.ButtonHint]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:Icon Kind="ListOrdered" Size="16" />
+                                            <TextBlock Text="{Binding Localization[Groups.Order]}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="OnRecalculateAgeClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            IsEnabled="{Binding !IsDayLocked}"
+                                            ToolTip.Tip="{Binding Localization[Groups.RecalcAge.Hint]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:Icon Kind="RefreshCw" Size="16" />
+                                            <TextBlock Text="{Binding Localization[Groups.RecalcAge]}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Separator Margin="0,4" />
+                                    <Button Click="OnExportCoursesClick" Classes="menu" HorizontalAlignment="Stretch"
+                                            ToolTip.Tip="{Binding Localization[Groups.ExportCourses.Hint]}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:Icon Kind="Upload" Size="16" />
+                                            <TextBlock Text="{Binding Localization[Groups.ExportCourses]}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </LayoutTransformControl>
+                        </Flyout>
+                    </Button.Flyout>
                 </Button>
                 <Button Command="{Binding AddGroupCommand}" Classes="accent"
                         Margin="0,0,0,8"

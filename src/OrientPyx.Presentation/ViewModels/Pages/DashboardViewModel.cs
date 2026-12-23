@@ -34,6 +34,14 @@ public enum DashboardQuickAction
     MonitorResults,
     OnlineResults,
     DayReadiness,
+    ControlPoints,
+}
+
+/// <summary>One step of «Підготовка дня»: a tick or its number, and where a click leads.</summary>
+public sealed record DashboardPreparationStep(
+    int Number, string Title, string Detail, bool Done, DashboardQuickAction Action)
+{
+    public bool HasDetail => Detail.Length > 0;
 }
 
 /// <summary>One finish-status badge on the «Фінішувало» tile: a language-neutral status code (OK, MP,
@@ -80,6 +88,31 @@ public sealed partial class DashboardViewModel : PageViewModelBase
 
     /// <summary>Selectable competition days for the day picker.</summary>
     public ObservableCollection<DayOption> DayOptions { get; } = [];
+
+    /// <summary>«Підготовка дня» until the first finish: control points → groups → participants → chips → starts.</summary>
+    public IReadOnlyList<DashboardPreparationStep> PreparationSteps =>
+        Info.Preparation.Select((s, i) => new DashboardPreparationStep(
+            i + 1,
+            Localization.Get("Dashboard.Prepare." + s.Kind),
+            s.Done || s.Problems == 0
+                ? string.Empty
+                : string.Format(System.Globalization.CultureInfo.CurrentCulture, Localization.Get("Dashboard.Prepare.Problems"), s.Problems),
+            s.Done,
+            s.Kind switch
+            {
+                PreparationStepKind.ControlPoints => DashboardQuickAction.ControlPoints,
+                PreparationStepKind.Groups => DashboardQuickAction.Groups,
+                PreparationStepKind.Chips when s.Problems > 0 && Info.WithoutChip > 0 => DashboardQuickAction.ParticipantsWithoutChip,
+                PreparationStepKind.Starts => DashboardQuickAction.Draw,
+                _ => DashboardQuickAction.Participants
+            })).ToList();
+
+    public bool HasPreparationSteps => Info.Preparation.Count > 0;
+
+    /// <summary>Red only when there is somebody to fix.</summary>
+    public bool HasWithoutChip => Info.WithoutChip > 0;
+
+    public bool HasWithoutGroup => Info.WithoutGroup > 0;
 
     /// <summary>Per-status finisher badges shown under the big «Фінішувало» number (OK, MP, OVT, DNF…).</summary>
     public ObservableCollection<DashboardStatusBadge> FinishedBadges { get; } = [];
@@ -135,7 +168,8 @@ public sealed partial class DashboardViewModel : PageViewModelBase
             OnPropertyChanged(nameof(OnCourseLastStartLabel));
             OnPropertyChanged(nameof(ReadinessText));
             OnPropertyChanged(nameof(ReadinessDetail));
-        OnPropertyChanged(nameof(HasReadinessDetail));
+            OnPropertyChanged(nameof(HasReadinessDetail));
+            OnPropertyChanged(nameof(PreparationSteps));
         };
 
         // Ticks only while the dashboard is the shown page (see Start/StopAutoRefresh). A short
@@ -261,8 +295,13 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     /// <summary>Only warnings.</summary>
     public bool ReadinessHasOnlyWarnings => Info.ReadinessErrors == 0 && Info.ReadinessWarnings > 0;
 
+    private bool ReadinessHasNoProblems => Info.ReadinessErrors == 0 && Info.ReadinessWarnings == 0;
+
+    /// <summary>Nobody is on the day yet, so there is nothing to check: «Ще немає даних» instead of «Усе готово».</summary>
+    public bool ReadinessHasNoData => ReadinessHasNoProblems && Info.ParticipantsToday == 0;
+
     /// <summary>Nothing to fix.</summary>
-    public bool ReadinessIsClean => Info.ReadinessErrors == 0 && Info.ReadinessWarnings == 0;
+    public bool ReadinessIsClean => ReadinessHasNoProblems && !ReadinessHasNoData;
 
     /// <summary>Reminders (not problems): a small line under «Усе готово».</summary>
     public string ReadinessReminderText
@@ -286,12 +325,16 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     public bool HasReadinessDetail => ReadinessDetail.Length != 0;
 
     /// <summary>The tile's big text: the problem count, or «Усе готово».</summary>
-    public string ReadinessText => ReadinessIsClean
+    public string ReadinessText => ReadinessHasNoData
+        ? Localization.Get("Dashboard.Stat.Readiness.NoData")
+        : ReadinessIsClean
         ? Localization.Get("Dashboard.Stat.Readiness.None")
         : (Info.ReadinessErrors + Info.ReadinessWarnings).ToString(System.Globalization.CultureInfo.CurrentCulture);
 
     /// <summary>«помилок X · попереджень Y»; empty with none.</summary>
-    public string ReadinessDetail => ReadinessIsClean
+    public string ReadinessDetail => ReadinessHasNoData
+        ? Localization.Get("Dashboard.Stat.Readiness.NoData.Detail")
+        : ReadinessIsClean
         ? ReadinessReminderText
         : string.Format(Localization.Get("Dashboard.Stat.Readiness.Detail"), Info.ReadinessErrors, Info.ReadinessWarnings);
 
@@ -366,6 +409,8 @@ public sealed partial class DashboardViewModel : PageViewModelBase
     private void QuickAction(DashboardQuickAction action)
         => QuickActionRequested?.Invoke(this, action);
 
+    private IReadOnlyList<PreparationStep> _shownPreparation = [];
+
     partial void OnInfoChanged(DashboardInfo value)
     {
         OnPropertyChanged(nameof(DisciplineName));
@@ -381,9 +426,19 @@ public sealed partial class DashboardViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ReadinessHasErrors));
         OnPropertyChanged(nameof(ReadinessHasOnlyWarnings));
         OnPropertyChanged(nameof(ReadinessIsClean));
+        OnPropertyChanged(nameof(ReadinessHasNoData));
         OnPropertyChanged(nameof(ReadinessText));
         OnPropertyChanged(nameof(ReadinessDetail));
         OnPropertyChanged(nameof(HasReadinessDetail));
+        OnPropertyChanged(nameof(HasPreparationSteps));
+        OnPropertyChanged(nameof(HasWithoutChip));
+        OnPropertyChanged(nameof(HasWithoutGroup));
+        // The page reloads every few seconds: rebuild the step buttons only when something in them changed.
+        if (!value.Preparation.SequenceEqual(_shownPreparation))
+        {
+            _shownPreparation = value.Preparation;
+            OnPropertyChanged(nameof(PreparationSteps));
+        }
 
         FinishedBadges.Clear();
         foreach (var s in value.FinishedByStatus)

@@ -66,6 +66,8 @@ public sealed class FinishReadRowViewModel : ObservableObject
         [nameof(ElapsedTooltip)] = ElapsedTooltip,
         [nameof(IsKnown)] = IsKnown,
         [nameof(IsUnknown)] = IsUnknown,
+        [nameof(IsRowAlert)] = IsRowAlert,
+        [nameof(CanSwapChips)] = CanSwapChips,
         [nameof(ParticipantNumber)] = ParticipantNumber,
         [nameof(FullName)] = FullName,
         [nameof(GroupName)] = GroupName,
@@ -121,7 +123,9 @@ public sealed class FinishReadRowViewModel : ObservableObject
 
     /// <summary>Result (finish − start) as "H:mm:ss" (with the tenths that break a tie of seconds with another
     /// place), or blank when either time is unknown.</summary>
-    public string ElapsedText => ShownTime.Result(_row.Elapsed, _row.TimeDecimals);
+    public string ElapsedText => _row.FinishBeforeStart
+        ? _localization.Get(ParticipantDayResult.FinishBeforeStartReason)
+        : ShownTime.Result(_row.Elapsed, _row.TimeDecimals);
 
     /// <summary>What the group's «зняті перегони» took off this read-out (already out of the result).</summary>
     public NeutralDeduction Neutral => _row.Neutral;
@@ -134,6 +138,8 @@ public sealed class FinishReadRowViewModel : ObservableObject
     {
         get
         {
+            if (_row.FinishBeforeStart)
+                return FinishBeforeStartHint;
             var clock = ClockOffsetTexts.Applied(_row.ClockOffsets, _localization);
             if (!_row.Neutral.Any || _row.Elapsed is not { } elapsed)
                 return clock;
@@ -160,6 +166,19 @@ public sealed class FinishReadRowViewModel : ObservableObject
 
     /// <summary>True for an unrecognised chip — drives the row's red highlight.</summary>
     public bool IsUnknown => !_row.IsKnown;
+
+    /// <summary>The whole row is highlighted: an unknown chip, or a run that finished before it started.</summary>
+    /// <summary>Relay: the exchange of chips with the previous leg offered in «Дії»; null = no button.</summary>
+    public RelayChipSwap? ChipSwap => _row.ChipSwap;
+
+    public bool CanSwapChips => _row.ChipSwap is not null;
+
+    public bool IsRowAlert => IsUnknown || _row.FinishBeforeStart;
+
+    // What to check: the start time, or in a relay (leg 2 and on) the chips of the two legs.
+    private string FinishBeforeStartHint => _localization.Get(_row.RelayLeg is > 1
+        ? "FinishRead.FinishBeforeStart.RelayHint"
+        : "FinishRead.FinishBeforeStart.Hint");
 
     /// <summary>Participant bib number when known; otherwise blank.</summary>
     public string ParticipantNumber => _row.ParticipantNumber;
@@ -288,6 +307,7 @@ public sealed class FinishReadRowViewModel : ObservableObject
     public StatusHighlight Highlight => _row.Status switch
     {
         FinishStatus.Mp => StatusHighlight.MissingPunch,
+        FinishStatus.None or FinishStatus.Ok when _row.FinishBeforeStart => StatusHighlight.OtherIssue,
         FinishStatus.None or FinishStatus.Ok => StatusHighlight.None,
         _ => StatusHighlight.OtherIssue,
     };
@@ -306,7 +326,7 @@ public sealed class FinishReadRowViewModel : ObservableObject
         FinishStatus.Dnf => _localization.Get("FinishRead.Status.Full.Dnf"),
         FinishStatus.Dns => _localization.Get("FinishRead.Status.Full.Dns"),
         FinishStatus.Dsq => _localization.Get("FinishRead.Status.Full.Dsq"),
-        _ => string.Empty,
+        _ => _row.FinishBeforeStart ? FinishBeforeStartHint : string.Empty,
     };
 
     /// <summary>

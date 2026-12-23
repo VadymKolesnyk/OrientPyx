@@ -232,7 +232,7 @@ internal sealed class SheetHeaderPanel : Grid
     // band-drag handle (sort button excluded so its click sorts rather than drags).
     private Border BuildHeaderText(string text, SheetColumn column, SheetBand band, int bandIndex)
     {
-        var inner = BuildLabelWithSort(text, column);
+        var inner = BuildLabelWithSort(column.ShortHeader ?? text, column, text);
         // Left-only padding: the sort button must reach the column's right edge (matching the banner);
         // a symmetric right pad would leave a gap between it and the resize grip. Transparent so the
         // whole cell (incl. empty space) is hit-testable for the drag.
@@ -398,7 +398,8 @@ internal sealed class SheetHeaderPanel : Grid
         };
         var bannerText = new SheetHeaderLabel
         {
-            Text = band.Header,
+            // One merged column is as narrow as its value; the days under an open band leave room for the full name.
+            Text = band is { IsCollapsed: true, Columns: [{ ShortHeader: { } shortName }, ..] } ? shortName : band.Header,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 0, 4, 0),

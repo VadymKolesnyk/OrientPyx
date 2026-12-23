@@ -7,7 +7,7 @@ paths:
 
 ## Mass start («Масовий старт»)
 
-«Старт → Масовий старт» (`MassStartDrawViewModel` / `MassStartDrawView`, beside the two draws): one start per group,
+«Старт → Жеребкування → Масовий старт» (`MassStartDrawViewModel` / `MassStartDrawView`, a tab beside the two draws): one start per group,
 no minutes drawn. A row per group of the day (checkbox, «Поточний старт», editable «Старт»); with a relay on the day
 also «Етапів» and one «Перезапуск етапу N» column per leg 2…(longest relay) — `Restarts[i]` cells, disabled where the
 group has no such leg. Nothing is written until «Призначити старт» → `ICompetitionEditorService.ApplyMassStartAsync`
@@ -18,6 +18,16 @@ values are page memory per day (`DrawSettingsKind.MassStart`, `DrawGroupRowSetti
 remembered seeds from the competition (relay settings, else the runners' common start). Tests: `Core/MassStartTests`.
 This page is the only editor of a relay's mass start and restarts: the «Групи» relay strip edits legs, restart ranking
 and leg courses only, and its save re-reads the group's relay settings first so it never writes back stale ones.
+
+## One «Жеребкування» with three tabs
+
+«Старт → Жеребкування» (`OpenStartDrawCommand`) opens the tab used last on this computer (`IUiPreferencesService.StartDrawWay`:
+`Lanes` | `Classic` | `MassStart`); there is no menu item for the mass start. The tab strip on top of the three pages is
+`DrawMethodSwitchView` over the shared `DrawMethodSwitchViewModel` — a `TabControl` with empty tabs, a click opens the tab's page.
+A readiness problem or the assistant asking for the draw never lands on the mass start tab (`OpenMinuteDrawAsync`). The pages
+(`DrawViewModel`, `ClassicDrawViewModel`, `MassStartDrawViewModel`) and their per-day settings stay separate. When runners of the day are already read out,
+`DrawRunQuestion` asks first: «Лише без старту» (`BusinessLogic/Services/DrawRerun`: only units with no start, after the last start of
+their lane / group) or «Жеребкувати всіх». Tests: `Core/SecretaryFlowTests`, `Ui/ClassicDrawUiTests`.
 
 ## Seeding and handicap («Посів», «Гандикап»)
 

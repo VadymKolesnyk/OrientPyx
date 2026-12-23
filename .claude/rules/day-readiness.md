@@ -10,7 +10,8 @@ paths:
 
 «Старт → Перевірка готовності дня» (first item of «Старт»; `DayReadinessViewModel` / `DayReadinessView`) lists every
 problem of the session day's data, errors first, each row with «Перейти» (+ F8) to the page it is fixed on; the
-dashboard's «Проблеми дня» tile counts it (`DashboardInfo.ReadinessErrors/Warnings`, red / amber / «Усе готово»).
+dashboard's «Проблеми дня» tile counts it (`DashboardInfo.ReadinessErrors/Warnings`, red / amber / «Усе готово»; a day with nobody on it: «Ще немає даних»,
+`DayReadiness.HasParticipants`).
 
 - **Logic**: `BusinessLogic/Services/Readiness/DayReadinessChecker` (pure, public, built by `CompetitionEditorService`
   like `_calculator`) over one `EventDaySnapshot` + the custom-field defs + the local «Тип відмітки»
@@ -33,6 +34,10 @@ dashboard's «Проблеми дня» tile counts it (`DashboardInfo.Readiness
   group), `MixedScoringTeam` / `ScoringTeamTooLarge` (only for standings counting the day; `DayReadinessInput.Standings`),
   `RelayAgeSumTooLow` / `RelayWithoutWoman` (`RelayComposition`, the same as the «Склад» column on «Команди»;
   `DayReadinessInput.CompetitionYear` = the competition's start year).
+- **Scoring formats** (warnings): `ControlPointsWithoutPoints` (every control of the day is worth 0 while a group's format
+  `UsesControlPointPoints`), `GroupWithoutTimeLimit` (such a group with no «Контр. час»), `RunnerWithoutTeam` (a rogaine runner in no team).
+- **«Підготовка дня»** on the dashboard: `Readiness/PreparationSteps.Build` ticks controls → groups → participants → chips → starts from
+  the same check (`DashboardInfo.Preparation`); shown until the first finish.
 - **Deliberately not checked** (user decisions 2026-11-24): disabled controls, finish read-outs, payment / check-in.
   «Без чіпа» is a warning. Start times: nobody on the day has one → one `DayWithoutStarts` (start station or no draw
   yet); else per group (`GroupWithoutStarts` / relay `RelayNoMassStart`) and per runner (`NoStartTime`); a format whose

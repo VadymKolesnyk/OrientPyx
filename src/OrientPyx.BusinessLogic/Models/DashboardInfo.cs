@@ -7,6 +7,20 @@ namespace OrientPyx.BusinessLogic.Models;
 /// many of the day's finishers carry it. Only statuses with a non-zero count are produced.</summary>
 public sealed record DashboardStatusCount(FinishStatus Status, int Count);
 
+/// <summary>A step of preparing the day, in the order they are done.</summary>
+public enum PreparationStepKind
+{
+    ControlPoints,
+    Groups,
+    Participants,
+    Chips,
+    Starts
+}
+
+/// <summary>One preparation step: done, or how many problems of the readiness check are left in it (0 while it has no data
+/// at all).</summary>
+public sealed record PreparationStep(PreparationStepKind Kind, bool Done, int Problems);
+
 /// <summary>
 /// Snapshot shown on the dashboard («Панель»): an overview of the selected competition and the
 /// current day, with live counts (participants, groups, rental chips, finish read-outs and run
@@ -76,6 +90,9 @@ public sealed class DashboardInfo
     /// <summary>Reminders of the check (not problems: they do not change the tile's colour or «Усе готово»).</summary>
     public int ReadinessInfos { get; init; }
 
+    /// <summary>The day's preparation steps; empty once somebody has finished (preparing is over).</summary>
+    public IReadOnlyList<PreparationStep> Preparation { get; init; } = [];
+
     // --- Finish read & results (current day)
     /// <summary>Read-out rows logged for the current day.</summary>
     public int ReadoutsToday { get; init; }
@@ -86,12 +103,12 @@ public sealed class DashboardInfo
     /// <summary>Day members with a result but a problem status (MP / OVT / DNF / DSQ …).</summary>
     public int FinishedWithProblem { get; init; }
 
-    /// <summary>Total day members who finished — anyone with a non-blank status (OK plus every problem
-    /// status). The big number on the «Фінішувало» tile; <see cref="FinishedByStatus"/> breaks it down.</summary>
+    /// <summary>Day members who came to the finish: read out, or given OK / MP / OVT by hand — not one only marked DNS / DNF /
+    /// DSQ. The big number on the «Фінішувало» tile.</summary>
     public int FinishedTotal { get; init; }
 
     /// <summary>Per-status breakdown of the day's finishers (OK, MP, OVT, DNF, DNS, DSQ …), only statuses
-    /// with a non-zero count, in enum order. Sums to <see cref="FinishedTotal"/>.</summary>
+    /// with a non-zero count, in enum order. A runner marked DNS is here but not in <see cref="FinishedTotal"/>.</summary>
     public IReadOnlyList<DashboardStatusCount> FinishedByStatus { get; init; } = [];
 
     /// <summary>

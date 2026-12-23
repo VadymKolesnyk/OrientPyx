@@ -14,6 +14,9 @@ public enum BackupKind
 
     /// <summary>Made by «Зробити копію зараз»: «… [вручну].opyx».</summary>
     Manual,
+
+    /// <summary>Made before the day's read-outs are cleared: «… [перед очищенням].opyx».</summary>
+    BeforeClear,
 }
 
 /// <summary>One backup file in the backup folder.</summary>

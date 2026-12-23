@@ -70,6 +70,25 @@ public partial class FinishReadView : UserControl
         _vm?.OpenClockOffsetsCommand.Execute(null);
     }
 
+    // «Ще ▾» items.
+    private void OnPrintSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.OpenPrintSettingsCommand.Execute(null);
+    }
+
+    private void OnAlertSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.OpenAlertSettingsCommand.Execute(null);
+    }
+
+    private void OnClearReadoutsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.ClearReadoutsCommand.Execute(null);
+    }
+
     private static void CloseContainingFlyout(object? sender)
     {
         if (sender is Visual visual
@@ -198,7 +217,7 @@ public partial class FinishReadView : UserControl
         if (e.PropertyName is nameof(FinishSplitsViewModel.IsDockedRight)
             or nameof(FinishSplitsViewModel.HasData))
             ArrangeSplit();
-        if (e.PropertyName is nameof(FinishSplitsViewModel.IsOrdered)
+        if (e.PropertyName is nameof(FinishSplitsViewModel.IsOrdered) or nameof(FinishSplitsViewModel.IsDockedRight)
             or nameof(FinishSplitsViewModel.HasData))
             SeedPassageColumns();
     }
@@ -212,7 +231,10 @@ public partial class FinishReadView : UserControl
             return;
 
         // Clamp to a sane range so a stale/odd preference can't collapse the column.
-        var width = _vm.Splits.PrescribedWidth is > 160 and < 1200 ? _vm.Splits.PrescribedWidth : 320d;
+        var width = _vm.Splits.PrescribedWidth is > 160 and < 1200 ? _vm.Splits.PrescribedWidth : SplitsDefaults.PrescribedWidth;
+        // Beside the log the panel is narrow: until the judge drags the column, it leaves the passage room for its leg times.
+        if (_vm.Splits.IsDockedRight && Math.Abs(width - SplitsDefaults.PrescribedWidth) < 1)
+            width = Math.Clamp(_vm.Splits.PanelSize - 314, 160, width);
         OrderedArea.ColumnDefinitions[2].Width = new GridLength(width, GridUnitType.Pixel);
     }
 
@@ -305,7 +327,7 @@ public partial class FinishReadView : UserControl
         var builder = new SheetColumnBuilder(_vm.Localization)
             // The running sequence number stays out of the search box: typing a bib or chip number must not
             // also match every row whose «Id» happens to contain those digits.
-            .Text("FinishRead.Col.Id", nameof(FinishReadRowViewModel.Order), minWidth: 60)
+            .Text("FinishRead.Col.Id", nameof(FinishReadRowViewModel.Order), width: 68)
             .NotSearchable()
             // Tint the sequence-number («Id») cell from the finish status: red for a missing punch (MP),
             // yellow for any other non-OK status (OVT/DNF/DNS/DSQ), with a tooltip explaining why — so a
@@ -319,11 +341,14 @@ public partial class FinishReadView : UserControl
             .CellTint(nameof(FinishReadRowViewModel.CollectRentalChip), CollectRentalBrush,
                       nameof(FinishReadRowViewModel.CollectRentalChipTooltip))
             // A relay leg started from the group's restart says so on hover.
-            .Text("FinishRead.Col.StartTime", nameof(FinishReadRowViewModel.StartTimeText), minWidth: 110,
+            .Text("FinishRead.Col.StartTime", nameof(FinishReadRowViewModel.StartTimeText), width: 100,
                   toolTipPath: nameof(FinishReadRowViewModel.StartTimeTooltip))
-            .Text("FinishRead.Col.FinishTime", nameof(FinishReadRowViewModel.FinishTimeText), minWidth: 110)
+            .Text("FinishRead.Col.FinishTime", nameof(FinishReadRowViewModel.FinishTimeText), width: 100)
             .Text("FinishRead.Col.ResultTime", nameof(FinishReadRowViewModel.ElapsedText), minWidth: 110,
-                  toolTipPath: nameof(FinishReadRowViewModel.ElapsedTooltip));
+                  toolTipPath: nameof(FinishReadRowViewModel.ElapsedTooltip))
+            // Status: short code (OK/MP/OVT/DNF) with the MP detail as a tooltip — beside the result, in view on a laptop.
+            .Custom("FinishRead.Col.Status", BuildStatusCell, width: 90,
+                    sortPath: nameof(FinishReadRowViewModel.StatusText));
 
         // «Бали»: only on point-scoring days (rogaine, or a group overriding to one). With an over-time penalty or a
         // «Бонус» the cell spells the sum out («9 (10 − 3 + 2)») and the hover lists the parts; it sorts by the total.
@@ -333,7 +358,7 @@ public partial class FinishReadView : UserControl
                          toolTipPath: nameof(FinishReadRowViewModel.ScoreTooltip));
 
         builder
-            .Text("FinishRead.Col.Number", nameof(FinishReadRowViewModel.ParticipantNumber), minWidth: 80)
+            .Text("FinishRead.Col.Number", nameof(FinishReadRowViewModel.ParticipantNumber), width: 90)
             .Text("FinishRead.Col.FullName", nameof(FinishReadRowViewModel.FullName), minWidth: 220);
 
         // «Команда»: only on a day with relay teams — the runner's team name.
@@ -344,15 +369,12 @@ public partial class FinishReadView : UserControl
             // A relay leg's named course follows the group: «Ч21 · B».
             .Text("FinishRead.Col.Group", nameof(FinishReadRowViewModel.GroupName), minWidth: 140)
             // Place: 1-based rank within the group (blank when none), with a gold/silver/bronze badge on the podium.
-            .Custom("FinishRead.Col.Place", BuildPlaceCell, minWidth: 70,
+            .Custom("FinishRead.Col.Place", BuildPlaceCell, width: 90,
                     sortPath: nameof(FinishReadRowViewModel.PlaceText))
             // Gap: loss to the group leader («Відставання»), blank for the leader / unplaced rows.
             .Text("FinishRead.Col.Gap", nameof(FinishReadRowViewModel.GapText), minWidth: 100)
-            // Status: short code (OK/MP/OVT/DNF) with the MP detail as a tooltip.
-            .Custom("FinishRead.Col.Status", BuildStatusCell, minWidth: 80,
-                    sortPath: nameof(FinishReadRowViewModel.StatusText))
             // Actions: edit + print-splits buttons per row.
-            .Custom("FinishRead.Col.Actions", BuildActionsCell, width: 96)
+            .Custom("FinishRead.Col.Actions", BuildActionsCell, width: _vm.ShowTeamColumn ? 124 : 96)
             .Bands;
     }
 
@@ -406,13 +428,35 @@ public partial class FinishReadView : UserControl
                 _vm!.PrintRowCommand.Execute(row);
         };
 
+        // Relay: the chips of this leg and the previous one look swapped — exchange them.
+        var swap = new Button
+        {
+            Classes = { "ghost", "small" },
+            Padding = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Content = new PathIcon
+            {
+                // Two opposite arrows.
+                Data = Avalonia.Media.Geometry.Parse("M7,4 L2,9 L7,14 V11 H17 V7 H7 Z M17,10 V13 H7 V17 H17 V20 L22,15 Z"),
+                Width = 15,
+                Height = 15
+            },
+            [ToolTip.TipProperty] = _vm!.Localization.Get("FinishRead.SwapChips.Tooltip"),
+            [!IsVisibleProperty] = new Binding(nameof(FinishReadRowViewModel.CanSwapChips)),
+        };
+        swap.Click += (_, _) =>
+        {
+            if (swap.DataContext is FinishReadRowViewModel row)
+                _vm!.SwapLegChipsCommand.Execute(row);
+        };
+
         return new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 4,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { edit, print }
+            Children = { swap, edit, print }
         };
     }
 

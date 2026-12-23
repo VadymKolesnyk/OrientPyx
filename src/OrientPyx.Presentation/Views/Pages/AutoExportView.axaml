@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:pages="using:OrientPyx.Presentation.ViewModels.Pages"
+             xmlns:views="using:OrientPyx.Presentation.Views.Pages"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
              mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="640"
              x:Class="OrientPyx.Presentation.Views.Pages.AutoExportView"
@@ -30,174 +31,158 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <ScrollViewer>
+        <StackPanel Spacing="16" Margin="0,12,0,0">
 
-        <!-- Header -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-            <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Text="{Binding Title}" Classes="h1" />
-                <TextBlock Text="{Binding Text}" Classes="muted" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Button Classes="help" VerticalAlignment="Center"
-                        Command="{Binding ShowHelpCommand}"
-                        ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
-                <controls:DaySelector VerticalAlignment="Center"
-                                      ShowDays="{Binding ShowDaySelector}"
-                                      ShowLock="False"
-                                      IsDayLocked="{Binding IsDayLocked}"
-                                      LockTooltip="{Binding Localization[DayLock.Lock.Tooltip]}"
-                                      UnlockTooltip="{Binding Localization[DayLock.Unlock.Tooltip]}"
-                                      SearchWatermark="{Binding Localization[Common.Search]}"
-                                      DayOptions="{Binding DayOptions}"
-                                      SelectedDay="{Binding SelectedDay, Mode=TwoWay}" />
-            </StackPanel>
-        </Grid>
+            <!-- This computer's settings: locked while the export runs (a run keeps what it was started with). -->
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Localization[AutoExport.Settings.Title]}" Classes="h2"
+                                   VerticalAlignment="Center" />
+                        <Button Classes="help"
+                                Command="{Binding $parent[views:OnlineResultsView].((pages:OnlineResultsViewModel)DataContext).ShowBlockHelpCommand}"
+                                CommandParameter="Help.OnlineResults.AutoExport"
+                                ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                    </StackPanel>
 
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Spacing="16">
+                    <TextBlock Text="{Binding Localization[AutoExport.Hint]}" Classes="muted" TextWrapping="Wrap" />
 
-                <!-- This computer's settings: locked while the export runs (a run keeps what it was started with). -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="{Binding Localization[AutoExport.Settings.Title]}" Classes="h2" />
-
-                        <StackPanel Spacing="14" IsEnabled="{Binding IsStopped}">
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding Localization[AutoExport.Folder]}" Classes="label" />
-                                <Grid ColumnDefinitions="*,Auto" >
-                                    <TextBox Grid.Column="0" x:Name="FolderBox"
-                                             Text="{Binding Folder, Mode=TwoWay}"
-                                             PlaceholderText="{Binding Localization[AutoExport.Folder.Placeholder]}" />
-                                    <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
-                                            Click="OnPickFolderClick"
-                                            Content="{Binding Localization[AutoExport.Browse]}" />
-                                </Grid>
-                            </StackPanel>
-
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding Localization[AutoExport.Write]}" Classes="label" />
-                                <!-- TextBlock content: a «_» of the prefix is not an access key. -->
-                                <CheckBox IsChecked="{Binding WriteResults, Mode=TwoWay}">
-                                    <TextBlock Text="{Binding ResultsLabel}" />
-                                </CheckBox>
-                                <CheckBox IsChecked="{Binding WriteStartList, Mode=TwoWay}">
-                                    <TextBlock Text="{Binding StartListLabel}" />
-                                </CheckBox>
-                            </StackPanel>
-
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding Localization[AutoExport.Prefix]}" Classes="label" />
-                                <TextBox Text="{Binding Prefix, Mode=TwoWay}" MaxWidth="260" HorizontalAlignment="Left"
-                                         MinWidth="200" />
-                            </StackPanel>
-
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding Localization[AutoExport.Interval]}" Classes="label" />
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <!-- A custom +/- stepper, not NumericUpDown (its Windows automation peer crashes on spin). -->
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <Button Content="−" Command="{Binding DecrementIntervalCommand}" Classes="ghost stepper" />
-                                        <TextBlock Text="{Binding IntervalSeconds}" MinWidth="44"
-                                                   VerticalAlignment="Center" TextAlignment="Center" FontWeight="Medium" />
-                                        <Button Content="+" Command="{Binding IncrementIntervalCommand}" Classes="ghost stepper" />
-                                    </StackPanel>
-                                    <CheckBox VerticalAlignment="Center"
-                                              Content="{Binding Localization[AutoExport.OnChange]}"
-                                              IsChecked="{Binding OnChange, Mode=TwoWay}" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding Localization[AutoExport.Interval.Hint]}" Classes="muted"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding Localization[AutoExport.Command]}" Classes="label" />
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBox Grid.Column="0"
-                                             Text="{Binding CommandPath, Mode=TwoWay}"
-                                             PlaceholderText="{Binding Localization[AutoExport.Command.Path]}" />
-                                    <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
-                                            Click="OnPickProgramClick"
-                                            Content="{Binding Localization[AutoExport.Browse]}" />
-                                </Grid>
-                                <TextBox Text="{Binding CommandArguments, Mode=TwoWay}"
-                                         FontFamily="{StaticResource MonoFont}"
-                                         PlaceholderText="{Binding Localization[AutoExport.Command.Arguments]}" />
-                                <TextBlock Text="{Binding Localization[AutoExport.Command.Hint]}" Classes="muted"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
+                    <StackPanel Spacing="14" IsEnabled="{Binding IsStopped}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[AutoExport.Folder]}" Classes="label" />
+                            <Grid ColumnDefinitions="*,Auto" >
+                                <TextBox Grid.Column="0" x:Name="FolderBox"
+                                         Text="{Binding Folder, Mode=TwoWay}"
+                                         PlaceholderText="{Binding Localization[AutoExport.Folder.Placeholder]}" />
+                                <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
+                                        Click="OnPickFolderClick"
+                                        Content="{Binding Localization[AutoExport.Browse]}" />
+                            </Grid>
                         </StackPanel>
 
-                        <!-- The content is the competition's IOF settings — changed on their page. -->
-                        <WrapPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding ContentText}" Classes="muted" TextWrapping="Wrap"
-                                       VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <Button Classes="inlineaction" VerticalAlignment="Center"
-                                    Command="{Binding OpenIofSettingsCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <controls:Icon Kind="SquarePen" Size="13" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Localization[AutoExport.Content.Change]}"
-                                               VerticalAlignment="Center" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[AutoExport.Write]}" Classes="label" />
+                            <!-- TextBlock content: a «_» of the prefix is not an access key. -->
+                            <CheckBox IsChecked="{Binding WriteResults, Mode=TwoWay}">
+                                <TextBlock Text="{Binding ResultsLabel}" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding WriteStartList, Mode=TwoWay}">
+                                <TextBlock Text="{Binding StartListLabel}" />
+                            </CheckBox>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[AutoExport.Prefix]}" Classes="label" />
+                            <TextBox Text="{Binding Prefix, Mode=TwoWay}" MaxWidth="260" HorizontalAlignment="Left"
+                                     MinWidth="200" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[AutoExport.Interval]}" Classes="label" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <!-- A custom +/- stepper, not NumericUpDown (its Windows automation peer crashes on spin). -->
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Content="−" Command="{Binding DecrementIntervalCommand}" Classes="ghost stepper" />
+                                    <TextBlock Text="{Binding IntervalSeconds}" MinWidth="44"
+                                               VerticalAlignment="Center" TextAlignment="Center" FontWeight="Medium" />
+                                    <Button Content="+" Command="{Binding IncrementIntervalCommand}" Classes="ghost stepper" />
                                 </StackPanel>
-                            </Button>
-                        </WrapPanel>
+                                <CheckBox VerticalAlignment="Center"
+                                          Content="{Binding Localization[AutoExport.OnChange]}"
+                                          IsChecked="{Binding OnChange, Mode=TwoWay}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Localization[AutoExport.Interval.Hint]}" Classes="muted"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
 
-                        <TextBlock Text="{Binding Localization[AutoExport.Locked.Hint]}" Classes="muted"
-                                   TextWrapping="Wrap" IsVisible="{Binding IsRunning}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Start / stop and the state -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button Content="{Binding Localization[AutoExport.Start]}" Classes="accent"
-                                IsVisible="{Binding IsStopped}"
-                                Command="{Binding StartCommand}" />
-                        <Button Content="{Binding Localization[AutoExport.Stop]}" Classes="danger"
-                                IsVisible="{Binding IsRunning}"
-                                Command="{Binding StopCommand}" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <Ellipse Width="10" Height="10" VerticalAlignment="Center"
-                                     Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsHealthy}" />
-                            <Ellipse Width="10" Height="10" VerticalAlignment="Center"
-                                     Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsFailing}" />
-                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Localization[AutoExport.Command]}" Classes="label" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Grid.Column="0"
+                                         Text="{Binding CommandPath, Mode=TwoWay}"
+                                         PlaceholderText="{Binding Localization[AutoExport.Command.Path]}" />
+                                <Button Grid.Column="1" Classes="ghost" Margin="8,0,0,0"
+                                        Click="OnPickProgramClick"
+                                        Content="{Binding Localization[AutoExport.Browse]}" />
+                            </Grid>
+                            <TextBox Text="{Binding CommandArguments, Mode=TwoWay}"
+                                     FontFamily="{StaticResource MonoFont}"
+                                     PlaceholderText="{Binding Localization[AutoExport.Command.Arguments]}" />
+                            <TextBlock Text="{Binding Localization[AutoExport.Command.Hint]}" Classes="muted"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
-                </Border>
 
-                <!-- Log -->
-                <Border Classes="card" Padding="22">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="{Binding Localization[AutoExport.Log]}"
-                                       Classes="h2" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="ghost" Padding="8,4"
-                                    Click="OnCopyLogClick"
-                                    ToolTip.Tip="{Binding Localization[AutoExport.Log.CopyAll]}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <controls:Icon Kind="Copy" Size="15" />
-                                    <TextBlock Text="{Binding Localization[AutoExport.Log.CopyAll]}"
-                                               FontSize="12" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-                        <!-- A read-only TextBox (as on «Онлайн-результати»): the whole area selects and copies. -->
-                        <Border Classes="card" MinHeight="160" MaxHeight="260" ClipToBounds="True">
-                            <TextBox Classes="log"
-                                     Text="{Binding LogText, Mode=OneWay}"
-                                     IsReadOnly="True"
-                                     AcceptsReturn="True"
-                                     TextWrapping="Wrap"
-                                     VerticalContentAlignment="Top"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
-                        </Border>
+                    <!-- The content is the competition's IOF settings — changed on their page. -->
+                    <WrapPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding ContentText}" Classes="muted" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button Classes="inlineaction" VerticalAlignment="Center"
+                                Command="{Binding OpenIofSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <controls:Icon Kind="SquarePen" Size="13" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Localization[AutoExport.Content.Change]}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+
+                    <TextBlock Text="{Binding Localization[AutoExport.Locked.Hint]}" Classes="muted"
+                               TextWrapping="Wrap" IsVisible="{Binding IsRunning}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Start / stop and the state -->
+            <Border Classes="card" Padding="22">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button Content="{Binding Localization[AutoExport.Start]}" Classes="accent"
+                            IsVisible="{Binding IsStopped}"
+                            Command="{Binding StartCommand}" />
+                    <Button Content="{Binding Localization[AutoExport.Stop]}" Classes="danger"
+                            IsVisible="{Binding IsRunning}"
+                            Command="{Binding StopCommand}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                 Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsHealthy}" />
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                 Fill="{DynamicResource DangerBrush}" IsVisible="{Binding IsFailing}" />
+                        <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </StackPanel>
-                </Border>
+                </StackPanel>
+            </Border>
 
-            </StackPanel>
-        </ScrollViewer>
-    </Grid>
+            <!-- Log -->
+            <Border Classes="card" Padding="22">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding Localization[AutoExport.Log]}"
+                                   Classes="h2" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                Click="OnCopyLogClick"
+                                ToolTip.Tip="{Binding Localization[AutoExport.Log.CopyAll]}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <controls:Icon Kind="Copy" Size="15" />
+                                <TextBlock Text="{Binding Localization[AutoExport.Log.CopyAll]}"
+                                           FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <!-- A read-only TextBox (as on «Онлайн-результати»): the whole area selects and copies. -->
+                    <Border Classes="card" MinHeight="160" MaxHeight="260" ClipToBounds="True">
+                        <TextBox Classes="log"
+                                 Text="{Binding LogText, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
 
 </UserControl>

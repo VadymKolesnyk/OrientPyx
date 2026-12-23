@@ -69,6 +69,15 @@ public enum ReadinessKind
     /// <summary>A «знятий перегін» of a group that its course(s) no longer have: it takes nothing off.</summary>
     NeutralLegNotOnCourse,
 
+    /// <summary>A group scores control points and every КП of the day is worth nothing: everybody gets 0 points.</summary>
+    ControlPointsWithoutPoints,
+
+    /// <summary>A group that scores control points has no «Контр. час»: nobody is ever late.</summary>
+    GroupWithoutTimeLimit,
+
+    /// <summary>A rogaine runner in no team: only teams are ranked.</summary>
+    RunnerWithoutTeam,
+
     /// <summary>The day has «поправка часу станцій»: a reminder of what is entered (nothing is detected).</summary>
     ClockOffsetsActive
 }
@@ -77,6 +86,7 @@ public enum ReadinessKind
 public enum ReadinessTarget
 {
     Day,
+    ControlPoints,
     Draw,
     MassStart,
     Group,
@@ -98,7 +108,8 @@ public enum ReadinessField
     StartTime,
     CustomField,
     CourseOrder,
-    Discipline
+    Discipline,
+    TimeLimit
 }
 
 /// <summary>
@@ -151,6 +162,9 @@ public sealed record ReadinessIssue(ReadinessKind Kind, ReadinessTarget Target, 
 public sealed record DayReadiness(Guid DayId, int DayNumber, IReadOnlyList<ReadinessIssue> Issues)
 {
     public static DayReadiness Empty { get; } = new(Guid.Empty, 0, []);
+
+    /// <summary>Somebody is on the day. With nobody there is nothing to check yet, so no problems does not mean «ready».</summary>
+    public bool HasParticipants { get; init; }
 
     public int Errors => Issues.Count(i => i.Severity == ReadinessSeverity.Error);
 

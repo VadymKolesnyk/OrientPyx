@@ -123,7 +123,7 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddSingleton<IIofExportService, IofExportService>();
         // MOP 2.0 (liveresultat / OResults): one publisher per run — it remembers what the server has.
         services.AddTransient<Services.Mop.MopPublisher>();
-        // «Фініш → Автоекспорт»: the IOF files of a tick into this computer's folder (the writer is DataAccess).
+        // «Онлайн-результати → Автоекспорт»: the IOF files of a tick into this computer's folder (the writer is DataAccess).
         services.AddSingleton<IAutoExportService, Services.AutoExport.AutoExportService>();
 
         // One backup of one competition (the scheduling is Presentation's AutoBackupService).

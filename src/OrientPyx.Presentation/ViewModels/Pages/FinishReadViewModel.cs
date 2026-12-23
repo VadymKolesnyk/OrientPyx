@@ -46,6 +46,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     private readonly IUiPreferencesService _preferences;
     private readonly IToastService _toasts;
     private readonly IDesktopAlerts _alerts;
+    private readonly AutoBackupService _backups;
 
     /// <summary>The day's head count from the last load — shown under the table and in the top-bar activity.</summary>
     private FinishReadoutCounts _counts = FinishReadoutCounts.Empty;
@@ -91,10 +92,12 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         IToastService toasts,
         IDesktopAlerts alerts,
         ReadoutSourceViewModel readoutSource,
-        IUndoHistory undo)
+        IUndoHistory undo,
+        AutoBackupService backups)
         : base(localization)
     {
         UseUndo(undo);
+        _backups = backups;
         ReadoutSource = readoutSource;
         readoutSource.ModeChanged += OnReadoutSourceModeChanged;
         UseDayLock(dayLock);
@@ -119,6 +122,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         {
             RefreshCounts();
             UpdateActivityStatus();
+            RaiseAutoReadSummary();
         };
         // Live data: everything a log row and its splits are judged from.
         ObserveData(bus, session, mode,
@@ -249,7 +253,43 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     public bool ShowAutoReadDayLockedNote => IsAutoReadExpanded && IsDayLocked;
 
     partial void OnIsAutoReadExpandedChanged(bool value)
-        => OnPropertyChanged(nameof(ShowAutoReadDayLockedNote));
+    {
+        OnPropertyChanged(nameof(ShowAutoReadDayLockedNote));
+        RaiseAutoReadSummary();
+    }
+
+    // ── The folded panel's status line
+
+    /// <summary>When the running watch last logged a chip; null until its first one.</summary>
+    [ObservableProperty]
+    private DateTime? _lastReadAt;
+
+    partial void OnLastReadAtChanged(DateTime? value) => RaiseAutoReadSummary();
+    partial void OnAutoPrintEnabledChanged(bool value) => RaiseAutoReadSummary();
+    partial void OnIsAutoReadPausedChanged(bool value) => RaiseAutoReadSummary();
+
+    /// <summary>Folded while the auto-read runs: the title gives way to its state.</summary>
+    public bool ShowAutoReadSummary => AutoReadEnabled && !IsAutoReadExpanded;
+
+    public bool IsAutoReadRunning => AutoReadEnabled && !IsAutoReadPaused;
+
+    /// <summary>«Зчитка йде · event.csv · остання 10:52:40 · автодрук увімкнено».</summary>
+    public string AutoReadSummary => string.Join("  ·  ", new[]
+    {
+        Localization.Get(IsAutoReadPaused ? "FinishRead.AutoRead.Summary.Paused" : "FinishRead.AutoRead.Summary.Running"),
+        string.IsNullOrWhiteSpace(AutoReadFilePath) ? string.Empty : Path.GetFileName(AutoReadFilePath),
+        LastReadAt is { } at
+            ? string.Format(Localization.Get("FinishRead.AutoRead.Summary.Last"), at.ToString("HH:mm:ss"))
+            : Localization.Get("FinishRead.AutoRead.Summary.None"),
+        Localization.Get(AutoPrintEnabled ? "FinishRead.AutoRead.Summary.PrintOn" : "FinishRead.AutoRead.Summary.PrintOff")
+    }.Where(p => p.Length > 0));
+
+    private void RaiseAutoReadSummary()
+    {
+        OnPropertyChanged(nameof(ShowAutoReadSummary));
+        OnPropertyChanged(nameof(IsAutoReadRunning));
+        OnPropertyChanged(nameof(AutoReadSummary));
+    }
 
     // True while LoadAsync syncs SelectedDay to the session, so the setter does NOT call
     // SetCurrentDayAsync (which would re-raise SessionChanged → LoadAsync in a loop).
@@ -259,7 +299,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     [RelayCommand]
     private void ToggleAutoRead() => IsAutoReadExpanded = !IsAutoReadExpanded;
 
-    // Wipes the current day's finish-read log after a confirmation, then reloads (clearing the splits
+    // Wipes the current day's finish-read log after a confirmation and a backup copy of the competition, then reloads (clearing the splits
     // panel along with the empty selection). A no-op when no day is selected or the log is already empty.
     [RelayCommand]
     private async Task ClearReadoutsAsync()
@@ -274,7 +314,27 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         if (!confirmed)
             return;
 
+        string? copy = null;
+        try
+        {
+            copy = (await _busy.RunAsync(() => _backups.BackupBeforeClearAsync()))?.Path;
+        }
+        catch (Exception ex)
+        {
+            // A full disk, a missing folder, a lost host: the judge decides whether to clear without a copy.
+            var anyway = await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
+                Localization, "FinishRead.Clear.ConfirmTitle", "FinishRead.Clear.CopyFailed.Message", "FinishRead.Clear.WithoutCopy")
+            {
+                MessageArgs = [ex.Message]
+            });
+            if (!anyway)
+                return;
+        }
+
         await _busy.RunAsync(() => _editor.ClearFinishReadoutsAsync());
+        if (copy is not null)
+            _toasts.Show(Localization.Get("FinishRead.Clear.ConfirmTitle"),
+                string.Format(Localization.Get("FinishRead.Clear.CopySaved"), copy));
         // The rows those keys pointed at are gone; the file's records will be logged as new reads again.
         ResetSeenInFile();
         await LoadAsync();
@@ -539,6 +599,30 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         return true;
     }
 
+    // Relay: a leg that finished before the previous one — exchanges the two runners' chips after a confirmation (one
+    // undo step) and reloads, so both legs are judged anew.
+    [RelayCommand]
+    private async Task SwapLegChipsAsync(FinishReadRowViewModel? row)
+    {
+        if (row?.ChipSwap is not { } swap || !await EnsureDayEditableAsync())
+            return;
+
+        var confirmed = await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
+            Localization, "FinishRead.SwapChips.Title", "FinishRead.SwapChips.Message", "FinishRead.SwapChips.Confirm")
+        {
+            IsDestructive = false,
+            MessageArgs = [swap.Leg - 1, swap.PreviousFullName, swap.PreviousChip, swap.Leg, swap.FullName, swap.Chip]
+        });
+        if (!confirmed)
+            return;
+
+        var step = CaptureUndoAction(Localization.Get("FinishRead.SwapChips.Title"));
+        await _busy.RunAsync(() => RunUndoAsync(step, () => _editor.SwapParticipantDayChipsAsync(
+            swap.ParticipantId, swap.DayId, swap.PreviousChip, swap.Chip)));
+        _log.Action(string.Format(Localization.Get("FinishRead.SwapChips.Log"), swap.Chip, swap.PreviousChip));
+        await LoadAsync();
+    }
+
     // Opens the edit modal for a log row (the pencil in the «Дії» column): reassign the chip to another
     // participant, edit the start/finish/punch times and codes, and set a manual status. On save it
     // persists the edit (and any reassignment) and reloads so the log + splits panel reflect the change.
@@ -702,8 +786,11 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
             ResetSeenInFile();
             _autoReadDay = null;
             _autoReadEvent = null;
+            // Off: its switch is in the unfolded panel.
+            IsAutoReadExpanded = true;
         }
         RaiseAutoReadDayNote();
+        RaiseAutoReadSummary();
     }
 
     partial void OnAutoReadFilePathChanged(string value)
@@ -711,6 +798,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         if (AutoReadEnabled && !IsAutoReadPaused)
             StartAutoRead();
         UpdateActivityStatus();
+        RaiseAutoReadSummary();
     }
 
     partial void OnAutoReadIntervalSecondsChanged(int value)
@@ -747,8 +835,12 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         _autoReadDay = _session.CurrentDay;
         _autoReadEvent = _session.CurrentEvent?.FolderPath;
         RaiseAutoReadDayNote();
+        LastReadAt = null;
+        _missingStartsSkipped = false;
         StartAutoRead();
         ShowActivity();
+        // It runs: the settings fold into one status line, the log takes their room.
+        IsAutoReadExpanded = false;
     }
 
     [RelayCommand]
@@ -898,44 +990,36 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     // assign the participant — even while they're on another page. Then, only when auto-print is on:
     //   • Save   → the chip is now assigned; print the printout for that participant.
     //   • Cancel → print the printout for the unknown read as-is.
-    // Reads are handled one at a time so the modals don't stack. Runs on the poller's thread.
+    // The modals run beside the poll (EnqueueUnknownRead), one at a time: while one is open the next finishers are
+    // still logged and printed. Runs on the poller's thread.
     private async Task HandleNewReadsAsync(IReadOnlyList<Guid> readoutIds)
     {
         if (readoutIds.Count == 0)
             return;
+        var now = DateTime.Now;
+        Dispatcher.UIThread.Post(() => LastReadAt = now);
 
         // Classify each new id as known / unknown from the freshly-computed rows (of the watch's day).
         var rows = await _editor.GetFinishReadoutRowsAsync(forDayId: AutoReadDayId);
         var byId = rows.ToDictionary(r => r.Id);
 
-        // Once the operator picks "cancel for all" on any unknown read, we stop prompting for the rest of
-        // this batch — the remaining unknown reads are left unassigned and just printed as-is (if auto-print
-        // is on), exactly like a per-read Cancel.
-        var cancelledAllUnknowns = false;
         foreach (var id in readoutIds)
         {
             if (byId.TryGetValue(id, out var row) && !row.IsKnown)
             {
-                if (cancelledAllUnknowns)
-                {
-                    // Skipped by an earlier "cancel for all": leave unknown, print as-is.
-                    _log.Action(string.Format(Localization.Get("FinishRead.Unknown.LeftLog"), row.ChipNumber));
-                    await AutoPrintNewReadsAsync([id]);
-                }
-                else
-                {
-                    // The beeps go off the moment the chip is read, before its dialog opens: the auto-read waits for
-                    // that dialog, so a judge away from the screen (or with the window minimized) must hear it now.
-                    AlertUnknownChip(row);
-                    if (await PromptUnknownReadAsync(id))
-                        cancelledAllUnknowns = true;
-                }
+                // The beeps go off the moment the chip is read; its dialog waits for the earlier ones, the reading doesn't.
+                AlertUnknownChip(row);
+                EnqueueUnknownRead(id);
             }
             else
             {
                 // A rental chip due back: tell the judge before the slip prints (printing may take a moment).
                 NotifyCollectChip(row);
-                await AutoPrintNewReadsAsync([id]);
+                // No start time: ask for it now, while the runner stands here; the slip prints with the answer.
+                if (row is not null && !_missingStartsSkipped && NeedsStart(row))
+                    EnqueueUnknownRead(id, missingStart: true);
+                else
+                    await AutoPrintNewReadsAsync([id]);
             }
         }
     }
@@ -1002,50 +1086,153 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
             _seenInFile.Add($"{read.ContentKey}{Separator}{read.ReadMark}{Separator}1");
     }
 
+    // An unknown read waiting for its dialog, with the competition and day it was read into (the pages may move on).
+    private sealed record UnknownRead(Guid ReadoutId, Guid DayId, string? Event, bool MissingStart = false);
+
+    // «Пропустити всі» on a missing start: a day without a start protocol must not ask at every finisher. Until the next
+    // time the auto-read is switched on.
+    private volatile bool _missingStartsSkipped;
+
+    // Read out with no start from anywhere (DNS), though the runner did finish: the judge is asked for the start at once. A
+    // later relay leg starts at the handover, so it has nothing to type.
+    private static bool NeedsStart(FinishReadoutRow row) =>
+        row is { IsKnown: true, IsManualStatus: false, Status: FinishStatus.Dns, ResolvedStartTime: null, RelayLeg: null or 1 }
+        && row.FinishTime is not null;
+
+    private readonly Queue<UnknownRead> _unknownReads = new();
+    private bool _unknownPumpRunning;
+
+    // Queues an unknown read for its assignment dialog and returns at once, so the poll never waits for the judge.
+    private void EnqueueUnknownRead(Guid readoutId, bool missingStart = false)
+    {
+        if (AutoReadDayId is not { } dayId)
+            return;
+        lock (_unknownReads)
+        {
+            _unknownReads.Enqueue(new UnknownRead(readoutId, dayId, _autoReadEvent, missingStart));
+            if (_unknownPumpRunning)
+                return;
+            _unknownPumpRunning = true;
+        }
+        Task.Run(PumpUnknownReadsAsync).Forget();
+    }
+
+    // Shows the waiting dialogs one after another. «Cancel for all» leaves every read waiting at that moment unknown.
+    private async Task PumpUnknownReadsAsync()
+    {
+        while (true)
+        {
+            UnknownRead read;
+            lock (_unknownReads)
+            {
+                if (_unknownReads.Count == 0)
+                {
+                    _unknownPumpRunning = false;
+                    return;
+                }
+                read = _unknownReads.Dequeue();
+            }
+
+            try
+            {
+                if (!await PromptUnknownReadAsync(read))
+                    continue;
+                List<UnknownRead> rest;
+                lock (_unknownReads)
+                {
+                    // Only the same question is skipped; the others keep waiting.
+                    rest = _unknownReads.Where(r => r.MissingStart == read.MissingStart).ToList();
+                    var others = _unknownReads.Where(r => r.MissingStart != read.MissingStart).ToList();
+                    _unknownReads.Clear();
+                    others.ForEach(_unknownReads.Enqueue);
+                }
+                if (read.MissingStart)
+                    _missingStartsSkipped = true;
+                foreach (var skipped in rest)
+                    await LeaveUnknownAsync(skipped);
+            }
+            catch (DayLockedException ex)
+            {
+                var message = string.Format(Localization.Get("FinishRead.AutoRead.Error.DayLocked"), ex.DayNumber);
+                await Dispatcher.UIThread.InvokeAsync(() => AutoReadError = message);
+            }
+            catch (Exception ex)
+            {
+                // One failed dialog must not leave the later ones waiting for ever.
+                Task.FromException(ex).Forget();
+            }
+        }
+    }
+
+    // The read's row while it still is an unknown chip of the open competition; null once it was assigned or deleted
+    // from the log meanwhile, or another competition was opened.
+    private async Task<FinishReadoutRow?> StillUnknownAsync(UnknownRead read)
+    {
+        if (read.Event is null || _session.CurrentEvent?.FolderPath != read.Event)
+            return null;
+        var rows = await _editor.GetFinishReadoutRowsAsync(forDayId: read.DayId);
+        return rows.FirstOrDefault(r => r.Id == read.ReadoutId && (read.MissingStart ? NeedsStart(r) : !r.IsKnown));
+    }
+
+    private async Task LeaveUnknownAsync(UnknownRead read)
+    {
+        if (await StillUnknownAsync(read) is not { } row)
+            return;
+        _log.Action(string.Format(
+            Localization.Get(read.MissingStart ? "FinishRead.MissingStart.LeftLog" : "FinishRead.Unknown.LeftLog"),
+            read.MissingStart ? row.FullName : row.ChipNumber));
+        await AutoPrintNewReadsAsync([read.ReadoutId], dayId: read.DayId);
+    }
+
     // Opens the unknown-chip assignment modal for one read on the UI thread and prints per its outcome.
     // The modal is the edit modal reused with an unknown-chip title. Reassignment is persisted by
     // UpdateFinishReadoutAsync (via the edit result). Printing is gated on auto-print being on; a Save
-    // prints the (now-assigned) read, a Cancel prints the still-unknown read. Never throws out of the poll.
-    // Returns true when the operator chose "cancel for all" so the caller skips the rest of the batch.
-    private async Task<bool> PromptUnknownReadAsync(Guid readoutId)
+    // prints the (now-assigned) read, a Cancel prints the still-unknown read.
+    // Returns true when the operator chose "cancel for all" so the reads still waiting are left unknown.
+    private async Task<bool> PromptUnknownReadAsync(UnknownRead read)
     {
-        var data = await _editor.GetFinishReadoutEditAsync(readoutId, forDayId: AutoReadDayId);
+        if (await StillUnknownAsync(read) is null)
+            return false;
+        var data = await _editor.GetFinishReadoutEditAsync(read.ReadoutId, forDayId: read.DayId);
         if (data is null)
             return false;
 
         var vm = new FinishReadoutEditViewModel(
-            Localization, data, titleKey: "FinishRead.Unknown.Title", showCancelAll: true);
+            Localization, data,
+            titleKey: read.MissingStart ? "FinishRead.MissingStart.Title" : "FinishRead.Unknown.Title",
+            showCancelAll: true, missingStart: read.MissingStart);
         var edit = await Dispatcher.UIThread.InvokeAsync(() =>
             _dialogs.ShowFinishReadoutEditAsync(vm));
 
-        if (edit is not null)
-        {
-            // Save: persist the edit + reassignment (creating the participant first when the operator
-            // filled in the new-participant form), then (if auto-print on) print for the assigned runner.
-            await _editor.UpdateFinishReadoutAsync(edit, forDayId: AutoReadDayId);
-            _log.Action(edit.NewParticipant is { } created
-                ? string.Format(Localization.Get("FinishRead.Unknown.CreatedLog"), created.FullName, edit.ChipNumber)
-                : string.Format(Localization.Get("FinishRead.Unknown.AssignedLog"), edit.ChipNumber));
-            // With a holder now, the chip may turn out to be a rental one due back.
-            if (CollectChipAlertsOn)
-                NotifyCollectChip((await _editor.GetFinishReadoutRowsAsync(forDayId: AutoReadDayId)).FirstOrDefault(r => r.Id == readoutId));
-            await AutoPrintNewReadsAsync([readoutId]);
-        }
-        else
+        if (edit is null)
         {
             // Cancel (or cancel-for-all): leave the read unknown; if auto-print is on, print it as-is.
-            _log.Action(string.Format(Localization.Get("FinishRead.Unknown.LeftLog"), data.ChipNumber));
-            await AutoPrintNewReadsAsync([readoutId]);
+            await LeaveUnknownAsync(read);
+            return vm.CancelledAll;
         }
+        if (_session.CurrentEvent?.FolderPath != read.Event)
+            return false;
 
-        return vm.CancelledAll;
+        // Save: persist the edit + reassignment (creating the participant first when the operator
+        // filled in the new-participant form), then (if auto-print on) print for the assigned runner.
+        await _editor.UpdateFinishReadoutAsync(edit, forDayId: read.DayId);
+        _log.Action(edit.NewParticipant is { } created
+            ? string.Format(Localization.Get("FinishRead.Unknown.CreatedLog"), created.FullName, edit.ChipNumber)
+            : string.Format(Localization.Get(read.MissingStart ? "FinishRead.Edit.Log" : "FinishRead.Unknown.AssignedLog"), edit.ChipNumber));
+        await Dispatcher.UIThread.InvokeAsync(LoadAsync);
+        // With a holder now, the chip may turn out to be a rental one due back.
+        if (CollectChipAlertsOn && !read.MissingStart)
+            NotifyCollectChip((await _editor.GetFinishReadoutRowsAsync(forDayId: read.DayId)).FirstOrDefault(r => r.Id == read.ReadoutId));
+        await AutoPrintNewReadsAsync([read.ReadoutId], dayId: read.DayId);
+        return false;
     }
 
     // Silently prints each newly-read row when auto-print is on and a printer is configured. No-op when the
     // toggle is off, no printer is set (or it's gone), or printing isn't supported on this build — auto-read
-    // must never block on a dialog or throw out of the poll loop. Runs on the poller's thread.
+    // must never block on a dialog or throw out of the poll loop. Runs on the poller's thread, and for an unknown read's
+    // slip on its dialog's (dayId = the day it was read into).
     // reprint: a repeat read's second slip, whose place counts the later read-outs too.
-    private async Task AutoPrintNewReadsAsync(IReadOnlyList<Guid> readoutIds, bool reprint = false)
+    private async Task AutoPrintNewReadsAsync(IReadOnlyList<Guid> readoutIds, bool reprint = false, Guid? dayId = null)
     {
         if (!AutoPrintEnabled || readoutIds.Count == 0 || !_printer.IsSupported)
             return;
@@ -1058,7 +1245,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         {
             try
             {
-                await PrintReadoutAsync(id, settings, reprint, AutoReadDayId);
+                await PrintReadoutAsync(id, settings, reprint, dayId ?? AutoReadDayId);
             }
             catch (PrintNotSupportedException)
             {

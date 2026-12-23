@@ -1,3 +1,5 @@
+using OrientPyx.DataAccess.Persistence;
+using System.IO;
 using System.Collections.Concurrent;
 using Avalonia.Threading;
 using OrientPyx.BusinessLogic.Interfaces;
@@ -209,7 +211,22 @@ public sealed class AutoBackupService
     /// A marked «[вручну]» copy of the open competition into the settings' folder (whether or not the automatic copies are
     /// on). Throws when it fails; the page shows it. Null when no competition is open.
     /// </summary>
-    public async Task<BackupOutcome?> BackupNowAsync(AutoBackupSettings settings, CancellationToken cancellationToken = default)
+    public Task<BackupOutcome?> BackupNowAsync(AutoBackupSettings settings, CancellationToken cancellationToken = default)
+        => BackupNowAsync(settings, BackupKind.Manual, cancellationToken);
+
+    /// <summary>
+    /// A marked «[перед очищенням]» copy of the open competition, made whether or not the automatic copies are on: into their
+    /// folder, or — with none chosen — into «backups» beside this computer's data. Throws when it fails.
+    /// </summary>
+    public async Task<BackupOutcome?> BackupBeforeClearAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = (await _appSettings.GetAutoBackupSettingsAsync(cancellationToken)).Normalized();
+        if (!settings.HasFolder)
+            settings.Folder = Path.Combine(AppDatabasePaths.BaseDirectory, "backups");
+        return await BackupNowAsync(settings, BackupKind.BeforeClear, cancellationToken);
+    }
+
+    private async Task<BackupOutcome?> BackupNowAsync(AutoBackupSettings settings, BackupKind kind, CancellationToken cancellationToken)
     {
         var path = _session.CurrentEvent?.FolderPath;
         if (path is null || !settings.HasFolder)
@@ -220,8 +237,8 @@ public sealed class AutoBackupService
             await _gate.WaitAsync(cancellationToken);
             try
             {
-                var outcome = await _engine.BackupAsync(path, settings, BackupKind.Manual, null, cancellationToken);
-                _log.Action(Describe(AutoBackupEngine.IdentifierOf(path), "manual", outcome));
+                var outcome = await _engine.BackupAsync(path, settings, kind, null, cancellationToken);
+                _log.Action(Describe(AutoBackupEngine.IdentifierOf(path), kind == BackupKind.Manual ? "manual" : "before clearing the read-outs", outcome));
                 _touched[path] = 0;
                 _lastBackupAt = DateTime.Now;
                 return outcome;

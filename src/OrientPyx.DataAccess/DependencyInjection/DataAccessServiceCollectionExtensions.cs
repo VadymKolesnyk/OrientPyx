@@ -131,7 +131,7 @@ public static class DataAccessServiceCollectionExtensions
         // Renders a day's splits to a UTF-8 HTML document (the builder is in BusinessLogic).
         services.AddSingleton<ISplitHtmlWriter, HtmlSplitWriter>();
         services.AddSingleton<IIofXmlWriter, IofXmlWriter>();
-        // «Фініш → Автоекспорт»: this computer's folder and the program after a write (never routed).
+        // «Онлайн-результати → Автоекспорт»: this computer's folder and the program after a write (never routed).
         services.AddSingleton<IAutoExportWriter, AutoExportWriter>();
 
         // The files of the automatic backups («Файл → Резервні копії»), this computer's own folder.

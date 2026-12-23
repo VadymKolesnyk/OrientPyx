@@ -95,6 +95,10 @@ public sealed record RelayLegResult(
     public string? ShownCourseCode =>
         CoursePerLeg && CourseCode?.Trim() == RelayLegCourses.LegCode(Leg) ? null : CourseCode;
 
+    /// <summary>The leg finished before it started — before the previous leg came in: most likely the two chips are swapped.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool FinishBeforeStart => Start is { } start && Finish is { } finish && finish < start;
+
     /// <summary>The group names its leg courses but none could be assigned to this leg (Р-41).</summary>
     public bool CourseUnassigned { get; init; }
 }

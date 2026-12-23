@@ -12,13 +12,13 @@ using OrientPyx.Presentation.Services;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// «Фініш → Автоекспорт»: keeps results.xml / startlist.xml (IOF XML 3.0) fresh in a folder of this computer for
-/// LiveResults Client, WinSplits or a site sync — every N seconds and soon after a data change, on an
+/// The «Автоекспорт» tab of «Онлайн-результати»: keeps results.xml / startlist.xml (IOF XML 3.0) fresh in a folder of
+/// this computer for LiveResults Client, WinSplits or a site sync — every N seconds and soon after a data change, on an
 /// <see cref="OutputRunner"/> with the top-bar activity «Автоекспорт IOF». The folder, files, interval and command are
 /// this computer's (app.db, <see cref="AutoExportSettings"/>); the content options are the competition's IOF settings
 /// (shown here, edited on «Результати й спліти (IOF XML)»). A run writes the competition and day it was started on.
 /// </summary>
-public sealed partial class AutoExportViewModel : PageViewModelBase
+public sealed partial class AutoExportViewModel : ObservableObject
 {
     private const int MaxLogLines = 200;
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
@@ -34,7 +34,6 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
     // Filling the fields from the stored settings must not save them back.
     private bool _loading;
     private bool _settingsLoaded;
-    private bool _syncingDay;
     private CancellationTokenSource? _saveCts;
 
     // The run in progress (set on start, read by the ticks on the pool).
@@ -57,10 +56,9 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
         IBackgroundActivityService activities,
         IBusyService busy,
         IActivityLog log,
-        IDataChangeBus bus,
-        IWorkspaceMode mode)
-        : base(localization)
+        IDataChangeBus bus)
     {
+        Localization = localization;
         _editor = editor;
         _session = session;
         _appSettings = appSettings;
@@ -68,7 +66,7 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
         _busy = busy;
         _log = log;
 
-        // Created before this page's own SessionChanged handler: another competition stops the export first.
+        // Another competition stops the export (the runner); the page then reloads this tab.
         _runner = new OutputRunner(new OutputRunnerOptions
         {
             TitleKey = "Activity.AutoExport.Title",
@@ -79,7 +77,7 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
             Classify = FailureOf,
             StatusText = ActivityStatus,
             AppendLog = AppendLog,
-            OpenSettings = () => NavigateToSelfRequested?.Invoke(this, EventArgs.Empty),
+            OpenSettings = () => OpenRequested?.Invoke(this, EventArgs.Empty),
         }, localization, activities, log, session, bus);
         _runner.Stopped += (_, _) => OnStopped();
         _runner.StateChanged += (_, _) =>
@@ -88,9 +86,6 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
             UpdateStatus();
         };
 
-        // The content line follows the competition's IOF settings and days (another station may change them).
-        ObserveData(bus, session, mode, DataArea.Settings, DataArea.Days);
-        _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         localization.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ResultsLabel));
@@ -99,17 +94,10 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
         };
     }
 
-    public override string NavKey => "Nav.AutoExport";
-    public override string TitleKey => "Page.AutoExport.Title";
-    public override string TextKey => "Page.AutoExport.Text";
+    public ILocalizationService Localization { get; }
 
-    // Lucide "folder-sync".
-    public override string IconData =>
-        "M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5 " +
-        "M12 10v4h4 M12 14l1.535-1.605a5 5 0 0 1 8 1.5 M22 22v-4h-4 M22 18l-1.535 1.605a5 5 0 0 1-8-1.5";
-
-    /// <summary>The top-bar activity's «go to the page».</summary>
-    public event EventHandler? NavigateToSelfRequested;
+    /// <summary>The top-bar activity's «go to the page»: the page shows this tab.</summary>
+    public event EventHandler? OpenRequested;
 
     /// <summary>«змінити» on the content line: open «Результати й спліти (IOF XML)».</summary>
     public event EventHandler? OpenIofSettingsRequested;
@@ -154,15 +142,6 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
     [ObservableProperty]
     private string _contentText = string.Empty;
 
-    // ── Days
-
-    public ObservableCollection<DayOption> DayOptions { get; } = [];
-
-    [ObservableProperty]
-    private DayOption? _selectedDay;
-
-    public bool ShowDaySelector => DayOptions.Count > 1;
-
     // ── The run
 
     [ObservableProperty]
@@ -188,9 +167,7 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
 
     public string LogText => string.Join(Environment.NewLine, LogLines);
 
-    protected override Task ReloadAsync(CancellationToken cancellationToken = default) => LoadContentAsync();
-
-    /// <summary>Reads this computer's settings (once — afterwards the page holds them), the days and the content line.</summary>
+    /// <summary>Reads this computer's settings (once — afterwards the tab holds them) and the content line.</summary>
     public async Task LoadAsync()
     {
         if (!_settingsLoaded)
@@ -218,45 +195,20 @@ public sealed partial class AutoExportViewModel : PageViewModelBase
         UpdateStatus();
     }
 
-    // The days (the picker switches the session's day, like the other day pages) and the content line.
-    private async Task LoadContentAsync()
+    /// <summary>The content line: the page calls it when the competition's IOF settings or days change (another station may change them).</summary>
+    public async Task LoadContentAsync()
     {
         if (_session.CurrentEvent is null)
             return;
-        var (days, iof) = await _busy.RunAsync(async () =>
-        {
-            var d = await _editor.GetDaysAsync();
-            var s = await _editor.GetIofExportSettingsAsync();
-            return (d, s);
-        });
-
-        _syncingDay = true;
-        try
-        {
-            DayOptions.Clear();
-            foreach (var day in days.OrderBy(d => d.Number))
-                DayOptions.Add(new DayOption(day, Localization));
-            var current = _session.CurrentDay?.Number;
-            SelectedDay = DayOptions.FirstOrDefault(o => o.Number == current) ?? DayOptions.FirstOrDefault();
-        }
-        finally
-        {
-            _syncingDay = false;
-        }
-        OnPropertyChanged(nameof(ShowDaySelector));
+        // No busy overlay: the page also calls this on its live reloads (every read-out).
+        var days = await _editor.GetDaysAsync();
+        var iof = await _editor.GetIofExportSettingsAsync();
 
         iof ??= new IofExportSettings();
         ContentText = string.Format(Localization.Get("AutoExport.Content"),
             Localization.Get(iof.Organisation == IofOrganisationSource.Region ? "AutoExport.Content.Region" : "AutoExport.Content.Club"),
             Localization.Get(iof.IncludeBirthDates ? "AutoExport.Content.Yes" : "AutoExport.Content.No"),
             Localization.Get(iof.MultiDay && days.Count > 1 ? "AutoExport.Content.Days" : "AutoExport.Content.OneDay"));
-    }
-
-    partial void OnSelectedDayChanged(DayOption? value)
-    {
-        if (_syncingDay || value?.Day is null || _session.CurrentDay?.Number == value.Number)
-            return;
-        _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
     partial void OnFolderChanged(string value) => ScheduleSave();

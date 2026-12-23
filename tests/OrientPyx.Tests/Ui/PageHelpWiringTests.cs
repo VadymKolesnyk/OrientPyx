@@ -28,7 +28,7 @@ public sealed class PageHelpWiringTests
             .Where(p => p is not AboutViewModel)
             .Distinct()
             .ToList());
-        Assert.Contains(pages, p => p is AutoExportViewModel);
+        Assert.Contains(pages, p => p is BackupsViewModel);
 
         var unwired = pages
             .Where(p => !Subscribed(p, nameof(PageViewModelBase.HelpRequested), window)

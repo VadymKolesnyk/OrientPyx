@@ -85,6 +85,9 @@ public sealed record DrawParticipant(
 
     /// <summary>Start positions on the previous days, oldest first (never null).</summary>
     public IReadOnlyList<DrawHistoryEntry> History { get; init; } = History ?? [];
+
+    /// <summary>The start time the unit already has on the day; null when it was not drawn yet.</summary>
+    public TimeSpan? StartTime { get; init; }
 }
 
 /// <summary>

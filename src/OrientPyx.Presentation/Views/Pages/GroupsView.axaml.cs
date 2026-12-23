@@ -320,8 +320,35 @@ public partial class GroupsView : UserControl
     // parsing, the options modal, and the import itself. Mirrors ControlPointsView.OnImportClick.
     // «Експорт дистанцій (IOF XML)»: the VM builds the day's CourseData, this runs the save dialog (it needs the window's
     // StorageProvider) and writes it; a toast offers to show the file in its folder.
+    // «Дії ▾» items.
+    private void OnPullAllGroupsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.PullAllGroupsCommand.Execute(null);
+    }
+
+    private void OnReorderGroupsClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.ReorderGroupsCommand.Execute(null);
+    }
+
+    private void OnRecalculateAgeClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.RecalculateAgeWindowsCommand.Execute(null);
+    }
+
+    private static void CloseContainingFlyout(object? sender)
+    {
+        if (sender is Avalonia.Visual visual
+            && TopLevel.GetTopLevel(visual) is Avalonia.Controls.Primitives.PopupRoot { Parent: Avalonia.Controls.Primitives.Popup popup })
+            popup.IsOpen = false;
+    }
+
     private async void OnExportCoursesClick(object? sender, RoutedEventArgs e)
     {
+        CloseContainingFlyout(sender);
         if (_vm is null || TopLevel.GetTopLevel(this) is not { } topLevel)
             return;
 
