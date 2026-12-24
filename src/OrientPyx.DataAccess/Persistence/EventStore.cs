@@ -520,6 +520,7 @@ public sealed partial class EventStore : IEventStore
 
         existing.CourseOrder = settings.CourseOrder;
         existing.DistanceKm = settings.DistanceKm;
+        existing.ClimbMeters = settings.ClimbMeters;
         existing.DisciplineOverride = settings.DisciplineOverride;
         existing.TimeLimitSeconds = settings.TimeLimitSeconds;
         existing.MaxLateSeconds = settings.MaxLateSeconds;

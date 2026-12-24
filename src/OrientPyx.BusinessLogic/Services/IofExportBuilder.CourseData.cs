@@ -35,7 +35,7 @@ public sealed partial class IofExportBuilder
         // A course from an order: the course's own start, its controls (a «mixed» pattern as IOF can say it), its finish,
         // with the leg lengths. Null when it has fewer than the two controls IOF needs. A second course of the same name
         // is the same course when it runs the same steps, else it gets a number.
-        IofCourseDataCourse? AddCourse(string name, string? family, string order, decimal? km)
+        IofCourseDataCourse? AddCourse(string name, string? family, string order, decimal? km, int? climb = null)
         {
             var (steps, approximate) = Steps(order, points, byCode, startFinish, disabled, scale);
             if (steps.Count < 2)
@@ -51,7 +51,7 @@ public sealed partial class IofExportBuilder
             int? length = km is > 0 ? (int)Math.Round(km.Value * 1000m, MidpointRounding.AwayFromZero)
                 : legs.Any(l => l is > 0) ? legs.Sum(l => l ?? 0)
                 : null;
-            var course = new IofCourseDataCourse(unique, family, length, steps);
+            var course = new IofCourseDataCourse(unique, family, length, steps, climb);
             courses.Add(course);
             if (approximate)
                 simplified.Add(unique);
@@ -65,7 +65,7 @@ public sealed partial class IofExportBuilder
                 continue;
             if (!group.UsesVariants || group.Variants.Count == 0)
             {
-                if (AddCourse(name, null, group.CourseOrder, group.DistanceKm) is { } own)
+                if (AddCourse(name, null, group.CourseOrder, group.DistanceKm, group.ClimbMeters) is { } own)
                     classes.Add(new IofClassCourseAssignment(name, own.Name, own.Family, []));
                 continue;
             }

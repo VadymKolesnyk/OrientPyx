@@ -10,7 +10,7 @@ using OrientPyx.Tests.Support;
 namespace OrientPyx.Tests.Core;
 
 /// <summary>
-/// «Зняті перегони» (<c>GroupDaySettings.NeutralLegs</c>): a removed leg's time is left out of the result, the controls
+/// «Віднятий час на перегонах» (<c>GroupDaySettings.NeutralLegs</c>): a removed leg's time is left out of the result, the controls
 /// stay required, a missing «проблемний» end stretches the leg to the nearest punch, the time limit is judged on the net
 /// time. The test read-outs space the punches evenly between the start and the finish.
 /// </summary>
@@ -31,6 +31,130 @@ public sealed class NeutralLegsTests
         Assert.Equal("45>52 >31 61>", NeutralLegList.Format(legs));
         Assert.Empty(NeutralLegList.Parse(null));
         Assert.True(NeutralLegList.Contains(legs, " 45", "52 "));
+    }
+
+    [Fact]
+    public void Limit_RoundTrip_TypedText_AndDescription()
+    {
+        var legs = NeutralLegList.Parse("45>52@60 61>@90 31>32@x");
+        Assert.Equal([new NeutralLeg("45", "52", T(0, 1)), new NeutralLeg("61", "", T(0, 1, 30)), new NeutralLeg("31", "32")], legs);
+        Assert.Equal("45>52@60 61>@90 31>32", NeutralLegList.Format(legs));
+        Assert.True(NeutralLegList.TryParseLimit("1:00", out var limit));
+        Assert.Equal(T(0, 1), limit);
+        Assert.True(NeutralLegList.TryParseLimit(" ", out limit));
+        Assert.Null(limit);
+        foreach (var bad in new[] { "1", "0:00", "-1:00", "1:75", "abc", "0:30.5", "10:0", "01:00:", "1:" })
+            Assert.False(NeutralLegList.TryParseLimit(bad, out _), bad);
+
+        var course = NeutralLegList.Numbered(legs, "45 52 61", new HashSet<string>());
+        Assert.Equal("1→2 (45→52) до 1:00", NeutralLegList.Describe(course[0], "С", "Ф", "до {0}"));
+        Assert.Equal("45→52: 1:29 − 1:00", NeutralLegList.Describe(new NeutralLegTime("45", "52", T(0, 1), T(0, 1, 29)), "С", "Ф"));
+    }
+
+    [Theory]
+    [InlineData(30, 0)]
+    [InlineData(59, 0)]
+    [InlineData(60, 0)]
+    [InlineData(89, 29)]
+    public async Task ALimit_TakesOffAtMostThatMuch(int legSeconds, int countedSeconds)
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("nllim"));
+        await c.AddControlsAsync(1, "31", "32", "33");
+        await c.AddGroupAsync("Ч21", "31 32 33", s => s.NeutralLegs = "32>33@60");
+        await c.AddRunnerAsync("A", "1", "1001", "Ч21", T(10, 0));
+        // Four equal legs, one of them removed with a limit of 1:00.
+        await c.AddReadoutAsync(1, "1001", "31 32 33", T(10, 0), T(10, 0) + TimeSpan.FromSeconds(4 * legSeconds));
+
+        var r = await c.ResultsAsync();
+        Assert.Equal(TimeSpan.FromSeconds(3 * legSeconds + countedSeconds), r["A"].ResultTime);
+        Assert.Equal(TimeSpan.FromSeconds(legSeconds - countedSeconds), r["A"].Neutral.Total);
+        Assert.Equal(countedSeconds > 0 ? TimeSpan.FromSeconds(legSeconds) : null, Assert.Single(r["A"].Neutral.Legs).Whole);
+    }
+
+    [Fact]
+    public async Task Limits_AreEachLegsOwn_AddUpOverAMissingControl_AndTheTimeLimitGrowsByWhatWasTakenOff()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("nllim2"));
+        var points = await c.AddControlsAsync(1, "31", "32", "33");
+        var broken = points.Single(p => p.Code == "32");
+        broken.IsDisabled = true;
+        await Sp.GetRequiredService<IEventStore>().UpdateControlPointAsync(c.Folder, broken);
+        await c.AddGroupAsync("Two", "31 32 33", s => s.NeutralLegs = "31>32@60 32>33@1200");
+        await c.AddGroupAsync("Late", "31 32 33", s => { s.NeutralLegs = "32>33@60"; s.TimeLimitSeconds = 35 * 60; });
+        await c.AddRunnerAsync("Punched", "1", "1001", "Two", T(10, 0));
+        await c.AddRunnerAsync("Gone", "2", "1002", "Two", T(10, 0));
+        await c.AddRunnerAsync("Late", "3", "1003", "Late", T(10, 0));
+        // 10 min a leg: 1:00 of the first leg and the whole second one — the second's spare time does not help the first.
+        await c.AddReadoutAsync(1, "1001", "31 32 33", T(10, 0), T(10, 40));
+        // 32 gone and not punched: 31 → 33 is one 30-minute stretch with both limits, 21:00.
+        await c.AddReadoutAsync(1, "1002", "31 33", T(10, 0), T(11, 30));
+        await c.AddReadoutAsync(1, "1003", "31 32 33", T(10, 0), T(10, 40));
+
+        var r = await c.ResultsAsync();
+        Assert.Equal(T(0, 11), r["Punched"].Neutral.Total);
+        Assert.Equal([new NeutralLegTime("31", "33", T(0, 21), T(0, 30))], r["Gone"].Neutral.Legs);
+        Assert.Equal((FinishStatus.Ovt, T(0, 1)), (r["Late"].Status, r["Late"].Neutral.Total));   // 39:00 net > 35:00
+    }
+
+    [Fact]
+    public async Task Dialog_TheLimitIsSavedAndCopied_AndABadOneBlocksSaving()
+    {
+        static CourseLeg L(string from, string to) => new(from, to, null, null, []);
+        var (a, b) = (Guid.NewGuid(), Guid.NewGuid());
+        var vm = new NeutralLegsViewModel(Sp.GetRequiredService<ILocalizationService>(),
+        [
+            new NeutralLegsGroup(a, "A", true, [L("31", "32")], [new NeutralLeg("31", "32")]),
+            new NeutralLegsGroup(b, "B", true, [L("31", "32")], []),
+        ]);
+        var leg = vm.Groups[0].Legs[0];
+        leg.LimitText = "1";
+        Assert.True(leg.IsLimitInvalid);
+        Assert.False(vm.ConfirmCommand.CanExecute(null));
+        leg.LimitText = "1:00";
+        Assert.True(vm.ConfirmCommand.CanExecute(null));
+        vm.CopyToOtherGroupsCommand.Execute(null);
+        vm.ConfirmCommand.Execute(null);
+
+        // Only the limit of A changed — that is a change too.
+        var changed = await vm.Completion;
+        Assert.Equal([new NeutralLeg("31", "32", T(0, 1))], changed![a]);
+        Assert.Equal([new NeutralLeg("31", "32", T(0, 1))], changed[b]);
+    }
+
+    [Fact]
+    public async Task TheSlip_SaysUnderTheLegHowMuchWasTakenOff()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("nlslip"));
+        await c.AddControlsAsync(1, "31", "32", "33");
+        await c.AddGroupAsync("Ліміт", "31 32 33", s => s.NeutralLegs = "32>33@60");
+        await c.AddGroupAsync("Весь", "31 32 33", s => s.NeutralLegs = "33>");
+        await c.AddRunnerAsync("A", "1", "1001", "Ліміт", T(10, 0));
+        await c.AddRunnerAsync("B", "2", "1002", "Весь", T(10, 0));
+        await c.AddReadoutAsync(1, "1001", "31 32 33", T(10, 0), T(10, 40));
+        await c.AddReadoutAsync(1, "1002", "31 32 33", T(10, 0), T(10, 40));
+        await c.SelectAsync();
+
+        var log = await Editor.GetFinishReadoutRowsAsync();
+        var limited = await Editor.GetSplitPrintDocumentAsync(log.Single(x => x.ChipNumber == "1001").Id);
+        Assert.Equal(["", "", "1:00", ""], limited!.Rows.Select(x => x.NeutralText));
+        Assert.Equal("10:00", limited.Rows[2].LegText);      // the chip's own time stays
+        var whole = await Editor.GetSplitPrintDocumentAsync(log.Single(x => x.ChipNumber == "1002").Id);
+        Assert.Equal(["", "", "", "10:00"], whole!.Rows.Select(x => x.NeutralText));
+    }
+
+    [Fact]
+    public async Task SplitsHtml_ALegOverItsLimit_ShowsItsTimeAndThePartTakenOff()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("nlhl"));
+        await c.AddControlsAsync(1, "31", "32", "33");
+        await c.AddGroupAsync("Ч21", "31 32 33", s => s.NeutralLegs = "32>33@60");
+        await c.AddRunnerAsync("A", "1", "1001", "Ч21", T(10, 0));
+        await c.AddReadoutAsync(1, "1001", "31 32 33", T(10, 0), T(10, 40));
+        var (_, html) = await SplitsHtmlAsync(c);
+
+        Assert.Contains("<td class=\"leg-cell neutral part\" title=\"NeutralPartTip\"><span class=\"leg\">10:00</span><span class=\"off\">−1:00</span></td>", html);
+        Assert.Contains("<span class=\"cum\">29:00</span>", html);
+        Assert.Contains("<span class=\"cum\">39:00</span>", html);
     }
 
     [Fact]
@@ -201,7 +325,7 @@ public sealed class NeutralLegsTests
         ];
         var neutral = new NeutralDeduction(TimeSpan.FromSeconds(90), [new NeutralLegTime("55", "66", TimeSpan.FromSeconds(90))]);
         var marks = NeutralLegList.PassageRows(passage, neutral);
-        Assert.Equal([false, false, false, false, false, true, false], marks);
+        Assert.Equal([false, false, false, false, false, true, false], marks.Select(m => m is not null));
         var net = NeutralLegList.NetElapsed(passage, marks);
         Assert.Equal(TimeSpan.FromSeconds(240), net[5]);
         Assert.Equal(TimeSpan.FromSeconds(310), net[6]);
@@ -209,7 +333,15 @@ public sealed class NeutralLegsTests
         // From the start and to the finish: the start and finish rows stand for them.
         var ends = NeutralLegList.PassageRows(passage, new NeutralDeduction(TimeSpan.FromSeconds(130),
             [new NeutralLegTime("", "55", TimeSpan.FromSeconds(60)), new NeutralLegTime("66", "", TimeSpan.FromSeconds(70))]));
-        Assert.Equal([false, true, false, false, false, false, true], ends);
+        Assert.Equal([false, true, false, false, false, false, true], ends.Select(m => m is not null));
+
+        // A limit of 1:00 cut the 1:30 leg: a minute stands still, the other 30 s run on.
+        var cut = NeutralLegList.PassageRows(passage, new NeutralDeduction(TimeSpan.FromSeconds(60),
+            [new NeutralLegTime("55", "66", TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(90))]));
+        Assert.Equal(new NeutralRow(TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(30)), cut[5]);
+        net = NeutralLegList.NetElapsed(passage, cut);
+        Assert.Equal(TimeSpan.FromSeconds(270), net[5]);
+        Assert.Equal(TimeSpan.FromSeconds(340), net[6]);
     }
 
     [Fact]
@@ -258,7 +390,7 @@ public sealed class NeutralLegsTests
         Assert.Equal(SplitsLayout.Scored, group.Layout);
         var a = group.Rows.Single(r => r.FullName == "A");
         var b = group.Rows.Single(r => r.FullName == "B");
-        Assert.Contains(true, a.NeutralRows);
+        Assert.Contains(a.NeutralRows, r => r is not null);
         Assert.Empty(b.NeutralRows);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "leg-cell scoring neutral"));
         // A: 10:00, 20:00, 20:00 at 33 (it stands still), 30:00 at the finish; B: 10:00, 20:00, 30:00, 40:00 as punched.

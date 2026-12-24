@@ -154,7 +154,7 @@ public sealed partial class FinishSplitsViewModel : ObservableObject
         HasData = false;
     }
 
-    /// <summary>«Зняті перегони» line («Зняті перегони: −2:15 (45→52)»), blank when nothing was taken off.</summary>
+    /// <summary>«Віднятий час на перегонах» line («Віднято часу: −2:15 (45→52)»), blank when nothing was taken off.</summary>
     [ObservableProperty]
     private string _neutralText = string.Empty;
 
@@ -169,7 +169,7 @@ public sealed partial class FinishSplitsViewModel : ObservableObject
     private bool _hasClock;
 
     /// <summary>Fills the panel from a built splits view for the given selected row; <paramref name="neutral"/> — what the
-    /// group's «зняті перегони» took off the run (its legs are marked in the passage).</summary>
+    /// group's «віднятий час на перегонах» took off the run (its legs are marked in the passage).</summary>
     public void Show(SplitsView view, string heading, NeutralDeduction? neutral = null,
         IReadOnlyList<ClockOffsetEntry>? clockOffsets = null)
     {
@@ -246,19 +246,29 @@ public sealed class PassagePunchViewModel
 {
     private readonly PassagePunch _punch;
     private readonly ILocalizationService _localization;
+    private readonly TimeSpan? _takenOff;
 
-    public PassagePunchViewModel(PassagePunch punch, ILocalizationService localization, bool isNeutral = false)
+    public PassagePunchViewModel(PassagePunch punch, ILocalizationService localization, NeutralRow? neutral = null)
     {
         _punch = punch;
         _localization = localization;
-        IsNeutral = isNeutral;
+        IsNeutral = neutral is { IsPartial: false };
+        _takenOff = neutral is { IsPartial: true } part && part.Taken > TimeSpan.Zero ? part.Taken : null;
     }
 
-    /// <summary>True when this leg is in a «знятий перегін» — its time is not counted (the leg cell is struck through).</summary>
+    /// <summary>True when this leg is in a «віднятий час» — its time is not counted (the leg cell is struck through). A leg
+    /// its limit cut is not struck: <see cref="TakenOffText"/> says how much does not count.</summary>
     public bool IsNeutral { get; }
 
-    /// <summary>Hover text of a taken-off leg; null otherwise.</summary>
-    public string? NeutralTooltip => IsNeutral ? _localization.Get("FinishRead.Splits.NeutralLeg") : null;
+    /// <summary>«−1:00» beside a leg whose limit took off only a part of it; blank otherwise.</summary>
+    public string TakenOffText => _takenOff is { } off ? "−" + SplitFormat.Duration(off) : string.Empty;
+
+    public bool HasTakenOff => _takenOff is not null;
+
+    /// <summary>Hover text of a leg taken off, whole or in part; null otherwise.</summary>
+    public string? NeutralTooltip => IsNeutral ? _localization.Get("FinishRead.Splits.NeutralLeg")
+        : _takenOff is { } off ? string.Format(_localization.Get("FinishRead.Splits.NeutralPart"), SplitFormat.Duration(off))
+        : null;
 
     /// <summary>1-based punch index in chip order. Blank for the start/finish marker rows.</summary>
     public string IndexText => _punch.Kind == PassageKind.Control ? _punch.Index.ToString() : string.Empty;

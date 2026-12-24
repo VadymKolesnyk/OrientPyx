@@ -86,6 +86,9 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
                 DistanceText = group.DistanceKm is { } km
                     ? $"{labels.DistanceLabel}: {km.ToString("0.000", CultureInfo.InvariantCulture)} км"
                     : string.Empty,
+                ClimbText = group.ClimbMeters is { } climb && labels.ClimbFormat.Length > 0
+                    ? string.Format(CultureInfo.InvariantCulture, labels.ClimbFormat, climb)
+                    : string.Empty,
                 ControlCountText = group.ControlCount is { } cc ? $"{cc} {labels.ControlCountLabel}" : string.Empty,
                 TimeLimitText = group.TimeLimitSeconds is { } secs and > 0
                     ? $"{labels.TimeLimitLabel}: {FormatTimeLimit(secs)}"
@@ -93,7 +96,7 @@ public sealed class ResultProtocolBuilder : IResultProtocolBuilder
                 // The legs whose time the results leave out — the reader must see why a time is shorter.
                 NeutralLegsText = group.NeutralLegs.Count > 0 && labels.NeutralLegsLabel.Length > 0
                     ? $"{labels.NeutralLegsLabel}: " + string.Join(", ",
-                        group.NeutralLegs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark)))
+                        group.NeutralLegs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark, labels.NeutralLimitFormat)))
                     : string.Empty,
                 CourseSetterText = FormatCourseSetter(
                     labels.CourseSetterLabel, group.CourseSetter, group.CourseSetterCategory),

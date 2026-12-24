@@ -16,13 +16,15 @@ namespace OrientPyx.Presentation.Behaviors;
 ///
 /// The check runs on the <em>resulting</em> text (current text with the edit applied), so partial
 /// entries are allowed while typing: an empty box, a lone "-" or ".", "12." etc. all pass and are
-/// parsed leniently on save. Three masks are offered via attached properties:
+/// parsed leniently on save. The masks are offered via attached properties:
 ///
 /// <list type="bullet">
 ///   <item><see cref="DigitsProperty"/> — digits only, no sign or separator ("300").</item>
 ///   <item><see cref="IntegerProperty"/> — optional sign then digits ("-12", "300").</item>
 ///   <item><see cref="DecimalProperty"/> — optional sign, digits and a single '.' or ',' ("4.5").</item>
 ///   <item><see cref="TimeProperty"/> — an <c>hh:mm:ss</c> stopwatch mask ("1:30:00").</item>
+///   <item><see cref="MinutesProperty"/> — the same for a short span, <c>mm:ss</c> first ("1:00", "01:00"): no ':' is added
+///   after the seconds, an hour group can still be typed.</item>
 /// </list>
 /// </summary>
 public static class NumericInput
@@ -39,6 +41,9 @@ public static class NumericInput
     public static readonly AttachedProperty<bool> TimeProperty =
         AvaloniaProperty.RegisterAttached<TextBox, bool>("Time", typeof(NumericInput));
 
+    public static readonly AttachedProperty<bool> MinutesProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, bool>("Minutes", typeof(NumericInput));
+
     public static void SetDigits(TextBox box, bool value) => box.SetValue(DigitsProperty, value);
     public static bool GetDigits(TextBox box) => box.GetValue(DigitsProperty);
 
@@ -51,8 +56,12 @@ public static class NumericInput
     public static void SetTime(TextBox box, bool value) => box.SetValue(TimeProperty, value);
     public static bool GetTime(TextBox box) => box.GetValue(TimeProperty);
 
+    public static void SetMinutes(TextBox box, bool value) => box.SetValue(MinutesProperty, value);
+    public static bool GetMinutes(TextBox box) => box.GetValue(MinutesProperty);
+
     static NumericInput()
     {
+        MinutesProperty.Changed.AddClassHandler<TextBox>((box, e) => Toggle(box, (bool)e.NewValue!));
         DigitsProperty.Changed.AddClassHandler<TextBox>((box, e) => Toggle(box, (bool)e.NewValue!));
         IntegerProperty.Changed.AddClassHandler<TextBox>((box, e) => Toggle(box, (bool)e.NewValue!));
         DecimalProperty.Changed.AddClassHandler<TextBox>((box, e) => Toggle(box, (bool)e.NewValue!));
@@ -82,7 +91,15 @@ public static class NumericInput
                     box.SelectionStart == box.SelectionEnd &&
                     box.SelectionStart == (box.Text?.Length ?? 0);
 
-        if (GetTime(box) && atEnd && box.Text?.Length is 2 or 5 && !box.Text!.EndsWith(':'))
+        // A ':' typed out of habit right after the auto-inserted one is swallowed ("01:" + ":" stays "01:").
+        if (e.Text == ":" && (GetTime(box) || GetMinutes(box)) && box.SelectionStart == box.SelectionEnd
+            && box.Text is { } typed && box.SelectionStart == typed.Length && typed.EndsWith(':'))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (atEnd && EndsAGroup(box, box.Text))
         {
             // "12" + "3" would be an over-long group; spill the missing ':' first → "12:3".
             var spilled = box.Text + ":" + e.Text;
@@ -104,13 +121,18 @@ public static class NumericInput
 
         // Auto-insert ':' after a completed hour or minute group so the user types digits only and the
         // colons appear at hh:mm:ss boundaries (mirrors the date mask's auto-'.').
-        if (GetTime(box) && atEnd && resulting.Length is 2 or 5 && !resulting.EndsWith(':'))
+        if (atEnd && EndsAGroup(box, resulting))
         {
             e.Handled = true;
             box.Text = resulting + ":";
             box.CaretIndex = box.Text.Length;
         }
     }
+
+    // A time box whose text ends a two-digit group with another to come: "12" / "12:30" of hh:mm:ss, "12" of mm:ss.
+    private static bool EndsAGroup(TextBox box, string? text) =>
+        text is not null && !text.EndsWith(':')
+        && ((GetTime(box) && text.Length is 2 or 5) || (GetMinutes(box) && text.Length == 2 && !text.Contains(':')));
 
     // Builds the text the box would hold if this input were accepted, honouring the current
     // selection (typed text replaces the selected span, otherwise it inserts at the caret).
@@ -139,7 +161,7 @@ public static class NumericInput
             return IsIntegerShape(text);
         if (GetDecimal(box))
             return IsDecimalShape(text);
-        if (GetTime(box))
+        if (GetTime(box) || GetMinutes(box))
             return IsTimeShape(text);
 
         return true;

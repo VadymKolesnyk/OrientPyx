@@ -19,7 +19,7 @@ namespace OrientPyx.BusinessLogic.Models;
 /// resolve to if the override were cleared. The status dropdown's "(… — автоматично)" sentinel reflects
 /// THIS, not the effective <see cref="Status"/> (which already folds in the override).</param>
 /// <param name="ResultTime">finish − resolved-start (chip start, else the assigned start paired with
-/// the finish date) − the group's «зняті перегони» (<see cref="Neutral"/>), only when <see cref="Status"/> is
+/// the finish date) − the group's «віднятий час на перегонах» (<see cref="Neutral"/>), only when <see cref="Status"/> is
 /// <see cref="FinishStatus.Ok"/>.</param>
 /// <param name="Place">1-based rank within the group on the day, only for an <see cref="FinishStatus.Ok"/>
 /// result (rogaine ranks by score then time, others by time); null otherwise. Ties share a place. Always
@@ -135,7 +135,7 @@ public sealed record ParticipantDayResult(
     public TimeSpan? RankingTime => AdjustedTime ?? ResultTime;
 
     /// <summary>
-    /// What the group's «зняті перегони» took off this run — already left out of <see cref="ResultTime"/> (and so of the
+    /// What the group's «віднятий час на перегонах» took off this run — already left out of <see cref="ResultTime"/> (and so of the
     /// adjusted time, places and points); <see cref="NeutralDeduction.None"/> when nothing.
     /// </summary>
     public NeutralDeduction Neutral { get; init; } = NeutralDeduction.None;

@@ -28,6 +28,17 @@ public sealed class StartProtocolBuilder : IStartProtocolBuilder
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(labels);
 
+        // The judges' time. A sheet with a start before its 00:00:00 stays in the calendar time (the callers refuse to
+        // export it), so a wrong time is never printed.
+        var judgeTimeText = string.Empty;
+        if (JudgeTime.ZeroOf(settings, data) is { } zero && JudgeTime.StartBeforeZero(settings, data) is null)
+        {
+            data = JudgeTime.Shift(data, zero);
+            judgeTimeText = string.Format(CultureInfo.InvariantCulture, labels.JudgeTimeFormat,
+                zero.Hours.ToString("00", CultureInfo.InvariantCulture),
+                zero.Minutes.ToString("00", CultureInfo.InvariantCulture));
+        }
+
         var columns = settings.Columns
             .Where(c => c.Visible)
             .Select(c => c.Column)
@@ -66,6 +77,7 @@ public sealed class StartProtocolBuilder : IStartProtocolBuilder
             Venue = settings.Venue.Trim(),
             DateText = settings.DateText.Trim(),
             CompetitionType = settings.CompetitionType.Trim(),
+            JudgeTimeText = judgeTimeText,
             ColumnHeaders = headers,
             ColumnHeadersShort = shortHeaders,
             ColumnBodyWrap = bodyWrap,

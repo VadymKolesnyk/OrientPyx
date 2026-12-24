@@ -59,9 +59,11 @@ public sealed record GroupDayRow(
     int? MaxLateSeconds = null,
     /// <summary>«Мін. сума віку» of a veterans' relay (group-level, like the age window); null = none.</summary>
     int? MinAgeSum = null,
-    /// <summary>«Зняті перегони» as stored (<c>NeutralLegList</c>); read-only here — written from the read-out page
+    /// <summary>«Віднятий час на перегонах» as stored (<c>NeutralLegList</c>); read-only here — written from the read-out page
     /// (<c>SetNeutralLegsAsync</c>), never by <c>UpdateGroupDayRowAsync</c>.</summary>
     string NeutralLegs = "",
     /// <summary>«Інтервал відмітки» in seconds (rogaine): how far apart the members of a team may punch a control;
     /// null = the discipline's default (1 min), 0 = not checked.</summary>
-    int? PunchIntervalSeconds = null);
+    int? PunchIntervalSeconds = null,
+    /// <summary>«Набір, м» — the course's climb in metres; null = unknown.</summary>
+    int? ClimbMeters = null);

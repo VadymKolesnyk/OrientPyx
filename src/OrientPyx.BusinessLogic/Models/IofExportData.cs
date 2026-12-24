@@ -62,8 +62,8 @@ public sealed record IofDayExport(
     IReadOnlyDictionary<Guid, IofRunnerData> Runners);
 
 /// <summary>
-/// What a group's discipline says, collected by the editor so the builder never asks a strategy: the course length
-/// and control count the protocol prints, the competitor model, whether it scores points and whether its relay legs
+/// What a group's discipline says, collected by the editor so the builder never asks a strategy: the course length,
+/// climb and control count the protocol prints, the competitor model, whether it scores points and whether its relay legs
 /// run named courses (then the class has no single course).
 /// </summary>
 public sealed record IofClassInfo(
@@ -71,7 +71,8 @@ public sealed record IofClassInfo(
     int? ControlCount,
     CompetitorModel Competitors,
     bool UsesScore,
-    bool HasLegCourses);
+    bool HasLegCourses,
+    int? ClimbMeters = null);
 
 /// <summary>
 /// A runner's extras on a day: the FSOU code, the chip, the assigned start, the start the discipline resolved for the

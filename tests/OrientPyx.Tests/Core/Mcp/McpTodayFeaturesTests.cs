@@ -233,6 +233,12 @@ public sealed class McpTodayFeaturesTests
             Assert.Equal("31>32", group.GetProperty("legs")[0].GetString());
             var (_, rows) = await McpKit.QueryAsync("select neutral_legs from groups where group_name = 'Ч21' and day = 1");
             Assert.Equal("31>32", rows.Single()[0].GetString());
+
+            // With a limit: seconds or m:ss, read back in seconds.
+            await McpKit.CallAsync("set_neutral_legs", new { competition = id, group = "Ч21", legs = new[] { "31>32@1:00" } });
+            read = await McpKit.CallAsync("get_settings", new { kind = "neutral_legs", day = 1 });
+            Assert.Equal("31>32@60", read.GetProperty("settings")[0].GetProperty("legs")[0].GetString());
+            Assert.Contains("limit", await McpKit.ErrorAsync("set_neutral_legs", new { competition = id, group = "Ч21", legs = new[] { "31>32@0" } }));
         }
         finally
         {

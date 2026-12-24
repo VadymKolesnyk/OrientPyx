@@ -582,7 +582,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
     // Joins a section's non-blank course facts into one " · "-separated sub-caption line for the preview.
     private static string BuildSubcaption(ResultProtocolSection section)
     {
-        var parts = new[] { section.DistanceText, section.ControlCountText, section.TimeLimitText, section.NeutralLegsText }
+        var parts = new[] { section.DistanceText, section.ClimbText, section.ControlCountText, section.TimeLimitText, section.NeutralLegsText }
             .Where(p => !string.IsNullOrWhiteSpace(p));
         return string.Join(" · ", parts);
     }
@@ -698,6 +698,7 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
             DefaultTitle: Localization.Get("Protocols.DefaultTitle"),
             ColumnHeaders: headers,
             DistanceLabel: Localization.Get("Protocols.Section.Distance"),
+            ClimbFormat: Localization.Get("Protocols.Section.Climb"),
             ControlCountLabel: Localization.Get("Protocols.Section.ControlCount"),
             TimeLimitLabel: Localization.Get("Protocols.Section.TimeLimit"),
             CourseSetterLabel: Localization.Get("Protocols.CourseSetter"),
@@ -718,7 +719,8 @@ public sealed partial class ProtocolsViewModel : PageViewModelBase, IProtocolPre
             Translate: Localization.Get,
             NeutralLegsLabel: Localization.Get("Protocols.Section.NeutralLegs"),
             StartMark: Localization.Get("NeutralLegs.StartMark"),
-            FinishMark: Localization.Get("NeutralLegs.FinishMark"));
+            FinishMark: Localization.Get("NeutralLegs.FinishMark"),
+            NeutralLimitFormat: Localization.Get("NeutralLegs.Limit.Format"));
     }
 
     // The short (abbreviated) caption key for a column, or null when the column has no abbreviation (its full

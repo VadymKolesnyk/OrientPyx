@@ -45,7 +45,7 @@ public static class AnalyticsSchema
             DayCol, C("group_id", AnalyticsType.Text, "Group id."), GroupNameCol,
             C("discipline", AnalyticsType.Text, "Effective discipline (the group's override or the day's)."),
             C("course", AnalyticsType.Text, "Course: control order (порядок КП), e.g. '31 45 33'; for Mixed a pattern."),
-            C("distance_km", Real, "Course length, km."), C("required_controls", Integer, "Мін. КП (score disciplines)."),
+            C("distance_km", Real, "Course length, km."), C("climb_m", Integer, "Course climb, m."), C("required_controls", Integer, "Мін. КП (score disciplines)."),
             C("time_limit_s", Integer, "Контрольний час, s."), C("max_late_s", Integer, "Макс. запізнення, s (past it: OVT)."),
             C("punch_interval_s", Integer, "Rogaine «Інтервал відмітки», s: how far apart the members of a team may punch a control for it to score; 0 = not checked, null = 60."),
             C("penalty_per_min", Real, "Penalty per late minute («Бали»)."), C("min_birth_year", Integer, "Age window: oldest birth year."),
@@ -55,7 +55,7 @@ public static class AnalyticsSchema
             C("leg_count", Integer, "Relay legs."), C("course_mode", AnalyticsType.Text, "Relay course assignment: group/by_bib/team_set/per_leg."),
             C("course_setter", AnalyticsType.Text, "Начальник дистанції of the group."), C("entry_fee", Real, "Стартовий внесок of the group."),
             C("participants", Integer, "People in the group that day."),
-            C("neutral_legs", AnalyticsType.Text, "«Зняті перегони» of the group that day: legs whose time is left out of the result, e.g. '45>52 S>31 61>F'; null = none."),
+            C("neutral_legs", AnalyticsType.Text, "«Віднятий час на перегонах» of the group that day: legs whose time is left out of the result, e.g. '45>52 S>31 61>F'; '45>52@60' = at most 60 s are left out, the rest counts; null = none."),
         ]),
         new("controls", "Control (КП) × day.",
         [

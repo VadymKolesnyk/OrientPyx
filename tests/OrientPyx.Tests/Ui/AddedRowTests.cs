@@ -112,8 +112,29 @@ public sealed class AddedRowTests
     private async Task FocusedAsync(Func<object> row)
     {
         await _app.SettleAsync();
-        await _app.WaitUntilAsync(() => FocusedCell() is { } cell && ReferenceEquals(cell.DataContext, row()) && IsOnScreen(cell),
-            what: "the added row focused");
+        try
+        {
+            await _app.WaitUntilAsync(() => FocusedCell() is { } cell && ReferenceEquals(cell.DataContext, row()) && IsOnScreen(cell),
+                what: "the added row focused");
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException($"{ex.Message}; {await _app.OnUiAsync(() => Describe(row()))}", ex);
+        }
+    }
+
+    // What the table and the focus look like when the wait above fails.
+    private string Describe(object row)
+    {
+        var focused = _app.Window.FocusManager?.GetFocusedElement();
+        var table = _app.Window.GetVisualDescendants().OfType<SheetTable>().First(t => t.IsEffectivelyVisible);
+        var body = table.GetVisualDescendants().OfType<ListBox>().First();
+        var cell = FocusedCell();
+        return $"focused {focused?.GetType().Name ?? "nothing"}, cell of the row {ReferenceEquals(cell?.DataContext, row)}, "
+            + $"on screen {(cell is null ? null : IsOnScreen(cell))}, selected {ReferenceEquals(table.SelectedItem, row)}, "
+            + $"request pending {table.AddedRow?.Row is not null}, row realized {body.ContainerFromItem(row) is not null}, "
+            + $"offset {body.Scroll?.Offset.Y:0} of {body.Scroll?.Extent.Height:0}, viewport {body.Scroll?.Viewport.Height:0}, "
+            + $"window active {_app.Window.IsActive}, busy {_app.Vm.Busy.IsBusy}";
     }
 
     private Control? FocusedCell() =>

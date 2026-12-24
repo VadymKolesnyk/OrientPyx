@@ -156,7 +156,7 @@ public partial class GroupsView : UserControl
                      editPath: nameof(GroupDayRowViewModel.TimeLimitText), minWidth: 100,
                      placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time);
 
-        // «Зняті перегони» (read-only; set on «Зчитка на фініші → Дистанція ▾»), when some group has them.
+        // «Віднятий час на перегонах» (read-only; set on «Зчитка на фініші → Дистанція ▾»), when some group has them.
         if (_vm.ShowNeutralLegsColumn)
             builder.Text("Groups.Col.NeutralLegs", nameof(GroupDayRowViewModel.NeutralLegsText), minWidth: 120,
                          placeholder: null);
@@ -181,6 +181,9 @@ public partial class GroupsView : UserControl
             .Text("Groups.Col.Distance", nameof(GroupDayRowViewModel.DistanceText),
                   editPath: nameof(GroupDayRowViewModel.DistanceText), minWidth: 110,
                   mask: SheetColumnBuilder.NumericMask.Decimal)
+            .Text("Groups.Col.Climb", nameof(GroupDayRowViewModel.ClimbText),
+                  editPath: nameof(GroupDayRowViewModel.ClimbText), minWidth: 80,
+                  mask: SheetColumnBuilder.NumericMask.Integer)
             .Combo("Groups.Col.Discipline",
                    nameof(GroupDayRowViewModel.DisciplineOptions),
                    nameof(GroupDayRowViewModel.SelectedDiscipline),

@@ -23,7 +23,7 @@ public sealed record SplitExportDataGroup(
     IReadOnlyList<string> Controls,
     IReadOnlyList<SplitExportDataRow> Rows)
 {
-    /// <summary>The group's «зняті перегони» (<c>GroupDaySettings.NeutralLegs</c>), numbered by its course where it has one.</summary>
+    /// <summary>The group's «віднятий час на перегонах» (<c>GroupDaySettings.NeutralLegs</c>), numbered by its course where it has one.</summary>
     public IReadOnlyList<CourseLeg> NeutralLegs { get; init; } = [];
 }
 

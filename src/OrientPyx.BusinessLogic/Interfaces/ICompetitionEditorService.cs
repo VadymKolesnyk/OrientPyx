@@ -127,13 +127,13 @@ public interface ICompetitionEditorService
         IReadOnlyCollection<Guid> disabledPointIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// «Зняті перегони» of the current day, one entry per group in the day's order: the legs its course(s) have and the
+    /// «Віднятий час на перегонах» of the current day, one entry per group in the day's order: the legs its course(s) have and the
     /// legs taken out now. Empty when no day is selected.
     /// </summary>
     Task<IReadOnlyList<NeutralLegsGroup>> GetNeutralLegsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sets the «зняті перегони» of the current day's groups in <paramref name="legsByGroup"/> (group id → its legs; an
+    /// Sets the «віднятий час на перегонах» of the current day's groups in <paramref name="legsByGroup"/> (group id → its legs; an
     /// empty list clears them); the other groups keep theirs. The results recompute from them at once. Returns how many
     /// groups changed.
     /// </summary>

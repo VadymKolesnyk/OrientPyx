@@ -134,6 +134,9 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
                 Fold(settings.DateText, v => settings.DateText = v, defaults.Date);
                 Fold(settings.CompetitionType, v => settings.CompetitionType = v, defaults.Type);
                 var data = await editor.GetStartProtocolDataAsync(day.Id, ct);
+                if (JudgeTime.StartBeforeZero(settings, data) is { } early)
+                    throw new McpToolException(
+                        $"The protocol is in the judges' time (UseJudgeTime), but a start at {early:hh\\:mm\\:ss} is before its 00:00:00 (JudgeTimeZero). Change it with save_settings.");
                 return ctx.Get<IResultProtocolWriter>().Write(
                     ctx.Get<IStartProtocolBuilder>().Build(data, settings, protocolKind, labels.StartProtocol(protocolKind)));
             }

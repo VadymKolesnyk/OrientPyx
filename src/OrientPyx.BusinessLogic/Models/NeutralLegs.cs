@@ -1,11 +1,15 @@
+using System.Globalization;
+
 namespace OrientPyx.BusinessLogic.Models;
 
 /// <summary>
-/// A leg whose time is taken out of the result («зняті перегони», <c>GroupDaySettings.NeutralLegs</c>): from one control
+/// A leg whose time is taken out of the result («віднятий час на перегонах», <c>GroupDaySettings.NeutralLegs</c>): from one control
 /// to the next, by code. An empty <see cref="From"/> is the start, an empty <see cref="To"/> the finish. The controls stay
-/// required; only the time between their punches is not counted.
+/// required; only the time between their punches is not counted. With a <see cref="Limit"/> at most that much is taken
+/// out and the rest of the leg counts (a road crossing at a traffic light: up to 1:00 is free, 1:29 costs 0:29);
+/// null = the whole leg.
 /// </summary>
-public sealed record NeutralLeg(string From, string To)
+public sealed record NeutralLeg(string From, string To, TimeSpan? Limit = null)
 {
     /// <summary>True when the leg runs from the start (to the first control).</summary>
     public bool FromStart => From.Length == 0;
@@ -22,8 +26,20 @@ public sealed record NeutralLeg(string From, string To)
 /// <summary>
 /// A time actually taken out of one run: between the punches of <see cref="From"/> and <see cref="To"/> (empty = the
 /// start / the finish) — the leg as set, or stretched over a «проблемний» control the runner has no punch of.
+/// <see cref="Whole"/> is the time the runner spent there when the leg's limit cut the deduction (<see cref="Time"/> is
+/// then the limit and the rest counts); null when the whole stretch was taken out.
 /// </summary>
-public sealed record NeutralLegTime(string From, string To, TimeSpan Time);
+public sealed record NeutralLegTime(string From, string To, TimeSpan Time, TimeSpan? Whole = null);
+
+/// <summary>
+/// A passage row inside a taken-off stretch: how much of its time (from the previous timed row) was taken out, and how
+/// much still counts because the leg's limit was used up — zero for a leg taken out whole.
+/// </summary>
+public readonly record struct NeutralRow(TimeSpan Taken, TimeSpan Counted)
+{
+    /// <summary>True when only a part of the row's time was taken out.</summary>
+    public bool IsPartial => Counted > TimeSpan.Zero;
+}
 
 /// <summary>What a run's removed legs took off its time: the total and each stretch.</summary>
 public sealed record NeutralDeduction(TimeSpan Total, IReadOnlyList<NeutralLegTime> Legs)
@@ -40,14 +56,16 @@ public sealed record NeutralDeduction(TimeSpan Total, IReadOnlyList<NeutralLegTi
 }
 
 /// <summary>
-/// One leg of a group's course as the «Зняті перегони» window lists it: its ends by code (empty = start / finish), their
+/// One leg of a group's course as the «Віднятий час на перегонах» window lists it: its ends by code (empty = start / finish), their
 /// positions in the course (0 = the start, the control's number, count + 1 = the finish) when the group has one plain
 /// course, else null, and the scatter / relay variants it occurs in (empty for the group's own course).
+/// <see cref="Limit"/> — a removed leg's <see cref="NeutralLeg.Limit"/>, for the texts naming it.
 /// </summary>
-public sealed record CourseLeg(string From, string To, int? FromNumber, int? ToNumber, IReadOnlyList<string> Variants);
+public sealed record CourseLeg(
+    string From, string To, int? FromNumber, int? ToNumber, IReadOnlyList<string> Variants, TimeSpan? Limit = null);
 
 /// <summary>
-/// One group of the day in the «Зняті перегони» window: <see cref="Legs"/> — the legs its course(s) have (empty for a
+/// One group of the day in the «Віднятий час на перегонах» window: <see cref="Legs"/> — the legs its course(s) have (empty for a
 /// course with any-of blocks), <see cref="Removed"/> — the legs taken out now (one no longer on the course included),
 /// <see cref="HasLegs"/> — false for a free-order format (rogaine, score), which has no legs to take out.
 /// </summary>
@@ -58,10 +76,12 @@ public sealed record NeutralLegsGroup(
 public static class NeutralLegList
 {
     private const char Arrow = '>';
+    private const char LimitMark = '@';
 
     /// <summary>
     /// The legs stored in <paramref name="text"/>: tokens «45>52», «>31» (from the start), «61>» (to the finish) separated
-    /// by white space; a token without «>» or with both ends empty is skipped, a repeat kept once.
+    /// by white space, each with an optional limit in seconds — «45>52@60»; a token without «>» or with both ends empty is
+    /// skipped, a repeat kept once.
     /// </summary>
     public static IReadOnlyList<NeutralLeg> Parse(string? text)
     {
@@ -73,7 +93,15 @@ public static class NeutralLegList
             var at = token.IndexOf(Arrow);
             if (at < 0)
                 continue;
-            var leg = new NeutralLeg(token[..at].Trim(), token[(at + 1)..].Trim());
+            var to = token[(at + 1)..];
+            TimeSpan? limit = null;
+            if (to.LastIndexOf(LimitMark) is var mark && mark >= 0)
+            {
+                if (int.TryParse(to[(mark + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0)
+                    limit = TimeSpan.FromSeconds(seconds);
+                to = to[..mark];
+            }
+            var leg = new NeutralLeg(token[..at].Trim(), to.Trim(), limit);
             if ((leg.From.Length > 0 || leg.To.Length > 0) && !legs.Any(l => l.Is(leg.From, leg.To)))
                 legs.Add(leg);
         }
@@ -86,11 +114,36 @@ public static class NeutralLegList
         var kept = new List<NeutralLeg>();
         foreach (var leg in legs)
         {
-            var clean = new NeutralLeg(leg.From.Trim(), leg.To.Trim());
+            var clean = leg with { From = leg.From.Trim(), To = leg.To.Trim() };
             if ((clean.From.Length > 0 || clean.To.Length > 0) && !kept.Any(l => l.Is(clean.From, clean.To)))
                 kept.Add(clean);
         }
-        return string.Join(' ', kept.Select(l => $"{l.From}{Arrow}{l.To}"));
+        return string.Join(' ', kept.Select(l => $"{l.From}{Arrow}{l.To}{LimitToken(l)}"));
+    }
+
+    /// <summary>A leg as the assistant reads and writes it: «45>52», «S>31», «61>F», with a limit «45>52@60» (seconds).</summary>
+    public static string Token(NeutralLeg leg) =>
+        $"{(leg.From.Length == 0 ? "S" : leg.From)}{Arrow}{(leg.To.Length == 0 ? "F" : leg.To)}{LimitToken(leg)}";
+
+    private static string LimitToken(NeutralLeg leg) =>
+        leg.Limit is { } limit
+            ? LimitMark + ((long)limit.TotalSeconds).ToString(CultureInfo.InvariantCulture)
+            : string.Empty;
+
+    /// <summary>
+    /// Reads a typed limit, «хв:сс» or «г:хв:сс»; blank = no limit (null). False for anything else: a zero, a fraction, and a
+    /// bare number, which could mean minutes as well as seconds, or an unfinished group («10:0» — 1:00 typed without the colon).
+    /// </summary>
+    public static bool TryParseLimit(string? text, out TimeSpan? limit)
+    {
+        limit = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+        if (!text.Contains(':') || text.Trim().Split(':').Skip(1).Any(p => p.Length != 2) || !ClockOffsets.TryParseText(text, out var time)
+            || time <= TimeSpan.Zero || time.Ticks % TimeSpan.TicksPerSecond != 0)
+            return false;
+        limit = time;
+        return true;
     }
 
     /// <summary>True when <paramref name="legs"/> holds the leg from <paramref name="from"/> to <paramref name="to"/>.</summary>
@@ -143,33 +196,40 @@ public static class NeutralLegList
         return legs.Select(leg =>
         {
             var found = course.Where(c => leg.Is(c.From, c.To)).ToList();
-            return found.Count == 1 ? found[0] : new CourseLeg(leg.From, leg.To, null, null, []);
+            return (found.Count == 1 ? found[0] : new CourseLeg(leg.From, leg.To, null, null, [])) with { Limit = leg.Limit };
         }).ToList();
     }
 
     /// <summary>
     /// A leg as text: «45→52», with the control numbers first when known — «3→4 (45→52)»; the start and the finish are
-    /// <paramref name="startMark"/> / <paramref name="finishMark"/> («С→1 (С→31)»).
+    /// <paramref name="startMark"/> / <paramref name="finishMark"/> («С→1 (С→31)»). A leg with a limit ends with it, worded by
+    /// <paramref name="limitFormat"/> («3→4 (45→52) до 1:00»).
     /// </summary>
-    public static string Describe(CourseLeg leg, string startMark, string finishMark)
+    public static string Describe(CourseLeg leg, string startMark, string finishMark, string limitFormat = "≤{0}") =>
+        DescribeEnds(leg, startMark, finishMark)
+        + (leg.Limit is { } limit ? " " + string.Format(limitFormat, ShownTime.Span(limit)) : string.Empty);
+
+    private static string DescribeEnds(CourseLeg leg, string startMark, string finishMark)
     {
         var codes = $"{(leg.From.Length == 0 ? startMark : leg.From)}→{(leg.To.Length == 0 ? finishMark : leg.To)}";
         if (leg.FromNumber is not { } from || leg.ToNumber is not { } to)
             return codes;
-        var numbers = $"{(leg.From.Length == 0 ? startMark : from.ToString(System.Globalization.CultureInfo.InvariantCulture))}→"
-            + $"{(leg.To.Length == 0 ? finishMark : to.ToString(System.Globalization.CultureInfo.InvariantCulture))}";
+        var numbers = $"{(leg.From.Length == 0 ? startMark : from.ToString(CultureInfo.InvariantCulture))}→"
+            + $"{(leg.To.Length == 0 ? finishMark : to.ToString(CultureInfo.InvariantCulture))}";
         return $"{numbers} ({codes})";
     }
 
     /// <summary>
-    /// Which rows of a passage lie inside a taken-off stretch: the rows after the stretch's first control up to and including
+    /// Which rows of a passage lie inside a taken-off stretch and what was taken off each (null = the row is outside): the rows after the stretch's first control up to and including
     /// its last (the start row stands for the start, the finish row for the finish; off-course punches between them too). The
     /// stretch ends at the first on-course row of its last control with an on-course row of its first control before it, and
-    /// starts at the nearest such row — so a course that visits a control twice marks the visit the leg runs from.
+    /// starts at the nearest such row — so a course that visits a control twice marks the visit the leg runs from. Where a
+    /// limit cut the deduction it is used up from the start of the stretch on.
     /// </summary>
-    public static bool[] PassageRows(IReadOnlyList<PassagePunch> passage, NeutralDeduction neutral)
+    public static NeutralRow?[] PassageRows(IReadOnlyList<PassagePunch> passage, NeutralDeduction neutral)
     {
-        var marks = new bool[passage.Count];
+        var marks = new NeutralRow?[passage.Count];
+        var rowTimes = RowTimes(passage);
         foreach (var leg in neutral.Legs)
         {
             for (var to = 0; to < passage.Count; to++)
@@ -181,32 +241,50 @@ public static class NeutralLegList
                     from--;
                 if (from < 0)
                     continue;
+                var left = leg.Whole is null ? TimeSpan.MaxValue : leg.Time;
                 for (var i = from + 1; i <= to; i++)
-                    marks[i] = true;
+                {
+                    var taken = rowTimes[i] < left ? rowTimes[i] : left;
+                    marks[i] = new NeutralRow(taken, rowTimes[i] - taken);
+                    left -= taken;
+                }
                 break;
             }
         }
         return marks;
     }
 
-    /// <summary>
-    /// Each passage row's time from the start without the time taken off before it (null where the row has none): a row in
-    /// a taken-off stretch (<paramref name="neutralRows"/>, see <see cref="PassageRows"/>) adds its leg from the previous
-    /// timed row to what is taken off, so the time stands still over the stretch and the finish reads the net result.
-    /// </summary>
-    public static TimeSpan?[] NetElapsed(IReadOnlyList<PassagePunch> passage, IReadOnlyList<bool> neutralRows)
+    // Each row's time from the previous timed row (the start before the first); zero where it has none.
+    private static TimeSpan[] RowTimes(IReadOnlyList<PassagePunch> passage)
     {
-        var net = new TimeSpan?[passage.Count];
-        var taken = TimeSpan.Zero;
+        var times = new TimeSpan[passage.Count];
         var previous = TimeSpan.Zero;
         for (var i = 0; i < passage.Count; i++)
         {
             if (passage[i].Elapsed is not { } elapsed)
                 continue;
-            if (i < neutralRows.Count && neutralRows[i] && elapsed > previous)
-                taken += elapsed - previous;
-            net[i] = elapsed - taken;
+            times[i] = elapsed > previous ? elapsed - previous : TimeSpan.Zero;
             previous = elapsed;
+        }
+        return times;
+    }
+
+    /// <summary>
+    /// Each passage row's time from the start without the time taken off before it (null where the row has none): a row in
+    /// a taken-off stretch (<paramref name="neutralRows"/>, see <see cref="PassageRows"/>) adds what was taken off it, so the
+    /// time stands still over the stretch (past its limit it runs on) and the finish reads the net result.
+    /// </summary>
+    public static TimeSpan?[] NetElapsed(IReadOnlyList<PassagePunch> passage, IReadOnlyList<NeutralRow?> neutralRows)
+    {
+        var net = new TimeSpan?[passage.Count];
+        var taken = TimeSpan.Zero;
+        for (var i = 0; i < passage.Count; i++)
+        {
+            if (passage[i].Elapsed is not { } elapsed)
+                continue;
+            if (i < neutralRows.Count && neutralRows[i] is { } row)
+                taken += row.Taken;
+            net[i] = elapsed - taken;
         }
         return net;
     }
@@ -218,9 +296,11 @@ public static class NeutralLegList
             : row.Kind == PassageKind.Control && row.OnCourse
               && string.Equals(row.Code.Trim(), code.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A taken-off stretch as text: «45→52», the start / finish as the marks.</summary>
+    /// <summary>A taken-off stretch as text: «45→52», the start / finish as the marks; one its limit cut also says how —
+    /// «45→52: 1:29 − 1:00».</summary>
     public static string Describe(NeutralLegTime leg, string startMark, string finishMark) =>
-        $"{(leg.From.Length == 0 ? startMark : leg.From)}→{(leg.To.Length == 0 ? finishMark : leg.To)}";
+        $"{(leg.From.Length == 0 ? startMark : leg.From)}→{(leg.To.Length == 0 ? finishMark : leg.To)}"
+        + (leg.Whole is { } whole ? $": {ShownTime.Span(whole)} − {ShownTime.Span(leg.Time)}" : string.Empty);
 
     /// <summary>
     /// The legs of a plain course order in course order — start → first control, control → control, last control →

@@ -52,7 +52,7 @@ public sealed class SplitPrintDocument
     /// <summary>Status code (OK / MP / …); blank for an unknown chip.</summary>
     public string StatusText { get; init; } = string.Empty;
 
-    /// <summary>The time the group's «зняті перегони» took off (already out of <see cref="ResultText"/>), "2:15"; blank
+    /// <summary>The time the group's «віднятий час на перегонах» took off (already out of <see cref="ResultText"/>), "2:15"; blank
     /// when nothing. Printed on its own line under the result.</summary>
     public string NeutralText { get; init; } = string.Empty;
 
@@ -167,10 +167,12 @@ public sealed record SplitPrintLabels(
     string CorrectOrderTitle,
     string NoCourseDetailLabel = "",
     string PlaceLabel = "",
-    /// <summary>Caption of the «зняті перегони» line ("Зняті перегони"); blank = the line is not printed.</summary>
+    /// <summary>Caption of the «віднятий час на перегонах» line ("Віднято часу"); blank = the line is not printed.</summary>
     string NeutralLabel = "",
     /// <summary>The line of a run that finished before it started; blank = the line is not printed.</summary>
-    string FinishBeforeStartLabel = "");
+    string FinishBeforeStartLabel = "",
+    /// <summary>The words before the time taken off one leg, on the line under its row ("віднято"); at most 7 characters.</summary>
+    string NeutralRowLabel = "");
 
 /// <summary>
 /// One printed passage row: the 1-based index (blank for start/finish markers), the control code, the
@@ -179,6 +181,7 @@ public sealed record SplitPrintLabels(
 /// column). <see cref="OnCourse"/> marks an on-course punch so the renderer can flag off-course ones.
 /// <see cref="CountsForTeam"/> is true for a rogaine scoring punch on a control the whole team also took
 /// (so the slip can mark which controls count toward the team); false outside a team context.
+/// <see cref="NeutralText"/> — what a «віднятий час» took off this leg ("1:00"), printed on a line under the row; blank = nothing.
 /// </summary>
 public sealed record SplitPrintRow(
     string Index,
@@ -189,7 +192,8 @@ public sealed record SplitPrintRow(
     string PaceText,
     string? PointsText,
     bool OnCourse,
-    bool CountsForTeam = false);
+    bool CountsForTeam = false,
+    string NeutralText = "");
 
 /// <summary>
 /// One control of the prescribed (correct) order, printed on the compact bottom line when a set-course

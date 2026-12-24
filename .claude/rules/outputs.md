@@ -62,7 +62,10 @@ the open command) → `IStartProtocolBuilder`/`StartProtocolBuilder` (BusinessLo
 `ResultProtocolDocument`). Template stored per day **and per kind** in `event.db`
 (`StartProtocolSettingsRow`, JSON keyed on `(EventDayId, Kind)`) via
 `ICompetitionEditorService.Get/SaveStartProtocolSettingsAsync(dayId, kind)`; a missing row seeds from
-`StartProtocolSettings.Default(kind)`. Start columns are their own enum (`StartProtocolColumn`: Start/№/ПІБ/
+`StartProtocolSettings.Default(kind)`. **Judges' time** (`UseJudgeTime` / `JudgeTimeZero`, `Services/JudgeTime`) shifts the printed
+starts only — the builder works on a shifted copy of the data and prints the line under the header; a start before 00:00:00
+keeps the sheet in the calendar time and the page / the assistant refuse to export. The app-level default never keeps the zero.
+Start columns are their own enum (`StartProtocolColumn`: Start/№/ПІБ/
 рік/клуб/регіон/ДЮСШ/тренер/кваліф./чіп/група). Source data: `GetStartProtocolDataAsync(dayId)` reads
 `ParticipantDay.StartTime`/`Chip`.)
 

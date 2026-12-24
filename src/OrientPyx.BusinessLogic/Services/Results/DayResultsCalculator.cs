@@ -134,7 +134,7 @@ internal sealed partial class DayResultsCalculator
 
             var finishBeforeStart = evaluation.FinishBeforeStart(readout);
 
-            // «Зняті перегони» are not counted.
+            // «Віднятий час на перегонах» are not counted.
             var resultTime = status == FinishStatus.Ok && !finishBeforeStart && resolvedStart is { } rs && readout.FinishTime is { } f
                 ? evaluation.Neutral.Apply(f - rs)
                 : (TimeSpan?)null;

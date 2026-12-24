@@ -208,6 +208,21 @@ public sealed class IofMeosParityTests
     }
 
     [Fact]
+    public async Task CourseData_CarriesTheClimbBothWays()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("iofclimb"));
+        await c.AddControlsAsync(1, "S1", "31", "32", "F1");
+        await c.AddGroupAsync("Ч21", "S1 31 32 F1", s => s.ClimbMeters = 180);
+        await c.AddGroupAsync("Ж21", "S1 31 F1");
+        await c.SelectAsync();
+        var bytes = await CourseDataAsync(c);
+        Checks.IsIofXml(bytes);
+        var courses = new IofXmlParser().Parse(System.Text.Encoding.UTF8.GetString(bytes)).Courses;
+        Assert.Equal(180, courses.Single(x => x.Name == "Ч21").Climb);
+        Assert.Null(courses.Single(x => x.Name == "Ж21").Climb);
+    }
+
+    [Fact]
     public async Task CourseData_MatchesTheApprovedFileAndTheSchema()
     {
         var c = await CoursesAsync();

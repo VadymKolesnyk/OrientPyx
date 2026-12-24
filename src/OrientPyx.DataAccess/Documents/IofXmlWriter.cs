@@ -99,6 +99,8 @@ public sealed class IofXmlWriter : IIofXmlWriter
             OptionalText(w, "CourseFamily", course.Family);
             if (course.LengthMetres is { } length)
                 Text(w, "Length", Int(length));
+            if (course.ClimbMetres is { } climb)
+                Text(w, "Climb", Int(climb));
             foreach (var step in course.Controls)
             {
                 // CourseControl: Control+, MapText?, MapTextPosition?, LegLength?, Score?; @type, @randomOrder.
@@ -412,6 +414,8 @@ public sealed class IofXmlWriter : IIofXmlWriter
         OptionalText(w, "CourseFamily", course.Family);
         if (course.LengthMetres is { } length)
             Text(w, "Length", Int(length));
+        if (course.ClimbMetres is { } climb)
+            Text(w, "Climb", Int(climb));
         if (course.NumberOfControls is { } controls)
             Text(w, "NumberOfControls", Int(controls));
         w.WriteEndElement();

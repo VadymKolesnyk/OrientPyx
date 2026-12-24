@@ -36,7 +36,7 @@ public sealed class SettingsTools(McpContext ctx) : IMcpToolHandler
         return new { kind, day = DayScoped(kind) ? day.Number : (int?)null, settings = McpJson.ToNode(value) };
     }
 
-    // «Поправка часу станцій» and «Зняті перегони» are day rules with their own writers: readable here, changed by
+    // «Поправка часу станцій» and «Віднятий час на перегонах» are day rules with their own writers: readable here, changed by
     // set_clock_offsets / set_neutral_legs (an undoable change), never through a merge patch.
     private async Task<object?> GetDayRulesAsync(McpArgs args, CancellationToken cancellationToken)
     {
@@ -69,9 +69,9 @@ public sealed class SettingsTools(McpContext ctx) : IMcpToolHandler
             settings = groups.Where(g => g.Removed.Count > 0).Select(g => new
             {
                 group = g.Name,
-                legs = g.Removed.Select(l => (l.From.Length == 0 ? "S" : l.From) + ">" + (l.To.Length == 0 ? "F" : l.To)).ToList(),
+                legs = g.Removed.Select(NeutralLegList.Token).ToList(),
             }).ToList(),
-            note = "Legs whose time is left out of the result (the controls stay required). Change with set_neutral_legs.",
+            note = "Legs whose time is left out of the result (the controls stay required); 45>52@60 = at most 60 seconds are left out, the rest counts. Change with set_neutral_legs.",
         };
     }
 

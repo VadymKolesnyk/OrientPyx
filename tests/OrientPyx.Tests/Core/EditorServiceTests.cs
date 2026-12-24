@@ -147,10 +147,11 @@ public sealed class EditorServiceTests
         Assert.Single(await Editor.GetGroupDayRowsAsync());
         Assert.Single(await Editor.GetGroupsAsync());
 
-        Assert.False(await Editor.UpdateGroupDayRowAsync(row with { CourseOrder = "31 32", DistanceKm = 2.5m, TimeLimitSeconds = 3600 })); // true only on a merge
+        Assert.False(await Editor.UpdateGroupDayRowAsync(row with { CourseOrder = "31 32", DistanceKm = 2.5m, ClimbMeters = 120, TimeLimitSeconds = 3600 })); // true only on a merge
         var updated = (await Editor.GetGroupDayRowsAsync()).Single();
         Assert.Equal("31 32", updated.CourseOrder);
         Assert.Equal(2.5m, updated.DistanceKm);
+        Assert.Equal(120, updated.ClimbMeters);
 
         await Sp.GetRequiredService<ISessionService>().SetCurrentDayAsync(c.Day(2));
         Assert.Empty(await Editor.GetGroupDayRowsAsync());

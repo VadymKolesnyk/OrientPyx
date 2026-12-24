@@ -29,6 +29,7 @@ public sealed record IofCourseExportData(
 /// One group of the day: its name and course order («S1 31 32 F1» or a «mixed» pattern), its length, and — when it runs
 /// named courses (scatter; a relay whose legs run named courses) — those courses and the numbers assigned to them.
 /// </summary>
+/// <param name="ClimbMeters">The climb of the group's own order; named courses are written without one.</param>
 /// <param name="IsRelay">A relay group: its numbers are teams (<c>TeamCourseAssignment</c>).</param>
 /// <param name="UsesVariants">The group runs its named courses (<see cref="Variants"/>), not its own order.</param>
 /// <param name="CoursePerLeg">«Своя на кожен етап»: each named course belongs to its <c>Leg</c>.</param>
@@ -41,7 +42,8 @@ public sealed record IofCourseExportGroup(
     bool UsesVariants,
     bool CoursePerLeg,
     IReadOnlyList<GroupCourseVariant> Variants,
-    IReadOnlyList<IofCourseExportNumber> Numbers);
+    IReadOnlyList<IofCourseExportNumber> Numbers,
+    int? ClimbMeters = null);
 
 /// <summary>A number (a team, or a runner of a scatter group) and the course code of each of its legs.</summary>
 public sealed record IofCourseExportNumber(int Number, string? TeamName, IReadOnlyList<IofCourseExportLeg> Legs);

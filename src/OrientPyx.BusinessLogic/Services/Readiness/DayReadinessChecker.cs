@@ -328,7 +328,7 @@ public sealed class DayReadinessChecker(IDisciplineStrategyProvider strategies)
                 controls.Length == 0 ? none : controls));
         }
 
-        // «Зняті перегони» a group's course does not have (the course changed after they were set): they take nothing off.
+        // «Віднятий час на перегонах» a group's course does not have (the course changed after they were set): they take nothing off.
         // A course with any-of blocks has no fixed legs, so it is not checked.
         private void CheckNeutralLegs()
         {

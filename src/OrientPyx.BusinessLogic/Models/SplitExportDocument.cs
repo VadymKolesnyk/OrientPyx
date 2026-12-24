@@ -41,10 +41,10 @@ public sealed record SplitExportGroup(
     bool IsRelay,
     IReadOnlyList<SplitExportRow> Rows)
 {
-    /// <summary>The group's «зняті перегони», numbered by its course where it has one — the writer marks their columns.</summary>
+    /// <summary>The group's «віднятий час на перегонах», numbered by its course where it has one — the writer marks their columns.</summary>
     public IReadOnlyList<CourseLeg> NeutralLegs { get; init; } = [];
 
-    /// <summary>The line beside the group name, «Зняті перегони (час не враховується): 2→3 (32→33)»; blank for none.</summary>
+    /// <summary>The line beside the group name, «Віднято час на перегонах: 2→3 (32→33)»; blank for none.</summary>
     public string NeutralLegsText { get; init; } = string.Empty;
 }
 
@@ -94,16 +94,17 @@ public sealed record SplitExportRow(
     public bool StartsTeam { get; init; }
 
     /// <summary>
-    /// «Зняті перегони»: per row of <see cref="SplitsView.Passage"/>, whether its leg lies in a stretch taken off the result
-    /// (<see cref="NeutralLegList.PassageRows"/>) — the writer strikes it through, leaves it unranked and reads the times
+    /// «Віднятий час на перегонах»: per row of <see cref="SplitsView.Passage"/>, what was taken off its leg when it lies in a stretch taken
+    /// off the result (<see cref="NeutralLegList.PassageRows"/>), else null — the writer strikes it through (one its limit cut
+    /// keeps its time, with the part taken off beside it), leaves it unranked and reads the times
     /// from the start net (<see cref="NeutralLegList.NetElapsed"/>). Empty when nothing was taken off.
     /// </summary>
-    public IReadOnlyList<bool> NeutralRows { get; init; } = [];
+    public IReadOnlyList<NeutralRow?> NeutralRows { get; init; } = [];
 
     /// <summary>What the removed legs took off an OK result, shown under it («−10:00»); blank otherwise.</summary>
     public string NeutralText { get; init; } = string.Empty;
 
-    /// <summary>Its hover text, «Зняті перегони: −10:00 (32→33)».</summary>
+    /// <summary>Its hover text, «Віднято часу: −10:00 (32→33)».</summary>
     public string NeutralTooltip { get; init; } = string.Empty;
 }
 
@@ -163,16 +164,20 @@ public sealed record SplitExportLabels(
     /// <summary>Caption of a free-order group's switch that shows / hides the punches that are not on the runner's
     /// course (the greyed ones), e.g. "КП поза дистанцією". Blank ⇒ no switch.</summary>
     string ShowExtraControls = "",
-    /// <summary>Caption of a group's removed legs beside its name, e.g. "Зняті перегони (час не враховується)". Blank ⇒ no line.</summary>
+    /// <summary>Caption of a group's removed legs beside its name, e.g. "Віднято час на перегонах". Blank ⇒ no line.</summary>
     string NeutralLegsLabel = "",
-    /// <summary>Hover text of a removed leg's cell and column, e.g. "Знятий перегін — час не враховується".</summary>
+    /// <summary>Hover text of a removed leg's cell and column, e.g. "Час цього перегону віднято — у результат він не входить".</summary>
     string NeutralLegTip = "",
     /// <summary>Hover text of a control the team punched too far apart: {0} the gap, {1} the allowed interval.</summary>
     string TeamGapTip = "",
     /// <summary>Hover text of the time taken off under a result: "{0}" = the time, "{1}" = the stretches
-    /// (e.g. "Зняті перегони: −{0} ({1})").</summary>
+    /// (e.g. "Віднято часу: −{0} ({1})").</summary>
     string NeutralTooltip = "",
     /// <summary>The start in a leg's text («С→1»).</summary>
     string StartMark = "S",
     /// <summary>The finish in a leg's text («5→Ф»).</summary>
-    string FinishMark = "F");
+    string FinishMark = "F",
+    /// <summary>A removed leg's limit after its text: "{0}" = the time ("до {0}").</summary>
+    string NeutralLimitFormat = "≤{0}",
+    /// <summary>Hover text of a leg only partly taken off: "{0}" = the time that does not count.</summary>
+    string NeutralPartTip = "");

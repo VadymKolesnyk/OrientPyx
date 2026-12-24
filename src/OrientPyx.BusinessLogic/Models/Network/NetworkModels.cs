@@ -14,7 +14,7 @@ public static class NetworkProtocol
     // 17: the competition on a MOP server (IEventStore.Get/SaveMopJsonAsync).
     // 18: a chip, a payment and a late fee per day in the import (UofParticipant.Chips / Payments / PaysRaisedFee /
     // RaisedFeeDays, IOF StartList / ResultList / EntryList).
-    // 19: IEventStore.SetNeutralLegsAsync («Зняті перегони», GroupDaySettings.NeutralLegs).
+    // 19: IEventStore.SetNeutralLegsAsync («Віднятий час на перегонах», GroupDaySettings.NeutralLegs).
     // 20: one team entity for relays and rogaine (RelayTeam → Team, ParticipantDay.TeamId, IEventStore.GetTeamsAsync …,
     // Participant.Team gone — a rogaine team is a team of the day).
     // 21: «data only» archives for the auto-backup (IEventArchiveService.ExportAsync content, GET /files/archive?content=data),
@@ -23,7 +23,9 @@ public static class NetworkProtocol
     // 22: writers of one field — IEventStore.SetParticipant{Region,Club,Dussh}Async, SetParticipantDay{StartTime,OutOfCompetition}Async;
     // GroupDayRow / GroupDaySettings.PunchIntervalSeconds; team rankings (IEventStore.ChangeTeamRankingsAsync,
     // EventDaySnapshot.TeamRankings / TeamRankingGroups).
-    public const int Version = 22;
+    // 23: the course climb (GroupDayRow / GroupDaySettings.ClimbMeters) — an older station would erase it on a save;
+    // a limit on a removed leg (GroupDaySettings.NeutralLegs «45>52@60») — an older station would not take such a leg off.
+    public const int Version = 23;
 
     /// <summary>UDP port of the host discovery broadcast (the same on every machine).</summary>
     public const int DiscoveryPort = 47831;

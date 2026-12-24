@@ -34,5 +34,6 @@ public static class SplitPrintLabelsFactory
         CorrectOrderTitle: localization.Get("FinishRead.Print.CorrectOrder"),
         PlaceLabel: localization.Get("FinishRead.Print.Place"),
         NeutralLabel: localization.Get("FinishRead.Print.Neutral"),
-        FinishBeforeStartLabel: localization.Get(ParticipantDayResult.FinishBeforeStartReason));
+        FinishBeforeStartLabel: localization.Get(ParticipantDayResult.FinishBeforeStartReason),
+        NeutralRowLabel: localization.Get("FinishRead.Print.NeutralRow"));
 }

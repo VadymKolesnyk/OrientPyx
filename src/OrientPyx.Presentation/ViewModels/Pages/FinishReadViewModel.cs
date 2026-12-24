@@ -673,7 +673,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         await LoadAsync();
     }
 
-    // «Зняті перегони»: per group, the legs whose time the results leave out. Saves the changed groups and reloads,
+    // «Віднятий час на перегонах»: per group, the legs whose time the results leave out. Saves the changed groups and reloads,
     // so the log's results recompute.
     [RelayCommand]
     private async Task OpenNeutralLegsAsync()

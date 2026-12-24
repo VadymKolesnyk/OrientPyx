@@ -23,7 +23,7 @@
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                 <!-- «Дистанція ▾»: the day's course corrections — «Проблемні КП» (a broken control is not required)
-                     and «Зняті перегони» (a leg's time is left out of the result). -->
+                     and «Віднятий час на перегонах» (a leg's time is left out of the result). -->
                 <Button Classes="ghost" VerticalAlignment="Center"
                         IsEnabled="{Binding !IsDayLocked}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
@@ -299,7 +299,7 @@
                         </Button>
                     </Grid>
 
-                    <!-- «Зняті перегони»: the time the group's removed legs took off this run (the legs are struck
+                    <!-- «Віднятий час на перегонах»: the time the group's removed legs took off this run (the legs are struck
                          through in the passage). -->
                     <TextBlock DockPanel.Dock="Top" Margin="0,-4,0,8" TextWrapping="Wrap"
                                IsVisible="{Binding Splits.HasNeutral}"
@@ -382,9 +382,9 @@
                                                 <TextBlock Grid.Column="3" Text="{Binding PointsText}"
                                                            IsVisible="{Binding #Root.DataContext.Splits.ShowPoints}"
                                                            HorizontalAlignment="Right" />
-                                                <TextBlock Grid.Column="4" Text="{Binding LegText}"
+                                                <StackPanel Grid.Column="4" ToolTip.Tip="{Binding NeutralTooltip}">
+                                                <TextBlock Text="{Binding LegText}"
                                                            Classes.neutral="{Binding IsNeutral}"
-                                                           ToolTip.Tip="{Binding NeutralTooltip}"
                                                            HorizontalAlignment="Right">
                                                     <TextBlock.Styles>
                                                         <Style Selector="TextBlock.neutral">
@@ -393,6 +393,10 @@
                                                         </Style>
                                                     </TextBlock.Styles>
                                                 </TextBlock>
+                                                <!-- A removed leg over its limit: how much of it does not count. -->
+                                                <TextBlock Text="{Binding TakenOffText}" IsVisible="{Binding HasTakenOff}"
+                                                           FontSize="11" Foreground="Red" HorizontalAlignment="Right" />
+                                                </StackPanel>
                                                 <TextBlock Grid.Column="5" Text="{Binding DistanceText}"
                                                            Foreground="{DynamicResource TextSecondary}"
                                                            HorizontalAlignment="Right" />

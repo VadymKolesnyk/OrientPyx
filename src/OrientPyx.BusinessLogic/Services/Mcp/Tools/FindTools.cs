@@ -73,6 +73,7 @@ public sealed class FindTools(McpContext ctx) : IMcpToolHandler
                 day = day.Number,
                 course = Blank(g.CourseOrder),
                 distance_km = g.DistanceKm,
+                climb_m = g.ClimbMeters,
                 discipline = (g.DisciplineOverride ?? g.DayDefaultDiscipline).Value,
                 participants = g.ParticipantCount,
             }).ToList();

@@ -480,6 +480,9 @@ namespace OrientPyx.DataAccess.Persistence.Migrations.Event
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ClimbMeters")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CourseAssignmentMode")
                         .IsRequired()
                         .HasColumnType("TEXT");

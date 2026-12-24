@@ -34,6 +34,14 @@ public sealed class StartProtocolSettings
     /// printed at the bottom of every page. Default <c>true</c>.</summary>
     public bool PageFooter { get; set; } = true;
 
+    /// <summary>«Старти за суддівським часом»: the starts are printed as the judges' clock shows them (00:00:00 =
+    /// <see cref="JudgeTimeZero"/>), with the line that says so under the header. Print only — the stored starts stay
+    /// calendar.</summary>
+    public bool UseJudgeTime { get; set; }
+
+    /// <summary>The time of day the judges' 00:00:00 stands for (a whole minute); null = the day's earliest start.</summary>
+    public TimeSpan? JudgeTimeZero { get; set; }
+
     // ── Header text. Blank ⇒ fall back to the competition's own value at build time.
 
     /// <summary>Competition-name line, printed centred above the title. Blank ⇒ the current competition's name.</summary>

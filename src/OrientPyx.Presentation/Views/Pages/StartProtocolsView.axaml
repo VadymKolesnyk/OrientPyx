@@ -56,6 +56,17 @@
                                   Content="{Binding Localization[Protocols.Layout.TableBorders]}" />
                         <CheckBox IsChecked="{Binding PageFooter, Mode=TwoWay}"
                                   Content="{Binding Localization[Protocols.Layout.PageFooter]}" />
+                        <CheckBox IsChecked="{Binding UseJudgeTime, Mode=TwoWay}"
+                                  Content="{Binding Localization[StartProtocols.JudgeTime.Use]}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0"
+                                    IsVisible="{Binding UseJudgeTime}">
+                            <TextBlock Text="{Binding Localization[StartProtocols.JudgeTime.Zero]}" VerticalAlignment="Center" />
+                            <TextBox x:Name="JudgeTimeZeroBox" Width="90"
+                                     Text="{Binding JudgeTimeZeroText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     PlaceholderText="{Binding JudgeTimeZeroPlaceholder}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding JudgeTimeError}" Foreground="{DynamicResource DangerBrush}"
+                                   Margin="28,0,0,0" TextWrapping="Wrap" IsVisible="{Binding HasJudgeTimeError}" />
                     </StackPanel>
                 </Border>
 
@@ -113,6 +124,12 @@
                                                      FontSize="{x:Static sheet:PreviewSheet.LineFontSize}" HorizontalAlignment="Right" TextAlignment="Right"
                                                      AcceptsReturn="True" TextWrapping="Wrap" />
                                         </Grid>
+
+                                        <!-- «Суддівський час 00:00:00 відповідає …» — as the .docx prints it. -->
+                                        <TextBlock Text="{Binding JudgeTimeLine}" FontFamily="Times New Roman"
+                                                   FontSize="{x:Static sheet:PreviewSheet.LineFontSize}" Foreground="Black"
+                                                   TextAlignment="Center" TextWrapping="Wrap"
+                                                   IsVisible="{Binding HasJudgeTimeLine}" />
 
                                         <TextBlock Text="{Binding Localization[Protocols.Preview.Empty]}" Foreground="#888"
                                                    FontStyle="Italic" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap"

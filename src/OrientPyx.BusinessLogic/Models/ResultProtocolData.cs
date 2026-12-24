@@ -86,9 +86,12 @@ public sealed record ResultProtocolGroup(
     /// <summary>The group's discipline on the day (its own, else the day's).</summary>
     public DisciplineId Discipline { get; init; } = DisciplineId.SetCourse;
 
-    /// <summary>The group's «зняті перегони» on the day, numbered by its course where it has them once; the builder
+    /// <summary>The group's «віднятий час на перегонах» on the day, numbered by its course where it has them once; the builder
     /// prints them in the section sub-caption. Empty when none.</summary>
     public IReadOnlyList<CourseLeg> NeutralLegs { get; init; } = [];
+
+    /// <summary>The course's climb in metres, or null when unknown.</summary>
+    public int? ClimbMeters { get; init; }
 
     /// <summary>The group's id — what the team standings match a section by (a name changes with a rename).</summary>
     public Guid GroupId { get; init; }

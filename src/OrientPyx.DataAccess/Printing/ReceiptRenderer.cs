@@ -72,10 +72,19 @@ internal sealed class ReceiptRenderer : IPageRenderer
         float bottom = page.Bottom - SideInset;
         for (; _nextRow < _doc.Rows.Count; _nextRow++)
         {
-            if (y + rowHeight > bottom)
+            var row = _doc.Rows[_nextRow];
+            var takenOff = row.NeutralText.Length > 0 && _labels.NeutralRowLabel.Length > 0;
+            if (y + (takenOff ? 2 : 1) * rowHeight > bottom)
                 return new PageResult(true, y);
-            DrawRow(g, _doc.Rows[_nextRow], left, y, monoFont);
+            DrawRow(g, row, left, y, monoFont);
             y += rowHeight;
+            // «віднятий час»: what was taken off this leg, right under its time.
+            if (takenOff)
+            {
+                DrawMono(g, " " + Compose(string.Empty, string.Empty, null, _labels.NeutralRowLabel, "-" + row.NeutralText,
+                    string.Empty, string.Empty), monoBold, left, y);
+                y += rowHeight;
+            }
         }
 
         // Bottom section (set-course MP only): the prescribed correct order on one compact line, the
@@ -190,7 +199,7 @@ internal sealed class ReceiptRenderer : IPageRenderer
         if (_doc.Place is { } place && _labels.PlaceLabel.Length > 0)
             y = DrawCentred(g, string.Format(_labels.PlaceLabel, place, _doc.ReadOutCount ?? place), font, centreX, y);
 
-        // «Зняті перегони»: the time taken off the result, so the printed result matches the punch times.
+        // «Віднятий час на перегонах»: the time taken off the result, so the printed result matches the punch times.
         if (_doc.NeutralText.Length > 0 && _labels.NeutralLabel.Length > 0)
             y = DrawCentred(g, $"{_labels.NeutralLabel}: -{_doc.NeutralText}", font, centreX, y);
 

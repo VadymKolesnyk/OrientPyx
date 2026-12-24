@@ -81,8 +81,19 @@
                             <ItemsControl ItemsSource="{Binding Legs}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="dialogs:NeutralLegItem">
-                                        <CheckBox IsChecked="{Binding IsRemoved, Mode=TwoWay}"
-                                                  Content="{Binding Label}" Margin="0,2" />
+                                        <!-- The tick, then — only for a ticked leg — at most how much of it is taken out. -->
+                                        <DockPanel Margin="0,2,14,2" MinHeight="34">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8"
+                                                        VerticalAlignment="Center" IsVisible="{Binding IsRemoved}"
+                                                        ToolTip.Tip="{Binding LimitTip}">
+                                                <TextBlock Text="{Binding LimitInvalid}" Foreground="Red" VerticalAlignment="Center"
+                                                           IsVisible="{Binding IsLimitInvalid}" />
+                                                <TextBlock Text="{Binding LimitCaption}" Classes="subtitle" VerticalAlignment="Center" />
+                                                <TextBox Width="90" behaviors:NumericInput.Minutes="True" Text="{Binding LimitText, Mode=TwoWay}"
+                                                         PlaceholderText="{Binding LimitPlaceholder}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding IsRemoved, Mode=TwoWay}" Content="{Binding Label}" />
+                                        </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

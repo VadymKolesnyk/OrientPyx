@@ -39,7 +39,7 @@ public sealed class SplitExportBuilder : ISplitExportBuilder
                 // The legs whose time the results leave out — the reader must see why the times read net.
                 NeutralLegsText = g.NeutralLegs.Count > 0 && labels.NeutralLegsLabel.Length > 0
                     ? $"{labels.NeutralLegsLabel}: " + string.Join(", ",
-                        g.NeutralLegs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark)))
+                        g.NeutralLegs.Select(l => NeutralLegList.Describe(l, labels.StartMark, labels.FinishMark, labels.NeutralLimitFormat)))
                     : string.Empty
             });
         }
@@ -104,7 +104,7 @@ public sealed class SplitExportBuilder : ISplitExportBuilder
             CumulativeText = r.Leg is { Leg: > 1, Cumulative: { } cumulative } && cumulative >= TimeSpan.Zero
                 ? TimeFormat.Result(cumulative)
                 : string.Empty,
-            // «Зняті перегони»: the legs the result left out, marked on the passage; under an OK result, how much that was.
+            // «Віднятий час на перегонах»: the legs the result left out, marked on the passage; under an OK result, how much that was.
             NeutralRows = r.Neutral.Any ? NeutralLegList.PassageRows(row.Splits.Passage, r.Neutral) : [],
             NeutralText = ok && r.Neutral.Any ? "−" + ShownTime.Span(r.Neutral.Total) : string.Empty,
             NeutralTooltip = ok && r.Neutral.Any && labels.NeutralTooltip.Length > 0

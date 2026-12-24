@@ -58,6 +58,7 @@ public sealed class ResultTools(McpContext ctx) : IMcpToolHandler
             group = g.Name,
             discipline = g.Discipline.Value,
             distance_km = g.DistanceKm,
+            climb_m = g.ClimbMeters,
             controls = g.ControlCount,
             time_limit_s = g.TimeLimitSeconds,
             uses_score = g.UsesScore ? true : (bool?)null,

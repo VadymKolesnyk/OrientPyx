@@ -34,6 +34,10 @@ public sealed class ResultProtocolDocument
     /// <summary>Competition type — printed centred on the date/venue row. Blank ⇒ nothing in the centre.</summary>
     public string CompetitionType { get; init; } = string.Empty;
 
+    /// <summary>«Суддівський час 00:00:00 відповідає …» — centred under the date row of a start protocol whose starts are
+    /// in the judges' time. Blank ⇒ nothing printed.</summary>
+    public string JudgeTimeText { get; init; } = string.Empty;
+
     /// <summary>A single line printed left-aligned just under the header, summarising the filters that produced
     /// this document ("Представник: Колесник Вадим · Регіон: Івано-Франківська"). Used by the participant
     /// statement («відомість»); blank for the protocols, which then print nothing there.</summary>
@@ -122,13 +126,16 @@ public sealed class ResultProtocolSection
     /// <summary>Course length text ("1.300 км"), blank when unknown — part of the section sub-caption.</summary>
     public string DistanceText { get; init; } = string.Empty;
 
+    /// <summary>Climb text ("Набір висоти: 180 м"), blank when unknown — part of the section sub-caption.</summary>
+    public string ClimbText { get; init; } = string.Empty;
+
     /// <summary>Number of control points text ("12 КП"), blank when unknown — part of the section sub-caption.</summary>
     public string ControlCountText { get; init; } = string.Empty;
 
     /// <summary>Time-limit text ("Контрольний час: 24:00:00"), blank when none — part of the section sub-caption.</summary>
     public string TimeLimitText { get; init; } = string.Empty;
 
-    /// <summary>«Зняті перегони» text ("Зняті перегони (час не враховується): 3→4 (45→52)"), blank when none — the last
+    /// <summary>«Віднятий час на перегонах» text ("Віднято час на перегонах: 3→4 (45→52)"), blank when none — the last
     /// part of the section sub-caption.</summary>
     public string NeutralLegsText { get; init; } = string.Empty;
 

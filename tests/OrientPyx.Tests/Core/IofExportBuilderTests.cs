@@ -430,13 +430,15 @@ public sealed class IofExportBuilderTests
     public void Course_GroupAndCodeReadBackByTheCourseImport()
     {
         var id = Guid.NewGuid();
-        var info = SetCourse with { DistanceKm = 4.25m, ControlCount = 3 };
+        var info = SetCourse with { DistanceKm = 4.25m, ControlCount = 3, ClimbMeters = 180 };
         var data = OneGroup(Race(), info,
             [Row("Іваненко Петро", Result(FinishStatus.Ok, At(10, 0), At(10, 30), 1), id)],
             new Dictionary<Guid, IofRunnerData> { [id] = Runner(At(10, 0), course: new IofRunnerCourse("A", null, null, 3)) });
 
         var list = Builder.BuildResultList(data, Options);
         var classCourse = list.Classes.Single().Courses.Single();
+        Assert.Equal(180, classCourse.ClimbMetres);
+        Valid(data);
         Assert.Equal(("Ч21", 4250, 3), (classCourse.Name, classCourse.LengthMetres ?? 0, classCourse.NumberOfControls ?? 0));
         var course = Single(data).Course!;
         Assert.Equal(("Ч21_A", "Ч21"), (course.Name, course.Family));

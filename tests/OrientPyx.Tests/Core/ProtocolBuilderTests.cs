@@ -33,7 +33,7 @@ public sealed class ProtocolBuilderTests
     {
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("prot"));
         await c.AddControlsAsync(1, "31", "32");
-        await c.AddGroupAsync("Ч21", "31 32", s => { s.DistanceKm = 4.25m; s.TimeLimitSeconds = 5400; s.CourseSetter = "Іваненко"; s.CourseSetterCategory = "НК"; });
+        await c.AddGroupAsync("Ч21", "31 32", s => { s.DistanceKm = 4.25m; s.ClimbMeters = 180; s.TimeLimitSeconds = 5400; s.CourseSetter = "Іваненко"; s.CourseSetterCategory = "НК"; });
         await c.AddRunnerAsync("Перший", "1", "1001", "Ч21", T(10, 0), p => p.BirthDate = new DateTimeOffset(1990, 2, 3, 0, 0, 0, TimeSpan.Zero));
         await c.AddRunnerAsync("Другий", "2", "1002", "Ч21", T(10, 0));
         await c.AddRunnerAsync("Гість", "3", "1003", "Ч21", T(10, 0), configureDay: d => d.OutOfCompetition = true);
@@ -50,12 +50,14 @@ public sealed class ProtocolBuilderTests
             col.Visible = col.Column is ProtocolColumn.Sequence or ProtocolColumn.Number or ProtocolColumn.FullName or ProtocolColumn.BirthDate
                 or ProtocolColumn.Result or ProtocolColumn.Place or ProtocolColumn.Gap;
         settings.Title = "Протокол";
-        var doc = Sp.GetRequiredService<IResultProtocolBuilder>().Build(data, settings, ResultLabels());
+        var doc = Sp.GetRequiredService<IResultProtocolBuilder>().Build(
+            data, settings, ResultLabels() with { ClimbFormat = "Набір висоти: {0} м" });
 
         Assert.Equal("Протокол", doc.Title);
         var section = Assert.Single(doc.Sections);
         Assert.Equal("Ч21", section.GroupName);
         Assert.Equal("Довжина: 4,250 км".Replace(',', '.'), section.DistanceText.Replace(',', '.'));
+        Assert.Equal("Набір висоти: 180 м", section.ClimbText);
         Assert.Equal("2 КП", section.ControlCountText);
         Assert.Contains("1:30:00", section.TimeLimitText);
         Assert.Contains("Іваненко (НК)", section.CourseSetterText);
@@ -222,6 +224,56 @@ public sealed class ProtocolBuilderTests
             await c.ProtocolDataAsync(), new ResultProtocolSettings(), ResultLabels());
         Assert.DoesNotContain("Score", doc.ColumnHeaders); // set course: no «Бали» even though the template ticks it
         Assert.Contains("Result", doc.ColumnHeaders);
+    }
+
+    [Fact]
+    public void StartProtocols_InTheJudgesTime()
+    {
+        static StartProtocolRow Row(string name, TimeSpan? start) =>
+            new(start, "", name, null, "", "", "", "", "", "", "Ч21");
+        var data = new StartProtocolData([
+            new StartProtocolGroup("Ч21", 0, [Row("A", T(11, 0)), Row("B", T(11, 6)), Row("C", null)]),
+            new StartProtocolGroup("Е", 1, [], RelayTeams: [new StartProtocolTeam(7, "Сокіл", "", "", T(11, 30), [])])]);
+        var builder = Sp.GetRequiredService<IStartProtocolBuilder>();
+        var labels = Labels.Make<StartProtocolLabels>() with
+        {
+            ColumnHeaders = Enum.GetValues<StartProtocolColumn>().ToDictionary(x => x, x => x.ToString()),
+            NoStartTimeCaption = "Без часу старту",
+            JudgeTimeFormat = "Суддівський час 00:00:00 відповідає {0} год. {1} хв. місцевого часу",
+        };
+        ResultProtocolDocument Build(StartProtocolKind kind, Action<StartProtocolSettings>? configure = null)
+        {
+            var settings = StartProtocolSettings.Default(kind);
+            configure?.Invoke(settings);
+            return builder.Build(data, settings, kind, labels);
+        }
+        static string[] Starts(ResultProtocolDocument doc) => doc.Sections.SelectMany(s => s.Rows)
+            .Select(r => r.Cells[doc.ColumnHeaders.ToList().IndexOf("StartTime")]).ToArray();
+
+        // Off by default, for a template saved before the option too.
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<StartProtocolSettings>("{}")!.UseJudgeTime);
+        var calendar = Build(StartProtocolKind.Regular);
+        Assert.Equal("", calendar.JudgeTimeText);
+        Assert.Equal(["11:00:00", "11:06:00", "", "11:30:00"], Starts(calendar));
+
+        // No time given = the earliest start.
+        var judged = Build(StartProtocolKind.Regular, s => s.UseJudgeTime = true);
+        Assert.Equal("Суддівський час 00:00:00 відповідає 11 год. 00 хв. місцевого часу", judged.JudgeTimeText);
+        Assert.Equal(["00:00:00", "00:06:00", "", "00:30:00"], Starts(judged));
+        var docx = Sp.GetRequiredService<IResultProtocolWriter>().Write(judged);
+        Checks.IsDocx(docx);
+        using (var word = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(docx), false))
+            Assert.Contains(judged.JudgeTimeText, word.MainDocumentPart!.Document!.Body!.InnerText);
+
+        var judges = Build(StartProtocolKind.Judges, s => { s.UseJudgeTime = true; s.JudgeTimeZero = T(10, 55); });
+        Assert.Equal("Суддівський час 00:00:00 відповідає 10 год. 55 хв. місцевого часу", judges.JudgeTimeText);
+        Assert.Equal(["00:05:00", "00:11:00", "00:35:00", "Без часу старту"], judges.Sections.Select(s => s.GroupName));
+
+        // A start before 00:00:00: never a wrong time — the sheet stays in the calendar time.
+        var late = Build(StartProtocolKind.Regular, s => { s.UseJudgeTime = true; s.JudgeTimeZero = T(11, 5); });
+        Assert.Equal("", late.JudgeTimeText);
+        Assert.Equal(["11:00:00", "11:06:00", "", "11:30:00"], Starts(late));
+        Assert.Equal(T(11, 0), JudgeTime.StartBeforeZero(new StartProtocolSettings { UseJudgeTime = true, JudgeTimeZero = T(11, 5) }, data));
     }
 
     [Fact]

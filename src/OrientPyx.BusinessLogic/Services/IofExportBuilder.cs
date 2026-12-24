@@ -699,14 +699,15 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
     // legs run named courses (each member carries their own).
     private static IofSimpleCourse? ClassCourse(IofClassInfo info, string groupName, int? race)
     {
-        if (info.HasLegCourses || (info.DistanceKm is null && info.ControlCount is null))
+        if (info.HasLegCourses || (info.DistanceKm is null && info.ControlCount is null && info.ClimbMeters is null))
             return null;
         return new IofSimpleCourse(
             race,
             groupName.Trim(),
             null,
             info.DistanceKm is { } km ? (int)Math.Round(km * 1000m, MidpointRounding.AwayFromZero) : null,
-            info.ControlCount);
+            info.ControlCount,
+            info.ClimbMeters);
     }
 
     // A runner's own course (scatter variant, relay leg course): the name and family the course file gave, else the

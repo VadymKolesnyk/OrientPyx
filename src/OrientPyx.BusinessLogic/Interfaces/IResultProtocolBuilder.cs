@@ -54,9 +54,13 @@ public sealed record ProtocolLabels(
     /// <summary>Resolves a localization key: the header of an extra column (§10.2) and a discipline's unranked
     /// note (Р-48). Null ⇒ the key is shown as is.</summary>
     Func<string, string>? Translate = null,
-    /// <summary>Caption before the group's «зняті перегони» ("Зняті перегони (час не враховується)"). Blank ⇒ not printed.</summary>
+    /// <summary>Caption before the group's «віднятий час на перегонах» ("Віднято час на перегонах"). Blank ⇒ not printed.</summary>
     string NeutralLegsLabel = "",
     /// <summary>The start in a leg's text («С→31»).</summary>
     string StartMark = "",
     /// <summary>The finish in a leg's text («61→Ф»).</summary>
-    string FinishMark = "");
+    string FinishMark = "",
+    /// <summary>A removed leg's limit after its text: "{0}" = the time ("до {0}").</summary>
+    string NeutralLimitFormat = "≤{0}",
+    /// <summary>The group's climb, "{0}" = metres ("Набір висоти: {0} м"). Blank ⇒ not printed.</summary>
+    string ClimbFormat = "");

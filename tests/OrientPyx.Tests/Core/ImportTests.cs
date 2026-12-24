@@ -156,11 +156,21 @@ public sealed class ImportTests
         var ch18 = rows.Single(g => g.Name == "Ч18");
         Assert.Equal("S1 31 32 F1", ch18.CourseOrder);
         Assert.Equal(0.300m, ch18.DistanceKm);              // from map millimetres × scale, not the file's Length
+        Assert.Equal(10, ch18.ClimbMeters);
         Assert.Null(ch18.DisciplineOverride);
         var zh16 = rows.Single(g => g.Name == "Ж16");
         Assert.Equal(DisciplineId.Scatter, zh16.DisciplineOverride);
         var variants = await editor.GetCourseVariantsAsync(zh16.GroupId);
         Assert.Equal(["A", "B"], variants.Select(v => v.Code));
+
+        // A file without a climb (or with the 0 a program writes for «not entered») keeps the typed one.
+        await editor.UpdateGroupDayRowAsync(ch18 with { ClimbMeters = 25 });
+        foreach (var climb in new[] { "", "<Climb>0</Climb>" })
+        {
+            var without = new IofXmlParser().Parse(IofCourses.Replace("<Climb>10</Climb>", climb));
+            await editor.ImportGroupsAsync(without, updateExisting: true);
+            Assert.Equal(25, (await editor.GetGroupDayRowsAsync()).Single(g => g.Name == "Ч18").ClimbMeters);
+        }
 
         // Re-importing with updateExisting=false leaves the groups alone; appending controls adds nothing new.
         var again = await editor.ImportGroupsAsync(data, updateExisting: false);

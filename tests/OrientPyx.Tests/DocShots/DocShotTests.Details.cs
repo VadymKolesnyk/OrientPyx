@@ -107,7 +107,7 @@ public sealed partial class DocShotTests
         await _s.ShotAsync("finish-alerts", "«Налаштування сповіщень»: прокатний і невідомий чіп — сповіщення, звук, блимання на панелі задач.");
         await _s.DismissDialogAsync();
 
-        // «Дистанція ▾ → Зняті перегони»: Ч21 with one leg ticked (shown only — the window is cancelled, nothing is saved).
+        // «Дистанція ▾ → Віднятий час на перегонах»: Ч21 with one leg ticked (shown only — the window is cancelled, nothing is saved).
         _ = _s.OnUiAsync(() => finish.OpenNeutralLegsCommand.ExecuteAsync(null));
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is NeutralLegsViewModel, "neutral legs open");
         await _s.OnUiAsync(() =>
@@ -115,10 +115,12 @@ public sealed partial class DocShotTests
             var legs = (NeutralLegsViewModel)_s.Vm.Dialogs.Current!;
             var group = legs.Groups.FirstOrDefault(g => g.Name == "Ч21" && g.HasLegs) ?? legs.Groups.First(g => g.HasLegs);
             legs.SelectedGroup = group;
-            group.Legs[Math.Min(3, group.Legs.Count - 1)].IsRemoved = true;
+            var leg = group.Legs[Math.Min(3, group.Legs.Count - 1)];
+            leg.IsRemoved = true;
+            leg.LimitText = "1:00";
         });
         await _s.SettleLongAsync();
-        await _s.ShotAsync("neutral-legs", "«Зняті перегони»: у групі Ч21 позначено перегін, час якого не входить у результат.");
+        await _s.ShotAsync("neutral-legs", "«Віднятий час на перегонах»: у групі Ч21 позначено перегін, час якого не входить у результат, з лімітом 1:00.");
         await _s.DismissDialogAsync();
 
         // «Дистанція ▾ → Поправка часу станцій»: the finish station half a minute behind (shown only, cancelled).

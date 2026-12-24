@@ -15,7 +15,7 @@ namespace OrientPyx.Tests.Core.Network;
 public sealed class NetworkMemoryTests : IClassFixture<LoopbackHostFixture>
 {
     private const int Runners = 400;
-    private const int Rounds = 40;
+    private const int Rounds = 120;
 
     private readonly LoopbackHostFixture _f;
     private readonly ITestOutputHelper _output;
@@ -57,6 +57,10 @@ public sealed class NetworkMemoryTests : IClassFixture<LoopbackHostFixture>
             await RoundAsync(i);
         var (managed0, set0) = Measure();
 
+        // Buffers kept for reuse make a single measure swing by ~10 MB either way, more on a busy machine, without growing
+        // (200 rounds end where they started). So the lowest level of the first half is compared with that of the second:
+        // the swing drops out, while a leak lifts every later measure.
+        var levels = new List<long>();
         var watch = Stopwatch.StartNew();
         for (var i = 1; i <= Rounds; i++)
         {
@@ -64,13 +68,14 @@ public sealed class NetworkMemoryTests : IClassFixture<LoopbackHostFixture>
             if (i % 10 == 0)
             {
                 var (managed, set) = Measure();
+                levels.Add(managed);
                 _output.WriteLine($"after {i} rounds: managed {(managed - managed0) / 1048576.0:+0.0;-0.0} MB, private {(set - set0) / 1048576.0:+0.0;-0.0} MB");
             }
         }
         _output.WriteLine($"{Rounds} rounds in {watch.Elapsed.TotalSeconds:0.0} s");
 
-        var (managedEnd, _) = Measure();
-        var perRound = (managedEnd - managed0) / (double)Rounds;
+        var half = levels.Count / 2;
+        var perRound = (levels.Skip(half).Min() - levels.Take(half).Min()) / (Rounds / 2.0);
         _output.WriteLine($"per round: {perRound / 1024.0:0} KB managed");
         Assert.True(perRound < 200 * 1024, $"a station round keeps {perRound / 1024.0:0} KB");
     }

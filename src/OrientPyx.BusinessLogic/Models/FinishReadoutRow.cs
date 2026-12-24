@@ -69,7 +69,7 @@ public sealed record FinishReadoutRow(
     /// row is not the chip's latest read-out (a re-read): the results count only the latest one. Null otherwise.</summary>
     public int? PlaceFromOrder { get; init; }
 
-    /// <summary>What the group's «зняті перегони» took off this read-out — already left out of <see cref="Elapsed"/>;
+    /// <summary>What the group's «віднятий час на перегонах» took off this read-out — already left out of <see cref="Elapsed"/>;
     /// <see cref="NeutralDeduction.None"/> when nothing.</summary>
     public NeutralDeduction Neutral { get; init; } = NeutralDeduction.None;
 

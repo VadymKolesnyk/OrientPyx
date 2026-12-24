@@ -149,7 +149,7 @@ internal sealed partial class DayResultsCalculator
         }
 
         // Р-33: OK only when every leg is OK; else the worst leg status. Р-31: the limit applies to the team's
-        // actual time (finish of the last leg − start of leg 1), without the legs' «зняті перегони».
+        // actual time (finish of the last leg − start of leg 1), without the legs' «віднятий час на перегонах».
         var assigned = legs.Where(l => l.LinkId is not null).ToList();
         var neutral = new NeutralDeduction(
             assigned.Aggregate(TimeSpan.Zero, (sum, l) => results.TryGetValue(l.LinkId!.Value, out var lr) ? sum + lr.Neutral.Total : sum),
@@ -389,7 +389,7 @@ internal sealed partial class DayResultsCalculator
 
         var computed = finish.Status;
         var status = link.ResultStatusOverride ?? computed;
-        // «Зняті перегони» are not counted.
+        // «Віднятий час на перегонах» are not counted.
         var legTime = status == FinishStatus.Ok && resolvedStart is { } rs && readout.FinishTime is { } f && f > rs
             ? evaluation.Neutral.Apply(f - rs)
             : (TimeSpan?)null;

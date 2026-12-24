@@ -91,7 +91,7 @@ public sealed partial class CompetitionEditorService
                 : [];
             result.Add(new IofCourseExportGroup(
                 group.Name, gs.CourseOrder ?? string.Empty, gs.DistanceKm, relay, usesVariants,
-                relay && gs.CourseAssignmentMode == RelayCourseMode.PerLeg, variants, numbers));
+                relay && gs.CourseAssignmentMode == RelayCourseMode.PerLeg, variants, numbers, gs.ClimbMeters));
         }
 
         var info = snapshot.Info;
@@ -155,7 +155,8 @@ public sealed partial class CompetitionEditorService
                 strategy.Competitors,
                 strategy.UsesControlPointPoints,
                 HasLegCourses: strategy.Competitors == CompetitorModel.TeamWithLegs
-                               && s.CourseAssignmentMode != RelayCourseMode.Group));
+                               && s.CourseAssignmentMode != RelayCourseMode.Group,
+                ClimbMeters: s.ClimbMeters));
         }
 
         var links = DistinctLinks(snapshot.Links);
@@ -169,7 +170,8 @@ public sealed partial class CompetitionEditorService
             // An additional ranking («Абсолют») is a class of its own, of its groups' format.
             foreach (var section in results.Sections.Where(s => s.IsCombined))
                 classes.TryAdd(section.Name.Trim(), new IofClassInfo(
-                    section.DistanceKm, section.ControlCount, section.Competitors, section.UsesScore, HasLegCourses: false));
+                    section.DistanceKm, section.ControlCount, section.Competitors, section.UsesScore, HasLegCourses: false,
+                    ClimbMeters: section.ClimbMeters));
             // The snapshot already holds the day's named courses — no separate read for the variants.
             var variantsByGroup = FinishEvaluator.BuildCourseVariants(
                 _strategies, snapshot.CourseVariants, settingsByGroup, day.DefaultDiscipline,

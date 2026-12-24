@@ -61,8 +61,9 @@ public sealed record IofPerson(string Family, string Given, DateOnly? BirthDate,
 public sealed record IofOrganisation(string Name, IofOrganisationType Type, int? Id = null, string? ShortName = null);
 
 /// <summary>A course (<c>SimpleCourse</c> / <c>SimpleRaceCourse</c>): race number (class course of a multi-day file
-/// only), name, family, length in metres, number of controls. Every part is optional.</summary>
-public sealed record IofSimpleCourse(int? RaceNumber, string? Name, string? Family, int? LengthMetres, int? NumberOfControls);
+/// only), name, family, length and climb in metres, number of controls. Every part is optional.</summary>
+public sealed record IofSimpleCourse(
+    int? RaceNumber, string? Name, string? Family, int? LengthMetres, int? NumberOfControls, int? ClimbMetres = null);
 
 /// <summary><c>&lt;SplitTime&gt;</c>: the control code, the seconds since the start (absent for a missing control) and
 /// the status.</summary>

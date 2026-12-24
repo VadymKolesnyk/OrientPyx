@@ -59,6 +59,10 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     [ObservableProperty]
     private string _distanceText;
 
+    /// <summary>«Набір, м» — the course's climb; blank = unknown.</summary>
+    [ObservableProperty]
+    private string _climbText;
+
     [ObservableProperty]
     private string _requiredCountText;
 
@@ -171,6 +175,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         _scatterMaxControlCount = row.ScatterMaxControlCount;
         _relayCourseMode = row.CourseMode;
         _distanceText = FormatDecimal(row.DistanceKm);
+        _climbText = FormatInt(row.ClimbMeters);
         _requiredCountText = FormatInt(row.RequiredControlCount);
         _penaltyText = FormatDecimal(row.PenaltyPerMinute);
         _timeLimitText = FormatTime(row.TimeLimitSeconds);
@@ -288,6 +293,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
             ScatterMaxControlCount = row.ScatterMaxControlCount;
             ShowRelayCourseMode(row.CourseMode);
             DistanceText = FormatDecimal(row.DistanceKm);
+            ClimbText = FormatInt(row.ClimbMeters);
             RequiredCountText = FormatInt(row.RequiredControlCount);
             TimeLimitText = FormatTime(row.TimeLimitSeconds);
             LegCountText = FormatInt(row.LegCount);
@@ -471,13 +477,14 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     public bool UsesMaxLate => Strategy.UsesColumn(GroupColumn.MaxLate);
     public bool UsesPunchInterval => Strategy.UsesColumn(GroupColumn.PunchInterval);
 
-    // «Зняті перегони» as stored; set on «Зчитка на фініші → Дистанція ▾», shown read-only here.
+    // «Віднятий час на перегонах» as stored; set on «Зчитка на фініші → Дистанція ▾», shown read-only here.
     private string _neutralLegs;
 
-    /// <summary>«Зняті перегони» of the group on the day («45→52, С→31»), blank when none.</summary>
+    /// <summary>«Віднятий час на перегонах» of the group on the day («45→52, С→31»), blank when none.</summary>
     public string NeutralLegsText => string.Join(", ", NeutralLegList.Parse(_neutralLegs)
-        .Select(l => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, []),
-            Localization.Get("NeutralLegs.StartMark"), Localization.Get("NeutralLegs.FinishMark"))));
+        .Select(l => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, [], l.Limit),
+            Localization.Get("NeutralLegs.StartMark"), Localization.Get("NeutralLegs.FinishMark"),
+            Localization.Get("NeutralLegs.Limit.Format"))));
 
     public bool HasNeutralLegs => NeutralLegList.Parse(_neutralLegs).Count > 0;
 
@@ -502,7 +509,8 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
         MaxBirthYear: ParseInt(MaxBirthYearText),
         MaxLateSeconds: ParseTime(MaxLateText),
         PunchIntervalSeconds: ParseTime(PunchIntervalText),
-        MinAgeSum: ParseInt(MinAgeSumText));
+        MinAgeSum: ParseInt(MinAgeSumText),
+        ClimbMeters: ParseInt(ClimbText) is >= 0 and var climb ? climb : null);
 
     partial void OnNameChanged(string value) => QueueSave("Groups.Col.Name");
 
@@ -562,6 +570,7 @@ public sealed partial class GroupDayRowViewModel : ObservableObject
     }
 
     partial void OnDistanceTextChanged(string value) => QueueSave("Groups.Col.Distance");
+    partial void OnClimbTextChanged(string value) => QueueSave("Groups.Col.Climb");
     partial void OnRequiredCountTextChanged(string value) => QueueSave("Groups.Col.RequiredCount");
     partial void OnPenaltyTextChanged(string value) => QueueSave("Groups.Col.Penalty");
     partial void OnTimeLimitTextChanged(string value) => QueueSave("Groups.Col.TimeLimit");

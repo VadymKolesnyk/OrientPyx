@@ -127,11 +127,11 @@ public sealed class FinishReadRowViewModel : ObservableObject
         ? _localization.Get(ParticipantDayResult.FinishBeforeStartReason)
         : ShownTime.Result(_row.Elapsed, _row.TimeDecimals);
 
-    /// <summary>What the group's «зняті перегони» took off this read-out (already out of the result).</summary>
+    /// <summary>What the group's «віднятий час на перегонах» took off this read-out (already out of the result).</summary>
     public NeutralDeduction Neutral => _row.Neutral;
 
     /// <summary>
-    /// Hover text of the result cell when «зняті перегони» took time off: the time on the course, the time taken off with
+    /// Hover text of the result cell when «віднятий час на перегонах» took time off: the time on the course, the time taken off with
     /// its stretches, the result. Null — no tooltip — otherwise.
     /// </summary>
     public string? ElapsedTooltip

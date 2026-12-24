@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using OrientPyx.BusinessLogic.Entities;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services;
 using OrientPyx.Localization;
 using OrientPyx.Presentation.Services;
 
@@ -138,6 +139,32 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
     /// the bottom of every page. On by default; saved with the rest of the template.</summary>
     [ObservableProperty]
     private bool _pageFooter = true;
+
+    /// <summary>«Старти за суддівським часом» — print the starts counted from 00:00:00 (<see cref="JudgeTimeZeroText"/>).</summary>
+    [ObservableProperty]
+    private bool _useJudgeTime;
+
+    /// <summary>The time of day the judges' 00:00:00 stands for, "гг:хх"; blank = the day's earliest start.</summary>
+    [ObservableProperty]
+    private string _judgeTimeZeroText = string.Empty;
+
+    [ObservableProperty]
+    private string _judgeTimeZeroPlaceholder = string.Empty;
+
+    /// <summary>The line the document prints under its header; blank in the calendar time.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasJudgeTimeLine))]
+    private string _judgeTimeLine = string.Empty;
+
+    public bool HasJudgeTimeLine => JudgeTimeLine.Length > 0;
+
+    /// <summary>Why the judges' time can't be printed (a time that doesn't read, a start before 00:00:00); while it is
+    /// set the preview stays in the calendar time and nothing is exported.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasJudgeTimeError))]
+    private string _judgeTimeError = string.Empty;
+
+    public bool HasJudgeTimeError => JudgeTimeError.Length > 0;
 
     [ObservableProperty]
     private string _competitionName = string.Empty;
@@ -284,13 +311,15 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         }
 
         var kind = Kind;
-        var (settings, data) = await _busy.RunAsync(async () =>
+        var (settings, data, zero) = await _busy.RunAsync(async () =>
         {
             // The day's saved template, or the app-level default for this kind when the day has none yet.
             var s = await _editor.GetStartProtocolSettingsAsync(day.Id, kind)
                     ?? await _appSettings.GetStartProtocolSettingsAsync(kind);
             var d = await _editor.GetStartProtocolDataAsync(day.Id);
-            return (s, d);
+            // A template saved for the next competitions has the judges' time on, but no 00:00:00 of its own.
+            var z = s.UseJudgeTime ? s.JudgeTimeZero ?? await SuggestJudgeZeroAsync(day.Id, kind, d) : s.JudgeTimeZero;
+            return (s, d, z);
         });
 
         // A newer load started while this one was reading — its data is the current one, so drop ours
@@ -299,6 +328,7 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
             return;
 
         _previewData = data;
+        settings.JudgeTimeZero = zero;
         ApplySettings(settings);
         ResolveHeaderPlaceholders(_competitionInfo);
         RefreshPreview();
@@ -312,6 +342,8 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
             IsLandscape = settings.Orientation == ProtocolOrientation.Landscape;
             TableBorders = settings.TableBorders;
             PageFooter = settings.PageFooter;
+            UseJudgeTime = settings.UseJudgeTime;
+            JudgeTimeZeroText = FormatZero(settings.JudgeTimeZero);
             CompetitionName = settings.CompetitionName;
             Title = settings.Title;
             Subtitle = settings.Subtitle;
@@ -495,6 +527,7 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
     private async Task SaveSettingsAsync()
     {
         var settings = BuildSettings();
+        settings.JudgeTimeZero = null; // this day's clock time means nothing to another competition
         await _busy.RunAsync(() => _appSettings.SaveStartProtocolSettingsAsync(Kind, settings));
         SettingsSaved = true;
     }
@@ -503,7 +536,11 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
     {
         // Build with the placeholder fallbacks folded in so the preview table mirrors the .docx. (The header
         // text itself is shown by the inline TextBoxes bound to the raw VM fields + their watermarks.)
+        var data = _previewData ?? new StartProtocolData([]);
+        JudgeTimeZeroPlaceholder = FormatZero(JudgeTime.Earliest(data));
+        JudgeTimeError = FindJudgeTimeError(data);
         var settings = BuildDocumentSettings();
+        settings.UseJudgeTime &= !HasJudgeTimeError;
 
         Preview.IsLandscape = settings.Orientation == ProtocolOrientation.Landscape;
         Preview.ShowTableBorders = settings.TableBorders;
@@ -516,8 +553,8 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         Preview.CompetitionType = settings.CompetitionType;
         Preview.Venue = settings.Venue;
 
-        var data = _previewData ?? new StartProtocolData([]);
         var document = _builder.Build(data, settings, Kind, BuildLabels());
+        JudgeTimeLine = document.JudgeTimeText;
 
         Preview.Columns.Clear();
         var visible = settings.Columns.Where(c => c.Visible).Select(c => c.Column).ToList();
@@ -564,6 +601,8 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         Orientation = IsLandscape ? ProtocolOrientation.Landscape : ProtocolOrientation.Portrait,
         TableBorders = TableBorders,
         PageFooter = PageFooter,
+        UseJudgeTime = UseJudgeTime,
+        JudgeTimeZero = ParseZero(JudgeTimeZeroText),
         CompetitionName = CompetitionName?.Trim() ?? string.Empty,
         Title = Title?.Trim() ?? string.Empty,
         Subtitle = Subtitle?.Trim() ?? string.Empty,
@@ -589,7 +628,7 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
 
     /// <summary>
     /// Builds the start protocol for the selected day and returns the .docx bytes + a suggested file name,
-    /// or null when there is nothing to export. The View runs the save dialog. Also persists the template.
+    /// or null when there is nothing to export or the judges' time can't be printed (<see cref="JudgeTimeError"/>). The View runs the save dialog. Also persists the template.
     /// </summary>
     public async Task<ProtocolExportResult?> GenerateAsync()
     {
@@ -601,10 +640,18 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         var labels = BuildLabels();
         var kind = Kind;
 
+        var data = await _busy.RunAsync(() => _editor.GetStartProtocolDataAsync(day.Id));
+        // Checked against the starts as they are now, not as the preview last read them.
+        if (FindJudgeTimeError(data).Length > 0)
+        {
+            _previewData = data;
+            RefreshPreview();
+            return null;
+        }
+
         var bytes = await _busy.RunAsync(async () =>
         {
             await _editor.SaveStartProtocolSettingsAsync(day.Id, kind, settings);
-            var data = await _editor.GetStartProtocolDataAsync(day.Id);
             var document = _builder.Build(data, documentSettings, kind, labels);
             return _writer.Write(document);
         });
@@ -643,7 +690,8 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
             FooterSoftwareName: Localization.Get("Protocols.Footer.Software"),
             FooterGeneratedLabel: Localization.Get("Protocols.Footer.Generated"),
             FooterPageLabel: Localization.Get("Protocols.Footer.Page"),
-            RelayVacantLeg: Localization.Get("Protocols.Relay.VacantLeg"));
+            RelayVacantLeg: Localization.Get("Protocols.Relay.VacantLeg"),
+            JudgeTimeFormat: Localization.Get("StartProtocols.JudgeTime.Line"));
     }
 
     // The short (abbreviated) caption key for a column, or null when it has no abbreviation (already short).
@@ -704,6 +752,82 @@ public sealed partial class StartProtocolsViewModel : PageViewModelBase, IProtoc
         Preview.ShowFooter = value;
         AutoSave();
     }
+
+    partial void OnUseJudgeTimeChanged(bool value)
+    {
+        if (_applyingSettings)
+            return;
+        if (value && string.IsNullOrWhiteSpace(JudgeTimeZeroText))
+        {
+            FillJudgeZeroAsync().Forget();
+            return;
+        }
+        RefreshPreview();
+        AutoSave();
+    }
+
+    // Set on leaving the field (the binding), so the table is not rebuilt on every digit.
+    partial void OnJudgeTimeZeroTextChanged(string value)
+    {
+        if (_applyingSettings)
+            return;
+        RefreshPreview();
+        AutoSave();
+    }
+
+    // Switched on: 00:00:00 = what the day's other start protocol has, else the earliest start. Written into the field,
+    // so a later change of the draw does not silently move the judges' clock.
+    private async Task FillJudgeZeroAsync()
+    {
+        if (SelectedDay?.Day is not { } day)
+            return;
+        var generation = _loadGeneration;
+        var (kind, data) = (Kind, _previewData ?? new StartProtocolData([]));
+        var zero = await _busy.RunAsync(() => SuggestJudgeZeroAsync(day.Id, kind, data));
+        if (generation != _loadGeneration || !UseJudgeTime)
+            return;
+        _applyingSettings = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(JudgeTimeZeroText))
+                JudgeTimeZeroText = FormatZero(zero);
+        }
+        finally
+        {
+            _applyingSettings = false;
+        }
+        RefreshPreview();
+        AutoSave();
+    }
+
+    private async Task<TimeSpan?> SuggestJudgeZeroAsync(Guid dayId, StartProtocolKind kind, StartProtocolData data)
+    {
+        var other = await _editor.GetStartProtocolSettingsAsync(
+            dayId, kind == StartProtocolKind.Judges ? StartProtocolKind.Regular : StartProtocolKind.Judges);
+        return (other is { UseJudgeTime: true } ? other.JudgeTimeZero : null) ?? JudgeTime.Earliest(data);
+    }
+
+    private string FindJudgeTimeError(StartProtocolData data)
+    {
+        if (!UseJudgeTime)
+            return string.Empty;
+        if (!string.IsNullOrWhiteSpace(JudgeTimeZeroText) && ParseZero(JudgeTimeZeroText) is null)
+            return Localization.Get("StartProtocols.JudgeTime.Invalid");
+        return JudgeTime.StartBeforeZero(BuildSettings(), data) is { } early
+            ? string.Format(CultureInfo.CurrentCulture, Localization.Get("StartProtocols.JudgeTime.TooLate"),
+                early.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture))
+            : string.Empty;
+    }
+
+    private static string FormatZero(TimeSpan? zero) =>
+        zero?.ToString(@"hh\:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    // "11:00" (or "11:00:00"): the rules' line has hours and minutes only.
+    private static TimeSpan? ParseZero(string? text) =>
+        TimeSpan.TryParseExact(text?.Trim(), [@"h\:mm", @"h\:mm\:ss"], CultureInfo.InvariantCulture, out var zero)
+        && zero.Seconds == 0
+            ? zero
+            : null;
 
     partial void OnCompetitionNameChanged(string value) => OnHeaderEdited();
     partial void OnTitleChanged(string value) => OnHeaderEdited();

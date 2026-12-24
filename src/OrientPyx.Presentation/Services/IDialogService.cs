@@ -116,7 +116,7 @@ public interface IDialogService : INotifyPropertyChanged
     /// <summary>«Заліки»: what «Запропонувати» / «Скопіювати з дня…» would write; the changes to apply, null on cancel.</summary>
     Task<BusinessLogic.Models.TeamRankingChanges?> ShowTeamRankingPreviewAsync(TeamRankingPreviewViewModel dialog);
 
-    /// <summary>Shows the «Зняті перегони» modal; the changed groups' legs, or null on cancel.</summary>
+    /// <summary>Shows the «Віднятий час на перегонах» modal; the changed groups' legs, or null on cancel.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<BusinessLogic.Models.NeutralLeg>>?> ShowNeutralLegsAsync(NeutralLegsViewModel dialog);
 
     /// <summary>Shows the «Поправка часу станцій» modal; the new offsets, or null on cancel.</summary>

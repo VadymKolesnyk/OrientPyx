@@ -4,7 +4,7 @@ using OrientPyx.BusinessLogic.Services.Results;
 
 namespace OrientPyx.BusinessLogic.Services;
 
-/// <summary>«Зняті перегони»: the legs of the day's groups whose time the results leave out.</summary>
+/// <summary>«Віднятий час на перегонах»: the legs of the day's groups whose time the results leave out.</summary>
 public sealed partial class CompetitionEditorService
 {
     public async Task<IReadOnlyList<NeutralLegsGroup>> GetNeutralLegsAsync(CancellationToken cancellationToken = default)

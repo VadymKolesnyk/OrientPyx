@@ -38,9 +38,10 @@ public enum IofControlKind
 public sealed record IofCourseDataControl(
     string Code, IofControlKind Kind, double? Latitude, double? Longitude, IofMapPoint? MapPosition);
 
-/// <summary><c>&lt;Course&gt;</c>: name, family (the variants of one group share it), length and the controls in order.</summary>
+/// <summary><c>&lt;Course&gt;</c>: name, family (the variants of one group share it), length, climb and the controls in order.</summary>
 public sealed record IofCourseDataCourse(
-    string Name, string? Family, int? LengthMetres, IReadOnlyList<IofCourseControlStep> Controls);
+    string Name, string? Family, int? LengthMetres, IReadOnlyList<IofCourseControlStep> Controls,
+    int? ClimbMetres = null);
 
 /// <summary>
 /// <c>&lt;CourseControl&gt;</c>: one step of a course — usually one control; several <see cref="Codes"/> = «punch one of

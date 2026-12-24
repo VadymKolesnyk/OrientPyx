@@ -14,7 +14,7 @@ internal static class FinishEvaluator
     private static readonly IReadOnlyList<CourseVariantData> NoCourseVariants = [];
 
     /// <summary>
-    /// A judged read-out: the status, the start its time runs from, and what the group's «зняті перегони» take off that
+    /// A judged read-out: the status, the start its time runs from, and what the group's «віднятий час на перегонах» take off that
     /// time (the caller subtracts it; the time limit was already checked against the counted time).
     /// </summary>
     public sealed record Evaluation(FinishStatusResult Result, DateTimeOffset? ResolvedStart, NeutralDeduction Neutral)
@@ -99,7 +99,7 @@ internal static class FinishEvaluator
             return new(new FinishStatusResult(FinishStatus.Mp, relayLeg.CourseDetail, FinishDetailKind.CourseNotAssigned),
                 start, NeutralDeduction.None);
 
-        // «Зняті перегони»: the time between the punches of the group's removed legs is not counted. The caller takes it
+        // «Віднятий час на перегонах»: the time between the punches of the group's removed legs is not counted. The caller takes it
         // off the result; the limit grows by it here, so OVT is judged on the counted time too.
         var neutral = NeutralTime(strategy, context, gs, readout, startFinishCodes, disabledCodes);
         if (neutral.Any && context.TimeLimit is { } limit)

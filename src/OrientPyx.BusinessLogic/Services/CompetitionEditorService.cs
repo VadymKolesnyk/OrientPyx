@@ -863,6 +863,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             Order = row.Order,
             CourseOrder = (row.CourseOrder ?? string.Empty).Trim(),
             DistanceKm = row.DistanceKm,
+            ClimbMeters = row.ClimbMeters,
             DisciplineOverride = row.DisciplineOverride,
             TimeLimitSeconds = row.TimeLimitSeconds,
             MaxLateSeconds = row.MaxLateSeconds,
@@ -1052,6 +1053,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             var courseOrder = pattern
                 ?? string.Join(' ', course.ControlCodes.Select(c => c.Trim()).Where(c => c.Length > 0));
             var distanceKm = ComputeDistance(course.ControlCodes, coordsByCode, mapByCode, data.MapScale);
+            // Course-setting programs write 0 for a climb nobody entered, so 0 reads as «not in the file».
+            var climb = course.Climb is > 0 ? course.Climb : null;
 
             // Resolve (or create) the competition-level group for this course name.
             if (!groupsByName.TryGetValue(name, out var group))
@@ -1079,6 +1082,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 {
                     existing.CourseOrder = courseOrder;
                     existing.DistanceKm = distanceKm;
+                    existing.ClimbMeters = climb ?? existing.ClimbMeters; // a file without it keeps the typed one
                 }
 
                 // The type: the chosen relay makes the group a relay (a relay type it already has — a plugin's — stays);
@@ -1133,6 +1137,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     Order = nextOrder++,
                     CourseOrder = courseOrder,
                     DistanceKm = distanceKm,
+                    ClimbMeters = climb,
                     DisciplineOverride = disciplineOverride,
                     LegCount = legCount,
                     CourseAssignmentMode = relayMode ?? RelayCourseMode.Group
@@ -2524,6 +2529,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 Discipline = discipline,
                 UsesScore = strategy.UsesControlPointPoints,
                 GroupId = s.GroupId,
+                ClimbMeters = s.ClimbMeters,
                 Competitors = strategy.Competitors,
                 NeutralLegs = NeutralLegList.Numbered(NeutralLegList.Parse(s.NeutralLegs), s.CourseOrder, startFinishCodes),
             });
@@ -3246,7 +3252,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 name, setting.Order, layout, setting.DistanceKm,
                 controlCount, isScored, isRelay, controls, rows)
             {
-                // «Зняті перегони», numbered by the group's course the way the result protocol numbers them.
+                // «Віднятий час на перегонах», numbered by the group's course the way the result protocol numbers them.
                 NeutralLegs = NeutralLegList.Numbered(
                     NeutralLegList.Parse(setting.NeutralLegs), setting.CourseOrder, startFinishCodes)
             });
@@ -4045,7 +4051,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                     detail = string.Empty;
                     detailKind = FinishDetailKind.MissingControl;
                 }
-                // «Зняті перегони» are not counted.
+                // «Віднятий час на перегонах» are not counted.
                 var elapsed = resolvedStart is { } s && r.FinishTime is { } f && f >= s ? neutral.Apply(f - s) : (TimeSpan?)null;
                 // «Бали»: tally the scored splits when this row's discipline scores points (rogaine); null otherwise.
                 GroupDaySettings? gs = link.GroupId is { } sgid && settingsByGroup.TryGetValue(sgid, out var sset) ? sset : null;
@@ -4417,7 +4423,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         // visited controls.
         var hasPassage = view.Passage.Count > 0;
         var rows = hasPassage
-            ? BuildPassageRows(view.Passage, view.HasPoints)
+            ? BuildPassageRows(view.Passage, view.HasPoints, row.Neutral)
             : BuildScoredRows(view.Entries, view.HasPoints);
 
         // Start/finish wall-clock and course length come from the passage (start marker → finish marker). The
@@ -4566,11 +4572,15 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
     // the leg distance in km, the cumulative (elapsed) and leg times and the leg pace — as the panel shows
     // them. When <paramref name="hasPoints"/> (rogaine, score by time) each scoring control prints its "+N" and the finish
     // its "−Y" over-time penalty in the бал column, so the slip reads the points in passage order.
-    private static IReadOnlyList<SplitPrintRow> BuildPassageRows(IReadOnlyList<PassagePunch> passage, bool hasPoints)
+    private static IReadOnlyList<SplitPrintRow> BuildPassageRows(
+        IReadOnlyList<PassagePunch> passage, bool hasPoints, NeutralDeduction neutral)
     {
         var list = new List<SplitPrintRow>(passage.Count);
-        foreach (var p in passage)
+        // «Віднятий час на перегонах»: the punch times stay as the chip has them, the row says what was taken off its leg.
+        var takenOff = NeutralLegList.PassageRows(passage, neutral);
+        for (var i = 0; i < passage.Count; i++)
         {
+            var p = passage[i];
             if (p.Kind == PassageKind.Start)
                 continue;
 
@@ -4592,7 +4602,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
                 PaceText: FormatPace(p.DisplayPace ?? p.PaceSecondsPerKm),
                 PointsText: pointsText,
                 OnCourse: p.Kind != PassageKind.Control || p.OnCourse,
-                CountsForTeam: p.CountsForTeam));
+                CountsForTeam: p.CountsForTeam,
+                NeutralText: takenOff[i] is { } off && off.Taken > TimeSpan.Zero ? ShownTime.Span(off.Taken) : string.Empty));
         }
         return list;
     }

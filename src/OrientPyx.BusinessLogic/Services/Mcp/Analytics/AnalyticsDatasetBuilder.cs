@@ -186,7 +186,7 @@ public sealed class AnalyticsDatasetBuilder
             groups.TryGetValue(gs.GroupId, out var g);
             rows.Add(("day", data.Day.Number), ("group_id", gs.GroupId), ("group_name", g?.Name),
                 ("discipline", (gs.DisciplineOverride ?? data.Day.DefaultDiscipline).Value), ("course", gs.CourseOrder),
-                ("distance_km", gs.DistanceKm), ("required_controls", gs.RequiredControlCount), ("time_limit_s", gs.TimeLimitSeconds),
+                ("distance_km", gs.DistanceKm), ("climb_m", gs.ClimbMeters), ("required_controls", gs.RequiredControlCount), ("time_limit_s", gs.TimeLimitSeconds),
                 ("max_late_s", gs.MaxLateSeconds), ("punch_interval_s", gs.PunchIntervalSeconds), ("penalty_per_min", gs.PenaltyPerMinute), ("min_birth_year", g?.MinBirthYear),
                 ("max_birth_year", g?.MaxBirthYear), ("min_age_sum", g?.MinAgeSum), ("points_rule_id", PointsRuleText(gs.PointsRuleId)), ("rank_level", Lower(gs.RankLevel)),
                 ("master_count", gs.MasterCount), ("leg_count", gs.LegCount), ("course_mode", Snake(gs.CourseAssignmentMode.ToString())),
@@ -197,7 +197,7 @@ public sealed class AnalyticsDatasetBuilder
     private static string? NeutralLegsText(string stored)
     {
         var legs = NeutralLegList.Parse(stored);
-        return legs.Count == 0 ? null : string.Join(' ', legs.Select(l => (l.From.Length == 0 ? "S" : l.From) + ">" + (l.To.Length == 0 ? "F" : l.To)));
+        return legs.Count == 0 ? null : string.Join(' ', legs.Select(NeutralLegList.Token));
     }
 
     private static string? ClockOffsetsText(EventDay day)

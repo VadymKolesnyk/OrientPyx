@@ -26,6 +26,10 @@ public class GroupDaySettings
     /// <summary>Course length in kilometres; optional. Fractional (e.g. 4.5).</summary>
     public decimal? DistanceKm { get; set; }
 
+    /// <summary>«Набір висоти» of the course in metres; null = unknown (nothing is printed). Information only — it
+    /// never takes part in a result.</summary>
+    public int? ClimbMeters { get; set; }
+
     /// <summary>
     /// Overrides the day's <see cref="EventDay.DefaultDiscipline"/> for this group when set;
     /// null means the group inherits the day default. Persisted as a string in the database.
@@ -116,9 +120,9 @@ public class GroupDaySettings
     public string TeamCourseSet { get; set; } = string.Empty;
 
     /// <summary>
-    /// «Зняті перегони»: the legs whose time is taken out of the result, by control code — «45&gt;52», «&gt;31» (from the
+    /// «Віднятий час на перегонах»: the legs whose time is taken out of the result, by control code — «45&gt;52», «&gt;31» (from the
     /// start), «61&gt;» (to the finish), separated by spaces; blank = none. The controls stay required; only the time
-    /// between their punches is not counted. Read and written through <c>NeutralLegList</c>; written only by
+    /// between their punches is not counted. «45&gt;52@60» takes out at most 60 seconds, the rest counts. Read and written through <c>NeutralLegList</c>; written only by
     /// <c>IEventStore.SetNeutralLegsAsync</c> (the «Групи» row save leaves it alone).
     /// </summary>
     public string NeutralLegs { get; set; } = string.Empty;

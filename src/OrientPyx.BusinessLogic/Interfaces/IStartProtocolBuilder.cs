@@ -43,4 +43,7 @@ public sealed record StartProtocolLabels(
     /// <summary>Caption before the footer's page number ("Сторінка").</summary>
     string FooterPageLabel = "",
     /// <summary>Relay: the name cell of a leg nobody runs ("— етап не призначено").</summary>
-    string RelayVacantLeg = "");
+    string RelayVacantLeg = "",
+    /// <summary>The judge-time line, "{0}" = hours and "{1}" = minutes ("Суддівський час 00:00:00 відповідає {0} год.
+    /// {1} хв. місцевого часу").</summary>
+    string JudgeTimeFormat = "");

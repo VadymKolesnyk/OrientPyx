@@ -527,6 +527,51 @@ public sealed class HeadlessWorkflowTests
     }
 
     [Fact]
+    public async Task StartProtocolPagePrintsTheJudgesTime()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_judge"));
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Перший", "1", "", "Ч21", new TimeSpan(11, 0, 30));
+        await c.AddRunnerAsync("Другий", "2", "", "Ч21", new TimeSpan(11, 6, 0));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenStartProtocolCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<StartProtocolsViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => !page.Preview.IsEmpty, what: "start preview filled");
+        Assert.False(page.HasJudgeTimeLine);
+
+        await _app.OnUiAsync(() => page.UseJudgeTime = true);
+        await _app.WaitUntilAsync(() => page.HasJudgeTimeLine, what: "judges' time line");
+        Assert.Equal("11:00", page.JudgeTimeZeroText); // the earliest start, down to the minute
+        Assert.Contains("11 год. 00 хв.", page.JudgeTimeLine);
+        Assert.Contains("00:00:30", page.Preview.Sections[0].Rows[0].Cells);
+        await _app.ScreenshotAsync("start-protocol-judge-time");
+
+        // A start before 00:00:00: said on the page, nothing exported, the preview back in the calendar time.
+        await _app.OnUiAsync(() => page.JudgeTimeZeroText = "11:05");
+        Assert.True(page.HasJudgeTimeError);
+        Assert.False(page.HasJudgeTimeLine);
+        Assert.Contains("11:00:30", page.Preview.Sections[0].Rows[0].Cells);
+        Assert.Null(await await _app.OnUiAsync(() => page.GenerateAsync()));
+        await _app.OnUiAsync(() => page.JudgeTimeZeroText = "11.00");
+        Assert.True(page.HasJudgeTimeError);
+
+        await _app.OnUiAsync(() => page.JudgeTimeZeroText = "10:55");
+        Assert.False(page.HasJudgeTimeError);
+        Assert.NotNull(await await _app.OnUiAsync(() => page.GenerateAsync()));
+
+        // The judges' protocol of the day takes the same 00:00:00.
+        await _app.OnUiAsync(() => _app.Vm.OpenStartProtocolJudgesCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        await _app.WaitUntilAsync(() => page.Kind == StartProtocolKind.Judges && !page.Preview.IsEmpty, what: "judges preview");
+        Assert.False(page.UseJudgeTime);
+        await _app.OnUiAsync(() => page.UseJudgeTime = true);
+        await _app.WaitUntilAsync(() => page.HasJudgeTimeLine, what: "judges' sheet line");
+        Assert.Equal("10:55", page.JudgeTimeZeroText);
+        AssertNoUiErrors();
+    }
+
+    [Fact]
     public async Task GroupsPageEditsRelayLegsInTheGrid()
     {
         var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_legs"), discipline: DisciplineId.Relay);

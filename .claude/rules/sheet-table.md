@@ -121,7 +121,8 @@ through those properties (`ChipHighlight.SetLabelRegistry` takes the cell too); 
 as a filled row — and filled at once, or, when it comes while the body scrolls (within 300 ms of a vertical offset change)
 or lies in the buffer off the screen, when the dispatcher is idle (rows on screen first, ~8 ms a pass): a scroll step
 costs only frames and the text follows a moment later. `SheetCell.Content` fills its row first (Ctrl+C, typing, a click
-read it); `SheetCell.Child` doesn't (the lock pushed onto every realized cell). Only attached rows wait in the queue.
+read it); until a row has been filled after a rebuild of the columns the frame height is unknown and rows are filled at once
+(low frames grew and pushed a just added row off the screen); `SheetCell.Child` doesn't (the lock pushed onto every realized cell). Only attached rows wait in the queue.
 The body panel is `SheetRowsPanel`: `CacheLength` 0.25 (a buffer above and below the viewport, filled while idle), and
 it stops Avalonia's `VirtualizingStackPanel` from rebuilding every row when its range reaches the top (it took row 0 as
 the anchor without looking at the realized rows). Tests: `tests/Ui/SheetLazyRowsTests`, `SheetArrowScrollTests`.

@@ -116,6 +116,7 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             GroupName = section.GroupName,
             IsBanded = section.IsBanded,
             DistanceText = section.DistanceText,
+            ClimbText = section.ClimbText,
             ControlCountText = section.ControlCountText,
             TimeLimitText = section.TimeLimitText,
             CourseSetterText = section.CourseSetterText,
@@ -171,6 +172,14 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             body.Append(p);
         }
 
+        // «Суддівський час 00:00:00 відповідає …» of a start protocol, right under the date row.
+        if (doc.JudgeTimeText.Length > 0)
+        {
+            var line = new Paragraph(new ParagraphProperties(new Justification { Val = JustificationValues.Center }));
+            line.Append(Run(doc.JudgeTimeText));
+            body.Append(line);
+        }
+
         // The applied-filters summary (participant statement only): a centred bold heading line just under the
         // title, listing the filter values that produced this document. Blank for the protocols.
         if (doc.FilterSummary.Length > 0)
@@ -201,8 +210,8 @@ public sealed class DocxResultProtocolWriter : IResultProtocolWriter
             body.Append(DocxProtocolParts.KeepWithNext(CaptionParagraph(section.GroupName, bold: true)));
         }
 
-        // Course sub-caption: length · control count · time limit — only the parts that are known.
-        var parts = new[] { section.DistanceText, section.ControlCountText, section.TimeLimitText, section.NeutralLegsText }
+        // Course sub-caption: length · climb · control count · time limit — only the parts that are known.
+        var parts = new[] { section.DistanceText, section.ClimbText, section.ControlCountText, section.TimeLimitText, section.NeutralLegsText }
             .Where(s => s.Length > 0);
         var sub = string.Join("    ", parts);
         if (sub.Length > 0)

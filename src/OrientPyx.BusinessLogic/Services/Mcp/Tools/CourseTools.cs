@@ -17,7 +17,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
 {
     private static readonly HashSet<string> GroupFields =
     [
-        "name", "new_name", "course", "distance_km", "discipline", "time_limit_min", "max_late_min", "punch_interval_s", "penalty_per_min",
+        "name", "new_name", "course", "distance_km", "climb_m", "discipline", "time_limit_min", "max_late_min", "punch_interval_s", "penalty_per_min",
         "required_controls", "min_birth_year", "max_birth_year", "min_age_sum", "points_rule", "rank_level", "master_count", "course_setter",
         "course_setter_category", "entry_fee",
     ];
@@ -145,6 +145,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         When("new_name", v => r => r with { Name = McpValues.Text(v)?.Trim() is { Length: > 0 } n ? n : r.Name });
         When("course", v => r => r with { CourseOrder = McpValues.Text(v)?.Trim() ?? string.Empty });
         When("distance_km", v => r => r with { DistanceKm = McpValues.Dec(v, "distance_km") });
+        When("climb_m", v => r => r with { ClimbMeters = McpValues.Int(v, "climb_m") });
         When("discipline", v =>
         {
             var text = McpValues.Text(v);
@@ -193,6 +194,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         (string Field, object? Old, object? New)[] pairs =
         [
             ("name", before.Name, after.Name), ("course", before.CourseOrder, after.CourseOrder), ("distance_km", before.DistanceKm, after.DistanceKm),
+            ("climb_m", before.ClimbMeters, after.ClimbMeters),
             ("discipline", before.DisciplineOverride?.Value, after.DisciplineOverride?.Value), ("time_limit_s", before.TimeLimitSeconds, after.TimeLimitSeconds),
             ("max_late_s", before.MaxLateSeconds, after.MaxLateSeconds), ("punch_interval_s", before.PunchIntervalSeconds, after.PunchIntervalSeconds), ("penalty_per_min", before.PenaltyPerMinute, after.PenaltyPerMinute),
             ("required_controls", before.RequiredControlCount, after.RequiredControlCount), ("min_birth_year", before.MinBirthYear, after.MinBirthYear),
@@ -418,7 +420,7 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         }, call, cancellationToken);
     }
 
-    // ── «Зняті перегони»
+    // ── «Віднятий час на перегонах»
 
     private static readonly string[] StartWords = ["", "s", "start", "с", "старт"];
     private static readonly string[] FinishWords = ["", "f", "finish", "ф", "фініш"];
@@ -437,11 +439,22 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
         if (!group.HasLegs && tokens.Count > 0)
             throw new McpToolException($"{group.Name} runs a free-order format: it has no legs to remove.");
 
-        string Text(NeutralLeg l) => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, []), "S", "F");
+        string Text(NeutralLeg l) => NeutralLegList.Describe(new CourseLeg(l.From, l.To, null, null, [], l.Limit), "S", "F");
         var legs = new List<NeutralLeg>();
         foreach (var token in tokens)
         {
-            var parts = token.Split(['>', '→', '-'], 2);
+            // «45>52@60» / «45>52@1:00»: at most that much is taken out.
+            TimeSpan? limit = null;
+            var mark = token.LastIndexOf('@');
+            if (mark >= 0)
+            {
+                var text = token[(mark + 1)..].Trim();
+                if (int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds > 0)
+                    limit = TimeSpan.FromSeconds(seconds);
+                else if (!NeutralLegList.TryParseLimit(text, out limit) || limit is null)
+                    throw new McpToolException($"'{token}': write the limit after @ as seconds or m:ss, above zero (45>52@60, 45>52@1:00).");
+            }
+            var parts = (mark >= 0 ? token[..mark] : token).Split(['>', '→', '-'], 2);
             if (parts.Length != 2)
                 throw new McpToolException($"'{token}': write a leg as from>to (e.g. 45>52, S>31, 61>F).");
             var from = parts[0].Trim();
@@ -454,14 +467,14 @@ public sealed class CourseTools(McpContext ctx) : IMcpToolHandler
                 ?? throw new McpToolException($"The course of {group.Name} has no leg {token}; its legs: " +
                     string.Join(", ", group.Legs.Select(l => Text(new NeutralLeg(l.From, l.To)))) + ".");
             if (!NeutralLegList.Contains(legs, leg.From, leg.To))
-                legs.Add(new NeutralLeg(leg.From, leg.To));
+                legs.Add(new NeutralLeg(leg.From, leg.To, limit));
         }
 
         var before = group.Removed.Count == 0 ? "—" : string.Join(", ", group.Removed.Select(Text));
         var after = legs.Count == 0 ? "—" : string.Join(", ", legs.Select(Text));
         var summary = ChangeSummary.Of("Mcp.Change.NeutralLegs",
-            $"Removed legs of {group.Name}, day {day.Number}: {(legs.Count == 0 ? "none" : after)}",
-            group.Name, day.Number.ToString(), after).WithRows([new ChangeRow(group.Name, "зняті перегони", before, after)]);
+            $"Deducted leg time of {group.Name}, day {day.Number}: {(legs.Count == 0 ? "none" : after)}",
+            group.Name, day.Number.ToString(), after).WithRows([new ChangeRow(group.Name, "віднятий час на перегонах", before, after)]);
         var write = new McpWrite("set_neutral_legs", McpToolClass.Write, competition, day, summary, Undoable: true);
         return await ctx.Writer.RunAsync(write, async token =>
         {

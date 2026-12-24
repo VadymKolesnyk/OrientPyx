@@ -53,6 +53,30 @@ public sealed class SheetLazyRowsTests
         Assert.All(names, shown => Assert.True(shown, "a filled row shows no name"));
     }
 
+    // An added «Мандатка» row rebuilds the columns, often right after the scroll to the row added before it: frames lower than
+    // the filled rows then grew when filled and pushed the row scrolled to off the screen.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ColumnsRebuiltWhileScrolling_RowsHaveTheirFullHeightAtOnce(bool roster)
+    {
+        var (_, table) = await OpenTableAsync(roster);
+        var (body, scroll) = await PartsAsync(table);
+        var rowHeight = await _app.OnUiAsync(() => body.GetRealizedContainers().First().Bounds.Height);
+
+        var heights = await _app.OnUiAsync(() =>
+        {
+            scroll.Offset = new Vector(0, scroll.Viewport.Height * 2);
+            _app.Window.UpdateLayout();
+            table.Rebuild();
+            _app.Window.UpdateLayout();
+            return OnScreen(body, scroll).Select(r => r.Bounds.Height).ToList();
+        });
+        Assert.NotEmpty(heights);
+        Assert.All(heights, h => Assert.Equal(rowHeight, h, 2));
+        await _app.SettleAsync();
+    }
+
     [Fact]
     public async Task ReadingAFrameCellsContent_FillsItsRow()
     {

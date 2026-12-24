@@ -55,10 +55,12 @@ public sealed partial class SheetTable
     }
 
     // A frame landed in the tree: filled at once — as every row was before — unless the body is scrolling or the row lies
-    // in the buffer, off the screen; then when idle.
+    // in the buffer, off the screen; then when idle. While no row has been filled since the columns were built the height
+    // of a frame is unknown, so the row is filled at once even then: frames built too low right after a rebuild grew when
+    // filled and pushed the row just scrolled to (a new one at the bottom) off the screen, its focus with it.
     internal void OnRowRealized(SheetRow row)
     {
-        if (!IsScrolling && OnScreen(row))
+        if (_filledRowHeight <= 0 || (!IsScrolling && OnScreen(row)))
         {
             row.EnsureFilled();
             return;

@@ -132,7 +132,7 @@ public interface IEventStore
     Task UpdateGroupDaySettingsAsync(string eventFolderPath, GroupDaySettings settings, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// «Зняті перегони»: sets <c>GroupDaySettings.NeutralLegs</c> (the stored text of <c>NeutralLegList</c>) of the day's
+    /// «Віднятий час на перегонах»: sets <c>GroupDaySettings.NeutralLegs</c> (the stored text of <c>NeutralLegList</c>) of the day's
     /// groups named in <paramref name="legsByGroup"/> (group id → text); the other groups keep theirs. Returns how many
     /// rows changed. The only writer of the field — <see cref="UpdateGroupDaySettingsAsync"/> leaves it alone.
     /// </summary>

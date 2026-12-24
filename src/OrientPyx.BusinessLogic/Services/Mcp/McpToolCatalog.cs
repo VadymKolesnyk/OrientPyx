@@ -144,7 +144,7 @@ public static class McpToolCatalog
             "Stored settings of the competition as JSON (the same that save_settings patches): protocols, draw, monitor, online " +
             "publishing (no keys), statement, IOF export, chip scan, a discipline's settings, a plugin report's settings. Also reads " +
             "the day's «Поправка часу станцій» (clock_offsets: what is ADDED to each station's time when results, splits, slips and " +
-            "exports are judged — raw read-outs stay as read) and «Зняті перегони» (neutral_legs per group); those two are changed " +
+            "exports are judged — raw read-outs stay as read) and «Віднятий час на перегонах» (neutral_legs per group); those two are changed " +
             "by set_clock_offsets / set_neutral_legs, not save_settings. The start-protocol settings list the columns, among them " +
             "«Відставання» (handicap_gap, hidden by default).",
             Obj(Req("kind", Enum("Which settings.", GetSettingsKinds)), Day,
@@ -223,7 +223,7 @@ public static class McpToolCatalog
             Obj(Competition, Day,
                 Opt("order", StrArr("Group names in the day's order: the listed groups first in this order, the rest keep their relative order after them.")),
                 Opt("groups", Arr(Obj(Req("name", Str("Group name (an existing one is changed)."))),
-                    "Groups. Fields: name, new_name, course, distance_km, discipline, time_limit_min, max_late_min, punch_interval_s (rogaine; 0 = not checked), penalty_per_min, " +
+                    "Groups. Fields: name, new_name, course, distance_km, climb_m, discipline, time_limit_min, max_late_min, punch_interval_s (rogaine; 0 = not checked), penalty_per_min, " +
                     "required_controls, min_birth_year, max_birth_year, min_age_sum, points_rule (name or id; null clears), rank_level (none/adult/junior), " +
                     "master_count, course_setter, course_setter_category, entry_fee (null clears). Null clears a value."))),
             McpToolClass.Write, Undoable: true),
@@ -245,13 +245,14 @@ public static class McpToolCatalog
             "Results are recomputed. Undoable.",
             Obj(Competition, Day, Req("codes", StrArr("Every problematic control code of the day."))),
             McpToolClass.Write, Undoable: true, Idempotent: true),
-        new("set_neutral_legs", "Removed legs",
-            "Sets a group's «Зняті перегони» on a day — legs whose time is left out of the result (the controls stay required; " +
+        new("set_neutral_legs", "Deducted leg time",
+            "Sets a group's «Віднятий час на перегонах» on a day — legs whose time is left out of the result (the controls stay required; " +
             "a missing problematic end stretches the leg to the nearest punched control; the time limit is judged on the net " +
             "time) — the complete list for the group; empty = none. A leg is from>to by control code, S = the start, " +
-            "F = the finish (45>52, S>31, 61>F); it must be a leg of the group's course(s). Results are recomputed. Undoable.",
+            "F = the finish (45>52, S>31, 61>F), optionally with a limit in seconds or m:ss after @ — 45>52@60 leaves out at most 60 s and the rest " +
+            "counts (a road crossing at a traffic light: 0:59 costs 0:00, 1:29 costs 0:29); no limit = the whole leg. It must be a leg of the group's course(s). Results are recomputed. Undoable.",
             Obj(Competition, Day, Req("group", Str("Group name.")),
-                Req("legs", StrArr("Every removed leg of the group, e.g. 45>52."))),
+                Req("legs", StrArr("Every leg of the group whose time is deducted, e.g. 45>52 or 45>52@60; repeat the limits of the legs you keep."))),
             McpToolClass.Write, Undoable: true, Idempotent: true),
         new("set_clock_offsets", "Station clock offsets",
             "Sets the day's «Поправка часу станцій» — how much a station's clock is off: the offset is ADDED to the station's time " +

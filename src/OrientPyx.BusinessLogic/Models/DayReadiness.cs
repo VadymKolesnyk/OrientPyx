@@ -66,7 +66,7 @@ public enum ReadinessKind
     /// <summary>A group added to a team ranking («Заліки») ran under other conditions: its teams do not count there.</summary>
     TeamRankingConditions,
 
-    /// <summary>A «знятий перегін» of a group that its course(s) no longer have: it takes nothing off.</summary>
+    /// <summary>A «віднятий час» of a group that its course(s) no longer have: it takes nothing off.</summary>
     NeutralLegNotOnCourse,
 
     /// <summary>A group scores control points and every КП of the day is worth nothing: everybody gets 0 points.</summary>

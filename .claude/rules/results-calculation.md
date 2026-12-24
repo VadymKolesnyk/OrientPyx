@@ -28,9 +28,10 @@ A read-out with no start from anywhere (no chip start, no start-protocol time, n
 `FinishEvaluator` (both the calculator and the finish log go through it). A finish before the start (`Evaluation.FinishBeforeStart`)
 keeps its status but gets no time and no place (`ParticipantDayResult.FinishBeforeStartReason`; a relay leg: the log row offers
 `RelayChipSwap` with the leg before) — the judge decides. «Мін. КП» is lowered by the disabled
-controls of the group's list. «Зняті перегони» (`GroupDaySettings.NeutralLegs`, own writer `SetNeutralLegsAsync`) are
+controls of the group's list. «Віднятий час на перегонах» (`GroupDaySettings.NeutralLegs`, own writer `SetNeutralLegsAsync`) are
 taken off in `FinishEvaluator` too (`NeutralLegTimes` over `IDisciplineStrategy.JudgedCourse` — the concrete order the run
-was judged against; a missing disabled end stretches to the nearest punch; the time limit grows by the same amount):
+was judged against; a missing disabled end stretches to the nearest punch; an optional limit per leg, stored «45>52@60», takes off min(time, limit) —
+`NeutralLegTime.Whole` / `NeutralRow.Counted` say it was cut; the time limit grows by the same amount):
 `Evaluation.Neutral` → `ParticipantDayResult.Neutral` / `FinishReadoutRow.Neutral`, result = `Neutral.Apply(finish − start)`.
 «Поправка часу станцій» (`EventDay.ClockOffsetsJson`, `Models/ClockOffsets`, own writer `SetClockOffsetsAsync` → Days + ControlPoints) is
 applied where a read-out is JUDGED, never in the store: `ReadJudgedSnapshotAsync` / `ReadJudgedReadoutsAsync` (`CompetitionEditorService.ClockOffsets.cs`)
