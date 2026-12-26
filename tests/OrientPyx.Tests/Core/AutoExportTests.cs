@@ -165,7 +165,7 @@ public sealed class AutoExportTests
         var c = await CompetitionBuilder.CreateAsync(Sp, TestIds.Next("autoexp"), name: "Автоекспорт тесту");
         await c.AddControlsAsync(1, "S1", "31", "32", "F1");
         await c.AddGroupAsync("Ч21", "S1 31 32 F1");
-        await c.AddRunnerAsync("Бігун А", "1", "701", "Ч21", CompetitionBuilder.At(10, 0));
+        await c.AddRunnerAsync("Бігун А", "1", "701", "Ч21", CompetitionBuilder.At(10, 0), p => p.Coach = "Коваль О.");
         await c.AddRunnerAsync("Бігун Б", "2", "702", "Ч21", CompetitionBuilder.At(10, 2));
         await c.AddReadoutAsync(1, "701", "31 32", CompetitionBuilder.At(10, 0), CompetitionBuilder.At(10, 25));
         await c.SelectAsync();
@@ -183,6 +183,7 @@ public sealed class AutoExportTests
         var starts = await File.ReadAllBytesAsync(Path.Combine(folder, "t_startlist.xml"));
         Checks.IsIofXml(results);
         Checks.IsIofXml(starts);
+        Assert.All([results, starts], f => Assert.Contains("<ua:Coach>Коваль О.</ua:Coach>", Encoding.UTF8.GetString(f)));
         Assert.Equal("ResultList", XDocument.Parse(Encoding.UTF8.GetString(results)).Root!.Name.LocalName);
         Assert.Equal("StartList", XDocument.Parse(Encoding.UTF8.GetString(starts)).Root!.Name.LocalName);
         Assert.Equal(2, first.Commands.Count);

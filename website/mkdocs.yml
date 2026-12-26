@@ -144,4 +144,5 @@ nav:
       - plugins/examples.md
       - plugins/sharing.md
       - plugins/debugging.md
+  - Розширення IOF XML: iof/ua/1.md
   - Що нового: changelog.md

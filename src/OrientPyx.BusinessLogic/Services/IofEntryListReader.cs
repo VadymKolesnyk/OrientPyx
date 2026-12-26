@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using OrientPyx.BusinessLogic.Models;
+using OrientPyx.BusinessLogic.Services.Iof;
 
 namespace OrientPyx.BusinessLogic.Services;
 
@@ -14,7 +15,8 @@ namespace OrientPyx.BusinessLogic.Services;
 /// Days: <c>PersonEntry/RaceNumber</c> and <c>TeamEntry/Race</c> (0..n) become <see cref="UofParticipant.DayNumbers"/>
 /// (a team member inherits the team's); none = every day, the import's rule. The relay team/leg is applied on the relay
 /// days only.
-/// Person: <c>Id type="FSOU"</c> is the FSOU code (an untyped <c>Id</c> too, when it is the person's only one);
+/// Person: the only <c>Id</c> is the FSOU code whatever its type, of several the <c>type="FSOU"</c> one — unless the user
+/// chooses another issuer (<see cref="IofPersonIds"/>);
 /// <c>BirthDate</c> is an xsd:date (its first 10 characters). Organisation: <c>type="NationalRegion"</c> is the region,
 /// any other the club. Several <c>ControlCard</c>: the SportIdent one, else one without <c>punchingSystem</c>, else the
 /// first; "0" is none.
@@ -25,10 +27,12 @@ namespace OrientPyx.BusinessLogic.Services;
 /// requested service («Service:&lt;name&gt;») and the assigned fee («Fee»).
 /// A <c>&lt;StartList&gt;</c> (what the program's own export writes) and a <c>&lt;ResultList&gt;</c> (read the same way — the
 /// runners, never their results) are read from their standard places: <c>Start/BibNumber</c>, <c>Start/ControlCard</c>,
-/// <c>Start/StartTime</c> (the clock in its own offset), <c>TeamStart/BibNumber</c>, <c>Start/Leg</c> (else the leg of a
+/// <c>Start/StartTime</c> (the clock in its own offset, a UTC «Z» one as this computer's local time), <c>TeamStart/BibNumber</c>, <c>Start/Leg</c> (else the leg of a
 /// member bib «100.2» / «101-2» / «101/2»). Several <c>Start</c> elements (<c>raceNumber</c>) give the days, with a start
 /// time, a chip and a payment per day; a value without a race number is every other day's.
 /// The file's <c>&lt;Event&gt;</c> header is kept in <see cref="UofParticipantData.Event"/>.
+/// OrientPyx's own <c>Person/Extensions</c> (<see cref="IofExtensions"/>) give the second affiliation, ДЮСШ, rank, coach and
+/// the rest; a team whose members are all on leg 1 in a <c>LegOrder</c> is a rogaine patrol, not a relay team.
 /// </summary>
 internal static class IofEntryListReader
 {
@@ -56,6 +60,7 @@ internal static class IofEntryListReader
             var group = Value(Child(team, "Class"), "Name");
             var days = Days(Children(team, "Race").Select(r => r.Value));
             var teamLate = Fees.Of(Children(team, "AssignedFee")).Late;
+            var patrol = IsPatrol(root, Children(team, "TeamEntryPerson").ToList());
 
             foreach (var member in Children(team, "TeamEntryPerson"))
             {
@@ -67,7 +72,7 @@ internal static class IofEntryListReader
                 participants.Add(TeamMember(
                     person, name, Child(member, "Organisation") ?? Child(team, "Organisation"), group, Chip(member),
                     number, teamName, PositiveInt(Value(member, "Leg")), days,
-                    Raw(person, member, fees, services: []), startTime: null) with
+                    Raw(person, member, fees, services: []), startTime: null, patrol) with
                 {
                     Payment = fees.Paid,
                     PaysRaisedFee = fees.Late || teamLate
@@ -88,6 +93,7 @@ internal static class IofEntryListReader
                 FullName = name,
                 BirthDate = BirthDate(person),
                 FsouCode = FsouCode(person),
+                PersonIds = PersonIds(person),
                 Sex = SexOf(person),
                 Club = club,
                 Region = region,
@@ -98,10 +104,10 @@ internal static class IofEntryListReader
                 Payment = fees.Paid,
                 PaysRaisedFee = fees.Late,
                 Raw = Raw(person, entry, fees, Children(entry, "ServiceRequest"))
-            });
+            }.WithExtensions(person));
         }
 
-        return new UofParticipantData { Participants = participants, SourceKind = root.Name.LocalName, Event = EventInfo(root) };
+        return new UofParticipantData { Participants = participants, SourceKind = root.Name.LocalName, Event = EventInfo(root), FileFields = Fields(root) };
     }
 
     public static UofParticipantData ReadStartList(XElement root) => ReadStarts(root, StartShape);
@@ -131,6 +137,7 @@ internal static class IofEntryListReader
                     FullName = name,
                     BirthDate = BirthDate(person),
                     FsouCode = FsouCode(person),
+                    PersonIds = PersonIds(person),
                     Sex = SexOf(person),
                     Club = club,
                     Region = region,
@@ -138,7 +145,7 @@ internal static class IofEntryListReader
                     Number = Value(start, "BibNumber"),
                     DayNumbers = StartDays(starts),
                     Raw = Raw(person, entry, perDay.AllFees, starts.SelectMany(s => Children(s, "ServiceRequest")))
-                }.With(perDay));
+                }.With(perDay).WithExtensions(person));
             }
 
             foreach (var team in Children(classStart, shape.Team))
@@ -146,6 +153,8 @@ internal static class IofEntryListReader
                 var number = PositiveInt(Value(team, "BibNumber"));
                 var teamName = Value(team, "Name");
                 var teamLate = Fees.Of(Children(team, "AssignedFee")).Late;
+                var patrol = IsPatrol(root,
+                    Children(team, shape.Member).Select(m => Child(m, shape.Race)).OfType<XElement>().ToList());
                 foreach (var member in Children(team, shape.Member))
                 {
                     var person = Child(member, "Person");
@@ -160,27 +169,46 @@ internal static class IofEntryListReader
                         person, name, Child(member, "Organisation") ?? Child(team, "Organisation"), group, perDay.DefaultChip,
                         number, teamName, leg, StartDays(starts),
                         Raw(person, member, perDay.AllFees, starts.SelectMany(s => Children(s, "ServiceRequest"))),
-                        startTime: null).With(perDay));
+                        startTime: null, patrol).With(perDay));
                 }
             }
         }
 
-        return new UofParticipantData { Participants = participants, SourceKind = root.Name.LocalName, Event = EventInfo(root) };
+        return new UofParticipantData { Participants = participants, SourceKind = root.Name.LocalName, Event = EventInfo(root), FileFields = Fields(root) };
     }
 
     // One member of a relay team. A team without a number but with a name is still a relay row: the import matches it by
     // name on the relay days (RelayOnImportedDays — the days the row is entered on, like a UOF relay event).
     private static UofParticipant TeamMember(
         XElement? person, string name, XElement? organisation, string group, string chip, int? number, string teamName,
-        int? leg, IReadOnlyList<int> days, IReadOnlyDictionary<string, string> raw, TimeSpan? startTime)
+        int? leg, IReadOnlyList<int> days, IReadOnlyDictionary<string, string> raw, TimeSpan? startTime,
+        bool patrol)
     {
         var (club, region) = Organisation(organisation);
+        if (patrol)
+            return new UofParticipant
+            {
+                FullName = name,
+                BirthDate = BirthDate(person),
+                FsouCode = FsouCode(person),
+                PersonIds = PersonIds(person),
+                Sex = SexOf(person),
+                Club = club,
+                Region = region,
+                Group = group,
+                Chip = chip,
+                Team = teamName,
+                StartTime = startTime,
+                DayNumbers = days,
+                Raw = raw
+            }.WithExtensions(person);
         var byName = number is null && teamName.Length > 0;
         return new UofParticipant
         {
             FullName = name,
             BirthDate = BirthDate(person),
             FsouCode = FsouCode(person),
+            PersonIds = PersonIds(person),
             Sex = SexOf(person),
             Club = club,
             Region = region,
@@ -195,7 +223,73 @@ internal static class IofEntryListReader
             StartTime = startTime,
             DayNumbers = days,
             Raw = raw
+        }.WithExtensions(person);
+    }
+
+    // A rogaine patrol as the program writes it: everyone on leg 1, ordered by LegOrder. Another program may write a relay
+    // team with one runner so far the same way, hence at least two members — or our own file.
+    private static bool IsPatrol(XElement root, IReadOnlyList<XElement> members) =>
+        members.Count > 0
+        && members.All(m => Value(m, "Leg") == "1" && Value(m, "LegOrder").Length > 0)
+        && (members.Count > 1 || (Attribute(root, "creator") ?? string.Empty).StartsWith("OrientPyx", StringComparison.Ordinal));
+
+    // The person's ua: elements. The standard places win; the second affiliation fills the one Organisation left blank.
+    private static UofParticipant WithExtensions(this UofParticipant participant, XElement? person)
+    {
+        var own = OwnExtensions(person).ToList();
+        if (own.Count == 0)
+            return participant;
+        string Of(string name) => own.FirstOrDefault(e => e.Name.LocalName == name)?.Value.Trim() ?? string.Empty;
+        return participant with
+        {
+            Club = participant.Club.Length > 0 ? participant.Club : Of(IofExtensions.Club),
+            Region = participant.Region.Length > 0 ? participant.Region : Of(IofExtensions.Region),
+            Dussh = Of(IofExtensions.SportsSchool),
+            Rank = Of(IofExtensions.Rank),
+            Coach = Of(IofExtensions.Coach),
+            Representative = Of(IofExtensions.Representative),
+            SportsSociety = Of(IofExtensions.SportsSociety),
+            IsFsouMember = Of(IofExtensions.FsouMember).ToLowerInvariant() is "true" or "1",
+            ScoringTeamNumber = PositiveInt(Of(IofExtensions.ScoringTeamNumber))
         };
+    }
+
+    private static IEnumerable<XElement> OwnExtensions(XElement? parent) =>
+        Children(parent, "Extensions").SelectMany(e => e.Elements()).Where(e => e.Name.NamespaceName == IofExtensions.Namespace);
+
+    // The additional fields the file describes (ua:Field of its persons): the first label and kind of each key; a choice
+    // gets the values met in the file as its options. A system field's key or name is never taken.
+    private static IReadOnlyList<CustomField> Fields(XElement root)
+    {
+        var fields = new Dictionary<string, CustomField>(StringComparer.OrdinalIgnoreCase);
+        foreach (var person in root.Descendants().Where(e => e.Name.LocalName == "Person"))
+            foreach (var element in OwnExtensions(person).Where(e => e.Name.LocalName == IofExtensions.Field))
+            {
+                var (key, label) = FieldName(element);
+                if (key.Length == 0 || CustomField.IsSystemKey(key) || key == CustomField.StatementPrintedKey
+                    || CustomField.ReservedLabels.Any(r => TextKey.Same(r, label)))
+                    continue;
+                if (!fields.TryGetValue(key, out var field))
+                {
+                    var kind = Enum.TryParse<CustomFieldKind>(Attribute(element, IofExtensions.KindAttribute), ignoreCase: true, out var k)
+                               && Enum.IsDefined(k) ? k : CustomFieldKind.Text;
+                    fields[key] = field = new CustomField(key, label, kind, [], CustomField.UserSource, fields.Count + 1);
+                }
+                var value = element.Value.Trim();
+                if (field.Kind == CustomFieldKind.Choice && value.Length > 0 && field.MatchOption(value) is null)
+                    fields[key] = field with { Options = [.. field.Options, new ChoiceOption(value)] };
+            }
+        return fields.Values.ToList();
+    }
+
+    // ua:Field/@key as a field key (Latin letters, digits, «-», «_»), else one made from the label; the label, else the key.
+    private static (string Key, string Label) FieldName(XElement element)
+    {
+        var key = Attribute(element, IofExtensions.KeyAttribute) ?? string.Empty;
+        var label = Attribute(element, IofExtensions.LabelAttribute) ?? string.Empty;
+        if (key.Length is 0 or > 64 || !key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+            key = label.Length > 0 ? CustomField.KeyFromLabel(label) : string.Empty;
+        return (key, label.Length > 0 ? label : key);
     }
 
     // The per-day values of a runner's Start / Result elements: each one with @raceNumber is that day's (a multi-day file
@@ -297,7 +391,18 @@ internal static class IofEntryListReader
     private static IReadOnlyDictionary<string, string> Raw(
         XElement? person, XElement? entry, Fees fees, IEnumerable<XElement> services)
     {
-        var values = new Dictionary<string, string>(UofXmlParser.RawValues(person, entry), StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // The file's own additional fields first: they name the field exactly.
+        foreach (var field in OwnExtensions(person).Where(e => e.Name.LocalName == IofExtensions.Field))
+        {
+            var (key, label) = FieldName(field);
+            if (key.Length == 0)
+                continue;
+            values.TryAdd(ImportField.FilePrefix + label, field.Value.Trim());
+            values.TryAdd(ImportField.FilePrefix + key, field.Value.Trim());
+        }
+        foreach (var (name, value) in UofXmlParser.RawValues(person, entry))
+            values.TryAdd(name, value);
         foreach (var contacts in Children(person, "Contact").GroupBy(c => Attribute(c, "type") ?? string.Empty, StringComparer.OrdinalIgnoreCase))
         {
             var text = string.Join(", ", contacts.Select(c => c.Value.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
@@ -366,11 +471,7 @@ internal static class IofEntryListReader
     private static IReadOnlyList<int> StartDays(IEnumerable<XElement> starts) =>
         Days(starts.Select(s => Attribute(s, "raceNumber") ?? string.Empty));
 
-    // The clock of the dateTime in its own offset (the export writes «day + clock @ the day's offset»).
-    private static TimeSpan? StartTime(XElement? start) =>
-        DateTimeOffset.TryParse(Value(start, "StartTime"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
-            ? t.TimeOfDay
-            : null;
+    private static TimeSpan? StartTime(XElement? start) => IofDateTimeText.Clock(Value(start, "StartTime"), TimeZoneInfo.Local);
 
     private static IReadOnlyList<int> Days(IEnumerable<string> values) =>
         values.Select(PositiveInt).OfType<int>().Distinct().Order().ToList();
@@ -403,15 +504,14 @@ internal static class IofEntryListReader
             _ => null
         };
 
-    // Person/Id type="FSOU"; an untyped Id counts only when it is the person's only Id.
-    private static string FsouCode(XElement? person)
-    {
-        var ids = Children(person, "Id").ToList();
-        var fsou = ids.FirstOrDefault(i => string.Equals(Attribute(i, "type"), "FSOU", StringComparison.OrdinalIgnoreCase));
-        if (fsou is null && ids.Count == 1 && string.IsNullOrEmpty(Attribute(ids[0], "type")))
-            fsou = ids[0];
-        return fsou?.Value.Trim() ?? string.Empty;
-    }
+    // The person's only Id whatever its type; of several the FSOU one.
+    private static string FsouCode(XElement? person) => IofPersonIds.Pick(PersonIds(person), IofPersonIds.Fsou);
+
+    private static IReadOnlyList<IofPersonId> PersonIds(XElement? person) =>
+        Children(person, "Id")
+            .Select(i => new IofPersonId(Attribute(i, "type") ?? string.Empty, i.Value.Trim()))
+            .Where(i => i.Value.Length > 0)
+            .ToList();
 
     // «Прізвище Ім'я», the roster's convention.
     private static string FullName(XElement? person)

@@ -77,8 +77,8 @@ public sealed class ParticipantImportFlow : IParticipantImportFlow
             ? await _busy.RunAsync(() => _editor.FillFromIofEventAsync(header, apply: false))
             : null;
         var scope = _session.CurrentDay is { } day ? new ImportScopeChoice(day.Number) : null;
-        // An IOF file whose persons carry ids of several issuers (FSOU, IOF, Eventor…): which one to match by.
-        var idTypes = IofPersonIds.Types(data);
+        // An IOF file with persons of several ids (FSOU, IOF, Eventor…): which one to match by. An only id needs no choice.
+        var idTypes = IofPersonIds.NeedsChoice(data) ? IofPersonIds.Types(data) : [];
         var dialog = new ImportOptionsViewModel(
             _localization,
             titleKey: "ParticipantsImport.Title",
@@ -186,13 +186,15 @@ public sealed class ParticipantImportFlow : IParticipantImportFlow
         }
     }
 
-    // One checkbox per additional field the file can fill: «Стать» from «Pol», and whether it is a plugin field the
-    // import creates.
+    // One checkbox per additional field the file can fill: «Стать» from «Pol», and whether it is a plugin field or
+    // the file's own one (IOF ua:Field) the import creates.
     private static ImportOption FieldOption(ImportFileField field) => field.Exists
         ? new ImportOption(FieldOptionKey(field), "ParticipantsImport.FileField", isChecked: true,
             field.Label, field.SourceName, field.Count)
+        : field.PluginName is null
+        ? new ImportOption(FieldOptionKey(field), "ParticipantsImport.FileField.Create", isChecked: true, field.Label, field.Count)
         : new ImportOption(FieldOptionKey(field), "ParticipantsImport.FileField.New", isChecked: true,
-            field.Label, field.PluginName ?? string.Empty, field.SourceName, field.Count);
+            field.Label, field.PluginName, field.SourceName, field.Count);
 
     private static string FieldOptionKey(ImportFileField field) => "field." + field.Key;
 

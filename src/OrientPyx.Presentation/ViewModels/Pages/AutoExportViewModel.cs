@@ -208,7 +208,8 @@ public sealed partial class AutoExportViewModel : ObservableObject
         ContentText = string.Format(Localization.Get("AutoExport.Content"),
             Localization.Get(iof.Organisation == IofOrganisationSource.Region ? "AutoExport.Content.Region" : "AutoExport.Content.Club"),
             Localization.Get(iof.IncludeBirthDates ? "AutoExport.Content.Yes" : "AutoExport.Content.No"),
-            Localization.Get(iof.MultiDay && days.Count > 1 ? "AutoExport.Content.Days" : "AutoExport.Content.OneDay"));
+            Localization.Get(iof.MultiDay && days.Count > 1 ? "AutoExport.Content.Days" : "AutoExport.Content.OneDay"),
+            Localization.Get(iof.Extensions ? "AutoExport.Content.Yes" : "AutoExport.Content.No"));
     }
 
     partial void OnFolderChanged(string value) => ScheduleSave();
@@ -298,7 +299,10 @@ public sealed partial class AutoExportViewModel : ObservableObject
         _saveCts?.Cancel();
         await _appSettings.SaveAutoExportSettingsAsync(settings);
 
-        _run = new AutoExportRun(settings, day.Id, Localization.Get("Header.Day"), Localization.Get("IofExport.LegLabel"));
+        _run = new AutoExportRun(settings, day.Id, Localization.Get("Header.Day"), Localization.Get("IofExport.LegLabel"))
+        {
+            Text = Localization.Get
+        };
         _runDayNumber = day.Number;
         _runIntervalSeconds = settings.IntervalSeconds;
         _last = null;

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- OrientPyx: elements for the Extensions of IOF Data Standard 3.0. Description: https://vadymkolesnyk.github.io/OrientPyx/iof/ua/1/ -->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            targetNamespace="https://vadymkolesnyk.github.io/OrientPyx/iof/ua/1"
+            elementFormDefault="qualified">
+  <!-- Person/Extensions -->
+  <xsd:element name="Club" type="xsd:string"/>
+  <xsd:element name="Region" type="xsd:string"/>
+  <xsd:element name="SportsSchool" type="xsd:string"/>
+  <xsd:element name="Rank" type="xsd:string"/>
+  <xsd:element name="Coach" type="xsd:string"/>
+  <xsd:element name="Representative" type="xsd:string"/>
+  <xsd:element name="SportsSociety" type="xsd:string"/>
+  <xsd:element name="FsouMember" type="xsd:boolean"/>
+  <xsd:element name="ScoringTeamNumber" type="xsd:positiveInteger"/>
+  <!-- Result/Extensions -->
+  <xsd:element name="AwardedRank" type="xsd:string"/>
+  <xsd:element name="RawTime" type="xsd:integer"/>
+  <xsd:element name="NeutralTime" type="xsd:nonNegativeInteger"/>
+  <xsd:element name="RankingPlace">
+    <xsd:complexType>
+      <xsd:simpleContent>
+        <xsd:extension base="xsd:positiveInteger">
+          <xsd:attribute name="name" type="xsd:string" use="required"/>
+        </xsd:extension>
+      </xsd:simpleContent>
+    </xsd:complexType>
+  </xsd:element>
+  <!-- Both -->
+  <xsd:element name="Field">
+    <xsd:complexType>
+      <xsd:simpleContent>
+        <xsd:extension base="xsd:string">
+          <xsd:attribute name="key" type="xsd:string" use="required"/>
+          <xsd:attribute name="label" type="xsd:string"/>
+          <xsd:attribute name="kind">
+            <xsd:simpleType>
+              <xsd:restriction base="xsd:string">
+                <xsd:enumeration value="Text"/>
+                <xsd:enumeration value="Number"/>
+                <xsd:enumeration value="Bool"/>
+                <xsd:enumeration value="Choice"/>
+              </xsd:restriction>
+            </xsd:simpleType>
+          </xsd:attribute>
+        </xsd:extension>
+      </xsd:simpleContent>
+    </xsd:complexType>
+  </xsd:element>
+</xsd:schema>

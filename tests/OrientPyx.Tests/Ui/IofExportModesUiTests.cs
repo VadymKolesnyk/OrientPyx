@@ -1,4 +1,6 @@
 using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Models;
@@ -51,6 +53,45 @@ public sealed class IofExportModesUiTests
         Assert.Equal("Help.IofExport", page.HelpKeyPrefix);
         Assert.True(page.ShowRelayLegsOption);
         await _app.ScreenshotAsync("iof-mode-results");
+
+        // «Учасники → Експорт → Заявки (IOF XML)»: the additional data is one tick of every mode, on by default.
+        Assert.True(page.IncludeExtensions);
+        await _app.OnUiAsync(() => _app.Vm.OpenParticipantsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var participants = Assert.IsType<ParticipantsViewModel>(Shell().SelectedPage);
+        await _app.OnUiAsync(participants.OpenEntriesExport);
+        await _app.WaitUntilAsync(() => Shell().SelectedPage == page, what: "entries export opened");
+        await _app.SettleAsync();
+        Assert.Equal(IofListKind.EntryList, page.Kind);
+        Assert.Equal(loc.Get("Page.IofEntryList.Title"), page.Title);
+        Assert.Equal("Help.IofEntryList", page.HelpKeyPrefix);
+        Assert.True(page.IncludeExtensions);
+        // The choice of the data: the result's own is not offered here; an unticked one stays so in every mode.
+        Assert.DoesNotContain(page.ExtensionFields, f => f.Id == IofExtensions.AwardedRank);
+        Assert.All(page.ExtensionFields, f => Assert.True(f.IsSelected));
+        await _app.OnUiAsync(() => page.ExtensionFields.Single(f => f.Id == IofExtensions.Coach).IsSelected = false);
+        Assert.False(page.ShowRelayLegsOption);
+        await _app.ScreenshotAsync("iof-mode-entries");
+        var entries = await await _app.OnUiAsync(() => page.GenerateAsync());
+        Assert.NotNull(entries);
+        Checks.IsIofXml(entries.Bytes);
+        await _app.OnUiAsync(() => page.IncludeExtensions = false);
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => _app.Vm.OpenIofExportCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        Assert.False(page.IncludeExtensions);
+        await _app.OnUiAsync(() => page.IncludeExtensions = true);
+        await _app.WaitUntilAsync(() => page.ExtensionFields.Any(f => f.Id == IofExtensions.AwardedRank), what: "result data offered");
+        Assert.Equal([IofExtensions.Coach], page.ExtensionFields.Where(f => !f.IsSelected).Select(f => f.Id));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => _app.Window.GetVisualDescendants().OfType<CheckBox>()
+            .Last(b => b.DataContext is IofFieldToggle).BringIntoView());
+        await _app.SettleAsync();
+        await _app.ScreenshotAsync("iof-mode-results-fields");
+        await _app.OnUiAsync(participants.OpenEntriesExport);
+        await _app.WaitUntilAsync(() => page.IsEntryList, what: "entries export opened again");
+        await _app.SettleAsync();
+        Assert.True(page.IncludeExtensions);
 
         await _app.OnUiAsync(() => _app.Vm.OpenGroupsCommand.ExecuteAsync(null));
         await _app.SettleAsync();

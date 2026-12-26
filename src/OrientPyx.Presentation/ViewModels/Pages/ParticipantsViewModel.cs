@@ -558,6 +558,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
     /// </summary>
     public event EventHandler<ParticipantQuickFilter>? QuickFilterRequested;
 
+    /// <summary>«Експорт → Заявки (IOF XML)»: the window opens the export page.</summary>
+    public event EventHandler? EntriesExportRequested;
+
+    public void OpenEntriesExport() => EntriesExportRequested?.Invoke(this, EventArgs.Empty);
+
     // A filter the page should apply when next shown (set by RequestQuickFilter before LoadAsync). Forces
     // day mode on load so the chip/group column it targets is the current day's. Held until the view
     // consumes it (on attach or via the event), so a first open — where LoadAsync runs before the view

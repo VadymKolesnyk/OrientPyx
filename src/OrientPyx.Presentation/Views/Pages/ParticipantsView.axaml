@@ -118,6 +118,13 @@
                                             </StackPanel>
                                         </DockPanel>
                                     </Button>
+                                    <!-- The entries as IOF XML (EntryList): opens its export page. -->
+                                    <Button Click="OnExportEntriesClick" Classes="menu" HorizontalAlignment="Stretch">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:Icon Kind="FileText" Size="16" />
+                                            <TextBlock Text="{Binding Localization[Participants.ExportEntries]}" />
+                                        </StackPanel>
+                                    </Button>
                                     <Separator Margin="4,2" />
                                     <!-- Export the participant statement («відомість») to Word (.docx) — a
                                          configurable, chip-sorted flat list with a live preview. Ctrl+Shift+E. -->

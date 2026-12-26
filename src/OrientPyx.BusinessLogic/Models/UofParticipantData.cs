@@ -21,6 +21,11 @@ public sealed record UofParticipantData
     [JsonIgnore]
     public IReadOnlyCollection<string> FileFieldKeys { get; init; } = [];
 
+    /// <summary>The additional fields an OrientPyx IOF file describes (<c>ua:Field</c>, <see cref="IofExtensions"/>): one the
+    /// competition lacks can be created by the import. Never sent over the network.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<CustomField> FileFields { get; init; } = [];
+
     /// <summary>The file's root element — «UOFData», «EntryList», «StartList», «ResultList»; blank for CSV/Excel. The
     /// import window says what a ResultList brings (the runners, never their results). Never sent over the network.</summary>
     [JsonIgnore]
@@ -165,4 +170,12 @@ public sealed record UofParticipant
     /// CSV/Excel. Resolved by the import; never sent over the network.</summary>
     [JsonIgnore]
     public IReadOnlyDictionary<string, string> Raw { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The person's non-blank ids in an IOF file (<c>Person/Id</c>), in file order. The import takes the only one as
+    /// <see cref="FsouCode"/>, of several the issuer chosen in the import window. Never sent over the network.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IofPersonId> PersonIds { get; init; } = [];
 }
+
+/// <summary>One <c>Person/Id</c> of an IOF file: its issuer (<c>@type</c>, blank = none given) and value.</summary>
+public sealed record IofPersonId(string Type, string Value);

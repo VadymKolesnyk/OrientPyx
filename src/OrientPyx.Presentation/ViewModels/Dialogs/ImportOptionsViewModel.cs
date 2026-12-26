@@ -86,7 +86,7 @@ public sealed partial class ImportOptionsViewModel : ObservableObject
     public bool HasScope => Scope is not null;
 
     /// <summary>
-    /// «Зіставляти учасників за: [FSOU ▾]» — shown when an IOF entry file gives its persons ids of several issuers;
+    /// «Зіставляти учасників за: [FSOU ▾]» — shown when an IOF file gives a person ids of several issuers;
     /// null otherwise. Set by the caller before the modal opens.
     /// </summary>
     public IdTypeChoice? IdTypes
@@ -252,22 +252,22 @@ public sealed partial class UpdateFieldOption : ObservableObject
 }
 
 /// <summary>
-/// The person-id issuer the import matches by (IOF EntryList / StartList with ids of several issuers): a dropdown of
-/// the issuers and a line with how many persons carry each («у файлі: FSOU — 120, IOF — 98»).
+/// The person-id issuer the import matches by (an IOF file with several ids on a person): a dropdown of the issuers
+/// («без типу» for an id without one) and a line with how many persons carry each («у файлі: FSOU — 120, IOF — 98»).
 /// </summary>
 public sealed partial class IdTypeChoice : ObservableObject
 {
     public IdTypeChoice(IReadOnlyList<IofIdTypeCount> types, string? selected = null)
     {
-        Types = types;
-        _selectedType = types.FirstOrDefault(t => string.Equals(t.Type, selected, StringComparison.OrdinalIgnoreCase))
-                        ?? types.FirstOrDefault();
+        Types = types.Select(t => new IdTypeOption(t.Type, t.Count)).ToList();
+        _selectedType = Types.FirstOrDefault(t => string.Equals(t.Type, selected, StringComparison.OrdinalIgnoreCase))
+                        ?? Types.FirstOrDefault();
     }
 
-    public IReadOnlyList<IofIdTypeCount> Types { get; }
+    public IReadOnlyList<IdTypeOption> Types { get; }
 
     [ObservableProperty]
-    private IofIdTypeCount? _selectedType;
+    private IdTypeOption? _selectedType;
 
     [ObservableProperty]
     private string _prompt = string.Empty;
@@ -277,12 +277,33 @@ public sealed partial class IdTypeChoice : ObservableObject
 
     public void Refresh(ILocalizationService localization)
     {
+        foreach (var type in Types)
+            type.Refresh(localization);
         Prompt = localization.Get("ParticipantsImport.IdType.Prompt");
         Counts = string.Format(
             System.Globalization.CultureInfo.CurrentCulture,
             localization.Get("ParticipantsImport.IdType.Counts"),
-            string.Join(", ", Types.Select(t => $"{t.Type} — {t.Count}")));
+            string.Join(", ", Types.Select(t => $"{t.Label} — {t.Count}")));
     }
+}
+
+/// <summary>One entry in the id-issuer dropdown; a blank <see cref="Type"/> is an id without a type.</summary>
+public sealed partial class IdTypeOption : ObservableObject
+{
+    public IdTypeOption(string type, int count)
+    {
+        Type = type;
+        Count = count;
+    }
+
+    public string Type { get; }
+    public int Count { get; }
+
+    [ObservableProperty]
+    private string _label = string.Empty;
+
+    public void Refresh(ILocalizationService localization) =>
+        Label = Type.Length > 0 ? Type : localization.Get("ParticipantsImport.IdType.Untyped");
 }
 
 /// <summary>One entry in the link-field dropdown.</summary>

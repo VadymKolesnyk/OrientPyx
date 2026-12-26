@@ -79,6 +79,9 @@ public sealed class IofConsumerTests
         var two = await IofXmlExportTests.BuildAsync(dayCount: 2);
         files["resultlist-2days.xml"] = await ResultListAsync(two, Options(), 1, 2);
         files["startlist-2days.xml"] = await StartListAsync(two, Options(), 1, 2);
+        // With the program's own Extensions: every parser must read the file as without them.
+        files["resultlist-ua.xml"] = await ResultListAsync(one, Options() with { Extensions = true });
+        files["startlist-ua.xml"] = await StartListAsync(one, Options() with { Extensions = true });
         var relay = await IofMeosParityTests.RelayAsync();
         files["relay-resultlist.xml"] = await ResultListAsync(relay, Options());
         files["relay-legs.xml"] = await ResultListAsync(relay, Options(legsAsPersons: true));
@@ -105,7 +108,7 @@ public sealed class IofConsumerTests
 
     private static readonly string[] ResultLists =
         ["resultlist.xml", "resultlist-legs.xml", "resultlist-region.xml", "resultlist-2days.xml", "relay-resultlist.xml",
-         "relay-legs.xml", "mixed-resultlist.xml"];
+         "relay-legs.xml", "mixed-resultlist.xml", "resultlist-ua.xml"];
 
     // RouteGadget 2 (resultparseriofv3.js) reads every PersonResult with getElementsByTagName: the first «Given» / «Family»
     // (it fails without them), and in the person's LAST Result the first «Time», «Position», «Status», «StartTime»,

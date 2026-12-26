@@ -119,6 +119,10 @@ pages:
     - src/OrientPyx.*IofExport*
     - src/OrientPyx.*IofXmlWriter*
     - src/OrientPyx.BusinessLogic/Services/Iof/*
+  iof/ua/1.md:
+    - src/OrientPyx.BusinessLogic/Models/IofExtensions.cs
+    - src/OrientPyx.BusinessLogic/Services/IofExportBuilder.Extensions.cs
+    - src/OrientPyx.BusinessLogic/Services/IofEntryListReader.cs
   race-day/monitor.md:
     - src/OrientPyx.*Monitor*
   race-day/monitor-online.md:

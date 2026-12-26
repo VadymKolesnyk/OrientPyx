@@ -14,12 +14,12 @@ using NameKey = OrientPyx.Plugins.Sdk.Toolkit.TextKey;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// The IOF XML 3.0 export page in two modes, one singleton with the mode (<see cref="Kind"/>) set by the open command:
+/// The IOF XML 3.0 export page in three modes, one singleton with the mode (<see cref="Kind"/>) set by the open command:
 /// «Результати → Результати й спліти (IOF XML)» writes the <c>ResultList</c> (results with splits; relay legs optionally as
-/// persons for RouteGadget), «Старт → Стартовий протокол (IOF XML)» the <c>StartList</c> — of one day, or of several days
+/// persons for RouteGadget), «Старт → Стартовий протокол (IOF XML)» the <c>StartList</c>, «Учасники → Експорт → Заявки (IOF XML)» the <c>EntryList</c> — of one day, or of several days
 /// in one file (Event/Race + <c>raceNumber</c>) — for WinSplits Online, Livelox, RouteGadget and ranking systems. Each
 /// mode has its own title, text and help. Picking a day switches the session's day (like «Спліти (HTML)»). The options are
-/// kept per competition (<see cref="IofExportSettings"/>, shared by both modes); the group choice is not.
+/// kept per competition (<see cref="IofExportSettings"/>, shared by the modes but «Кілька днів»); the group choice is not.
 /// </summary>
 public sealed partial class IofExportViewModel : PageViewModelBase
 {
@@ -62,7 +62,8 @@ public sealed partial class IofExportViewModel : PageViewModelBase
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(() => LoadAsync().Forget());
         // Live data (another station's writes): the days, the groups of a day, the competition name.
         ObserveData(bus, session, mode,
-            DataArea.Days, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Competition);
+            DataArea.Days, DataArea.Groups, DataArea.GroupDaySettings, DataArea.Competition,
+            DataArea.CustomFields);
     }
 
     /// <summary>Writes the file the user picked (handles a locked target). Used by the view.</summary>
@@ -73,10 +74,17 @@ public sealed partial class IofExportViewModel : PageViewModelBase
 
     // Each mode is a page of its own to the user: its own title, text and «?» (the start mode's «?» is a block help in the
     // view with the same prefix, so the help-key tests see it).
-    public override string NavKey => IsStartList ? "Nav.IofStartList" : "Nav.IofExport";
-    public override string TitleKey => IsStartList ? "Page.IofStartList.Title" : "Page.IofExport.Title";
-    public override string TextKey => IsStartList ? "Page.IofStartList.Text" : "Page.IofExport.Text";
-    public override string HelpKeyPrefix => IsStartList ? "Help.IofStartList" : "Help.IofExport";
+    public override string NavKey => ByKind("Nav.IofExport", "Nav.IofStartList", "Nav.IofEntryList");
+    public override string TitleKey => ByKind("Page.IofExport.Title", "Page.IofStartList.Title", "Page.IofEntryList.Title");
+    public override string TextKey => ByKind("Page.IofExport.Text", "Page.IofStartList.Text", "Page.IofEntryList.Text");
+    public override string HelpKeyPrefix => ByKind("Help.IofExport", "Help.IofStartList", "Help.IofEntryList");
+
+    private string ByKind(string results, string startList, string entryList) => Kind switch
+    {
+        IofListKind.ResultList => results,
+        IofListKind.EntryList => entryList,
+        _ => startList
+    };
 
     // Lucide "file-code".
     public override string IconData =>
@@ -85,13 +93,38 @@ public sealed partial class IofExportViewModel : PageViewModelBase
     // ── The mode (set by the open command)
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsResults), nameof(IsStartList), nameof(Title), nameof(Text), nameof(NavLabel),
+    [NotifyPropertyChangedFor(nameof(IsResults), nameof(IsStartList), nameof(IsEntryList), nameof(Title), nameof(Text), nameof(NavLabel),
         nameof(ShowRelayLegsOption))]
     private IofListKind _kind = IofListKind.ResultList;
 
     public bool IsResults => Kind == IofListKind.ResultList;
 
     public bool IsStartList => Kind == IofListKind.StartList;
+
+    public bool IsEntryList => Kind == IofListKind.EntryList;
+
+    // The saved options; the ones of the mode not on screen are written back as they were.
+    private IofExportSettings _saved = new();
+
+    // The mode's own options at once: until the load ends the page would show — and save — the other mode's.
+    partial void OnKindChanged(IofListKind value)
+    {
+        _loading = true;
+        try
+        {
+            ApplyModeOptions();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ApplyModeOptions()
+    {
+        IncludeExtensions = _saved.Extensions;
+        MultiDay = (IsEntryList ? _saved.EntryMultiDay : _saved.MultiDay) && HasSeveralDays;
+    }
 
     // ── Days
 
@@ -138,6 +171,20 @@ public sealed partial class IofExportViewModel : PageViewModelBase
     [ObservableProperty]
     private bool _includeBirthDates = true;
 
+    /// <summary>«Додаткові дані учасників»: what IOF has no element for (<see cref="IofExtensions"/>) — one
+    /// setting of every IOF file, the auto-export's and the API's too.</summary>
+    [ObservableProperty]
+    private bool _includeExtensions = true;
+
+    /// <summary>What of the additional data the file has: a tick each; the result's own only in results.</summary>
+    public ObservableCollection<IofFieldToggle> ExtensionFields { get; } = [];
+
+    // The unticked ones, those not on screen (another mode's, another day's plugin columns) too.
+    private readonly HashSet<string> _hiddenFields = new(StringComparer.Ordinal);
+
+    // The competition's additional fields, read with the options.
+    private IReadOnlyList<CustomField> _customFields = [];
+
     /// <summary>Results: every relay leg as a person of a class «група — етап N» (RouteGadget reads only persons).</summary>
     [ObservableProperty]
     private bool _relayLegsAsPersons;
@@ -161,12 +208,14 @@ public sealed partial class IofExportViewModel : PageViewModelBase
     {
         if (_session.CurrentEvent is null)
             return;
-        var (days, settings) = await _busy.RunAsync(async () =>
+        await _saving;
+        var (days, settings, customFields) = await _busy.RunAsync(async () =>
         {
             var d = await _editor.GetDaysAsync();
             var s = await _editor.GetIofExportSettingsAsync();
-            return (d, s);
+            return (d, s, await _editor.GetCustomFieldsAsync());
         });
+        _customFields = customFields;
 
         _loading = true;
         try
@@ -178,10 +227,13 @@ public sealed partial class IofExportViewModel : PageViewModelBase
             SelectedDay = DayOptions.FirstOrDefault(o => o.Number == current) ?? DayOptions.FirstOrDefault();
 
             settings ??= new IofExportSettings();
+            _saved = settings;
+            _hiddenFields.Clear();
+            _hiddenFields.UnionWith(settings.HiddenFields ?? []);
             OrganisationRegion = settings.Organisation == IofOrganisationSource.Region;
             IncludeBirthDates = settings.IncludeBirthDates;
             RelayLegsAsPersons = settings.RelayLegsAsPersons;
-            MultiDay = settings.MultiDay && days.Count > 1;
+            ApplyModeOptions();
 
             foreach (var toggle in DayToggles)
                 toggle.PropertyChanged -= OnDayToggleChanged;
@@ -230,7 +282,44 @@ public sealed partial class IofExportViewModel : PageViewModelBase
             toggle.PropertyChanged += OnGroupToggleChanged;
             Groups.Add(toggle);
         }
+        LoadExtensionFields(rows.Select(r => r.DisciplineOverride ?? r.DayDefaultDiscipline).Distinct());
         OnPropertyChanged(nameof(CanGenerate));
+    }
+
+    // The choices of the mode: the participant's data, the additional fields, and in results the result's own data with the
+    // columns of the plugins the days' groups run.
+    private void LoadExtensionFields(IEnumerable<DisciplineId> disciplines)
+    {
+        var fields = IofExtensions.PersonChoices.Select(id => (Id: id, Label: Localization.Get("IofExport.Field." + id))).ToList();
+        fields.AddRange(_customFields
+            .Where(f => !f.IsSystem && f.Key != CustomField.StatementPrintedKey)
+            .OrderBy(f => f.Order)
+            .Select(f => (IofExtensions.FieldChoice(f.Key), f.Label)));
+        if (IsResults)
+        {
+            fields.AddRange(IofExtensions.ResultChoices.Select(id => (id, Localization.Get("IofExport.Field." + id))));
+            fields.AddRange(ExtraResultColumn.ForDay(_strategies, disciplines, [])
+                .Where(c => c.Plugin is not null)
+                .Select(c => (IofExtensions.ColumnChoice(c.Key), Localization.Get(c.LabelKey))));
+        }
+
+        foreach (var toggle in ExtensionFields)
+            toggle.PropertyChanged -= OnExtensionFieldChanged;
+        ExtensionFields.Clear();
+        foreach (var (id, label) in fields)
+        {
+            var toggle = new IofFieldToggle(id, label) { IsSelected = !_hiddenFields.Contains(id) };
+            toggle.PropertyChanged += OnExtensionFieldChanged;
+            ExtensionFields.Add(toggle);
+        }
+    }
+
+    private void OnExtensionFieldChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not IofFieldToggle toggle || e.PropertyName != nameof(IofFieldToggle.IsSelected))
+            return;
+        if (toggle.IsSelected ? _hiddenFields.Remove(toggle.Id) : _hiddenFields.Add(toggle.Id))
+            SaveSettings();
     }
 
     // The days the file is of: the ticked ones (several days), else the picked one.
@@ -292,6 +381,12 @@ public sealed partial class IofExportViewModel : PageViewModelBase
             SaveSettings();
     }
 
+    partial void OnIncludeExtensionsChanged(bool value)
+    {
+        if (!_loading)
+            SaveSettings();
+    }
+
     partial void OnRelayLegsAsPersonsChanged(bool value)
     {
         if (!_loading)
@@ -306,30 +401,55 @@ public sealed partial class IofExportViewModel : PageViewModelBase
     }
 
     [RelayCommand]
+    private void SelectAllFields()
+    {
+        foreach (var field in ExtensionFields)
+            field.IsSelected = true;
+    }
+
+    [RelayCommand]
+    private void SelectNoFields()
+    {
+        foreach (var field in ExtensionFields)
+            field.IsSelected = false;
+    }
+
+    [RelayCommand]
     private void SelectNoGroups()
     {
         foreach (var group in Groups)
             group.IsSelected = false;
     }
 
-    private IofExportSettings BuildSettings() => new()
+    private IofExportSettings BuildSettings() => _saved = new()
     {
         Organisation = OrganisationRegion ? IofOrganisationSource.Region : IofOrganisationSource.Club,
         IncludeBirthDates = IncludeBirthDates,
-        MultiDay = MultiDay,
+        MultiDay = IsEntryList ? _saved.MultiDay : MultiDay,
+        EntryMultiDay = IsEntryList ? MultiDay : _saved.EntryMultiDay,
+        Extensions = IncludeExtensions,
+        HiddenFields = _hiddenFields.Order(StringComparer.Ordinal).ToList(),
         RelayLegsAsPersons = RelayLegsAsPersons,
         // Every day ticked is stored as «all», so a day added later is in the file too.
         DayIds = DayToggles.All(d => d.IsSelected) ? [] : DayToggles.Where(d => d.IsSelected).Select(d => d.Day.Id).ToList()
     };
 
     // Saved right away, like the chip-scan set-up; a failed save only loses the remembered choice.
-    private async void SaveSettings()
+    private void SaveSettings()
     {
-        if (_session.CurrentEvent is null)
-            return;
+        if (_session.CurrentEvent is not null)
+            _saving = SaveAsync(_saving, BuildSettings());
+    }
+
+    // One after another; a load waits for the last one, else it would read — and later save back — the options before it.
+    private Task _saving = Task.CompletedTask;
+
+    private async Task SaveAsync(Task previous, IofExportSettings settings)
+    {
+        await previous;
         try
         {
-            await _editor.SaveIofExportSettingsAsync(BuildSettings());
+            await _editor.SaveIofExportSettingsAsync(settings);
         }
         catch (Exception)
         {
@@ -359,16 +479,28 @@ public sealed partial class IofExportViewModel : PageViewModelBase
         // settings are the service's, as for the assistant's export.
         var request = new IofExportRequest(kind, days.Select(d => d.Id).ToList(), Localization.Get("Header.Day"))
         {
-            Groups = Groups.Where(g => g.IsSelected).Select(g => g.Name).ToHashSet(NameKey.Comparer),
+            // Every group ticked in the entries = everyone, those without a group too.
+            Groups = kind == IofListKind.EntryList && Groups.All(g => g.IsSelected)
+                ? null
+                : Groups.Where(g => g.IsSelected).Select(g => g.Name).ToHashSet(NameKey.Comparer),
             Organisation = OrganisationRegion ? IofOrganisationSource.Region : IofOrganisationSource.Club,
             IncludeBirthDates = IncludeBirthDates,
             RelayLegsAsPersons = kind == IofListKind.ResultList && RelayLegsAsPersons,
             LegLabel = Localization.Get("IofExport.LegLabel"),
+            Extensions = IncludeExtensions,
+            HiddenFields = _hiddenFields.ToHashSet(StringComparer.Ordinal),
+            FeeLabel = Localization.Get("IofExport.FeeLabel"),
+            Text = Localization.Get,
         };
 
         var bytes = await _busy.RunAsync(() => _iof.BuildAsync(request));
 
-        var nameKey = kind == IofListKind.ResultList ? "IofExport.NamePart.Results" : "IofExport.NamePart.Start";
+        var nameKey = kind switch
+        {
+            IofListKind.ResultList => "IofExport.NamePart.Results",
+            IofListKind.EntryList => "IofExport.NamePart.Entries",
+            _ => "IofExport.NamePart.Start"
+        };
         var fileName = several
             ? ExportFileName.Build(Localization, nameKey, competition, "xml", date: days[^1].Date)
             : ExportFileName.Build(Localization, nameKey, competition, "xml", days[0], multiDay: DayOptions.Count > 1);
@@ -388,6 +520,18 @@ public sealed partial class IofDayToggle : ObservableObject
     public EventDay Day { get; }
 
     public string Label { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
+/// <summary>One piece of the additional data that can be left out of the file.</summary>
+public sealed partial class IofFieldToggle(string id, string label) : ObservableObject
+{
+    /// <summary>Its choice id (<see cref="IofExtensions.PersonChoices"/>…).</summary>
+    public string Id { get; } = id;
+
+    public string Label { get; } = label;
 
     [ObservableProperty]
     private bool _isSelected;

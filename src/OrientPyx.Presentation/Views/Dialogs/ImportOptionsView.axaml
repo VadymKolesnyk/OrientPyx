@@ -5,7 +5,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
-             xmlns:iof="using:OrientPyx.BusinessLogic.Services.Iof"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="240"
              x:Class="OrientPyx.Presentation.Views.Dialogs.ImportOptionsView"
              x:DataType="dialogs:ImportOptionsViewModel">
@@ -90,15 +89,15 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- IOF entry file with ids of several issuers: which one the import matches by. -->
+                <!-- IOF file with several ids on a person: which one the import matches by. -->
                 <StackPanel Spacing="4" IsVisible="{Binding HasIdTypes}">
                     <TextBlock Text="{Binding IdTypes.Prompt}" Classes="muted" />
                     <ComboBox ItemsSource="{Binding IdTypes.Types}"
                               SelectedItem="{Binding IdTypes.SelectedType, Mode=TwoWay}"
                               HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="iof:IofIdTypeCount">
-                                <TextBlock Text="{Binding Type}" />
+                            <DataTemplate x:DataType="dialogs:IdTypeOption">
+                                <TextBlock Text="{Binding Label}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>

@@ -101,7 +101,7 @@ only when the set changed, deletes gone standings / teams after the upsert and l
 list left out of `display_config`). The site shows them as «Командний залік» (`#/<slug>/team[/<standing>]`); the page's «Посилання для глядачів» adds `#/<slug>/team` while any is published.)
 
 (**IOF XML export** — «Результати → Результати й спліти (IOF XML)» / «Старт → Стартовий протокол (IOF XML)», one singleton
-`IofExportViewModel` in two modes (`Kind` set by the open command; title / text / nav / help keys follow it — the
+`IofExportViewModel` in three modes (the third: the entries, below) (`Kind` set by the open command; title / text / nav / help keys follow it — the
 start mode's header «?» is a block help `Help.IofStartList`). Data:
 `ICompetitionEditorService.GetIofExportDataAsync(dayIds, kind)` (`CompetitionEditorService.IofExport.cs`; the whole recipe — saved options, data, summary default, builder,
 writer — is `IIofExportService`, which the page and the assistant call: `live-outputs.md`) — one
@@ -126,7 +126,17 @@ only club field LiveResults reads). The day's courses go out as `CourseData`
 from «Групи → Експорт дистанцій (IOF XML)» (`IIofExportService.BuildCourseDataAsync` → `GetIofCourseExportDataAsync` →
 `IofExportBuilder.CourseData.cs`, the mirror of what `IofXmlParser` reads back; variants get one `ClassCourseAssignment`
 per course with its name — RouteGadget's course import stops on a family alone). `IofXmlWriter`
-(DataAccess/Documents) writes it in `IOF.xsd` order, UTF-8 without BOM, "\n". The page options persist per competition
+(DataAccess/Documents) writes it in `IOF.xsd` order, UTF-8 without BOM, "\n". **EntryList** («Учасники → Експорт → Заявки (IOF XML)», the page's third mode): `IofExportBuilder.Entries.cs` over
+`IofDayExport.Entries`; days of a person with one class + chip = one `PersonEntry`, others are entries of their own (a fee
+paid per day too), which the import joins (`ImportPersonMatch.RepeatedRows`: same code, else name + birth date, disjoint days;
+an import into one day skips the person's other-day rows, `OtherDayRows`); a patrol = `TeamEntry` with everyone on
+`Leg` 1 + `LegOrder` (`IofEntryListReader.IsPatrol`). **`ua:` extensions** (`Models/IofExtensions`, `IofExportBuilder.Extensions.cs`,
+namespace `…/iof/ua/1` = the page `website/content/iof/ua/1.md` + `1.xsd` — change all together, a changed meaning = version 2):
+only what IOF has no element for, blank never written, only with `IofExportOptions.Extensions` (off = the file is byte for
+byte the plain one). One saved tick, on by default (`IofExportSettings.Extensions`), for every IOF file: the page's three modes, the
+auto-export, the scoreboard API, the assistant (a `null` in `IofExportRequest` = the saved setting); under it a tick per element / additional field / plugin column —
+`IofExportSettings.HiddenFields` keeps the UNTICKED ids (`IofExtensions.PersonChoices` / `ResultChoices` / `FieldChoice` /
+`ColumnChoice`), so a new field is written; a new `ua:` element → a choice + `IofExport.Field.<id>`. Tests: `Core/IofUaExtensionsTests`. The page options persist per competition
 (`IofExportSettingsRow`, `Get/SaveIofExportJsonAsync`). Tests validate every output against the committed official
 schema `tests/OrientPyx.Tests/Iof/IOF.xsd` (`Checks.IsIofXml`) and compare `Golden/iof-*.xml`. **Consumers**:
 `Core/IofConsumerTests` emulates how RouteGadget 2, LiveResults Client and MeOS's import read the files (rules taken

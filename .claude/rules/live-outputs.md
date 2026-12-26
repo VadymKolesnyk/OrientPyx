@@ -35,7 +35,8 @@ competition's / day's values in event.db, this machine's (server URLs, folders, 
   `RelayLegsAsPersons` (null = saved) and `LegLabel` (the localized «етап», like `DayLabel`) to the request, and
   `BuildCourseDataAsync(dayId, dayLabel)` — the day's `CourseData` (simplified «mixed» patterns go to the activity log).
 - **IOF imports of stage 1**: a start per day from a StartList (`UofParticipant.StartTimes` / `StartTimeOn(day)`, protocol
-  16); the person-id issuer to match by (`Services/Iof/IofPersonIds`, shown in the import window only for ≥ 2 issuers);
+  16); the person-id issuer to match by (`Services/Iof/IofPersonIds`, a person's only id is always «Код ФСОУ»,
+  the import window asks only when some person has ids of ≥ 2 issuers);
   `IofListReader` ClassList → groups of the day / OrganisationList → clubs + regions (editor `ImportClassListAsync` /
   `ImportOrganisationsAsync` with `apply: false` for the preview; `Presentation/Services/IofListImport` = preview +
   one undo step).

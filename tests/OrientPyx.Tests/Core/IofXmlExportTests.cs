@@ -470,7 +470,10 @@ public sealed class IofXmlExportTests
         // Byte for byte the builder's file with those options; only the creation time differs.
         var data = await Editor.GetIofExportDataAsync([c.Day(1).Id], IofListKind.ResultList);
         var expected = Writer.Write(Builder.BuildResultList(data,
-            new IofExportOptions(null, IofOrganisationSource.Region, false, "Кубок тесту — День 1", creator, CreateTime, "День")));
+            new IofExportOptions(null, IofOrganisationSource.Region, false, "Кубок тесту — День 1", creator, CreateTime, "День")
+            {
+                Extensions = true // the saved setting's default
+            }));
         Assert.Equal(WithoutCreateTime(expected), WithoutCreateTime(bytes));
 
         // The request's own options win over the saved ones; several days carry the competition's name alone.

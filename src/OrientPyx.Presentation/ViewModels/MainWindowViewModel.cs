@@ -268,6 +268,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _monitorResults.NavigateToSelfRequested += async (_, _) => await OpenMonitorResultsAsync();
         // Dashboard quick-action buttons route through here (the dashboard owns no page-open commands).
         _dashboard.QuickActionRequested += async (_, action) => await OnDashboardQuickActionAsync(action);
+        _participants.EntriesExportRequested += async (_, _) => await OpenIofExportKindAsync(BusinessLogic.Models.IofListKind.EntryList);
         // «Перейти» on the day readiness check opens the page the problem is fixed on, at its row.
         _dayReadiness.GoToRequested += async (_, issue) => await GoToReadinessIssueAsync(issue);
         // A plugin row's «Налаштування» opens that plugin's page; switching a plugin on/off rebuilds its menu items.

@@ -34,7 +34,11 @@ public sealed record AutoExportTickResult(IReadOnlyList<AutoExportFileResult> Fi
 /// started on; a multi-day ResultList adds the days of the competition's IOF settings). The localized «День» / «етап»
 /// come with it (BusinessLogic has no strings).
 /// </summary>
-public sealed record AutoExportRun(AutoExportSettings Settings, Guid DayId, string DayLabel, string LegLabel);
+public sealed record AutoExportRun(AutoExportSettings Settings, Guid DayId, string DayLabel, string LegLabel)
+{
+    /// <summary>A localization key → its text (plugin column labels); null = no labels.</summary>
+    public Func<string, string>? Text { get; init; }
+}
 
 /// <summary>Why a file could not be written — the auto-export's page and log say it in words.</summary>
 public enum AutoExportFailureKind

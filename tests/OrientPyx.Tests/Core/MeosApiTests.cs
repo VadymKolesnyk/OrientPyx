@@ -116,6 +116,7 @@ public sealed class MeosApiTests
         var results = await api.BytesAsync("?get=iofresult");
         Checks.IsIofXml(results);
         Assert.Contains("<Family>Бігун</Family>", Encoding.UTF8.GetString(results));
+        Assert.Contains("xmlns:ua=", Encoding.UTF8.GetString(results)); // the additional data, as the page writes it
         Checks.IsIofXml(await api.BytesAsync("?get=iofstart"));
 
         var classes = (await api.MopAsync("?get=class")).Elements(Ns + "cls").ToList();

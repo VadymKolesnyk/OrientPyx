@@ -180,15 +180,75 @@ public sealed partial class CompetitionEditorService
                 day.DefaultDiscipline, links, snapshot.Participants, settingsByGroup, inputs,
                 snapshot.FinishReadouts, variantsByGroup, byLink);
         }
-        else
+        else if (kind == IofListKind.StartList)
             starts = ReadStartProtocolData(snapshot, day);
+
+        // The names of the additional fields (the values are in the snapshot).
+        var fields = snapshot.FieldValues.Any(v => !CustomField.IsSystemKey(v.Key))
+            ? (await _eventStore.GetCustomFieldDefsAsync(folder, cancellationToken)).Select(CustomField.From).ToList()
+            : [];
 
         return new IofDayExport(
             IofRaceOf(day, snapshot.Info),
             results,
             starts,
             classes,
-            IofRunners(snapshot, day, links, settingsByGroup, inputs, byLink, splitsByLink));
+            IofRunners(snapshot, day, links, settingsByGroup, inputs, byLink, splitsByLink, fields))
+        {
+            Entries = kind == IofListKind.EntryList ? IofEntries(snapshot, links, groupName) : []
+        };
+    }
+
+    // The day's entries. The raised fee counts only while the competition charges one.
+    private static List<IofEntryRow> IofEntries(
+        EventDaySnapshot snapshot, IReadOnlyList<ParticipantDay> links, IReadOnlyDictionary<Guid, string> groupName)
+    {
+        var participants = snapshot.Participants.ToDictionary(p => p.Id);
+        var clubs = snapshot.Clubs.ToDictionary(c => c.Id, c => c.Name);
+        var regions = snapshot.Regions.ToDictionary(r => r.Id, r => r.Name);
+        var teams = snapshot.Teams.ToDictionary(t => t.Id, t => new IofEntryTeam(
+            t.Id, t.Number, t.Name.Trim(), NameOf(t.ClubId, clubs), NameOf(t.RegionId, regions)));
+        var perDay = snapshot.Info?.PaymentPerDay ?? false;
+        var raised = snapshot.Info?.RaisedFeeEnabled ?? false;
+
+        var rows = new List<IofEntryRow>(links.Count);
+        foreach (var link in links)
+        {
+            if (!participants.TryGetValue(link.ParticipantId, out var p))
+                continue;
+            rows.Add(new IofEntryRow(
+                p.Id, p.FullName, p.BirthDate, NameOf(p.ClubId, clubs), NameOf(p.RegionId, regions),
+                NameOf(link.GroupId, groupName), link.Chip.Trim(),
+                PaymentValue.TryParse(perDay ? link.Payment : p.Payment, out var paid) && paid > 0m ? paid : null,
+                raised && (perDay ? link.PaysRaisedFee : p.PaysRaisedFee),
+                perDay, p.CreatedAt,
+                link.TeamId is { } teamId ? teams.GetValueOrDefault(teamId) : null, link.Leg));
+        }
+        return rows;
+    }
+
+    private static string NameOf(Guid? id, IReadOnlyDictionary<Guid, string> names) =>
+        id is { } key && names.TryGetValue(key, out var name) ? name.Trim() : string.Empty;
+
+    // What IOF has no element for, by participant id. «Відомість надрукована» is the desk's mark, not the participant's data.
+    private static Dictionary<Guid, IofPersonDetails> IofDetails(EventDaySnapshot snapshot, IReadOnlyList<CustomField> fields)
+    {
+        var schools = snapshot.Dusshes.ToDictionary(d => d.Id, d => d.Name);
+        var written = fields
+            .Where(f => !f.IsSystem && !CustomField.IsSystemKey(f.Key) && f.Key != CustomField.StatementPrintedKey)
+            .OrderBy(f => f.Order)
+            .ToList();
+        var values = snapshot.FieldValues.ToLookup(v => v.ParticipantId);
+        return snapshot.Participants.ToDictionary(p => p.Id, p =>
+        {
+            var own = written.Count == 0 ? [] : values[p.Id].ToDictionary(v => v.Key, v => v.Value.Trim());
+            return new IofPersonDetails(
+                NameOf(p.DusshId, schools), p.Rank.Trim(), p.Coach.Trim(), p.Representative.Trim(), p.SportsSociety.Trim(),
+                p.IsFsouMember, p.ScoringTeamNumber,
+                written.Where(f => own.GetValueOrDefault(f.Key) is { Length: > 0 })
+                    .Select(f => new IofFieldValue(f.Key, f.Label.Trim(), f.Kind, own[f.Key]))
+                    .ToList());
+        });
     }
 
     // Every runner's extras on the day, by participant id: FSOU code, chip, assigned start, the start the discipline
@@ -196,8 +256,10 @@ public sealed partial class CompetitionEditorService
     private Dictionary<Guid, IofRunnerData> IofRunners(
         EventDaySnapshot snapshot, EventDay day, IReadOnlyList<ParticipantDay> links,
         IReadOnlyDictionary<Guid, GroupDaySettings> settingsByGroup, DaySplitInputs inputs,
-        IReadOnlyDictionary<Guid, ParticipantDayResult> byLink, IReadOnlyDictionary<Guid, SplitsView> splitsByLink)
+        IReadOnlyDictionary<Guid, ParticipantDayResult> byLink, IReadOnlyDictionary<Guid, SplitsView> splitsByLink,
+        IReadOnlyList<CustomField> fields)
     {
+        var details = IofDetails(snapshot, fields);
         var participants = snapshot.Participants.ToDictionary(p => p.Id);
         var latestByChip = new Dictionary<string, FinishReadout>(TextKey.Comparer);
         foreach (var r in snapshot.FinishReadouts)
@@ -242,7 +304,8 @@ public sealed partial class CompetitionEditorService
                     code.Trim(), variant?.SourceCourseName, variant?.SourceCourseFamily, controls is > 0 ? controls : null);
             }
 
-            runners[p.Id] = new IofRunnerData(p.FsouCode.Trim(), link.Chip.Trim(), link.StartTime, resolved, splits, course, p.Sex);
+            runners[p.Id] = new IofRunnerData(p.FsouCode.Trim(), link.Chip.Trim(), link.StartTime, resolved, splits, course, p.Sex,
+                details[p.Id]);
         }
         return runners;
     }

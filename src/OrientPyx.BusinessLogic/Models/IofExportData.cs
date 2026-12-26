@@ -9,7 +9,10 @@ public enum IofListKind
     ResultList,
 
     /// <summary><c>&lt;StartList&gt;</c> — the start list.</summary>
-    StartList
+    StartList,
+
+    /// <summary><c>&lt;EntryList&gt;</c> — the entries.</summary>
+    EntryList
 }
 
 /// <summary>Which affiliation fills a runner's single IOF <c>&lt;Organisation&gt;</c>.</summary>
@@ -59,7 +62,23 @@ public sealed record IofDayExport(
     ResultProtocolData? Results,
     StartProtocolData? Starts,
     IReadOnlyDictionary<string, IofClassInfo> Classes,
-    IReadOnlyDictionary<Guid, IofRunnerData> Runners);
+    IReadOnlyDictionary<Guid, IofRunnerData> Runners)
+{
+    /// <summary>The day's entries (EntryList only), in the day's order.</summary>
+    public IReadOnlyList<IofEntryRow> Entries { get; init; } = [];
+}
+
+/// <summary>
+/// One runner's entry on a day: the affiliation, the group, the chip, the payment (null — none, or not a number) and the
+/// raised fee, when the entry was made, and the team with its own affiliation and the runner's leg.
+/// <see cref="PaymentPerDay"/> false: the payment is the runner's for the whole competition, the same on every day.
+/// </summary>
+public sealed record IofEntryRow(
+    Guid ParticipantId, string FullName, DateTimeOffset? BirthDate, string ClubName, string RegionName, string GroupName,
+    string Chip, decimal? Paid, bool RaisedFee, bool PaymentPerDay, DateTimeOffset CreatedAt, IofEntryTeam? Team, int? Leg);
+
+/// <summary>The team of an entry.</summary>
+public sealed record IofEntryTeam(Guid Id, int? Number, string Name, string ClubName, string RegionName);
 
 /// <summary>
 /// What a group's discipline says, collected by the editor so the builder never asks a strategy: the course length,
@@ -86,7 +105,17 @@ public sealed record IofRunnerData(
     DateTimeOffset? ResolvedStart,
     SplitsView? Splits,
     IofRunnerCourse? Course,
-    Enums.Sex? Sex = null);
+    Enums.Sex? Sex = null,
+    IofPersonDetails? Details = null);
+
+/// <summary>What the program keeps about a participant and IOF has no element for (<see cref="IofExtensions"/>); blank =
+/// none.</summary>
+public sealed record IofPersonDetails(
+    string SportsSchool, string Rank, string Coach, string Representative, string SportsSociety, bool FsouMember,
+    int? ScoringTeamNumber, IReadOnlyList<IofFieldValue> Fields);
+
+/// <summary>The non-blank value of an additional participant field.</summary>
+public sealed record IofFieldValue(string Key, string Label, CustomFieldKind Kind, string Value);
 
 /// <summary>A runner's named course: its code and, when the course file named it, the name and family it gave.</summary>
 public sealed record IofRunnerCourse(string Code, string? SourceName, string? SourceFamily, int? ControlCount);
@@ -106,7 +135,22 @@ public sealed record IofExportOptions(
     DateTimeOffset CreateTime,
     string DayLabel = "День",
     bool RelayLegsAsPersons = false,
-    string LegLabel = "етап");
+    string LegLabel = "етап")
+{
+    /// <summary>Writes what IOF has no element for into <c>Extensions</c> (<see cref="IofExtensions"/>); off, the file is
+    /// plain IOF 3.0.</summary>
+    public bool Extensions { get; init; }
+
+    /// <summary>The additional data left out, by its choice id (<see cref="IofExtensions.PersonChoices"/>,
+    /// <see cref="IofExtensions.FieldChoice"/>…); null = none.</summary>
+    public IReadOnlySet<string>? HiddenFields { get; init; }
+
+    /// <summary>The name of the entry fee (<c>AssignedFee/Fee/Name</c>, required by the schema).</summary>
+    public string FeeLabel { get; init; } = "Стартовий внесок";
+
+    /// <summary>A localization key → its text, for the plugin columns' labels; null = the labels are left out.</summary>
+    public Func<string, string>? Text { get; init; }
+}
 
 /// <summary>
 /// The saved options of the «Експорт IOF XML» page, per competition (<see cref="Entities.IofExportSettingsRow"/>).
@@ -127,4 +171,15 @@ public sealed class IofExportSettings
 
     /// <summary>Results: every relay leg as a person of the class «&lt;група&gt; — етап N» (for RouteGadget), not the teams.</summary>
     public bool RelayLegsAsPersons { get; set; }
+
+    /// <summary>The additional data (<see cref="IofExtensions"/>) in every IOF file — the page's, the auto-export's, the
+    /// API's, the assistant's. On by default: it is published with results anyway.</summary>
+    public bool Extensions { get; set; } = true;
+
+    /// <summary>The additional data the user unticked, by its choice id (<see cref="IofExtensions.PersonChoices"/>…). What is
+    /// left out is kept, not what is written, so a field added later is in the file.</summary>
+    public List<string> HiddenFields { get; set; } = [];
+
+    /// <summary>Entries: several days in one file, on by default (an entry is for the whole competition).</summary>
+    public bool EntryMultiDay { get; set; } = true;
 }

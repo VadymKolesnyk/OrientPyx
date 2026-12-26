@@ -215,7 +215,10 @@ public sealed class MeosApiController
         var texts = new MeosApiTexts(
             _localization.Get("Header.Day"),
             _localization.Get("IofExport.LegLabel"),
-            MeosApiTexts.IndexKeys.ToDictionary(k => k, k => _localization.Get("MeosApi.Index." + k)));
+            MeosApiTexts.IndexKeys.ToDictionary(k => k, k => _localization.Get("MeosApi.Index." + k)))
+        {
+            Text = _localization.Get
+        };
         _texts = (culture, texts);
         return texts;
     }
