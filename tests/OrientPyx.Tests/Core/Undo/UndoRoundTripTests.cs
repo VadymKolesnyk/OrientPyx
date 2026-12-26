@@ -110,6 +110,7 @@ public sealed class UndoRoundTripTests
             chip.Note = "SIAC";
             await Editor.UpdateRentalChipAsync(chip);
         });
+        await Do("rental chip handed back", () => Editor.ReturnChipAsync("8001001"));
         await Do("group course and distance", async () =>
         {
             var row = (await Editor.GetGroupDayRowsAsync()).Single(r => r.GroupId == groups["Ж21"].Id);

@@ -679,6 +679,26 @@ public sealed partial class EventStore : IEventStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<int> SetRentalChipsReturnedAsync(string eventFolderPath, IReadOnlyList<Guid> chipIds, DateTimeOffset? returnedAt, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(chipIds);
+        await using var db = EventDbContextFactory.Create(eventFolderPath);
+
+        // Tracked (not a bulk update), so the change can be undone. The pool is small: matched in memory.
+        var ids = chipIds.ToHashSet();
+        var changed = 0;
+        foreach (var chip in await db.RentalChips.ToListAsync(cancellationToken))
+        {
+            if (!ids.Contains(chip.Id) || chip.ReturnedAt.HasValue == returnedAt.HasValue)
+                continue;
+            chip.ReturnedAt = returnedAt;
+            changed++;
+        }
+        if (changed > 0)
+            await db.SaveChangesAsync(cancellationToken);
+        return changed;
+    }
+
     public async Task DeleteRentalChipAsync(string eventFolderPath, Guid chipId, CancellationToken cancellationToken = default)
     {
         await using var db = EventDbContextFactory.Create(eventFolderPath);

@@ -26,18 +26,17 @@ Windows 10 або 11, 64-розрядна
 
 Інші варіанти:
 
-- [Швидке встановлення](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-win-Setup.exe){ data-asset="OrientPyx-win-Setup.exe" } — без вибору папки
 - [Портативна версія](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-win-Portable.zip){ data-asset="OrientPyx-win-Portable.zip" } — без встановлення
 
 </div>
 
-<div class="dl-card" data-os="mac" markdown>
+<div class="dl-card" data-os="mac" data-arch="arm" markdown>
 
 :fontawesome-brands-apple:{ .dl-icon }
 
 ### Mac з Apple M {#mac-apple}
 
-Процесор Apple M1, M2, M3 і новіші
+Процесор Apple M1 або новіший
 
 [:material-download: Завантажити](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-osx-arm64-Setup.pkg){ .md-button .md-button--primary .dl-main data-asset="OrientPyx-osx-arm64-Setup.pkg" }
 
@@ -49,13 +48,13 @@ Windows 10 або 11, 64-розрядна
 
 </div>
 
-<div class="dl-card" data-os="mac" markdown>
+<div class="dl-card" data-os="mac" data-arch="x86" markdown>
 
 :fontawesome-brands-apple:{ .dl-icon }
 
 ### Mac з Intel {#mac-intel}
 
-Комп'ютери Mac із процесором Intel
+Процесор Intel
 
 [:material-download: Завантажити](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-osx-x64-Setup.pkg){ .md-button .md-button--primary .dl-main data-asset="OrientPyx-osx-x64-Setup.pkg" }
 
@@ -69,25 +68,51 @@ Windows 10 або 11, 64-розрядна
 
 </div>
 
-!!! tip "Який у мене Mac?"
-    Меню Apple → «Про цей Mac». Рядок «Чип» з Apple M… — беріть «Mac з Apple M». Рядок «Процесор» з Intel — «Mac з Intel».
-
-## Що далі {#next}
+**Або встановіть однією командою.** Вона сама завантажить останню версію і встановить її:
 
 === "Windows"
 
-    1. Запустіть завантажений файл і виберіть папку для програми.
-    2. Якщо Windows показала синє вікно «Windows protected your PC», натисніть «More info», а потім «Run anyway».
-    3. Під час першого запуску виберіть папку, де зберігатимуться змагання.
+    ```powershell
+    powershell -c "irm https://vadymkolesnyk.github.io/OrientPyx/install.ps1 | iex"
+    ```
+
+    Вставте в командний рядок або PowerShell. Відкриється вікно встановлення, де можна вибрати папку для програми.
+
+=== "macOS"
+
+    ```bash
+    curl -fsSL https://vadymkolesnyk.github.io/OrientPyx/install.sh | bash
+    ```
+
+    Вставте в «Термінал». Підходить для Mac і з Apple M, і з Intel.
+
+## Встановлення {#next}
+
+!!! warning "Система попередить про невідомого розробника"
+    OrientPyx поки не має цифрового підпису, тому Windows і macOS під час першого запуску покажуть попередження або
+    заблокують файл. Це очікувано. Нижче описано, як його відкрити. Якщо
+    встановлювати однією командою, цих попереджень не має бути.
+
+=== "Windows"
+
+    1. Запустіть завантажений файл.
+    2. Якщо з'явилося синє вікно «Windows protected your PC», натисніть «More info», а потім «Run anyway».
+    3. Виберіть папку для програми і завершіть встановлення.
+    4. Під час першого запуску виберіть папку, де зберігатимуться змагання.
 
     [Докладніше про встановлення на Windows](start/install.md#windows)
 
 === "macOS"
 
-    1. Відкрийте завантажений файл і пройдіть кроки встановлення.
-    2. Якщо macOS заблокувала програму, відкрийте системні налаштування → розділ безпеки (Privacy & Security) і
-       натисніть «Open Anyway».
-    3. Під час першого запуску виберіть папку, де зберігатимуться змагання.
+    !!! tip "Який у мене Mac?"
+        Меню Apple → «Про цей Mac». Рядок «Чип» з Apple M… — беріть «Mac з Apple M». Рядок «Процесор» з Intel — «Mac з Intel».
+
+    1. Відкрийте завантажений файл. macOS напише, що не може його перевірити. Натисніть «Done» («Готово»), а не
+       «Move to Trash».
+    2. Відкрийте системні налаштування → розділ безпеки (Privacy & Security), унизу натисніть «Open Anyway» і
+       підтвердьте паролем.
+    3. Пройдіть кроки встановлення. Якщо macOS так само заблокує саму програму, повторіть крок 2.
+    4. Під час першого запуску виберіть папку, де зберігатимуться змагання.
 
     [Докладніше про встановлення на macOS](start/install.md#macos)
 

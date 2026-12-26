@@ -2563,7 +2563,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     // ── Chip scanning («Сканування чіпів»)
     // Hands chips to the shown participants without one by touching each chip to the read-out station —
-    // see ChipScanViewModel for the rules (chip-type field → own chip / rental note). The dialog returns the
+    // see ChipScanViewModel for the rules (chip-type field → rental note). The dialog returns the
     // (participant → chip) assignments plus the rental chips the base did not have; both are committed here in
     // two batch writes, the cells are updated in memory the way the bulk assignment does, and the statement
     // opens on the same table rows so the hand-out sheet can be printed right away. The dialog's set-up (field,

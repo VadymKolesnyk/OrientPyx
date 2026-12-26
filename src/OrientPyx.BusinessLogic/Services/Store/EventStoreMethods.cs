@@ -63,6 +63,7 @@ public static class EventStoreMethods
         [nameof(IEventStore.AddRentalChipAsync)] = [DataArea.Chips],
         [nameof(IEventStore.AddRentalChipsAsync)] = [DataArea.Chips],
         [nameof(IEventStore.UpdateRentalChipAsync)] = [DataArea.Chips],
+        [nameof(IEventStore.SetRentalChipsReturnedAsync)] = [DataArea.Chips],
         [nameof(IEventStore.DeleteRentalChipAsync)] = [DataArea.Chips],
         [nameof(IEventStore.DeleteAllRentalChipsAsync)] = [DataArea.Chips],
 

@@ -10,8 +10,8 @@ using OrientPyx.Tests.Support;
 
 namespace OrientPyx.Tests.Core;
 
-/// <summary>«Сканування чіпів»: the dialog's routing of scanned chips (rental note by the chip-type field, own-chip
-/// rows skipped, the held-back mismatches, repeat and foreign chips, the file-watch priming) and the editing
+/// <summary>«Сканування чіпів»: the dialog's routing of scanned chips (rental note by the chip-type field, the
+/// held-back mismatches, repeat and foreign chips, the file-watch priming) and the editing
 /// service behind it (adding scanned rental chips to the base, the saved set-up round trip).</summary>
 [Collection(AppCollection.Name)]
 public sealed class ChipScanTests
@@ -41,17 +41,14 @@ public sealed class ChipScanTests
     [Fact]
     public async Task Rules_DefaultFromFieldAndRoutesScans()
     {
-        // Three kinds in table order: plain rental (blank), AIR rental, an own chip (spelled in capitals).
+        // Three kinds in table order: plain (blank), AIR, «власний» (spelled in capitals) — a rental chip for each.
         var rows = new[] { Candidate("Плоский", ""), Candidate("Аер", "AIR"), Candidate("Свій", "ВЛАСНИЙ") };
         var vm = Dialog(rows, pool: [new RentalChip { Number = "7001", Note = "AIR" }]);
 
         Assert.Equal("chip-type", vm.SelectedField.Key);          // picked by its label («чіп»)
         Assert.Equal(3, vm.Rules.Count);                          // blank + the two options
-        var own = vm.Rules.Single(r => r.Value == "власний");
-        Assert.True(own.IsOwn);                                   // «власний» reads as an own chip by default
         Assert.Equal("AIR", vm.Rules.Single(r => r.Value == "AIR").Note);
-        Assert.Equal(3, vm.Counters.Count);                       // plain, AIR, and the «skipped» line
-        Assert.True(vm.Rows[2].IsSkipped);
+        Assert.Equal(3, vm.Counters.Count);                       // one line per note
         Assert.Same(vm.Rows[0], vm.Target);
         Assert.True(vm.HasNext);
         Assert.Contains("Плоский", vm.NextPrompt);
@@ -62,7 +59,6 @@ public sealed class ChipScanTests
         Assert.Contains("AIR", vm.NextPrompt);
         Assert.Equal("5001", vm.Rows[0].Chip);
         Assert.True(vm.Rows[0].AddToBase);
-        Assert.False(vm.Rows[0].IsSkipped);
         Assert.Same(vm.Rows[1], vm.Target);
 
         // A base chip already noted AIR for the AIR row: assigned, not re-added.
@@ -70,27 +66,32 @@ public sealed class ChipScanTests
         Assert.Equal("7001", vm.Rows[1].Chip);
         Assert.False(vm.Rows[1].AddToBase);
 
-        // The own-chip row is skipped: nobody is waiting any more, a further scan is refused.
+        // Nobody is skipped, whatever the field says: the third row gets a rental chip too.
+        Assert.Same(vm.Rows[2], vm.Target);
+        vm.HandleScan("5003");
+        Assert.Equal("5003", vm.Rows[2].Chip);
+        Assert.True(vm.Rows[2].AddToBase);
+
+        // Nobody is waiting any more: a further scan is refused.
         Assert.Null(vm.Target);
         Assert.False(vm.HasNext);
         vm.HandleScan("123456");
         Assert.True(vm.IsMessageWarning);
-        Assert.False(vm.Rows[2].HasChip);
         Assert.True(vm.HasAssignments);
         Assert.All(vm.Counters, c => Assert.Equal(0, c.Remaining));
 
         vm.ApplyCommand.Execute(null);
         var result = await vm.Completion;
         Assert.NotNull(result);
-        Assert.Equal(2, result.Assignments.Count);
-        var added = Assert.Single(result.NewRentalChips);
-        Assert.Equal(("5001", ""), added);
+        Assert.Equal(3, result.Assignments.Count);
+        Assert.Equal(["5001", "5003"], result.NewRentalChips.Select(c => c.Number));
+        Assert.Equal("", result.NewRentalChips[0].Note);
     }
 
     [Fact]
     public async Task Mismatch_IsHeldBackUntilForced_RepeatsAndForeignRefused()
     {
-        var rows = new[] { Candidate("Аер", "AIR"), Candidate("Свій", "власний") };
+        var rows = new[] { Candidate("Аер", "AIR") };
         var pool = new[] { new RentalChip { Number = "7001", Note = "" }, new RentalChip { Number = "7002", Note = "AIR" } };
         var holders = new Dictionary<string, string>(TextKey.Comparer) { ["9000"] = "Коваль" };
         var vm = Dialog(rows, pool, holders);
@@ -107,11 +108,10 @@ public sealed class ChipScanTests
         Assert.Equal("7001", vm.Rows[0].Chip);
         Assert.False(vm.Rows[0].AddToBase);
 
-        // The own-chip row is skipped, so with the AIR row served nobody waits: the next chip is refused.
+        // With the only row served nobody waits: the next chip is refused.
         vm.HandleScan("7002");
         Assert.False(vm.HasPending);
         Assert.True(vm.IsMessageWarning);
-        Assert.False(vm.Rows[1].HasChip);
 
         // A base chip whose note matches is simply taken; a held one can be dismissed, or forced.
         vm.ClearRow(vm.Rows[0]);
@@ -130,10 +130,9 @@ public sealed class ChipScanTests
         // Someone else's chip and a chip already scanned here are refused outright.
         vm.HandleScan("9000");
         Assert.True(vm.IsMessageWarning);
-        Assert.False(vm.Rows[1].HasChip);
         vm.HandleScan("7001");
         Assert.True(vm.IsMessageWarning);
-        Assert.False(vm.Rows[1].HasChip);
+        Assert.Equal("7001", vm.Rows[0].Chip);
 
         // Taking a chip back frees the row for a new scan; the set-up is what the page saves.
         vm.ClearRow(vm.Rows[0]);
@@ -141,7 +140,7 @@ public sealed class ChipScanTests
         var settings = vm.BuildSettings();
         Assert.Equal("chip-type", settings.FieldKey);
         Assert.Equal(string.Empty, settings.ReadoutFilePath);   // the default path is stored as blank
-        Assert.True(settings.Rules.Single(r => r.Value == "власний").IsOwn);
+        Assert.Equal("AIR", settings.Rules.Single(r => r.Value == "AIR").Note);
 
         vm.CancelCommand.Execute(null);
         Assert.Null(await vm.Completion);
@@ -156,8 +155,8 @@ public sealed class ChipScanTests
             ReadoutFilePath = "D:\\station\\scan.csv",
             Rules =
             [
-                new ChipScanTypeRule { Value = "", IsOwn = false, Note = "std" },
-                new ChipScanTypeRule { Value = "AIR", IsOwn = true },      // deliberately odd: AIR = own
+                new ChipScanTypeRule { Value = "", Note = "std" },
+                new ChipScanTypeRule { Value = "AIR", Note = "SIAC" },
             ]
         };
         var rows = new[] { Candidate("А", ""), Candidate("Б", ""), Candidate("В", "AIR") };
@@ -166,15 +165,17 @@ public sealed class ChipScanTests
         Assert.Equal("D:\\station\\scan.csv", vm.FilePath);
         Assert.False(vm.IsSetupExpanded);                          // set up before → collapsed
         Assert.Equal("std", vm.Rules.Single(r => r.Value == "").Note);
-        Assert.True(vm.Rules.Single(r => r.Value == "AIR").IsOwn);
+        Assert.Equal("SIAC", vm.Rules.Single(r => r.Value == "AIR").Note);
 
-        // Clicking a row makes it the target; after it is served the selection moves to the next waiting row —
-        // the AIR row is an own-chip (skipped) one here, so it wraps round to the first.
-        Assert.True(vm.Rows[2].IsSkipped);
+        // Clicking a row makes it the target; after it is served the selection moves to the next waiting row,
+        // wrapping round to the first.
         vm.SelectedRow = vm.Rows[1];
         vm.HandleScan("5002");
         Assert.Equal("5002", vm.Rows[1].Chip);
         Assert.Equal("std", vm.Rows[1].Note);
+        Assert.Same(vm.Rows[2], vm.SelectedRow);
+        vm.HandleScan("5003");
+        Assert.Equal("SIAC", vm.Rows[2].Note);
         Assert.Same(vm.Rows[0], vm.SelectedRow);
         vm.HandleScan("111");
         Assert.Equal("111", vm.Rows[0].Chip);
@@ -197,7 +198,7 @@ public sealed class ChipScanTests
         Assert.True(vm.Rows[0].Requirement.Note == "AIR");
         Assert.Equal(2, vm.Counters.Single(c => c.Label == air.Caption).Needed);
 
-        // В brings a chip after all → scanned like anyone else; Б switched to own after a scan loses the chip.
+        // В gets another type before the scan, Б after it — Б keeps the chip already scanned.
         vm.Rows[2].SelectedRule = vm.Rules.Single(r => r.Value == "");
         Assert.True(vm.Rows[2].IsWaiting);
         vm.HandleScan("5001");                         // → А (first waiting), filed as AIR
@@ -205,12 +206,11 @@ public sealed class ChipScanTests
         vm.HandleScan("5002");                         // → Б
         Assert.Equal("5002", vm.Rows[1].Chip);
         vm.Rows[1].SelectedRule = own;
-        Assert.False(vm.Rows[1].HasChip);
-        Assert.True(vm.Rows[1].IsSkipped);
+        Assert.Equal("5002", vm.Rows[1].Chip);
 
         vm.ApplyCommand.Execute(null);
         var result = (await vm.Completion)!;
-        Assert.Single(result.Assignments);
+        Assert.Equal(2, result.Assignments.Count);
         var updates = result.FieldUpdates.OrderBy(u => u.Candidate.FullName).ToList();
         Assert.Equal(3, updates.Count);
         Assert.Equal(("А", "AIR"), (updates[0].Candidate.FullName, updates[0].Value));
@@ -284,13 +284,13 @@ public sealed class ChipScanTests
         await Editor.SaveChipScanSettingsAsync(new ChipScanSettings
         {
             FieldKey = "chip-type",
-            Rules = [new ChipScanTypeRule { Value = "AIR", Note = "AIR" }, new ChipScanTypeRule { Value = "власний", IsOwn = true }]
+            Rules = [new ChipScanTypeRule { Value = "AIR", Note = "AIR" }, new ChipScanTypeRule { Value = "дитячий", Note = "kids" }]
         });
         var loaded = await Editor.GetChipScanSettingsAsync();
         Assert.NotNull(loaded);
         Assert.Equal("chip-type", loaded.FieldKey);
         Assert.Equal(2, loaded.Rules.Count);
-        Assert.True(loaded.Rules[1].IsOwn);
+        Assert.Equal("kids", loaded.Rules[1].Note);
 
         // Saving again updates the single row rather than adding another.
         await Editor.SaveChipScanSettingsAsync(new ChipScanSettings { FieldKey = "other" });

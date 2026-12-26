@@ -15,5 +15,9 @@ public class RentalChip
     /// <summary>Free-text note about the chip (condition, owner, batch, …). Optional.</summary>
     public string Note { get; set; } = string.Empty;
 
+    /// <summary>When the chip was handed back on «Здача чіпів» (one return for all days); null while it is still out.
+    /// Written only by <c>IEventStore.SetRentalChipsReturnedAsync</c> — a number / note edit leaves it alone.</summary>
+    public DateTimeOffset? ReturnedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
 }

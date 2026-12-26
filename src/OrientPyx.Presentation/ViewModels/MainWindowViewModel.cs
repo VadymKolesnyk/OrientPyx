@@ -61,6 +61,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ControlPointsViewModel _controlPoints;
     private readonly GroupsViewModel _groups;
     private readonly ChipsViewModel _chips;
+    private readonly ChipReturnViewModel _chipReturn;
     private readonly FinishReadViewModel _finishRead;
     private readonly BackupsViewModel _backups;
     private readonly Services.AutoBackupService _autoBackup;
@@ -109,6 +110,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ControlPointsViewModel controlPoints,
         GroupsViewModel groups,
         ChipsViewModel chips,
+        ChipReturnViewModel chipReturn,
         FinishReadViewModel finishRead,
         BackupsViewModel backups,
         Services.AutoBackupService autoBackup,
@@ -178,6 +180,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _controlPoints = controlPoints;
         _groups = groups;
         _chips = chips;
+        _chipReturn = chipReturn;
         _finishRead = finishRead;
         _backups = backups;
         _autoBackup = autoBackup;
@@ -255,6 +258,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         };
         // "Go to settings" on the chip auto-read activity opens the Chips page.
         _chips.NavigateToSelfRequested += async (_, _) => await OpenChipsAsync();
+        // «Здача чіпів» has no menu item: it opens from «Чіпи» (and its own activity) and goes back there.
+        _chips.OpenReturnRequested += (_, _) => OpenChipReturnAsync().Forget();
+        _chipReturn.NavigateToSelfRequested += (_, _) => OpenChipReturnAsync().Forget();
+        _chipReturn.BackRequested += (_, _) => OpenChipsAsync().Forget();
         // Same for the finish-read auto-read activity.
         _finishRead.NavigateToSelfRequested += async (_, _) => await OpenFinishReadAsync();
         // «Змінити» of the IOF content on the auto-export tab.
@@ -310,7 +317,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // service, so it opens the per-screen help modal here (same wiring as the quick-action events).
         foreach (var page in new PageViewModelBase[]
                  {
-                     _dashboard, _competitionInfo, _competitionDays, _controlPoints, _groups, _chips,
+                     _dashboard, _competitionInfo, _competitionDays, _controlPoints, _groups, _chips, _chipReturn,
                      _finishRead, _participants, _relayTeams, _teamRankings, _regions, _clubs, _dussh, _ranks, _points, _entryFees,
                      _protocols, _summaryProtocols, _teamStandings, _startProtocols, _onlineResults, _monitorResults,
                      _splitsExport, _iofExport, _draw, _classicDraw, _massStartDraw, _mapCounts, _dayReadiness, _actionLog, _numberVariants, _plugins, _pluginSettings, Settings, _network,
@@ -448,6 +455,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         await _chips.LoadAsync();
         _shell.SelectedPage = _chips;
+    }
+
+    private async Task OpenChipReturnAsync()
+    {
+        await _chipReturn.LoadAsync();
+        _shell.SelectedPage = _chipReturn;
     }
 
     [RelayCommand(CanExecute = nameof(CanChangeEvent))]

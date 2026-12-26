@@ -1346,6 +1346,85 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         return new RentalChipHoldersByDay(days.Select(d => d.Number).ToList(), byChip);
     }
 
+    public async Task<ChipReturnList> GetChipReturnsAsync(CancellationToken cancellationToken = default)
+    {
+        if (CurrentEvent is null)
+            return ChipReturnList.Empty;
+
+        var chips = await _eventStore.GetRentalChipsAsync(FolderPath, cancellationToken);
+        var (days, holders) = await ReadChipHoldersAsync(cancellationToken);
+        return new ChipReturnList(days, chips.Select(c => ReturnItem(c, days, holders)).ToList());
+    }
+
+    public async Task<ChipReturnResult> ReturnChipAsync(string number, CancellationToken cancellationToken = default)
+    {
+        var wanted = ChipText.Clean(number);
+        var chips = await _eventStore.GetRentalChipsAsync(FolderPath, cancellationToken);
+        var (days, holders) = await ReadChipHoldersAsync(cancellationToken);
+
+        var chip = wanted.Length == 0 ? null : chips.FirstOrDefault(c => TextKey.Same(c.Number.Trim(), wanted));
+        if (chip is null)
+        {
+            var stranger = ReturnItem(new RentalChip { Id = Guid.Empty, Number = wanted }, days, holders);
+            return new ChipReturnResult(ChipReturnOutcome.NotRental, stranger, days);
+        }
+
+        var item = ReturnItem(chip, days, holders);
+        if (item.IsReturned)
+            return new ChipReturnResult(ChipReturnOutcome.AlreadyReturned, item, days);
+
+        var now = DateTimeOffset.Now;
+        await _eventStore.SetRentalChipsReturnedAsync(FolderPath, [chip.Id], now, cancellationToken);
+        return new ChipReturnResult(
+            item.IsIssued ? ChipReturnOutcome.Returned : ChipReturnOutcome.NotIssued,
+            item with { ReturnedAt = now },
+            days);
+    }
+
+    public Task<int> SetChipsReturnedAsync(IReadOnlyList<Guid> chipIds, bool returned, CancellationToken cancellationToken = default)
+        => chipIds.Count == 0 || CurrentEvent is null
+            ? Task.FromResult(0)
+            : _eventStore.SetRentalChipsReturnedAsync(FolderPath, chipIds, returned ? DateTimeOffset.Now : null, cancellationToken);
+
+    private static ChipReturnItem ReturnItem(RentalChip chip, IReadOnlyList<int> days, IReadOnlyDictionary<string, IReadOnlyList<string>> holders)
+        => new(chip.Id, chip.Number, chip.Note, chip.ReturnedAt,
+            holders.TryGetValue(chip.Number.Trim(), out var perDay) ? perDay : days.Select(_ => string.Empty).ToList());
+
+    // chip → «name · group · club» of its holder on each day (days in order). The group is the one of that day.
+    private async Task<(IReadOnlyList<int> Days, IReadOnlyDictionary<string, IReadOnlyList<string>> Holders)> ReadChipHoldersAsync(
+        CancellationToken cancellationToken)
+    {
+        var folder = FolderPath;
+        var days = (await _eventStore.GetDaysAsync(folder, cancellationToken)).OrderBy(d => d.Number).ToList();
+        var links = await _eventStore.GetAllParticipantDaysAsync(folder, cancellationToken);
+        var participants = (await _eventStore.GetParticipantsAsync(folder, cancellationToken)).ToDictionary(p => p.Id);
+        var groups = (await _eventStore.GetGroupsAsync(folder, cancellationToken)).ToDictionary(g => g.Id, g => g.Name);
+        var clubs = (await _eventStore.GetClubsAsync(folder, cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
+        var indexByDayId = days.Select((d, i) => (d.Id, i)).ToDictionary(x => x.Id, x => x.i);
+
+        var holders = new Dictionary<string, List<string>[]>(TextKey.Comparer);
+        foreach (var link in links)
+        {
+            var number = link.Chip.Trim();
+            if (number.Length == 0
+                || !participants.TryGetValue(link.ParticipantId, out var person)
+                || !indexByDayId.TryGetValue(link.EventDayId, out var dayIndex))
+                continue;
+
+            if (!holders.TryGetValue(number, out var perDay))
+                holders[number] = perDay = days.Select(_ => new List<string>()).ToArray();
+            var group = link.GroupId is { } g ? groups.GetValueOrDefault(g) : null;
+            var club = person.ClubId is { } c ? clubs.GetValueOrDefault(c) : null;
+            perDay[dayIndex].Add(string.Join(" · ",
+                new[] { person.FullName, group, club }.Where(part => !string.IsNullOrWhiteSpace(part))));
+        }
+
+        return (days.Select(d => d.Number).ToList(), holders.ToDictionary(
+            kvp => kvp.Key,
+            kvp => (IReadOnlyList<string>)kvp.Value.Select(names => string.Join(", ", names)).ToList(),
+            TextKey.Comparer));
+    }
+
     public Task<int> ClearRentalChipsAsync(CancellationToken cancellationToken = default)
     {
         if (CurrentEvent is null)

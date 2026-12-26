@@ -32,6 +32,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
     private readonly IBackgroundActivityService _activities;
     private readonly IAppSettingsService _appSettings;
     private readonly IEventFiles _eventFiles;
+    private readonly IToastService _toasts;
     private readonly Dictionary<Guid, CancellationTokenSource> _saveTimers = new();
     private readonly PendingSaves _pendingSaves = new();
 
@@ -62,7 +63,8 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         IWorkspaceMode mode,
         IEventFiles eventFiles,
         IUndoHistory undo,
-        ReadoutSourceViewModel readoutSource)
+        ReadoutSourceViewModel readoutSource,
+        IToastService toasts)
         : base(localization)
     {
         ReadoutSource = readoutSource;
@@ -70,6 +72,12 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         {
             OnPropertyChanged(nameof(ShowAutoReadInterval));
             UpdateActivityStatus();
+            // Switched to the station while the finish reads too: the cards stay with the finish.
+            if (_autoReadActivity is { } own && StationUse.GivesWayTo(own, activities, readoutSource) is { } holder)
+            {
+                AutoReadEnabled = false;
+                StationUse.Explain(toasts, Localization, holder);
+            }
         };
         Localization.PropertyChanged += (_, _) => OnPropertyChanged(nameof(PendingFileChipsText));
         UseUndo(undo);
@@ -83,6 +91,7 @@ public sealed partial class ChipsViewModel : PageViewModelBase
         _dialogs = dialogs;
         _activities = activities;
         _eventFiles = eventFiles;
+        _toasts = toasts;
         // Live data: the pool, who holds each chip per day (participants + their day links) and the day columns.
         ObserveData(bus, session, mode, DataArea.Chips, DataArea.ParticipantDays, DataArea.Participants, DataArea.Days);
 
@@ -174,7 +183,21 @@ public sealed partial class ChipsViewModel : PageViewModelBase
 
     /// <summary>«Запустити зчитку» / «Зупинити зчитку».</summary>
     [RelayCommand]
-    private void StartStopAutoRead() => AutoReadEnabled = !AutoReadEnabled;
+    private void StartStopAutoRead()
+    {
+        if (!AutoReadEnabled && StationUse.Holder(_activities, ReadoutSource) is { } holder)
+        {
+            StationUse.Explain(_toasts, Localization, holder);
+            return;
+        }
+        AutoReadEnabled = !AutoReadEnabled;
+    }
+
+    /// <summary>«Здача чіпів»: the shell owns navigation.</summary>
+    public event EventHandler? OpenReturnRequested;
+
+    [RelayCommand]
+    private void OpenReturn() => OpenReturnRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private void ToggleAutoRead() => IsAutoReadExpanded = !IsAutoReadExpanded;

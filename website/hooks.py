@@ -34,6 +34,7 @@ SCREENS: dict[str, dict] = {
     "ControlPoints": {"menu": ["Menu.Competition", "Menu.Competition.ControlPoints"], "shot": "control-points", "see": ["prepare/courses.md"]},
     "Groups": {"menu": ["Menu.Competition", "Menu.Competition.Groups"], "shot": "groups", "see": ["prepare/courses.md"]},
     "Chips": {"menu": ["Menu.Competition", "Menu.Competition.Chips"], "shot": "chips", "see": ["prepare/chips.md"]},
+    "ChipReturn": {"menu": ["Menu.Competition", "Menu.Competition.Chips", "Chips.Return"], "shot": "chip-return", "see": ["prepare/chips.md"]},
     "RelayTeams": {"menu": ["Menu.Competition", "Menu.Competition.Relay", "Menu.Competition.RelayTeams"], "shot": "relay-teams", "see": ["guides/relay.md", "guides/rogaine.md"]},
     "TeamRankings": {"menu": ["Menu.Competition", "Menu.Competition.Rogaine", "Menu.Competition.TeamRankings"], "shot": "rogaine-rankings", "see": ["guides/rogaine.md"]},
     "NumberVariants": {"menu": ["Menu.Competition", "Menu.Competition.Relay", "Menu.Competition.NumberVariants"], "see": ["prepare/draw.md", "guides/relay.md", "guides/scatter.md"]},

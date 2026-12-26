@@ -13,6 +13,7 @@ website/
   tools/affected.py що могло застаріти з останнього релізу (крок 2b у /new-version)
   content/          сторінки (Markdown); content/img — картинки, зроблені вручну (логотип, схеми)
   content/download.md  сторінка завантажень; версію й розмір файлів дописує content/javascripts/download.js
+  content/install.sh, install.ps1  встановлення однією командою (macOS, Windows)
   content/shots/    скріни програми — генеруються, у git не потрапляють
   content/demo/     демо-змагання (.opyx) для завантаження — генеруються, у git не потрапляють
   site/             зібраний сайт — у git не потрапляє

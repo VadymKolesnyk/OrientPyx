@@ -38,7 +38,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<ResultsDebugSnapshot>();
         services.AddSingleton<StationReadoutService>();
         services.AddSingleton<ViewModels.Shared.ReadoutSourceViewModel>();
-        services.AddSingleton<IFileReadoutPoller, ReadoutFeed>();
+        // One per page: a feed watches one file, so a shared one let a page's start stop another page's reading.
+        services.AddTransient<IFileReadoutPoller, ReadoutFeed>();
         services.AddSingleton<IBackgroundActivityService, BackgroundActivityService>();
         services.AddSingleton<IToastService, ToastService>();
         services.AddSingleton<IDesktopAlerts, DesktopAlerts>();
@@ -89,6 +90,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<ControlPointsViewModel>();
         services.AddSingleton<GroupsViewModel>();
         services.AddSingleton<ChipsViewModel>();
+        services.AddSingleton<ChipReturnViewModel>();
         services.AddSingleton<FinishReadViewModel>();
         services.AddSingleton<AutoExportViewModel>();
         services.AddSingleton<ParticipantsViewModel>();

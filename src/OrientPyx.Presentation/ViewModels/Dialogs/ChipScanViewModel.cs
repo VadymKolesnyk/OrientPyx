@@ -19,11 +19,10 @@ namespace OrientPyx.Presentation.ViewModels.Dialogs;
 /// chip yet, else the first row without one — after which the selection moves on to the next chip-less row.
 /// <para>
 /// What kind of chip a participant needs comes from a «chip type» additional field: each value of that field
-/// is mapped (the <see cref="Rules"/>) to either «rental chip with note X» — recorded on the participant
-/// <b>and</b> filed in the rental base under that note (so scanning is how the base gets filled, not a separate
-/// pass) — or «own chip», meaning the participant brings their own and is <i>skipped</i>: listed for reference,
-/// never a target, never counted (their number is typed into the roster by hand). A base chip whose note differs
-/// from the one the target needs is held back with a message and a «присвоїти все одно» button rather than assigned.
+/// is mapped (the <see cref="Rules"/>) to a rental-chip note. Every scanned chip is a rental one — recorded on the
+/// participant <b>and</b> filed in the rental base under that note (so scanning is how the base gets filled, not a
+/// separate pass). A base chip whose note differs from the one the target needs is held back with a message and a
+/// «присвоїти все одно» button rather than assigned.
 /// </para>
 /// Nothing is written while the dialog is open: «Застосувати» completes with the assignments and the chips to add
 /// to the base, which the page commits in one go and then opens the statement for the same rows.
@@ -254,8 +253,8 @@ public sealed partial class ChipScanViewModel : ObservableObject
     // ── Rules
 
     // One rule per value of the chosen field: the blank value, then the choice options (or, for a text field,
-    // the distinct values the shown participants have). A saved rule for the same value is kept; otherwise a
-    // value that reads as «own» defaults to an own chip and every other one to a rental note equal to the value.
+    // the distinct values the shown participants have). A saved rule for the same value is kept; otherwise
+    // the rental note defaults to the value itself.
     private void RebuildRules()
     {
         foreach (var rule in Rules)
@@ -286,10 +285,9 @@ public sealed partial class ChipScanViewModel : ObservableObject
             var saved = _saved.FieldKey == SelectedField.Key
                 ? _saved.Rules.FirstOrDefault(r => TextKey.Same(r.Value ?? string.Empty, value))
                 : null;
-            var isOwn = saved?.IsOwn ?? LooksLikeOwn(value);
-            var note = saved?.Note ?? (isOwn ? string.Empty : value);
+            var note = saved?.Note ?? value;
             var label = value.Length == 0 ? Localization.Get("Participants.ChipScan.Rule.Blank") : value;
-            var rule = new ChipScanRuleViewModel(value, label, isOwn, note);
+            var rule = new ChipScanRuleViewModel(value, label, note);
             rule.Changed += OnRuleChanged;
             Rules.Add(rule);
         }
@@ -303,13 +301,8 @@ public sealed partial class ChipScanViewModel : ObservableObject
         }
     }
 
-    // A row's type was changed in its dropdown: a chip already scanned for a now-skipped row is taken back.
-    private void OnRowRuleChanged(object? sender, EventArgs e)
-    {
-        if (sender is ChipScanRowViewModel { HasChip: true, SelectedRule.IsOwn: true } row)
-            ClearRow(row);
-        Refresh();
-    }
+    // A row's type was changed in its dropdown.
+    private void OnRowRuleChanged(object? sender, EventArgs e) => Refresh();
 
     private void OnRuleChanged(object? sender, EventArgs e) => Refresh();
 
@@ -321,28 +314,19 @@ public sealed partial class ChipScanViewModel : ObservableObject
         return field.Normalize(raw);
     }
 
-    private static readonly string[] OwnWords = ["власний", "свій", "own", "особистий", "личный", "свой"];
-
-    private static bool LooksLikeOwn(string value) =>
-        OwnWords.Any(w => TextKey.Same(w, value));
-
     private static bool LooksLikeChipField(string label) =>
         label.Contains("чіп", StringComparison.OrdinalIgnoreCase)
         || label.Contains("chip", StringComparison.OrdinalIgnoreCase)
         || label.Contains("чип", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>What a rule asks for: own (= skipped), or a rental chip filed under its note.</summary>
+    /// <summary>What a rule asks for: a rental chip filed under its note.</summary>
     private static ChipRequirement RequirementOf(ChipScanRuleViewModel rule) =>
-        new(rule.IsOwn, rule.IsOwn ? string.Empty : rule.Note.Trim());
+        new(rule.Note.Trim());
 
-    private string RequirementLabel(ChipRequirement req)
-    {
-        if (req.IsOwn)
-            return Localization.Get("Participants.ChipScan.Need.Own");
-        return req.Note.Length == 0
+    private string RequirementLabel(ChipRequirement req) =>
+        req.Note.Length == 0
             ? Localization.Get("Participants.ChipScan.Need.Rental")
             : string.Format(CultureInfo.CurrentCulture, Localization.Get("Participants.ChipScan.Need.RentalNote"), req.Note);
-    }
 
     // Recomputes every row's requirement + label, the per-type counters and the apply gate. Called after any
     // rule / field change and after every (un)assignment.
@@ -362,9 +346,9 @@ public sealed partial class ChipScanViewModel : ObservableObject
                 row.Status = StatusLabel(row);
         }
 
-        // Counters per rental kind; the own-chip rows are skipped and shown as one «пропущено» line.
+        // Counters per rental kind.
         Counters.Clear();
-        foreach (var group in Rows.Where(r => !r.IsSkipped).GroupBy(r => r.Requirement))
+        foreach (var group in Rows.GroupBy(r => r.Requirement))
         {
             var needed = group.Count();
             var remaining = group.Count(r => !r.HasChip);
@@ -372,15 +356,10 @@ public sealed partial class ChipScanViewModel : ObservableObject
                 string.Format(CultureInfo.CurrentCulture, Localization.Get("Participants.ChipScan.Counter"),
                     RequirementLabel(group.Key), needed, remaining)));
         }
-        var skipped = Rows.Count(r => r.IsSkipped);
-        if (skipped > 0)
-            Counters.Add(new ChipScanCounter(Localization.Get("Participants.ChipScan.Need.Own"), skipped, 0,
-                string.Format(CultureInfo.CurrentCulture, Localization.Get("Participants.ChipScan.Counter.Skipped"), skipped)));
 
         var scanned = Rows.Count(r => r.HasChip);
-        var toServe = Rows.Count - skipped;
         RemainingText = string.Format(CultureInfo.CurrentCulture, Localization.Get("Participants.ChipScan.Remaining"),
-            toServe - scanned, toServe, scanned);
+            Rows.Count - scanned, Rows.Count, scanned);
         HasAssignments = scanned > 0;
         RefreshNextPrompt();
     }
@@ -392,8 +371,8 @@ public sealed partial class ChipScanViewModel : ObservableObject
 
     // ── Scanning
 
-    /// <summary>The row the next chip goes to: the selected one when it is waiting, else the first waiting row.
-    /// A row is waiting when it has no chip yet and is not an own-chip (skipped) one.</summary>
+    /// <summary>The row the next chip goes to: the selected one when it is waiting, else the first waiting row
+    /// (one with no chip yet).</summary>
     public ChipScanRowViewModel? Target =>
         SelectedRow is { IsWaiting: true } selected ? selected : Rows.FirstOrDefault(r => r.IsWaiting);
 
@@ -610,7 +589,7 @@ public sealed partial class ChipScanViewModel : ObservableObject
         ReadoutFilePath = string.Equals(FilePath, _defaultFilePath, StringComparison.OrdinalIgnoreCase)
             ? string.Empty
             : FilePath,
-        Rules = Rules.Select(r => new ChipScanTypeRule { Value = r.Value, IsOwn = r.IsOwn, Note = r.Note.Trim() }).ToList()
+        Rules = Rules.Select(r => new ChipScanTypeRule { Value = r.Value, Note = r.Note.Trim() }).ToList()
     };
 
     [RelayCommand(CanExecute = nameof(HasAssignments))]
@@ -652,9 +631,8 @@ public sealed record ChipScanCandidate(
     object Row,
     int NeededPunches = 0);
 
-/// <summary>What a participant needs: a rental chip filed under <see cref="Note"/>, or their own chip
-/// (<see cref="IsOwn"/> — the scan skips them).</summary>
-public readonly record struct ChipRequirement(bool IsOwn, string Note);
+/// <summary>What a participant needs: a rental chip filed under <see cref="Note"/>.</summary>
+public readonly record struct ChipRequirement(string Note);
 
 /// <summary>One scanned chip → one participant. <see cref="AddToBase"/>: a rental chip the base did not have.</summary>
 public sealed record ChipScanAssignment(ChipScanCandidate Candidate, string Chip, bool AddToBase, string Note);
@@ -676,14 +654,13 @@ public sealed record ChipScanFieldOption(string Key, string Label, CustomField? 
 /// <summary>A counter line: how many rows need this kind of chip and how many still lack one.</summary>
 public sealed record ChipScanCounter(string Label, int Needed, int Remaining, string Text);
 
-/// <summary>One value of the chip-type field and how it is scanned (rental chip with this note, or own chip = skipped).</summary>
+/// <summary>One value of the chip-type field and the note of the rental chip it needs.</summary>
 public sealed partial class ChipScanRuleViewModel : ObservableObject
 {
-    public ChipScanRuleViewModel(string value, string label, bool isOwn, string note)
+    public ChipScanRuleViewModel(string value, string label, string note)
     {
         Value = value;
         Label = label;
-        _isOwn = isOwn;
         _note = note;
     }
 
@@ -696,20 +673,12 @@ public sealed partial class ChipScanRuleViewModel : ObservableObject
     public event EventHandler? Changed;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRental))]
-    private bool _isOwn;
-
-    public bool IsRental => !IsOwn;
-
-    [ObservableProperty]
     private string _note;
 
-    /// <summary>What the rule asks for, as shown in the rows' «Потрібен чіп» dropdown («прокатний «AIR»»,
-    /// «власний — пропускається»); set by the dialog whenever the rules change.</summary>
+    /// <summary>What the rule asks for, as shown in the rows' «Потрібен чіп» dropdown («прокатний «AIR»»);
+    /// set by the dialog whenever the rules change.</summary>
     [ObservableProperty]
     private string _caption = string.Empty;
-
-    partial void OnIsOwnChanged(bool value) => Changed?.Invoke(this, EventArgs.Empty);
 
     partial void OnNoteChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
 }
@@ -776,11 +745,8 @@ public sealed partial class ChipScanRowViewModel : ObservableObject
     /// <summary>What the rules say this participant needs (recomputed by the dialog).</summary>
     public ChipRequirement Requirement { get; set; }
 
-    /// <summary>True for an own-chip participant: listed for reference, never served.</summary>
-    public bool IsSkipped => Requirement.IsOwn;
-
-    /// <summary>True while this row still waits for a scan (no chip yet, not skipped).</summary>
-    public bool IsWaiting => !HasChip && !IsSkipped;
+    /// <summary>True while this row still waits for a scan (no chip yet).</summary>
+    public bool IsWaiting => !HasChip;
 
     [ObservableProperty]
     private string _needLabel = string.Empty;

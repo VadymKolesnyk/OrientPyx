@@ -298,7 +298,15 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
 // --- Split printout
     /// <summary>«Запустити зчитку» / «Зупинити зчитку».</summary>
     [RelayCommand]
-    private void StartStopAutoRead() => AutoReadEnabled = !AutoReadEnabled;
+    private void StartStopAutoRead()
+    {
+        if (!AutoReadEnabled && StationUse.Holder(_activities, ReadoutSource) is { } holder)
+        {
+            StationUse.Explain(_toasts, Localization, holder);
+            return;
+        }
+        AutoReadEnabled = !AutoReadEnabled;
+    }
 
     [RelayCommand]
     private void ToggleAutoRead() => IsAutoReadExpanded = !IsAutoReadExpanded;

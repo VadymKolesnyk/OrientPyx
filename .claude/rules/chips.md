@@ -19,6 +19,15 @@ say nothing about the card): `ParticipantsViewModel.UsesSportIdentCardsAsync` fe
 `ChipsViewModel.ShowCardColumns` / `ChipScanViewModel.ShowCardColumn` hide the columns; a Settings change applies on
 the next page load.
 
+## «Здача чіпів» (`ChipReturnViewModel`, opened by the button on «Чіпи», no menu item)
+
+One return for all days: `RentalChip.ReturnedAt`, written only by `IEventStore.SetRentalChipsReturnedAsync` (tracked → undoable;
+the first time is kept). Expected back = a base chip recorded on a participant on any day (`ChipReturnItem.IsIssued`); a chip nobody
+holds is marked as present but not counted. The finish read-out never touches it. The page has its own `ReadoutFeed` and file
+(`chips/return.csv`); its callback must not throw — the poller ends the watch silently on an exception. One station, one read-out
+(`Services/StationUse`): of the finish, «Чіпи» and the return only one starts on the station; when the source is switched to the station
+with several running from files, the finish stays, then «Чіпи». `IFileReadoutPoller` is transient — one watch per page, never shared.
+
 ## «Чіпи»: auto-read adds only new rows
 
 The watched file is read whole on every tick, so `ChipsViewModel` imports only the rows `NewReadTracker` has not seen

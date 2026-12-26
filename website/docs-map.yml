@@ -9,6 +9,7 @@ pages:
     - .github/workflows/release-*.yml
   start/install.md:
     - build/*
+    - website/content/install.*
     - .github/workflows/release-*
     - src/OrientPyx.Presentation/Program.cs
     - src/OrientPyx.Presentation/*About*

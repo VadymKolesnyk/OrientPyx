@@ -32,6 +32,9 @@
         <DataTemplate DataType="pages:ChipsViewModel">
             <views:ChipsView />
         </DataTemplate>
+        <DataTemplate DataType="pages:ChipReturnViewModel">
+            <views:ChipReturnView />
+        </DataTemplate>
         <DataTemplate DataType="pages:ParticipantsViewModel">
             <views:ParticipantsView />
         </DataTemplate>

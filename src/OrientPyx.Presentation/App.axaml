@@ -372,6 +372,7 @@
         <SolidColorBrush x:Key="TextMuted" Color="#94A3B8" />
 
         <SolidColorBrush x:Key="SuccessBrush" Color="#059669" />
+        <SolidColorBrush x:Key="SuccessSurface" Color="#ECFDF5" />
         <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
         <SolidColorBrush x:Key="DangerSurface" Color="#FEE2E2" />
 

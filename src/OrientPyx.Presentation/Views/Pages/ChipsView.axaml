@@ -21,6 +21,13 @@
                         VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                <Button Command="{Binding OpenReturnCommand}" Classes="ghost"
+                        ToolTip.Tip="{Binding Localization[Chips.Return.Hint]}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <controls:Icon Kind="CreditCard" Size="15" />
+                        <TextBlock Text="{Binding Localization[Chips.Return]}" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{Binding ClearChipsCommand}" Classes="ghost danger"
                         ToolTip.Tip="{Binding Localization[Chips.Clear.Hint]}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">

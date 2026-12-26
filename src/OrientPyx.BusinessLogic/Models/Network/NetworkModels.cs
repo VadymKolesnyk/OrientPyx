@@ -25,7 +25,8 @@ public static class NetworkProtocol
     // EventDaySnapshot.TeamRankings / TeamRankingGroups).
     // 23: the course climb (GroupDayRow / GroupDaySettings.ClimbMeters) — an older station would erase it on a save;
     // a limit on a removed leg (GroupDaySettings.NeutralLegs «45>52@60») — an older station would not take such a leg off.
-    public const int Version = 23;
+    // 24: «Здача чіпів» (RentalChip.ReturnedAt, IEventStore.SetRentalChipsReturnedAsync).
+    public const int Version = 24;
 
     /// <summary>UDP port of the host discovery broadcast (the same on every machine).</summary>
     public const int DiscoveryPort = 47831;

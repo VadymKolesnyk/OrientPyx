@@ -305,6 +305,15 @@ public interface ICompetitionEditorService
     /// </summary>
     Task<RentalChipHoldersByDay> GetRentalChipHoldersByDayAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>«Здача чіпів»: every rental chip with its return mark and who had it on each day.</summary>
+    Task<ChipReturnList> GetChipReturnsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Takes back the chip with this number and says what it was; a chip outside the base changes nothing.</summary>
+    Task<ChipReturnResult> ReturnChipAsync(string number, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks the chips as handed back now (one already back keeps its time) or takes the mark off.</summary>
+    Task<int> SetChipsReturnedAsync(IReadOnlyList<Guid> chipIds, bool returned, CancellationToken cancellationToken = default);
+
     /// <summary>Returns how many were deleted.</summary>
     Task<int> ClearRentalChipsAsync(CancellationToken cancellationToken = default);
 

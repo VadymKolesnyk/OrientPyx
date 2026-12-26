@@ -41,6 +41,7 @@ theme:
     - search.suggest
     - search.highlight
     - content.tabs.link
+    - content.code.copy
     - toc.follow
 
 extra_css:

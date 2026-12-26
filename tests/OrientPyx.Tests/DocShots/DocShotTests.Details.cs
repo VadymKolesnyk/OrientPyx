@@ -158,15 +158,28 @@ public sealed partial class DocShotTests
         await _s.OnUiAsync(() => scan.CancelCommand.Execute(null));
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is null, "chip scan closed");
 
+        // Before the statement: hiding its columns below is saved, and would fill the top of the log.
+        await _s.PageAsync<ActionLogViewModel>(vm => vm.OpenActionLogCommand);
+        await _s.ShotAsync("action-log", "«Довідка → Журнал дій»: хто, коли й що змінив.");
+
+        participants = await _s.PageAsync<ParticipantsViewModel>(vm => vm.OpenParticipantsCommand);
+        await SelectParticipantsDayAsync(participants, roster: false);
+        table = await _s.FindAsync<SheetTable>("DayTable");
         _ = _s.OnUiAsync(() => participants.OpenStatementAsync(table));
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is StatementViewModel, "statement open");
         await _s.SettleLongAsync();
+        // Only what matters when chips are handed out: the default eleven columns are too narrow to read on a shot.
+        var statement = (StatementViewModel)_s.Vm.Dialogs.Current!;
+        await _s.OnUiAsync(() =>
+        {
+            foreach (var column in statement.Columns)
+                column.Visible = column.Column is StatementColumn.Sequence or StatementColumn.Number or StatementColumn.FullName
+                    or StatementColumn.Group or StatementColumn.Chip or StatementColumn.Region or StatementColumn.Club;
+        });
+        await _s.SettleLongAsync();
         await _s.ShotAsync("statement", "«Відомість»: список учасників з чіпами для видачі й підпису.");
-        await _s.OnUiAsync(() => ((StatementViewModel)_s.Vm.Dialogs.Current!).CloseCommand.Execute(null));
+        await _s.OnUiAsync(() => statement.CloseCommand.Execute(null));
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is null, "statement closed");
-
-        await _s.PageAsync<ActionLogViewModel>(vm => vm.OpenActionLogCommand);
-        await _s.ShotAsync("action-log", "«Довідка → Журнал дій»: хто, коли й що змінив.");
 
         // «Класичне» on day 2 with Ч21 as a handicap after day 1: the «Посів і гандикап» strip (put back afterwards).
         var draw = await _s.PageAsync<ClassicDrawViewModel>(vm => vm.OpenClassicDrawCommand);

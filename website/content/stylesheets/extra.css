@@ -28,6 +28,30 @@
   white-space: nowrap;
 }
 
+/* The side menus' height comes from here, not from the theme's script: without the script's height the whole menu spilled
+   over the footer. As an ordinary (sticky) column it ends where the page's content ends. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary {
+    height: auto;
+  }
+
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    height: auto !important;
+    max-height: calc(100vh - 4.8rem);
+  }
+}
+
+@media screen and (min-width: 60em) {
+  .md-sidebar--secondary {
+    height: auto;
+  }
+
+  .md-sidebar--secondary .md-sidebar__scrollwrap {
+    height: auto !important;
+    max-height: calc(100vh - 4.8rem);
+  }
+}
+
 /* The download page: a card per system, the visitor's own one framed (javascripts/download.js). */
 .md-typeset .dl-lead {
   font-size: 0.95rem;
@@ -42,11 +66,18 @@
 .md-typeset .dl-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.8rem;
-  margin: 1.2rem 0;
+  column-gap: 0.8rem;
+  margin: 1.2rem 0 0.4rem;
 }
 
+/* Seven parts (icon, name, system, button, version, «Інші варіанти», list), each in a row shared by the cards side by side:
+   the buttons stay level when one card's text wraps. */
 .md-typeset .dl-card {
+  display: grid;
+  grid-row: span 7;
+  grid-template-rows: subgrid;
+  align-content: start;
+  margin-bottom: 0.8rem;
   padding: 1rem;
   border: 2px solid var(--md-default-fg-color--lightest);
   border-radius: 12px;
@@ -57,26 +88,26 @@
   background: var(--md-accent-fg-color--transparent);
 }
 
-.md-typeset .dl-card > :first-child {
-  margin-top: 0;
+.md-typeset .dl-card > * {
+  min-width: 0;
+  margin: 0 0 0.6rem;
+}
+
+.md-typeset .dl-card > .dl-meta {
+  margin-bottom: 1rem;
 }
 
 .md-typeset .dl-card > :last-child {
   margin-bottom: 0;
 }
 
-.md-typeset .dl-card h3 {
-  margin: 0.3rem 0;
-}
-
 .md-typeset .dl-card .dl-icon {
   display: block;
-  width: 2rem;
   height: 2rem;
 }
 
 .md-typeset .dl-card .dl-icon svg {
-  width: 100%;
+  width: auto;
   height: 100%;
   max-height: none;
 }
@@ -89,7 +120,6 @@
 /* One line high from the start, so the cards do not jump when the version arrives. */
 .md-typeset .dl-meta {
   min-height: 1.6em;
-  margin: 0.4rem 0 1rem;
   font-size: 0.7rem;
   text-align: center;
   color: var(--md-default-fg-color--light);

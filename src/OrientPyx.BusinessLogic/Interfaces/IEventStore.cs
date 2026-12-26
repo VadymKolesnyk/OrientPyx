@@ -170,6 +170,10 @@ public interface IEventStore
 
     Task UpdateRentalChipAsync(string eventFolderPath, RentalChip chip, CancellationToken cancellationToken = default);
 
+    /// <summary>Marks the chips as handed back at <paramref name="returnedAt"/> — one already handed back keeps its first
+    /// time — or, with null, as not handed back. Returns how many rows changed.</summary>
+    Task<int> SetRentalChipsReturnedAsync(string eventFolderPath, IReadOnlyList<Guid> chipIds, DateTimeOffset? returnedAt, CancellationToken cancellationToken = default);
+
     /// <summary>Removes a rental chip by id. Does nothing if it is missing.</summary>
     Task DeleteRentalChipAsync(string eventFolderPath, Guid chipId, CancellationToken cancellationToken = default);
 

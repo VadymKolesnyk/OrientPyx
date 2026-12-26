@@ -11,6 +11,15 @@
     return /Macintosh|Mac OS X/i.test(agent) ? "mac" : "";
   }
 
+  // "arm" (Apple M), "x86" (Intel) or "": only Chromium browsers tell; Safari and Firefox call every Mac an Intel one.
+  async function processor() {
+    try {
+      return (await navigator.userAgentData.getHighEntropyValues(["architecture"])).architecture || "";
+    } catch {
+      return "";
+    }
+  }
+
   function load() {
     releases ??= fetch(RELEASES)
       .then(r => (r.ok ? r.json() : []))
@@ -23,9 +32,10 @@
     const grid = document.querySelector(".dl-grid");
     if (!grid) return;
     const os = system();
+    const arch = os === "mac" ? await processor() : "";
     document.querySelector(".dl-phone").hidden = os !== "phone";
     for (const card of grid.querySelectorAll(".dl-card"))
-      card.classList.toggle("dl-card--mine", card.dataset.os === os);
+      card.classList.toggle("dl-card--mine", card.dataset.os === os && (!arch || !card.dataset.arch || card.dataset.arch === arch));
 
     for (const release of (await load()).slice().reverse())      // the newest is written last and stays
       for (const asset of release.assets) {

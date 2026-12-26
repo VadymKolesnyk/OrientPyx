@@ -11,8 +11,8 @@ paths:
 ## Read-out straight from a USB SPORTident station
 
 **The station writes the read-out file; nothing else changes.** Every read-out watch (finish, «Чіпи», «Сканування
-чіпів») goes through `IFileReadoutPoller` = `Presentation/Services/ReadoutFeed` (the chip-scan dialog gets its own
-`new ReadoutFeed(station)`): it polls the file as before and attaches the file to `StationReadoutService` (singleton).
+чіпів») goes through `IFileReadoutPoller` = `Presentation/Services/ReadoutFeed` (transient, one per page; the
+chip-scan dialog makes its own; which page may start on the station — `StationUse`, `chips.md`): it polls the file as before and attaches the file to `StationReadoutService` (singleton).
 While a watch is attached and this computer reads from the station (`ReadoutType.SportIdent` + `StationReadoutSettings
 .FromStation` + a port — app.db `AppSettingsRow.ReadoutFromStation` / `StationPortName`), the port is open and each card is
 appended to the **newest** attached watch's file as a Config+ row (`SportIdentConfigPlusRowWriter`, header

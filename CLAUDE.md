@@ -277,7 +277,7 @@ These load automatically when you work with matching files; read the one that fi
 - `custom-fields.md` — additional participant fields, CSV/Excel import mapping
 - `start-pages.md` — «Масовий старт», «Кількість карт»
 - `day-readiness.md` — «Перевірка готовності дня»: the shared cell/list checks, «Перейти» (`SheetTable.RevealRow`), the dashboard tile
-- `chips.md` — SportIdent card capacity
+- `chips.md` — SportIdent card capacity, «Здача чіпів» (rental chip return)
 - `sportident-station.md` — read-out straight from a USB SPORTident station (protocol, the station writes the read-out file, port per OS)
 - `printing.md` — split slips / winners / statement: shared renderers, GDI on Windows, CUPS (PDF, ESC/POS) elsewhere
 - `finish-alerts.md` — finish sounds, Windows toasts, taskbar flash

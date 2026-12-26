@@ -266,6 +266,280 @@ public sealed class ChipsAutoReadTests
         return buttons.Select(b => keys.Single(k => _app.Vm.Localization.Get(k) == b.Content as string)).ToList();
     });
 
+    /// <summary>«Здача чіпів», opened from «Чіпи»: a chip read into its file leaves «Не здані», the rows the file already held
+    /// count for nothing, a foreign chip is refused, Ctrl+Z takes a return back.</summary>
+    [Fact]
+    public async Task ChipReturnTakesReadChipsBackAndUndoes()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_chipreturn"));
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Іваненко Петро", "1", "8002001", "Ч21");
+        await c.AddRunnerAsync("Коваль Олена", "2", "8002002", "Ч21");
+        await c.AddRunnerAsync("Литвин Оксана", "3", "8002009", "Ч21");
+        await Store.AddRentalChipsAsync(c.Folder,
+            [new RentalChip { Number = "8002001" }, new RentalChip { Number = "8002002" }, new RentalChip { Number = "8002003" }]);
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        var page = await OpenReturnAsync();
+        Assert.Equal((2, 0, 2), (page.IssuedCount, page.ReturnedCount, page.Rows.Count));
+
+        var path = Path.Combine(Path.GetTempPath(), $"orientpyx-return-{Guid.NewGuid():N}.csv");
+        await File.WriteAllTextAsync(path, new SportIdentCsvReadoutParser().NewFileHeader + Line(1, "8002002"));
+        try
+        {
+            await _app.OnUiAsync(() =>
+            {
+                page.FilePath = path;
+                page.StartStopReadingCommand.Execute(null);
+            });
+            await Task.Delay(1500);
+            await _app.SettleAsync();
+            Assert.False(page.HasLast);
+            Assert.Equal(0, page.ReturnedCount);
+
+            await File.AppendAllTextAsync(path, Line(2, "8002001"));
+            await _app.WaitUntilAsync(() => page.IsLastReturned && page.ReturnedCount == 1, what: "8002001 taken back");
+            Assert.Equal(["8002002"], await _app.OnUiAsync(() => page.Rows.Select(r => r.Number).ToList()));
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("chip-return-ok");
+
+            await File.AppendAllTextAsync(path, Line(3, "8002009"));
+            await _app.WaitUntilAsync(() => page.IsLastWrong, what: "the own chip refused");
+            Assert.Contains("Литвин Оксана", page.LastText);
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("chip-return-foreign");
+
+            await File.AppendAllTextAsync(path, Line(4, "8002003"));
+            await _app.WaitUntilAsync(() => page.IsLastNeutral, what: "the free chip is present");
+            Assert.Equal((1, 2), (page.ReturnedCount, page.IssuedCount));
+
+            await _app.OnUiAsync(() =>
+            {
+                page.ManualNumber = "8002002";
+                return page.SubmitManualCommand.ExecuteAsync(null);
+            });
+            Assert.True(page.AllReturned);
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("chip-return-all");
+
+            await _app.OnUiAsync(() => _app.Vm.EditMenu.UndoCommand.ExecuteAsync(null));
+            await _app.WaitUntilAsync(() => page.MissingCount == 1, what: "the return undone");
+            Assert.False(page.HasLast);
+        }
+        finally
+        {
+            await _app.OnUiAsync(() => page.ReadingEnabled = false);
+            File.Delete(path);
+        }
+        AssertNoUiErrors();
+    }
+
+    /// <summary>The notice names each person once with all their days; the days get their own lines only when the chip
+    /// changed hands.</summary>
+    [Fact]
+    public async Task ChipReturnNoticeSplitsTheDaysOnlyBetweenDifferentPeople()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_returndays"), dayCount: 2);
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Іваненко Петро", "1", "8003001", "Ч21");
+        var b = await c.AddRunnerAsync("Коваль Олена", "2", "8003002", "Ч21");
+        await c.SelectAsync();
+        await Store.AddRentalChipsAsync(c.Folder, [new RentalChip { Number = "8003001" }, new RentalChip { Number = "8003002" }]);
+        var editor = Core.GetRequiredService<ICompetitionEditorService>();
+        await editor.SetParticipantDayChipsBatchAsync([(b.Id, c.Day(2).Id, "8003009")]);
+        var a = c.Runners["Іваненко Петро"];
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        var page = await OpenReturnAsync();
+
+        async Task<string> TakeAsync(string number)
+        {
+            await _app.OnUiAsync(() =>
+            {
+                page.ManualNumber = number;
+                return page.SubmitManualCommand.ExecuteAsync(null);
+            });
+            return page.LastText;
+        }
+
+        Assert.Equal("Дні 1, 2: Іваненко Петро · Ч21", await TakeAsync("8003001"));
+        Assert.Equal("День 1: Коваль Олена · Ч21", await TakeAsync("8003002"));
+
+        await editor.SetParticipantDayChipsBatchAsync([(a.Id, c.Day(2).Id, "")]);
+        await editor.SetParticipantDayChipsBatchAsync([(b.Id, c.Day(2).Id, "8003001")]);
+        Assert.Equal(["День 1: Іваненко Петро · Ч21", "День 2: Коваль Олена · Ч21"],
+            (await TakeAsync("8003001")).Split('\n').Skip(1));     // the first line says when it was returned
+        AssertNoUiErrors();
+    }
+
+    /// <summary>One station, one read-out: the return does not start while «Чіпи» reads from it, nor «Чіпи» and the finish
+    /// while the return does. From files all of them may read.</summary>
+    [Fact]
+    public async Task ChipReturnAndTheOtherReadoutsDoNotShareTheStation()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_returnstation"));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var finish = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+        var page = await OpenReturnAsync();
+        await _app.OnUiAsync(() => _app.Vm.OpenChipsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var chips = Assert.IsType<ChipsViewModel>(Shell().SelectedPage);
+        var finishFile = Path.Combine(Path.GetTempPath(), $"orientpyx-finish-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await _app.OnUiAsync(() =>
+            {
+                page.ReadoutSource.FromStation = true;
+                chips.StartStopAutoReadCommand.Execute(null);
+                page.StartStopReadingCommand.Execute(null);
+            });
+            Assert.True(chips.AutoReadEnabled);
+            Assert.False(page.ReadingEnabled);
+
+            await _app.OnUiAsync(() =>
+            {
+                chips.StartStopAutoReadCommand.Execute(null);
+                page.StartStopReadingCommand.Execute(null);
+                chips.StartStopAutoReadCommand.Execute(null);
+                finish.StartStopAutoReadCommand.Execute(null);
+            });
+            Assert.True(page.ReadingEnabled);
+            Assert.False(chips.AutoReadEnabled);
+            Assert.False(finish.AutoReadEnabled);
+
+            await _app.OnUiAsync(() =>
+            {
+                page.ReadoutSource.FromStation = false;
+                chips.StartStopAutoReadCommand.Execute(null);
+            });
+            Assert.True(page.ReadingEnabled);
+            Assert.True(chips.AutoReadEnabled);
+
+            // Back to the station with both running: the return gives way.
+            await _app.OnUiAsync(() => page.ReadoutSource.FromStation = true);
+            await _app.SettleAsync();
+            Assert.False(page.ReadingEnabled);
+            Assert.True(chips.AutoReadEnabled);
+
+            // «Чіпи» holds the station against the finish; from files both run, and back on the station the finish stays.
+            await _app.OnUiAsync(() => finish.StartStopAutoReadCommand.Execute(null));
+            Assert.False(finish.AutoReadEnabled);
+            // Its own empty file: the page keeps the path an earlier test gave it, and that file's chips would open a dialog.
+            await _app.OnUiAsync(() =>
+            {
+                page.ReadoutSource.FromStation = false;
+                finish.AutoReadFilePath = finishFile;
+                finish.StartStopAutoReadCommand.Execute(null);
+            });
+            await _app.WaitUntilAsync(() => _app.Vm.Activities.Activities.Any(a => a is OrientPyx.Presentation.Services.FinishReadActivity), what: "the finish reads");
+            Assert.True(chips.AutoReadEnabled);
+            await _app.OnUiAsync(() => page.ReadoutSource.FromStation = true);
+            await _app.SettleAsync();
+            Assert.True(finish.AutoReadEnabled);
+            Assert.False(chips.AutoReadEnabled);
+
+            await _app.OnUiAsync(() => chips.StartStopAutoReadCommand.Execute(null));
+            Assert.False(chips.AutoReadEnabled);
+            Assert.True(finish.AutoReadEnabled);
+        }
+        finally
+        {
+            await _app.OnUiAsync(() =>
+            {
+                page.ReadingEnabled = false;
+                chips.AutoReadEnabled = false;
+                finish.AutoReadEnabled = false;
+                page.ReadoutSource.FromStation = false;
+            });
+            File.Delete(finishFile);
+        }
+        Assert.False(_app.Vm.Dialogs.IsOpen);
+        AssertNoUiErrors();
+    }
+
+    /// <summary>Every page watches its own file: starting and stopping «Чіпи» leaves the finish reading (a shared watch silently
+    /// stopped it, with the page still saying it reads).</summary>
+    [Fact]
+    public async Task FinishKeepsReadingWhileChipsReadsItsOwnFile()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_twofiles"));
+        await c.AddGroupAsync("Ч21", "31");
+        for (var i = 1; i <= 3; i++)
+            await c.AddRunnerAsync("Бігун " + i, i.ToString(), "800400" + i, "Ч21");
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var finish = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+        await _app.OnUiAsync(() => _app.Vm.OpenChipsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var chips = Assert.IsType<ChipsViewModel>(Shell().SelectedPage);
+
+        var folder = Directory.CreateTempSubdirectory("orientpyx-twofiles").FullName;
+        var finishFile = Path.Combine(folder, "finish.csv");
+        var chipsFile = Path.Combine(folder, "chips.csv");
+        // With a start and a finish: a read-out without a start opens a dialog, which would stay open for the next test.
+        await File.WriteAllTextAsync(finishFile,
+            "No.;Read on;SIID;Start DOW;Start time;Finish DOW;Finish time;No. of records;\r\n");
+        await File.WriteAllTextAsync(chipsFile, new SportIdentCsvReadoutParser().NewFileHeader);
+
+        async Task ReadAtFinishAsync(int no, string chip)
+        {
+            await File.AppendAllTextAsync(finishFile,
+                $"{no};2026-12-23 10:50:{no:00};{chip};We;10:05:00;We;10:40:00;1;31;We;10:15:00;\r\n");
+            for (var i = 0; i < 100; i++)
+            {
+                if ((await Store.GetFinishReadoutsAsync(c.Folder, c.Day(1).Id)).Any(r => r.ChipNumber == chip))
+                    return;
+                await Task.Delay(100);
+            }
+            Assert.Fail($"The finish did not read {chip}");
+        }
+
+        try
+        {
+            await _app.OnUiAsync(() =>
+            {
+                finish.AutoReadFilePath = finishFile;
+                finish.AutoReadEnabled = true;
+            });
+            await ReadAtFinishAsync(1, "8004001");
+
+            await _app.OnUiAsync(() =>
+            {
+                chips.AutoReadFilePath = chipsFile;
+                chips.AutoReadEnabled = true;
+            });
+            await Task.Delay(1500);     // the first tick only notes what the file held
+            await File.AppendAllTextAsync(chipsFile, Line(1, "8004100"));
+            await _app.WaitUntilAsync(() => chips.Chips.Any(r => r.Number == "8004100"), what: "the chip added to the base");
+            await ReadAtFinishAsync(2, "8004002");
+
+            await _app.OnUiAsync(() => chips.AutoReadEnabled = false);
+            await ReadAtFinishAsync(3, "8004003");
+        }
+        finally
+        {
+            await _app.OnUiAsync(() =>
+            {
+                chips.AutoReadEnabled = false;
+                finish.AutoReadEnabled = false;
+            });
+            Directory.Delete(folder, recursive: true);
+        }
+        Assert.False(_app.Vm.Dialogs.IsOpen);
+        AssertNoUiErrors();
+    }
+
+    private async Task<ChipReturnViewModel> OpenReturnAsync()
+    {
+        await _app.OnUiAsync(() => _app.Vm.OpenChipsCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        await _app.OnUiAsync(() => ((ChipsViewModel)Shell().SelectedPage!).OpenReturnCommand.Execute(null));
+        await _app.WaitUntilAsync(() => Shell().SelectedPage is ChipReturnViewModel, what: "«Здача чіпів» shown");
+        await _app.SettleAsync();
+        return (ChipReturnViewModel)Shell().SelectedPage!;
+    }
+
     private static string Line(int no, string chip) => $"{no};2026-12-23 10:00:{no:00};{chip};\r\n";
 
     private async Task ShownAsync(ChipsViewModel page, SheetTable table, string number)

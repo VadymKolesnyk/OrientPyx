@@ -73,6 +73,23 @@ public sealed partial class DocShotTests
         await _s.PageAsync<ChipsViewModel>(vm => vm.OpenChipsCommand);
         await _s.ShotAsync("chips", "«Змагання → Чіпи»: прокатні чіпи з типом картки.");
 
+        // «Здача чіпів»: all but a few of the issued chips handed back; the marks are taken off again for the other shots.
+        await _s.OnUiAsync(() => ((ChipsViewModel)_s.Shell.SelectedPage!).OpenReturnCommand.Execute(null));
+        await _s.WaitUntilAsync(() => _s.Shell.SelectedPage is ChipReturnViewModel, "chip return shown");
+        await _s.SettleLongAsync();
+        var chipReturn = (ChipReturnViewModel)_s.Shell.SelectedPage!;
+        var issued = await _s.OnUiAsync(() => chipReturn.Rows.ToList());
+        await _s.OnUiAsync(() => chipReturn.ToggleReturnedAsync(issued.Skip(6).Cast<object>().ToList()));
+        await _s.OnUiAsync(() =>
+        {
+            chipReturn.FilePath = "return.csv";      // never a real path on a shot
+            chipReturn.ManualNumber = issued[5].Number;
+            return chipReturn.SubmitManualCommand.ExecuteAsync(null);
+        });
+        await _s.SettleLongAsync();
+        await _s.ShotAsync("chip-return", "«Змагання → Чіпи → Здача чіпів»: останній зданий чіп, лічильник і нездані чіпи з тим, у кого вони були.");
+        await _s.OnUiAsync(() => chipReturn.ToggleReturnedAsync(issued.Skip(5).Cast<object>().ToList()));
+
         await _s.PageAsync<RegionsViewModel>(vm => vm.OpenRegionsCommand);
         await _s.ShotAsync("regions", "«Змагання → Довідники → Регіони».");
 
