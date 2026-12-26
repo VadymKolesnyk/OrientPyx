@@ -31,6 +31,9 @@ release's screenshots.
 - **Keeping it current**: `/new-version` Step 2b — `python website/tools/affected.py` lists the pages whose code changed
   since the last tag (`website/docs-map.yml`), UI names renamed while still quoted in the docs, new strings and changed
   help; update the pages, add shots, `scripts/docs.ps1 -Shots -Build`. A new page → `mkdocs.yml` nav + `docs-map.yml`.
+- **«Завантажити»** (`content/download.md`): links to `releases/latest/download/<file>`, `data-asset` = the exact asset name;
+  `content/javascripts/download.js` marks the visitor's system and adds version / date / size from the GitHub API (a file still
+  uploading comes from the release before). A renamed or new release file → this page. Everything else links here, never to GitHub's releases.
 - The in-app «?» texts (`Help.*`) are the short form of the same content: `LocalizationTests.EveryHelpButtonHasItsText`
   / `EveryHelpTextHasAButton` keep every «?» backed by uk + en text and every help text reachable (a page whose
   view-model name differs from its help prefix overrides `HelpKeyPrefix`). `PluginDocsTests` keeps every public SDK

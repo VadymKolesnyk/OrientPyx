@@ -46,6 +46,9 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - javascripts/download.js
+
 # Generated pages: «Довідник екранів» from the app's Help.* texts, «Що нового» from GitHub Releases.
 hooks:
   - hooks.py
@@ -80,6 +83,9 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 validation:
   omitted_files: warn
@@ -89,6 +95,7 @@ validation:
 
 nav:
   - Головна: index.md
+  - Завантажити: download.md
   - Початок роботи:
       - start/install.md
       - start/quick-start.md

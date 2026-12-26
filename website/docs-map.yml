@@ -4,6 +4,9 @@
 # that is listed once too often costs a re-read; a page that is missing goes stale. Screens («Довідник екранів»)
 # and screenshots are regenerated on every build and need no entry here.
 pages:
+  download.md:
+    - build/installer/*
+    - .github/workflows/release-*.yml
   start/install.md:
     - build/*
     - .github/workflows/release-*

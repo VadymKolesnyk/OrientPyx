@@ -5,20 +5,12 @@ OrientPyx безкоштовна і працює на Windows та macOS. Ця �
 
 ## Що завантажити {#download}
 
-Усі файли лежать на сторінці [останнього випуску на GitHub](https://github.com/VadymKolesnyk/OrientPyx/releases/latest).
-Завантажуйте програму лише звідти. Встановлювати .NET чи щось інше окремо не потрібно: усе потрібне вже є в пакеті.
+Відкрийте сторінку завантажень і виберіть свою систему. Завантажуйте програму лише звідти. Встановлювати .NET чи щось інше окремо не потрібно.
 
-| Комп'ютер | Інсталятор (рекомендовано) | Портативна версія |
-|---|---|---|
-| Windows 10/11, 64-розрядна | [OrientPyx-win-Installer.exe](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-win-Installer.exe) — з вибором папки, або [OrientPyx-win-Setup.exe](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-win-Setup.exe) — без запитань | [OrientPyx-win-Portable.zip](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-win-Portable.zip) |
-| Mac з процесором Apple (M1, M2, …) | [OrientPyx-osx-arm64-Setup.pkg](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-osx-arm64-Setup.pkg) | [OrientPyx-osx-arm64-Portable.zip](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-osx-arm64-Portable.zip) |
-| Mac з процесором Intel | [OrientPyx-osx-x64-Setup.pkg](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-osx-x64-Setup.pkg) | [OrientPyx-osx-x64-Portable.zip](https://github.com/VadymKolesnyk/OrientPyx/releases/latest/download/OrientPyx-osx-x64-Portable.zip) |
+[Завантажити OrientPyx](../download.md){ .md-button .md-button--primary }
 
-!!! tip "Який у мене Mac?"
-    Меню Apple → «Про цей Mac». Якщо в рядку «Чип» написано Apple M…, беріть `arm64`. Якщо там рядок
-    «Процесор» з Intel, беріть `x64`.
-
-[Усі файли випуску](https://github.com/VadymKolesnyk/OrientPyx/releases/latest){ .md-button }
+- **Інсталятор** — рекомендовано: ярлики, архіви `.opyx` відкриваються подвійним клацанням.
+- **Портативна версія** — zip-архів, який не треба встановлювати.
 
 ## Встановлення на Windows {#windows}
 
@@ -36,7 +28,7 @@ OrientPyx безкоштовна і працює на Windows та macOS. Ця �
 
 !!! warning "Попередження Windows SmartScreen"
     Для програми нового видавця Windows може показати синє вікно SmartScreen про те, що вона захистила комп'ютер
-    (англійською — «Windows protected your PC»). Якщо файл завантажено зі сторінки випуску на GitHub, натисніть
+    (англійською — «Windows protected your PC»). Якщо файл завантажено з [нашої сторінки](../download.md), натисніть
     посилання з додатковими відомостями (More info), а потім кнопку запуску (Run anyway). Точні написи залежать від
     мови й версії Windows.
 
