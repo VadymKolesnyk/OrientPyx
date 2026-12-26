@@ -124,7 +124,7 @@ dropped by migration `TeamEntity`: each rogaine day's names became teams per (da
 runners in no rogaine group went to the additional field `team-text` «Команда (текст)»). `RogaineStrategy.Rank` is
 unchanged — it groups by `TeamMemberEntry.TeamId` (`(GroupId, TeamId)`) instead of the name; a runner on no team is
 out of competition. Every consumer keys a rogaine team by `TeamId` (protocol `ResultProtocolRow.TeamId`, winners,
-IOF patrols, MOP, team standings, readiness `MixedScoringTeam`) and names it by the team's name.
+IOF patrols (an EntryList / StartList team with everyone on leg 1 + `LegOrder` is read back as a rogaine team), MOP, team standings, readiness `MixedScoringTeam`) and names it by the team's name.
 - **Legless everywhere**: `TeamPlacement.HasLegs` / `RelayGroupSettings.HasLegs` / `TeamRow.HasLegs` (= `LegCount > 0`)
   — no «Етап» column, no «Номер етапу», never «неповна», no draw by team (members are drawn alone), no relay-day switch
   offer. `PlaceTeamRunnerAsync` with `Leg` null joins a legless team (`JoinTeamAsync`); a leg is `LegOutOfRange`.

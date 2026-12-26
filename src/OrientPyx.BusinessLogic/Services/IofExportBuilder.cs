@@ -79,7 +79,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             ? IofResultListStatus.Complete
             : IofResultListStatus.Snapshot;
         return new IofResultList(
-            new IofDocumentHeader(options.Creator, IofClock.Truncate(options.CreateTime)),
+            Header(options),
             Event(data, options),
             status,
             classes.All
@@ -100,11 +100,11 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
         foreach (var row in OrderedByPlace(group.Rows))
         {
             var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
-            var result = PersonResult(day, info, group.Name, row, runner, race, leader) with
+            var result = PersonResult(options, day, info, group.Name, row, runner, race, leader) with
             {
                 Overall = totals.GetValueOrDefault(TotalKey(day.Race.DayId, row.ParticipantId, group.Name))
             };
-            cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
+            cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                 Organisation(row.ClubName, row.RegionName, options), result);
         }
     }
@@ -131,14 +131,14 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             {
                 var row = members[i];
                 var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
-                var result = PersonResult(day, info, group.Name, row, runner, race, leader: null, teamScores: false) with
+                var result = PersonResult(options, day, info, group.Name, row, runner, race, leader: null, teamScores: false) with
                 {
                     Leg = 1,
                     LegOrder = i + 1,
                     Overall = overall
                 };
                 memberResults.Add(new IofTeamMemberResult(
-                    Person(row.FullName, row.BirthDate, runner, options),
+                    Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                     Organisation(row.ClubName, row.RegionName, options),
                     result));
             }
@@ -151,10 +151,10 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                      .OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
         {
             var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
-            var result = PersonResult(day, info, group.Name, row, runner, race, leader: null);
+            var result = PersonResult(options, day, info, group.Name, row, runner, race, leader: null);
             if (result.Status == IofResultStatus.OK)
                 result = result with { Status = IofResultStatus.NotCompeting, Position = null };
-            cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
+            cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                 Organisation(row.ClubName, row.RegionName, options), result);
         }
     }
@@ -240,9 +240,9 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                     : new IofOverallResult(total, standing.TimeBehindSeconds, standing.Position, standing.Status, []);
 
                 members.Add(new IofTeamMemberResult(
-                    Person(row.FullName, row.BirthDate, runner, options),
+                    Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                     Organisation(row.ClubName, row.RegionName, options),
-                    LegResult(day, group, info, row, runner, race) with
+                    LegResult(options, day, group, info, row, runner, race) with
                     {
                         Leg = leg.Leg,
                         LegRanks = ranks.GetValueOrDefault(row.ParticipantId) ?? [],
@@ -285,11 +285,11 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             {
                 var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
                 var rank = ranks.GetValueOrDefault(row.ParticipantId)?.FirstOrDefault();
-                var result = LegResult(day, group, info, row, runner, race);
+                var result = LegResult(options, day, group, info, row, runner, race);
                 result = result.Status == IofResultStatus.OK && team.Result is { OutOfCompetition: true }
                     ? result with { Status = IofResultStatus.NotCompeting }
                     : result with { Position = rank?.Position, TimeBehindSeconds = rank?.TimeBehindSeconds };
-                cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
+                cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                     Organisation(row.ClubName, row.RegionName, options), result);
             }
         }
@@ -299,7 +299,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
 
     // One relay leg as run: the leg's start, finish, time, status, points, course, splits (from the leg start) and chip.
     private static IofRaceResult LegResult(
-        IofDayExport day, ResultProtocolGroup group, IofClassInfo info, ResultProtocolRow row, IofRunnerData? runner, int? race)
+        IofExportOptions options, IofDayExport day, ResultProtocolGroup group, IofClassInfo info, ResultProtocolRow row, IofRunnerData? runner, int? race)
     {
         var r = row.Result;
         var lr = r.Leg;
@@ -320,7 +320,8 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             Scores = Points(r),
             Course = RunnerCourse(runner, group.Name),
             Splits = IofSplitList.From(runner?.Splits, info.UsesScore),
-            Chip = Chip(runner)
+            Chip = Chip(runner),
+            Extensions = ResultExtensions(day, r, lr?.LegTime, lr?.AdjustedTime, options)
         };
     }
 
@@ -332,10 +333,10 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                      .OrderBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
         {
             var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
-            var result = PersonResult(day, info, group.Name, row, runner, race, leader: null);
+            var result = PersonResult(options, day, info, group.Name, row, runner, race, leader: null);
             if (result.Status == IofResultStatus.OK)
                 result = result with { Status = IofResultStatus.NotCompeting, Position = null };
-            cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
+            cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                 Organisation(row.ClubName, row.RegionName, options), result);
         }
     }
@@ -433,7 +434,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
 
     // One runner's own race result (individual, patrol member, relay runner off a team).
     private static IofRaceResult PersonResult(
-        IofDayExport day, IofClassInfo info, string groupName, ResultProtocolRow row, IofRunnerData? runner,
+        IofExportOptions options, IofDayExport day, IofClassInfo info, string groupName, ResultProtocolRow row, IofRunnerData? runner,
         int? race, TimeSpan? leader, bool teamScores = true)
     {
         var r = row.Result;
@@ -482,7 +483,8 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             Scores = scores,
             Course = RunnerCourse(runner, groupName),
             Splits = IofSplitList.From(runner?.Splits, info.UsesScore),
-            Chip = Chip(runner)
+            Chip = Chip(runner),
+            Extensions = ResultExtensions(day, r, r.ResultTime, r.AdjustedTime, options)
         };
     }
 
@@ -587,7 +589,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                                 var row = l.Runner!;
                                 var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
                                 return new IofTeamMemberStart(
-                                    Person(row.FullName, row.BirthDate, runner, options),
+                                    Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                                     Organisation(row.ClubName, row.RegionName, options),
                                     new IofRaceStart
                                     {
@@ -624,7 +626,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                         {
                             var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
                             return new IofTeamMemberStart(
-                                Person(row.FullName, row.BirthDate, runner, options),
+                                Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                                 Organisation(row.ClubName, row.RegionName, options),
                                 StartOf(day, row, runner, race, group.Name) with { Leg = 1, LegOrder = i + 1 });
                         }).ToList();
@@ -644,7 +646,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
                              .ThenBy(r => r.FullName, StringComparer.CurrentCultureIgnoreCase))
                 {
                     var runner = day.Runners.GetValueOrDefault(row.ParticipantId);
-                    cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, runner, options),
+                    cls.AddPerson(row.ParticipantId, Person(row.FullName, row.BirthDate, row.ClubName, row.RegionName, runner, options),
                         Organisation(row.ClubName, row.RegionName, options),
                         StartOf(day, row, runner, race, group.Name));
                 }
@@ -652,7 +654,7 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
         }
 
         return new IofStartList(
-            new IofDocumentHeader(options.Creator, IofClock.Truncate(options.CreateTime)),
+            Header(options),
             Event(data, options),
             classes.All
                 .Where(c => c.Persons.Count > 0 || c.Teams.Count > 0)
@@ -725,7 +727,8 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             course.ControlCount);
     }
 
-    private static IofPerson Person(string fullName, DateTimeOffset? birthDate, IofRunnerData? runner, IofExportOptions options)
+    private static IofPerson Person(
+        string fullName, DateTimeOffset? birthDate, string club, string region, IofRunnerData? runner, IofExportOptions options)
     {
         var (family, given) = IofNames.Split(fullName);
         return new IofPerson(
@@ -733,7 +736,10 @@ public sealed partial class IofExportBuilder : IIofExportBuilder
             given,
             options.IncludeBirthDates && birthDate is { } bd ? DateOnly.FromDateTime(bd.Date) : null,
             Blank(runner?.FsouCode),
-            runner?.Sex);
+            runner?.Sex)
+        {
+            Extensions = PersonExtensions(club, region, runner, options)
+        };
     }
 
     // The runner's single organisation: club or region per the option, the other one when that is blank.

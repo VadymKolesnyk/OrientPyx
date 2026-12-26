@@ -2445,6 +2445,9 @@ public sealed partial class EventStore : IEventStore
         var byPerson = currentDayOnly
             ? new Dictionary<int, Participant>()
             : ImportPersonMatch.ByNameAndYear(data.Participants, existingParticipants, clubs.ToDictionary(c => c.Id, c => c.Name));
+        // A person entered by several rows (another group on another day) is added once.
+        var repeatedRows = ImportPersonMatch.RepeatedRows(data.Participants);
+        var rowParticipants = new Dictionary<int, Participant>();
         var linksByParticipant = existingLinks
             .GroupBy(l => l.ParticipantId)
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -2518,6 +2521,10 @@ public sealed partial class EventStore : IEventStore
                     samePerson.FsouCode = code;
                     byFsouCode.TryAdd(code, samePerson);
                 }
+            }
+            else if (repeatedRows.TryGetValue(rowIndex, out var firstRow) && rowParticipants.TryGetValue(firstRow, out var entered))
+            {
+                participant = entered;
             }
 
             // The payment cell may simply be absent from the file (an unmapped CSV column, a blank cell);
@@ -2609,6 +2616,9 @@ public sealed partial class EventStore : IEventStore
                 updated++;
             }
 
+            // The row the later ones of the same person look up (a left-out first row is taken over by the next).
+            rowParticipants.TryAdd(repeatedRows.GetValueOrDefault(rowIndex, rowIndex), participant);
+
             // The system fields «Стать» / «№ команди» / «ФСТ» (participant columns): read from the file's own element (UOF
             // <Pol> / <RelayLeg> / <FST>, IOF sex) or from a mapped column (CSV «field.gender»). The same rule as an additional
             // field: a blank never clears, a day-scoped import fills a blank but does not rewrite an existing athlete's value.
@@ -2648,7 +2658,9 @@ public sealed partial class EventStore : IEventStore
                 }
             }
 
-            var priorLinks = linksByParticipant.TryGetValue(participant.Id, out var l) ? l : [];
+            // Kept for the person's later rows, a new participant's too.
+            if (!linksByParticipant.TryGetValue(participant.Id, out var priorLinks))
+                linksByParticipant[participant.Id] = priorLinks = [];
 
             // Current-day-only mode ignores the file's day info and enters the athlete on the target day.
             // Otherwise: a participant the file lists for no day (empty/blank ProgEvent) is entered on

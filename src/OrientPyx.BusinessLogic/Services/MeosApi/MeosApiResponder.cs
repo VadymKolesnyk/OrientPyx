@@ -190,6 +190,7 @@ public sealed class MeosApiResponder(
                 {
                     Groups = groups,
                     LegLabel = texts.LegLabel,
+                    Text = texts.Text,
                 });
         });
     }

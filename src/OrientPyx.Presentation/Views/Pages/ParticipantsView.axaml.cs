@@ -477,6 +477,13 @@ public partial class ParticipantsView : UserControl
         _ = ExportAsync();
     }
 
+    // The entries as IOF XML: the export page with its own options.
+    private void OnExportEntriesClick(object? sender, RoutedEventArgs e)
+    {
+        CloseContainingFlyout(sender);
+        _vm?.OpenEntriesExport();
+    }
+
     // Export the participant statement («відомість») to Word: open the configurable preview modal off the
     // active table's current view (visible rows + applied filters). The VM/flow owns the rest.
     private void OnExportStatementClick(object? sender, RoutedEventArgs e)

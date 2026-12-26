@@ -4,7 +4,11 @@ namespace OrientPyx.BusinessLogic.Models;
 // elements; the writer (DataAccess) only serialises it, in the element order of IOF.xsd. Times are whole seconds.
 
 /// <summary>The message header: who made the file and when (<c>creator</c> / <c>createTime</c>).</summary>
-public sealed record IofDocumentHeader(string Creator, DateTimeOffset CreateTime);
+public sealed record IofDocumentHeader(string Creator, DateTimeOffset CreateTime)
+{
+    /// <summary>The file carries <see cref="IofExtension"/>s: their namespace is declared on the root.</summary>
+    public bool HasExtensions { get; init; }
+}
 
 /// <summary><c>&lt;Event&gt;</c>: name, start date (and end date for several races), organiser, the races of a
 /// multi-day file (empty for one day).</summary>
@@ -52,7 +56,11 @@ public enum IofSplitStatus
 
 /// <summary><c>&lt;Person&gt;</c>: family + given name (both required by the schema), birth date, the FSOU code as
 /// <c>&lt;Id type="FSOU"&gt;</c>.</summary>
-public sealed record IofPerson(string Family, string Given, DateOnly? BirthDate, string? FsouId, Enums.Sex? Sex = null);
+public sealed record IofPerson(string Family, string Given, DateOnly? BirthDate, string? FsouId, Enums.Sex? Sex = null)
+{
+    /// <summary>The person's <c>ua:</c> elements; empty = no <c>Extensions</c>.</summary>
+    public IReadOnlyList<IofExtension> Extensions { get; init; } = [];
+}
 
 /// <summary>
 /// <c>&lt;Organisation&gt;</c>: its type, a stable numeric <c>Id</c> (MeOS imports a runner's club only with one), the name and
@@ -114,6 +122,9 @@ public sealed record IofRaceResult
     public IofSimpleCourse? Course { get; init; }
     public IReadOnlyList<IofSplit> Splits { get; init; } = [];
     public string? Chip { get; init; }
+
+    /// <summary>The result's <c>ua:</c> elements; empty = no <c>Extensions</c>.</summary>
+    public IReadOnlyList<IofExtension> Extensions { get; init; } = [];
 }
 
 /// <summary><c>&lt;ResultList&gt;</c>.</summary>
@@ -168,3 +179,26 @@ public sealed record IofTeamStart(
 
 /// <summary><c>&lt;TeamMemberStart&gt;</c>.</summary>
 public sealed record IofTeamMemberStart(IofPerson Person, IofOrganisation? Organisation, IofRaceStart Start);
+
+/// <summary><c>&lt;EntryList&gt;</c>.</summary>
+public sealed record IofEntryList(
+    IofDocumentHeader Header, IofEvent Event, IReadOnlyList<IofTeamEntry> Teams, IReadOnlyList<IofPersonEntry> Persons);
+
+/// <summary><c>&lt;PersonEntry&gt;</c>: one person in one class with one chip; <see cref="RaceNumbers"/> — the days it is for
+/// (empty in a file of one day). A person entered differently on other days has an entry for each.</summary>
+public sealed record IofPersonEntry(
+    IofPerson Person, IofOrganisation? Organisation, string? Chip, string? ClassName, IReadOnlyList<int> RaceNumbers,
+    IofAssignedFee? Fee, DateTimeOffset? EntryTime);
+
+/// <summary><c>&lt;TeamEntry&gt;</c>: a relay team or a rogaine patrol of one day.</summary>
+public sealed record IofTeamEntry(
+    string Name, IofOrganisation? Organisation, IReadOnlyList<IofTeamEntryPerson> Members, string? ClassName, int? RaceNumber);
+
+/// <summary><c>&lt;TeamEntryPerson&gt;</c>: a relay runner on their leg (null = none yet), a patrol member on leg 1 with a
+/// <see cref="LegOrder"/>.</summary>
+public sealed record IofTeamEntryPerson(
+    IofPerson Person, IofOrganisation? Organisation, int? Leg, int? LegOrder, string? Chip, IofAssignedFee? Fee);
+
+/// <summary><c>&lt;AssignedFee&gt;</c>: the fee's name (required), whether it is the raised one (<c>Fee/@type="Late"</c>) and
+/// the amount paid.</summary>
+public sealed record IofAssignedFee(string Name, bool Late, decimal? Paid);

@@ -164,7 +164,11 @@ public sealed class ExportTools(McpContext ctx) : IMcpToolHandler
                 // One day, every group, the options the page saved — the page's own recipe.
                 var listKind = kind == "iof_results" ? IofListKind.ResultList : IofListKind.StartList;
                 return await ctx.Get<IIofExportService>().BuildAsync(
-                    new IofExportRequest(listKind, [day.Id], ctx.Ui.Text("Header.Day")) { LegLabel = ctx.Ui.Text("IofExport.LegLabel") },
+                    new IofExportRequest(listKind, [day.Id], ctx.Ui.Text("Header.Day"))
+                    {
+                        LegLabel = ctx.Ui.Text("IofExport.LegLabel"),
+                        Text = key => ctx.Ui.Text(key)
+                    },
                     ct);
             }
             case "statement":

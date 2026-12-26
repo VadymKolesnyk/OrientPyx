@@ -348,6 +348,31 @@ public sealed class IofMeosParityTests
         Assert.Equal([T(10, 5), T(11, 30)], row.Days.OrderBy(d => d.DayNumber).Select(d => d.StartTime!.Value));
     }
 
+    [Theory]
+    [InlineData("2026-07-12T10:00:00+03:00", "10:00")]
+    [InlineData("2026-07-12T10:00:00+01:00", "10:00")]                     // another zone: still the file's clock
+    [InlineData("2026-07-12T10:00:00", "10:00")]
+    [InlineData("2026-07-12T07:00:00Z", "10:00")]                          // summer time
+    [InlineData("2026-01-12T08:00:00Z", "10:00")]                          // winter time
+    [InlineData("2026-07-12T22:30:00Z", "01:30")]                          // past midnight
+    public void StartTime_OnlyAUtcOneBecomesLocal(string text, string clock)
+    {
+        var kyiv = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kiev");
+        Assert.Equal(TimeSpan.Parse(clock), IofDateTimeText.Clock(text, kyiv));
+    }
+
+    [Fact]
+    public void StartList_AUtcStart_IsReadInTheComputersZone()
+    {
+        var data = new UofXmlParser().Parse("""
+            <StartList xmlns="http://www.orienteering.org/datastandard/3.0" iofVersion="3.0"><ClassStart><Class><Name>Ч21</Name></Class>
+              <PersonStart><Person><Name><Family>Коваль</Family><Given>Олег</Given></Name></Person><Start><StartTime>2026-07-12T07:00:00Z</StartTime></Start></PersonStart>
+            </ClassStart></StartList>
+            """);
+        var local = new DateTimeOffset(2026, 7, 12, 7, 0, 0, TimeSpan.Zero).ToLocalTime().TimeOfDay;
+        Assert.Equal(local, Assert.Single(data.Participants).StartTime);
+    }
+
     // ---- the person-id issuer (plan §1.5)
 
     private const string TwoIssuers = """
@@ -366,7 +391,10 @@ public sealed class IofMeosParityTests
         var types = IofPersonIds.Types(data);
         Assert.Equal([("FSOU", 1), ("IOF", 2)], types.Select(t => (t.Type, t.Count)));
         Assert.Equal("FSOU", IofPersonIds.DefaultType(types));
-        Assert.Same(data, IofPersonIds.MatchBy(data, "FSOU"));
+        Assert.True(IofPersonIds.NeedsChoice(data));
+        // The second runner's only id is taken whatever its type — as read and with any issuer chosen.
+        Assert.Equal(["F1", "600"], data.Participants.Select(p => p.FsouCode));
+        Assert.Equal(["F1", "600"], IofPersonIds.MatchBy(data, "FSOU").Participants.Select(p => p.FsouCode));
 
         var byIof = IofPersonIds.MatchBy(data, "IOF");
         Assert.Equal(["500", "600"], byIof.Participants.Select(p => p.FsouCode));
@@ -381,6 +409,34 @@ public sealed class IofMeosParityTests
         Assert.Equal(2, roster.Count);
         Assert.Contains(roster, r => r.FsouCode == "500");
         Assert.Contains(roster, r => r.FullName == "Коваль Олег" && r.FsouCode == "600");
+    }
+
+    [Theory]
+    [InlineData("EntryList")]
+    [InlineData("ResultList")]
+    public void PersonIds_TheOnlyOneIsTakenWhateverItsType_SeveralLeaveAChoice(string root)
+    {
+        string Person(string ids, string family)
+        {
+            var person = $"<Person>{ids}<Name><Family>{family}</Family><Given>Іван</Given></Name></Person>";
+            return root == "EntryList"
+                ? $"<PersonEntry>{person}<Class><Name>Ч21</Name></Class></PersonEntry>"
+                : $"<ClassResult><Class><Name>Ч21</Name></Class><PersonResult>{person}<Result><Status>OK</Status></Result></PersonResult></ClassResult>";
+        }
+        UofParticipantData Read(params string[] ids) => new UofXmlParser().Parse(
+            $"<{root} xmlns=\"http://www.orienteering.org/datastandard/3.0\" iofVersion=\"3.0\">"
+            + string.Concat(ids.Select((id, i) => Person(id, "Бігун" + i))) + $"</{root}>");
+
+        var single = Read("<Id>1</Id>", "<Id type=\"IOF\">2</Id>", "<Id type=\"Eventor\">3</Id>", "<Id type=\"IOF\"></Id>");
+        Assert.False(IofPersonIds.NeedsChoice(single));
+        Assert.Equal(["1", "2", "3", ""], single.Participants.Select(p => p.FsouCode));
+
+        // An id without a type is a choice too.
+        var several = Read("<Id>1</Id><Id type=\"IOF\">2</Id>", "<Id type=\"Eventor\">3</Id>");
+        Assert.True(IofPersonIds.NeedsChoice(several));
+        Assert.Equal(["", "3"], several.Participants.Select(p => p.FsouCode));
+        Assert.Equal(["1", "3"], IofPersonIds.MatchBy(several, "").Participants.Select(p => p.FsouCode));
+        Assert.Equal(["2", "3"], IofPersonIds.MatchBy(several, "IOF").Participants.Select(p => p.FsouCode));
     }
 
     // ---- ClassList and OrganisationList (plan §1.6–1.7)

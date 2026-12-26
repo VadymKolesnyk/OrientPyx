@@ -5266,6 +5266,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         if (CurrentEvent is null)
             return default;
 
+        // A person the file enters once per day (another group, another chip) comes into this one day by its own row.
+        if (scope.Mode == ParticipantImportMode.CurrentDayOnly
+            && ImportPersonMatch.OtherDayRows(data.Participants, scope.TargetDayNumber) is { Count: > 0 } otherDays)
+            scope = scope.WithExcludedRows(scope.ExcludedRows.Concat(otherDays).ToHashSet());
+
         // An import rewrites the roster of whole days at once, so every day it touches must be open:
         // the current one when importing into a single day, all existing ones otherwise.
         if (scope.Mode == ParticipantImportMode.AllDays)
@@ -5600,7 +5605,8 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
 
         // Which rows the link field already attaches to an existing athlete (mirrors the store's matching),
         // and which athletes are taken that way — those are never offered as a merge target for another row.
-        var matchedRows = new HashSet<int>();
+        // Another day's row of a person who has one for this day is not imported at all.
+        var matchedRows = ImportPersonMatch.OtherDayRows(data.Participants, scope.TargetDayNumber).ToHashSet();
         var claimed = new HashSet<Guid>();
         for (var i = 0; i < data.Participants.Count; i++)
         {

@@ -9,6 +9,54 @@ namespace OrientPyx.BusinessLogic.Models;
 /// </summary>
 public static class ImportPersonMatch
 {
+    /// <summary>
+    /// Row index → the first row of the same person, for a file that enters a person several times: another group or chip on
+    /// another day (IOF <c>PersonEntry</c> has no class or chip per race). The same person = the same code, or — neither row
+    /// having one — the same name with the same birth date (without dates: the same club and region); and the rows name
+    /// their days, no day twice. Rows that overlap are left to the preview, which points them out.
+    /// </summary>
+    public static IReadOnlyDictionary<int, int> RepeatedRows(IReadOnlyList<UofParticipant> rows)
+    {
+        var result = new Dictionary<int, int>();
+        var people = new Dictionary<string, List<(int First, HashSet<int> Days)>>(StringComparer.Ordinal);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var name = ParticipantNameKey.Of(row.FullName);
+            var code = row.FsouCode.Trim();
+            if (row.DayNumbers.Count == 0 || (code.Length == 0 && name.Length == 0))
+                continue;
+            var key = code.Length > 0 ? "code|" + TextKey.Of(code)
+                : row.BirthDate is { } born ? $"born|{name}|{born:yyyy-MM-dd}"
+                : $"from|{name}|{TextKey.Of(row.Club.Trim())}|{TextKey.Of(row.Region.Trim())}";
+            if (!people.TryGetValue(key, out var same))
+                people[key] = same = [];
+            var index = same.FindIndex(p => !p.Days.Overlaps(row.DayNumbers));
+            if (index < 0)
+            {
+                same.Add((i, row.DayNumbers.ToHashSet()));
+                continue;
+            }
+            same[index].Days.UnionWith(row.DayNumbers);
+            result[i] = same[index].First;
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// An import into one day of a file that enters a person several times: the rows of theirs for other days, when one is for
+    /// that day — they would put the runner into another day's group.
+    /// </summary>
+    public static IReadOnlyCollection<int> OtherDayRows(IReadOnlyList<UofParticipant> rows, int dayNumber)
+    {
+        var repeated = RepeatedRows(rows);
+        return repeated.GroupBy(r => r.Value, r => r.Key)
+            .Select(g => g.Append(g.Key).ToList())
+            .Where(own => own.Any(i => rows[i].DayNumbers.Contains(dayNumber)))
+            .SelectMany(own => own.Where(i => !rows[i].DayNumbers.Contains(dayNumber)))
+            .ToList();
+    }
+
     /// <summary>Row index → the athlete recognised by name and birth year (rows found by code are not here).</summary>
     public static IReadOnlyDictionary<int, Participant> ByNameAndYear(
         IReadOnlyList<UofParticipant> rows, IReadOnlyList<Participant> participants, IReadOnlyDictionary<Guid, string> clubs)
@@ -27,10 +75,17 @@ public static class ImportPersonMatch
         Participant? OfCode(UofParticipant row) =>
             row.FsouCode.Trim() is { Length: > 0 } code ? byCode.GetValueOrDefault(code) : null;
 
+        var repeated = RepeatedRows(rows);
         var taken = rows.Select(OfCode).OfType<Participant>().Select(p => p.Id).ToHashSet();
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
+            // Another entry of someone already recognised (their other days).
+            if (repeated.TryGetValue(i, out var first) && result.TryGetValue(first, out var same))
+            {
+                result[i] = same;
+                continue;
+            }
             if (row.BirthDate is not { } born || OfCode(row) is not null)
                 continue;
             var hasCode = row.FsouCode.Trim().Length > 0;

@@ -12,5 +12,7 @@ public interface IIofXmlWriter
 
     byte[] Write(IofStartList list);
 
+    byte[] Write(IofEntryList list);
+
     byte[] Write(IofCourseDataDocument document);
 }

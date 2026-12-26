@@ -52,7 +52,7 @@ public sealed class AutoExportService(
     private async Task<AutoExportFileResult> WriteAsync(AutoExportRun run, AutoExportSettings settings, IofListKind kind,
         IReadOnlyList<Guid> dayIds, CancellationToken ct)
     {
-        var content = await iof.BuildAsync(new IofExportRequest(kind, dayIds, run.DayLabel) { LegLabel = run.LegLabel }, ct);
+        var content = await iof.BuildAsync(new IofExportRequest(kind, dayIds, run.DayLabel) { LegLabel = run.LegLabel, Text = run.Text }, ct);
         return await writer.WriteAsync(settings.Folder, settings.FileName(kind), content, ct);
     }
 

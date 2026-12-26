@@ -25,6 +25,9 @@ public sealed record MeosApiServerOptions(int Port, bool LanAccess, string Passw
 /// </summary>
 public sealed record MeosApiTexts(string DayLabel, string LegLabel, IReadOnlyDictionary<string, string> Index)
 {
+    /// <summary>A localization key → its text (plugin column labels); null = no labels.</summary>
+    public Func<string, string>? Text { get; init; }
+
     /// <summary>The captions of the index page.</summary>
     public static readonly IReadOnlyList<string> IndexKeys =
     [

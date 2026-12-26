@@ -29,7 +29,10 @@ public sealed record ImportField(CustomField Field, FieldImport? Import, string?
         return null;
     }
 
-    private static readonly string[] TypedPrefixes = ["Contact:", "Service:"];
+    /// <summary>The prefix of a value the file itself names an additional field (IOF <c>ua:Field</c>): «Field:Email».</summary>
+    internal const string FilePrefix = "Field:";
+
+    private static readonly string[] TypedPrefixes = ["Contact:", "Service:", FilePrefix];
 
     /// <summary>A value as written in a file → the value to store: the plugin's translation, else the value itself.</summary>
     public string Translate(string? value) => Import?.Translate(value) ?? (value ?? string.Empty).Trim();
@@ -40,7 +43,7 @@ public sealed record ImportField(CustomField Field, FieldImport? Import, string?
     {
         foreach (var (name, value) in participant.Raw)
             if (value.Trim().Length > 0 && Matches(name))
-                return (name, value.Trim());
+                return (name.StartsWith(FilePrefix, StringComparison.Ordinal) ? name[FilePrefix.Length..] : name, value.Trim());
         return null;
     }
 }

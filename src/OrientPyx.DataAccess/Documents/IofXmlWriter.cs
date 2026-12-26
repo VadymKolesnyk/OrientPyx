@@ -45,6 +45,22 @@ public sealed class IofXmlWriter : IIofXmlWriter
         });
     }
 
+    public byte[] Write(IofEntryList list)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        return Document(w =>
+        {
+            w.WriteStartElement("EntryList", Ns);
+            Header(w, list.Header);
+            Event(w, list.Event);
+            foreach (var team in list.Teams)
+                TeamEntry(w, team);
+            foreach (var person in list.Persons)
+                PersonEntry(w, person);
+            w.WriteEndElement();
+        });
+    }
+
     public byte[] Write(IofCourseDataDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -194,6 +210,8 @@ public sealed class IofXmlWriter : IIofXmlWriter
         w.WriteAttributeString("createTime", DateTime(header.CreateTime));
         if (header.Creator.Trim().Length > 0)
             w.WriteAttributeString("creator", header.Creator.Trim());
+        if (header.HasExtensions)
+            w.WriteAttributeString("xmlns", IofExtensions.Prefix, null, IofExtensions.Namespace);
     }
 
     // Event: Id?, Name, StartTime?, EndTime?, …, Organiser*, Official*, Class*, Race*.
@@ -333,6 +351,7 @@ public sealed class IofXmlWriter : IIofXmlWriter
             w.WriteEndElement();
         }
         OptionalText(w, "ControlCard", r.Chip);
+        Extensions(w, r.Extensions);
         w.WriteEndElement();
     }
 
@@ -440,6 +459,84 @@ public sealed class IofXmlWriter : IIofXmlWriter
         w.WriteEndElement();
         if (person.BirthDate is { } birth)
             Text(w, "BirthDate", Date(birth));
+        Extensions(w, person.Extensions);
+        w.WriteEndElement();
+    }
+
+    // Extensions: always the last child; OrientPyx's own elements in their namespace.
+    private static void Extensions(XmlWriter w, IReadOnlyList<IofExtension> extensions)
+    {
+        if (extensions.Count == 0)
+            return;
+        w.WriteStartElement("Extensions", Ns);
+        foreach (var extension in extensions)
+        {
+            w.WriteStartElement(IofExtensions.Prefix, extension.Name, IofExtensions.Namespace);
+            foreach (var (name, value) in extension.Attributes)
+                w.WriteAttributeString(name, value);
+            w.WriteString(extension.Value);
+            w.WriteEndElement();
+        }
+        w.WriteEndElement();
+    }
+
+    // TeamEntry: Id?, Name, Organisation*, TeamEntryPerson*, Class*, Race*, AssignedFee*, …
+    private static void TeamEntry(XmlWriter w, IofTeamEntry team)
+    {
+        w.WriteStartElement("TeamEntry", Ns);
+        Text(w, "Name", team.Name);
+        Organisation(w, team.Organisation);
+        foreach (var member in team.Members)
+        {
+            // TeamEntryPerson: Person?, Organisation?, Leg?, LegOrder?, ControlCard*, Score*, AssignedFee*, Extensions?.
+            w.WriteStartElement("TeamEntryPerson", Ns);
+            Person(w, member.Person);
+            Organisation(w, member.Organisation);
+            if (member.Leg is { } leg)
+                Text(w, "Leg", Int(leg));
+            if (member.LegOrder is { } order)
+                Text(w, "LegOrder", Int(order));
+            OptionalText(w, "ControlCard", member.Chip);
+            AssignedFee(w, member.Fee);
+            w.WriteEndElement();
+        }
+        if (team.ClassName is { } name)
+            Class(w, name);
+        if (team.RaceNumber is { } race)
+            Text(w, "Race", Int(race));
+        w.WriteEndElement();
+    }
+
+    // PersonEntry: Id?, Person, Organisation?, ControlCard*, Score*, Class*, RaceNumber*, AssignedFee*, …, EntryTime?.
+    private static void PersonEntry(XmlWriter w, IofPersonEntry entry)
+    {
+        w.WriteStartElement("PersonEntry", Ns);
+        Person(w, entry.Person);
+        Organisation(w, entry.Organisation);
+        OptionalText(w, "ControlCard", entry.Chip);
+        if (entry.ClassName is { } name)
+            Class(w, name);
+        foreach (var race in entry.RaceNumbers)
+            Text(w, "RaceNumber", Int(race));
+        AssignedFee(w, entry.Fee);
+        if (entry.EntryTime is { } time)
+            Text(w, "EntryTime", DateTime(time));
+        w.WriteEndElement();
+    }
+
+    // AssignedFee: Fee { @type, Name+ }, PaidAmount?.
+    private static void AssignedFee(XmlWriter w, IofAssignedFee? fee)
+    {
+        if (fee is null)
+            return;
+        w.WriteStartElement("AssignedFee", Ns);
+        w.WriteStartElement("Fee", Ns);
+        if (fee.Late)
+            w.WriteAttributeString("type", "Late");
+        Text(w, "Name", fee.Name);
+        w.WriteEndElement();
+        if (fee.Paid is { } paid)
+            Text(w, "PaidAmount", XmlConvert.ToString(paid));
         w.WriteEndElement();
     }
 

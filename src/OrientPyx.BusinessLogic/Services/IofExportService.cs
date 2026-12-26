@@ -38,10 +38,20 @@ public sealed class IofExportService(
             DateTimeOffset.Now,
             request.DayLabel,
             request.RelayLegsAsPersons ?? saved.RelayLegsAsPersons,
-            request.LegLabel ?? "етап");
-        return request.Kind == IofListKind.ResultList
-            ? writer.Write(builder.BuildResultList(data, options))
-            : writer.Write(builder.BuildStartList(data, options));
+            request.LegLabel ?? "етап")
+        {
+            Extensions = request.Extensions ?? saved.Extensions,
+            HiddenFields = request.HiddenFields ?? (saved.HiddenFields ?? []).ToHashSet(StringComparer.Ordinal),
+            Text = request.Text
+        };
+        if (request.FeeLabel is { Length: > 0 } fee)
+            options = options with { FeeLabel = fee };
+        return request.Kind switch
+        {
+            IofListKind.ResultList => writer.Write(builder.BuildResultList(data, options)),
+            IofListKind.EntryList => writer.Write(builder.BuildEntryList(data, options)),
+            _ => writer.Write(builder.BuildStartList(data, options))
+        };
     }
 
     public async Task<byte[]> BuildCourseDataAsync(Guid dayId, string dayLabel, CancellationToken cancellationToken = default)

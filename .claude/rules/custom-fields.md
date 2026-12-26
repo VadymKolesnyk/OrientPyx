@@ -44,6 +44,8 @@ record adds typed keys (`IofEntryListReader`): `Contact:<type>` (every contact o
 `Fee` (the assigned fee). `ImportField.Matches` also takes the part after `Contact:` / `Service:`, so a field named
 «EmailAddress» or «Прокат чипа» matches. The IOF fees go to «Оплата» / «Підвищений внесок» (`UofParticipant.Payment` /
 `PaysRaisedFee`, per race `Payments` / `RaisedFeeDays` → the day links in per-day payment mode), never to a field.
+An OrientPyx file's own fields (`ua:Field key label kind`) come as `Raw` keys `Field:<label>` / `Field:<key>` plus their definitions
+(`UofParticipantData.FileFields`): one the competition lacks is offered as «Створити додаткове поле…» and created by the import.
 Also from IOF: a chip per race (`Chips`, `ChipOn(day)`), a `ResultList` read like a `StartList` (runners only,
 `UofParticipantData.SourceKind` picks the window's message), and the `<Event>` header (`UofParticipantData.Event`) →
 `FillFromIofEventAsync` fills only an empty name / dates / day dates (a checkbox, applied after the import).

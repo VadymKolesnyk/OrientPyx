@@ -26,4 +26,16 @@ public sealed record IofExportRequest(IofListKind Kind, IReadOnlyList<Guid> DayI
 
     /// <summary>The localized «етап» of the per-leg class names («Ч21 — етап 2»); null = «етап».</summary>
     public string? LegLabel { get; init; }
+
+    /// <summary>The additional data (<see cref="IofExtensions"/>); null = the saved setting.</summary>
+    public bool? Extensions { get; init; }
+
+    /// <summary>The additional data left out (<see cref="IofExportSettings.HiddenFields"/>); null = the saved setting.</summary>
+    public IReadOnlySet<string>? HiddenFields { get; init; }
+
+    /// <summary>The localized name of the entry fee; null = «Стартовий внесок».</summary>
+    public string? FeeLabel { get; init; }
+
+    /// <summary>A localization key → its text (plugin column labels); null = no labels.</summary>
+    public Func<string, string>? Text { get; init; }
 }

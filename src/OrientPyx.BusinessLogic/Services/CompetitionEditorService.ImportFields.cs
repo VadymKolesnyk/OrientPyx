@@ -45,6 +45,20 @@ public sealed partial class CompetitionEditorService
         return fields;
     }
 
+    // The same plus the fields the file describes itself (IOF ua:Field) that none of them is.
+    private async Task<IReadOnlyList<ImportField>> GetImportFieldsAsync(UofParticipantData data, CancellationToken cancellationToken)
+    {
+        var known = await GetImportFieldsAsync(cancellationToken);
+        if (data.FileFields.Count == 0)
+            return known;
+        var fields = known.ToList();
+        var order = fields.Count == 0 ? 0 : fields.Max(f => f.Field.Order);
+        foreach (var field in data.FileFields)
+            if (!fields.Any(f => f.Matches(field.Label) || f.Matches(field.Key)))
+                fields.Add(new ImportField(field with { Order = ++order }, null, null, Exists: false));
+        return fields;
+    }
+
     public async Task<IReadOnlyList<ImportFileField>> GetImportFileFieldsAsync(
         UofParticipantData data, CancellationToken cancellationToken = default)
     {
@@ -54,7 +68,7 @@ public sealed partial class CompetitionEditorService
 
         var found = new List<ImportFileField>();
         // A system field is read by the parser itself (UOF <Pol>, IOF sex → UofParticipant.Sex), never offered here.
-        foreach (var field in (await GetImportFieldsAsync(cancellationToken)).Where(f => !f.Field.IsSystem))
+        foreach (var field in (await GetImportFieldsAsync(data, cancellationToken)).Where(f => !f.Field.IsSystem))
         {
             string? source = null;
             var count = 0;
@@ -77,7 +91,7 @@ public sealed partial class CompetitionEditorService
     private async Task<(UofParticipantData Data, IReadOnlyList<ImportField> Fields)> PrepareImportFieldsAsync(
         UofParticipantData data, CancellationToken cancellationToken)
     {
-        var fields = await GetImportFieldsAsync(cancellationToken);
+        var fields = await GetImportFieldsAsync(data, cancellationToken);
         var byKey = fields.ToDictionary(f => f.Key, StringComparer.Ordinal);
         var fromFile = data.FileFieldKeys
             .Select(k => byKey.GetValueOrDefault(k))
@@ -105,7 +119,7 @@ public sealed partial class CompetitionEditorService
         return (data with { Participants = participants, FileFieldKeys = [] }, fields);
     }
 
-    // Creates the plugin fields the file brings values for that the competition does not have yet (Р-60).
+    // Creates the plugin fields and the file's own ones it brings values for that the competition does not have yet (Р-60).
     private async Task CreateImportedPluginFieldsAsync(
         UofParticipantData data, IReadOnlyList<ImportField> fields, CancellationToken cancellationToken)
     {
