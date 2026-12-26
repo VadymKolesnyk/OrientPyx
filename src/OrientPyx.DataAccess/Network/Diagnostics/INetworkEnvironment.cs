@@ -49,6 +49,9 @@ public interface INetworkEnvironment
     /// <summary>Windows: does an inbound firewall rule named <paramref name="ruleName"/> exist? Null ⇒ could not tell.</summary>
     Task<bool?> WindowsFirewallRuleExistsAsync(string ruleName, CancellationToken cancellationToken);
 
+    /// <summary>Windows: the enabled inbound rules that block <paramref name="applicationPath"/>. Null ⇒ could not tell.</summary>
+    Task<IReadOnlyList<WindowsFirewallBlock>?> WindowsFirewallBlocksAsync(string applicationPath, CancellationToken cancellationToken);
+
     /// <summary>Windows: the network category of the connected profiles (<c>Public</c>, <c>Private</c>,
     /// <c>DomainAuthenticated</c>; several joined by a comma). Null ⇒ could not tell.</summary>
     Task<string?> WindowsNetworkProfileAsync(CancellationToken cancellationToken);

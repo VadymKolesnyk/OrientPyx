@@ -49,10 +49,8 @@ public static class ConnectionCode
             return null;
 
         var clean = new string(code.Where(c => !char.IsWhiteSpace(c) && c is not ('-' or '.' or '_')).ToArray())
-            .ToUpperInvariant()
-            .Replace('O', '0').Replace('I', '1').Replace('L', '1');
-        // Typing mistakes a reader of the code is likely to make: 0/O and 1/I/L are not in the alphabet.
-        clean = clean.Replace('0', 'O').Replace('1', 'I');
+            .ToUpperInvariant();
+        // L is an ordinary symbol of the alphabet; 0, O, 1 and I are not in it, so a code with one of them is a typo.
         if (clean.Length != Length)
             return null;
 

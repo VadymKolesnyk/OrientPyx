@@ -234,6 +234,9 @@
                                      PlaceholderText="{Binding Localization[Network.Station.AddressPlaceholder]}" />
                             <TextBlock Text="{Binding Localization[Network.Station.AddressHint]}" Classes="muted"
                                        TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Localization[Network.Station.InvalidCode]}"
+                                       Foreground="{DynamicResource DangerBrush}"
+                                       TextWrapping="Wrap" IsVisible="{Binding HasInvalidCode}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4" Width="150">
                             <TextBlock Text="{Binding Localization[Network.Station.Pin]}" Classes="label" />

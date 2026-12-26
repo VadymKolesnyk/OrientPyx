@@ -116,7 +116,16 @@ public sealed class StationDiagnostics : IStationDiagnostics
         {
             case NetworkOs.Windows:
             {
+                // A blocking rule wins over the allowing one, so it is looked for first.
+                var blocked = await FirewallBlocksAsync(cancellationToken) is { Count: > 0 } blocks
+                    ? await BlockedByFirewallAsync(blocks, cancellationToken)
+                    : null;
+                if (blocked?.State == CheckState.Failed)
+                    return blocked;
                 var exists = await _env.WindowsFirewallRuleExistsAsync(FirewallRuleName, cancellationToken);
+                // Blocked on other networks only: a missing permission is the worse news (the same button fixes both).
+                if (blocked is not null && exists != false)
+                    return blocked;
                 return exists switch
                 {
                     true => new DiagnosticCheck(Checks.FirewallRule, CheckState.Ok, $"rule \"{FirewallRuleName}\" exists",
@@ -151,6 +160,25 @@ public sealed class StationDiagnostics : IStationDiagnostics
                 return new DiagnosticCheck(Checks.FirewallRule, CheckState.Skipped, "not supported on this platform")
                     { DetailKey = "Network.Check.NotSupported" };
         }
+    }
+
+    private async Task<IReadOnlyList<WindowsFirewallBlock>> FirewallBlocksAsync(CancellationToken cancellationToken)
+        => _env.Os == NetworkOs.Windows && _env.ApplicationPath is { Length: > 0 } app
+            ? await _env.WindowsFirewallBlocksAsync(app, cancellationToken) ?? []
+            : [];
+
+    /// <summary>Failed when a rule blocks the network this computer is on now, a warning when only other networks.</summary>
+    private async Task<DiagnosticCheck> BlockedByFirewallAsync(IReadOnlyList<WindowsFirewallBlock> blocks, CancellationToken cancellationToken)
+    {
+        var category = await _env.WindowsNetworkProfileAsync(cancellationToken);
+        var now = blocks.Any(b => b.AppliesTo(category));
+        var profiles = blocks.Any(b => b.Profiles.Count == 0)
+            ? "Domain, Private, Public"
+            : string.Join(", ", blocks.SelectMany(b => b.Profiles).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal));
+        return new DiagnosticCheck(Checks.FirewallRule, now ? CheckState.Failed : CheckState.Warning,
+            $"{blocks.Count} inbound rule(s) block this program ({profiles}); the network is {category ?? "unknown"}",
+            new DiagnosticFix(Fixes.AddFirewallRule, NeedsElevation: true))
+            { DetailKey = now ? "Network.Check.Firewall.Blocked" : "Network.Check.Firewall.BlockedElsewhere", DetailArgs = [profiles] };
     }
 
     private async Task<DiagnosticCheck> CheckNetworkProfileAsync(CancellationToken cancellationToken)
@@ -354,7 +382,7 @@ public sealed class StationDiagnostics : IStationDiagnostics
                 }),
                 Fixes.OpenLocalNetworkSettings => Open(Checks.LocalNetworkPermission,
                     _env.Os == NetworkOs.MacOS ? "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork" : null),
-                Fixes.AddFirewallRule => await WindowsFirewallAsync(AddFirewallRuleCommand(port), cancellationToken),
+                Fixes.AddFirewallRule => await WindowsFirewallAsync(AddFirewallRuleCommand(port, await FirewallBlocksAsync(cancellationToken)), cancellationToken),
                 Fixes.RemoveFirewallRule => await WindowsFirewallAsync(RemoveFirewallRuleCommand(), cancellationToken),
                 Fixes.AllowMacFirewall => await AllowMacFirewallAsync(cancellationToken),
                 _ => new DiagnosticCheck(fixKey, CheckState.Failed, "unknown fix") { DetailKey = "Network.Check.UnknownFix" },
@@ -368,11 +396,17 @@ public sealed class StationDiagnostics : IStationDiagnostics
     }
 
     /// <summary>The Windows command of <see cref="Fixes.AddFirewallRule"/>: allow inbound TCP <paramref name="port"/> and the
-    /// UDP discovery port for the current exe, in every network profile (so a «Public» network needs no profile change).</summary>
-    public string AddFirewallRuleCommand(int port)
+    /// UDP discovery port for the current exe, in every network profile (so a «Public» network needs no profile change).
+    /// Rules that block the program are deleted first, by the path they name (that may take our own rule along, so it is
+    /// deleted too and added anew); a delete that matches nothing must not stop the adding, hence the single <c>&amp;</c>.</summary>
+    public string AddFirewallRuleCommand(int port, IReadOnlyList<WindowsFirewallBlock>? blocks = null)
     {
+        var unblock = blocks is { Count: > 0 }
+            ? string.Concat(blocks.Select(b => b.Program).Distinct(StringComparer.Ordinal)
+                .Select(p => $"netsh advfirewall firewall delete rule name=all dir=in program=\"{p}\" & ")) + RemoveFirewallRuleCommand() + " & "
+            : string.Empty;
         var program = _env.ApplicationPath is { Length: > 0 } exe ? $" program=\"{exe}\"" : string.Empty;
-        return $"netsh advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow protocol=TCP localport={port}{program} profile=any"
+        return unblock + $"netsh advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow protocol=TCP localport={port}{program} profile=any"
                + $" && netsh advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow protocol=UDP localport={NetworkProtocol.DiscoveryPort}{program} profile=any";
     }
 

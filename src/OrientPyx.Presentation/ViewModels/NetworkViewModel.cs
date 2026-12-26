@@ -597,7 +597,20 @@ public sealed partial class NetworkViewModel : PageViewModelBase
             AddressText = value.Endpoint;
     }
 
-    partial void OnAddressTextChanged(string value) => ConnectCommand.NotifyCanExecuteChanged();
+    partial void OnAddressTextChanged(string value)
+    {
+        ConnectCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasInvalidCode));
+    }
+
+    /// <summary>A whole code is typed but it does not decode (a typo): says why «Підключитися» stays disabled.</summary>
+    public bool HasInvalidCode => IsInvalidCode(AddressText, _client.DecodeConnectionCode);
+
+    internal static bool IsInvalidCode(string? text, Func<string, string?> decode)
+    {
+        var compact = (text ?? string.Empty).Replace("-", string.Empty).Replace(" ", string.Empty).Trim();
+        return compact.Length == 12 && compact.All(char.IsAsciiLetterOrDigit) && decode(compact) is null;
+    }
 
     private bool CanConnect() => !IsConnecting && !_mode.IsHost && !IsConnected && ResolveEndpoint() is not null;
 

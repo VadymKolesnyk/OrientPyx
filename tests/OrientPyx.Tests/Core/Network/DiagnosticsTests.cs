@@ -63,6 +63,66 @@ public sealed class DiagnosticsTests
         Assert.True(firewall.Fix!.NeedsElevation);
     }
 
+    [Theory]
+    [InlineData("Public", "Public", CheckState.Failed)]
+    [InlineData("Private", "Private,Public", CheckState.Failed)]
+    [InlineData("DomainAuthenticated", "Domain", CheckState.Failed)]
+    [InlineData("Private", "", CheckState.Failed)] // a rule without profiles acts in all of them
+    [InlineData(null, "Public", CheckState.Failed)] // the network's category is unknown
+    [InlineData("Private", "Public", CheckState.Warning)]
+    public async Task Host_BlockingRule_IsReportedThoughTheAllowingRuleExists(string? network, string profiles, CheckState expected)
+    {
+        var env = Windows() with { FirewallRuleExists = true, Profile = network, Blocks = [Block(profiles)] };
+        var firewall = Find(await Run(env).RunHostChecksAsync(Port), "firewall-rule");
+
+        Assert.Equal(expected, firewall.State);
+        Assert.Equal("add-firewall-rule", firewall.Fix?.Key);
+        Assert.Equal(expected == CheckState.Failed ? "Network.Check.Firewall.Blocked" : "Network.Check.Firewall.BlockedElsewhere", firewall.DetailKey);
+    }
+
+    [Fact]
+    public async Task Host_BlockedElsewhereAndNoAllowingRule_ReportsTheMissingRule()
+    {
+        var env = Windows() with { FirewallRuleExists = false, Profile = "Private", Blocks = [Block("Public")] };
+        var firewall = Find(await Run(env).RunHostChecksAsync(Port), "firewall-rule");
+
+        Assert.Equal(CheckState.Failed, firewall.State);
+        Assert.Equal("Network.Check.Firewall.NoRule", firewall.DetailKey);
+    }
+
+    [Fact]
+    public async Task Host_BlocksUnknown_FallsBackToTheRuleCheck()
+    {
+        var firewall = Find(await Run(Windows() with { Blocks = null }).RunHostChecksAsync(Port), "firewall-rule");
+        Assert.Equal(CheckState.Ok, firewall.State);
+    }
+
+    [Fact]
+    public void FirewallRules_OnlyEnabledInboundBlocksOfThisProgram()
+    {
+        const string app = @"C:\Users\kateu\AppData\Local\OrientPyx\current\OrientPyx.exe";
+        const string stored = @"C:\users\kateu\appdata\local\orientpyx\current\orientpyx.exe";
+        string[] rules =
+        [
+            $"v2.31|Action=Block|Active=TRUE|Dir=In|Protocol=6|Profile=Private|Profile=Public|App={stored}|Name=orientpyx.exe|Desc=orientpyx.exe|Defer=User|",
+            $"v2.31|Action=Block|Active=TRUE|Dir=In|Protocol=17|App={stored}|Name=orientpyx.exe|",
+            $"v2.31|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=47832|App={app}|Name=OrientPyx|",
+            $"v2.31|Action=Block|Active=FALSE|Dir=In|Protocol=6|App={stored}|Name=orientpyx.exe|",
+            $"v2.31|Action=Block|Active=TRUE|Dir=Out|Protocol=6|App={stored}|Name=orientpyx.exe|",
+            $"v2.31|Action=Block|Active=TRUE|Dir=In|Protocol=1|App={stored}|Name=icmp|",
+            @"v2.31|Action=Block|Active=TRUE|Dir=In|Protocol=6|App=C:\other\OrientPyx.exe|Name=orientpyx.exe|",
+            "v2.31|Action=Block|Active=TRUE|Dir=In|Protocol=6|LPort=445|Name=no program|",
+            "",
+        ];
+
+        var blocks = WindowsFirewallRules.Blocking(rules, app);
+
+        Assert.Equal(2, blocks.Count);
+        Assert.All(blocks, b => Assert.Equal(stored, b.Program));
+        Assert.Equal(["Private", "Public"], blocks[0].Profiles);
+        Assert.Empty(blocks[1].Profiles);
+    }
+
     [Fact]
     public async Task Host_SelfReachFails_NamesFirewallAsCulprit()
     {
@@ -259,6 +319,30 @@ public sealed class DiagnosticsTests
     }
 
     [Fact]
+    public async Task Fix_AddFirewallRule_DeletesTheBlockingRulesFirst()
+    {
+        // Two rules (TCP and UDP) naming the same program: one delete.
+        var env = Windows() with { Profile = "Public", Blocks = [Block("Public"), Block("Public")] };
+
+        var result = await Run(env).ApplyFixAsync("add-firewall-rule", Port);
+
+        var command = Assert.Single(env.Elevated);
+        Assert.StartsWith(
+            @"netsh advfirewall firewall delete rule name=all dir=in program=""c:\apps\orientpyx.exe"" & netsh advfirewall firewall delete rule name=""OrientPyx"" & netsh advfirewall firewall add rule name=""OrientPyx""",
+            command);
+        Assert.Contains("protocol=UDP localport=47831", command);
+        Assert.Equal(CheckState.Ok, result.State);
+    }
+
+    [Fact]
+    public async Task Fix_AddFirewallRule_BlockStays_IsNotReportedAsFixed()
+    {
+        var env = Windows() with { Profile = "Public", Blocks = [Block("Public")], BlocksSurvive = true };
+        var result = await Run(env).ApplyFixAsync("add-firewall-rule", Port);
+        Assert.Equal(CheckState.Failed, result.State);
+    }
+
+    [Fact]
     public async Task Fix_AddFirewallRule_CancelledUac_Failed()
     {
         var env = Windows() with { FirewallRuleExists = false, ElevatedResult = new CommandResult(1223, "cancelled", Cancelled: true) };
@@ -338,6 +422,9 @@ public sealed class DiagnosticsTests
 
     private static DiagnosticCheck Find(IReadOnlyList<DiagnosticCheck> checks, string key) => Assert.Single(checks, c => c.Key == key);
 
+    private static WindowsFirewallBlock Block(string profiles)
+        => new(@"c:\apps\orientpyx.exe", profiles.Split(',', StringSplitOptions.RemoveEmptyEntries));
+
     private static PingResponse Pong() => new("host-1", "Головний-ноут", "0.8.0", NetworkProtocol.Version, Now);
 
     /// <summary>A healthy Windows laptop: one LAN address, the port free, the rule present, a private profile, a host in the LAN.</summary>
@@ -372,6 +459,8 @@ public sealed class DiagnosticsTests
         public IReadOnlyList<int> FreePorts { get; init; } = [];
         /// <summary>Settable: the fake "creates"/"drops" the rule when the elevated netsh command runs.</summary>
         public bool? FirewallRuleExists { get; set; }
+        public IReadOnlyList<WindowsFirewallBlock>? Blocks { get; set; } = [];
+        public bool BlocksSurvive { get; init; }
         public bool ThrowOnFirewall { get; init; }
         public string? Profile { get; init; }
         public bool? MacFirewallEnabled { get; init; }
@@ -389,6 +478,9 @@ public sealed class DiagnosticsTests
         public Task<bool?> WindowsFirewallRuleExistsAsync(string ruleName, CancellationToken cancellationToken)
             => ThrowOnFirewall ? throw new InvalidOperationException("netsh exploded") : Task.FromResult(FirewallRuleExists);
 
+        public Task<IReadOnlyList<WindowsFirewallBlock>?> WindowsFirewallBlocksAsync(string applicationPath, CancellationToken cancellationToken)
+            => Task.FromResult(Blocks);
+
         public Task<string?> WindowsNetworkProfileAsync(CancellationToken cancellationToken) => Task.FromResult(Profile);
         public Task<bool?> MacFirewallEnabledAsync(CancellationToken cancellationToken) => Task.FromResult(MacFirewallEnabled);
         public Task<bool?> MacFirewallAllowsAsync(string applicationPath, CancellationToken cancellationToken) => Task.FromResult(MacFirewallAllows);
@@ -396,10 +488,12 @@ public sealed class DiagnosticsTests
         public Task<CommandResult> RunElevatedAsync(string commandLine, CancellationToken cancellationToken)
         {
             Elevated.Add(commandLine);
-            if (ElevatedResult.Succeeded && commandLine.Contains("add rule", StringComparison.Ordinal))
-                FirewallRuleExists = true;
             if (ElevatedResult.Succeeded && commandLine.Contains("delete rule", StringComparison.Ordinal))
                 FirewallRuleExists = false;
+            if (ElevatedResult.Succeeded && commandLine.Contains("add rule", StringComparison.Ordinal))
+                FirewallRuleExists = true;
+            if (ElevatedResult.Succeeded && !BlocksSurvive && commandLine.Contains("name=all", StringComparison.Ordinal))
+                Blocks = [];
             return Task.FromResult(ElevatedResult);
         }
 

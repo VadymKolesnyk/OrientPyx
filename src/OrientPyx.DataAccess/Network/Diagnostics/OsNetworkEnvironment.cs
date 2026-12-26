@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using Microsoft.Win32;
 using OrientPyx.BusinessLogic.Models.Network;
 using OrientPyx.BusinessLogic.Serialization;
 using OrientPyx.DataAccess.Network.Discovery;
@@ -66,6 +67,18 @@ public sealed class OsNetworkEnvironment : INetworkEnvironment
             return null;
         // Exit 0 + the rule listed ⇒ exists; exit 1 ("No rules match the specified criteria.") ⇒ missing.
         return result.ExitCode == 0 && result.Output.Contains(ruleName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public Task<IReadOnlyList<WindowsFirewallBlock>?> WindowsFirewallBlocksAsync(string applicationPath, CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows())
+            return Task.FromResult<IReadOnlyList<WindowsFirewallBlock>?>(null);
+        // Readable without administrator rights.
+        using var key = Registry.LocalMachine.OpenSubKey(WindowsFirewallRules.RegistryKey);
+        if (key is null)
+            return Task.FromResult<IReadOnlyList<WindowsFirewallBlock>?>(null);
+        var rules = key.GetValueNames().Select(name => key.GetValue(name) as string).OfType<string>();
+        return Task.FromResult<IReadOnlyList<WindowsFirewallBlock>?>(WindowsFirewallRules.Blocking(rules, applicationPath));
     }
 
     public async Task<string?> WindowsNetworkProfileAsync(CancellationToken cancellationToken)
