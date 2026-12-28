@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -91,6 +92,44 @@ public sealed class SheetHeaderTests(HeadlessApp app)
             await app.OnUiAsync(() => columns[0].Width = 220);
             await app.SettleAsync();
             Assert.Equal(TextTrimming.CharacterEllipsis, await app.OnUiAsync(() => label.TextTrimming));
+        }
+        finally
+        {
+            await app.OnUiAsync(window.Close);
+        }
+    }
+
+    [Fact]
+    public async Task DraggingAColumnEdgeFollowsThePointerWhenTheLayoutLagsBehind()
+    {
+        var rows = new ObservableCollection<Row>(Enumerable.Range(1, 5).Select(i => new Row($"Рядок {i}")));
+        var (window, table, columns) = await ShowTableAsync(rows, ["FinishRead.Col.FullName", "Col.B"], 90);
+        try
+        {
+            var widths = await app.OnUiAsync(() =>
+            {
+                var grip = table.GetVisualDescendants().OfType<Thumb>().First(t => t.Classes.Contains("rosterResize"));
+                Assert.Contains(grip.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>(), r => r.Name == "grip" && r.Bounds.Height > 0);
+                var start = grip.TranslatePoint(new Point(4, 5), window)!.Value;
+                var pointer = new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                var held = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+                grip.RaiseEvent(new PointerPressedEventArgs(grip, pointer, window, start, 0,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+
+                // Ten moves of 5 px in one go: no layout pass comes between them, so the grip itself stays where it was.
+                var seen = new List<double>();
+                for (var i = 1; i <= 10; i++)
+                {
+                    grip.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, grip, pointer, window,
+                        start + new Point(5 * i, 0), (ulong)i, held, KeyModifiers.None));
+                    seen.Add(columns[0].Width);
+                }
+                grip.RaiseEvent(new PointerReleasedEventArgs(grip, pointer, window, start + new Point(50, 0), 11,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+                return seen;
+            });
+
+            Assert.Equal(Enumerable.Range(1, 10).Select(i => 90.0 + 5 * i), widths.Select(w => Math.Round(w, 3)));
         }
         finally
         {

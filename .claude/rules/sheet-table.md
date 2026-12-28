@@ -142,7 +142,8 @@ the anchor without looking at the realized rows). Tests: `tests/Ui/SheetLazyRows
 Column widths are pixels, user-resizable: give every column its `width:` in the builder — the values and the header with its
 sort button (≈ 35 px beyond the text) must fit; without it a column is `SheetColumn.DefaultWidth` (130) whatever its `minWidth`. The participant
 tables keep dragged widths across a rebuild by column key (`ColumnWidths.Carry`, `tests/Ui/ColumnWidthCarryTests`). There is no star/`*` sizing — the table left-aligns content-width columns and
-scrolls horizontally.
+scrolls horizontally. The header's resize grip (`SheetColumnGrip`) measures the pointer on the table, never by `Thumb.DragDelta`: a thumb riding the
+edge it moves counts the same pixels again whenever moves outrun the layout (`tests/Ui/SheetHeaderTests`).
 
 The header follows the body's horizontal offset and nothing else: its sort buttons are `Focusable = false` (Tab stays
 on the cells) and `SheetHeaderPanel` swallows `RequestBringIntoView`, so no header cell scrolls it off its columns.

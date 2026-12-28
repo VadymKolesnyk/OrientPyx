@@ -715,18 +715,13 @@ internal sealed class SheetHeaderPanel : Grid
 // ── Resize grip
     private void AddResizeGrip(SheetColumn column, int col, int rowSpan, int row = 0)
     {
-        var grip = new Thumb
+        var grip = new SheetColumnGrip(column)
         {
             Width = GripWidth,
             Cursor = new Cursor(StandardCursorType.SizeWestEast),
             HorizontalAlignment = HorizontalAlignment.Right,
             Background = Brushes.Transparent,
             Classes = { "rosterResize" }
-        };
-        grip.DragDelta += (_, e) =>
-        {
-            var next = column.Width + e.Vector.X;
-            column.Width = Math.Max(column.MinWidth, next);
         };
         // Persist once the drag finishes (not on every delta) so the file isn't hammered mid-resize.
         grip.DragCompleted += (_, _) => ColumnResized?.Invoke();
