@@ -67,14 +67,12 @@
         </Border>
 
         <!-- Live dashboard.
-             Layout note: every card on this page is a fixed-width (232px) tile laid out in one
-             ItemsControl-less set of WrapPanels. Fixed width + VerticalAlignment=Stretch inside each
-             row keeps the cards on a single grid rhythm — same width, and equal height per row — so the
-             page reflows cleanly at any window width without ragged, mismatched-height columns. -->
+             Layout note: every group of tiles is a TileGrid — as many in a row as fit, each row stretched over the
+             whole width with equal heights — with the same 10px between all cards of the page. -->
         <ScrollViewer IsVisible="{Binding Info.HasSelection}"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <!-- The right margin keeps the cards off the scrollbar. -->
-            <StackPanel Spacing="20" Margin="0,0,16,0">
+            <StackPanel Spacing="10" Margin="0,0,16,0">
 
                 <!-- Quick actions: the most-used shortcuts while running a competition -->
                 <Border Classes="card" Padding="20">
@@ -118,7 +116,7 @@
                 </Border>
 
                 <!-- What the desk watches all day, one row at any width: problems, who is still out, who has finished -->
-                <Grid ColumnDefinitions="*,*,2*" ColumnSpacing="14">
+                <Grid ColumnDefinitions="*,*,2*" ColumnSpacing="10">
 
                     <!-- Day's problems → Старт → Перевірка готовності дня -->
                     <Button Classes="tile" Grid.Column="0" MinHeight="136"
@@ -206,12 +204,13 @@
                         <ItemsControl ItemsSource="{Binding PreparationSteps}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <WrapPanel Orientation="Horizontal" />
+                                    <controls:TileGrid MinTileWidth="210" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="pages:DashboardPreparationStep">
-                                    <Button Classes="tile" Margin="0,0,10,10" Padding="14,10" MinHeight="58"
+                                    <Button Classes="tile" Padding="14,10" MinHeight="58"
+                                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                             VerticalContentAlignment="Center"
                                             Command="{Binding #Root.((pages:DashboardViewModel)DataContext).QuickActionCommand}"
                                             CommandParameter="{Binding Action}">
@@ -241,14 +240,11 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Info cards: competition overview, current day, start window.
-                     Same fixed 232px tile width as the stat tiles below ;
-                     WrapPanel reflows them and the shared 176px Height keeps every card in a row equal
-                     height, so nothing sits taller than its neighbour. -->
-                <WrapPanel Orientation="Horizontal">
+                <!-- Info cards: competition overview, current day, start window. -->
+                <controls:TileGrid>
 
                     <!-- Competition overview -->
-                    <Border Classes="card" Width="232" Margin="0,0,14,14" Padding="18" Height="176">
+                    <Border Classes="card" Padding="18" MinHeight="176">
                         <StackPanel Spacing="12">
                             <TextBlock Text="{Binding Localization[Dashboard.Section.Overview]}" Classes="label" />
                             <TextBlock Text="{Binding Info.CompetitionName}" Classes="h2" FontSize="16"
@@ -265,7 +261,7 @@
                     </Border>
 
                     <!-- Current day -->
-                    <Border Classes="card" Width="232" Margin="0,0,14,14" Padding="18" Height="176">
+                    <Border Classes="card" Padding="18" MinHeight="176">
                         <StackPanel Spacing="12">
                             <TextBlock Text="{Binding Localization[Dashboard.Section.Today]}" Classes="label" />
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -280,7 +276,8 @@
                     </Border>
 
                     <!-- Start window → Жеребкування -->
-                    <Button Classes="tile" Width="232" Margin="0,0,14,14" Padding="18" Height="176"
+                    <Button Classes="tile" Padding="18" MinHeight="176"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             VerticalContentAlignment="Top"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.Draw}">
@@ -304,13 +301,14 @@
                         </StackPanel>
                     </Button>
 
-                </WrapPanel>
+                </controls:TileGrid>
 
-                <!-- Stat tiles: same 232px rhythm, uniform 120px height so every tile in a row lines up. -->
-                <WrapPanel Orientation="Horizontal">
+                <!-- Stat tiles. -->
+                <controls:TileGrid>
 
                     <!-- Participants → Учасники -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
+                    <Button Classes="tile" MinHeight="120"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.Participants}">
                         <StackPanel Spacing="6">
@@ -324,7 +322,8 @@
                     </Button>
 
                     <!-- Groups today → Групи -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
+                    <Button Classes="tile" MinHeight="120"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.Groups}">
                         <StackPanel Spacing="6">
@@ -334,7 +333,8 @@
                     </Button>
 
                     <!-- Without chip → Учасники (filtered to chipless) -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
+                    <Button Classes="tile" MinHeight="120"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.ParticipantsWithoutChip}">
                         <StackPanel Spacing="6">
@@ -345,7 +345,8 @@
                     </Button>
 
                     <!-- Without group → Учасники (filtered to groupless) -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
+                    <Button Classes="tile" MinHeight="120"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.ParticipantsWithoutGroup}">
                         <StackPanel Spacing="6">
@@ -356,7 +357,8 @@
                     </Button>
 
                     <!-- Chips → Чіпи -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
+                    <Button Classes="tile" MinHeight="120"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.Chips}">
                         <StackPanel Spacing="6">
@@ -377,7 +379,8 @@
                     </Button>
 
                     <!-- Read-outs → Зчитка на фініші -->
-                    <Button Classes="tile" Width="232" Height="120" Margin="0,0,14,14"
+                    <Button Classes="tile" MinHeight="120"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                             Command="{Binding QuickActionCommand}"
                             CommandParameter="{x:Static pages:DashboardQuickAction.FinishRead}">
                         <StackPanel Spacing="6">
@@ -386,7 +389,7 @@
                         </StackPanel>
                     </Button>
 
-                </WrapPanel>
+                </controls:TileGrid>
 
             </StackPanel>
         </ScrollViewer>
