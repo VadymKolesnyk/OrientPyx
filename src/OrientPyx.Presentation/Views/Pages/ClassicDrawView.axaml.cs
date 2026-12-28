@@ -49,26 +49,26 @@ public partial class ClassicDrawView : UserControl
             .Custom("ClassicDraw.Col.Selected",
                     () => CheckBoxCell(nameof(ClassicDrawGroupRowViewModel.Selected)),
                     width: 60)
-            .Text("Draw.Col.Group", nameof(ClassicDrawGroupRowViewModel.Name), minWidth: 160,
+            .Text("Draw.Col.Group", nameof(ClassicDrawGroupRowViewModel.Name), width: 90,
                   toolTipPath: nameof(ClassicDrawGroupRowViewModel.MethodTip))
             // «Спосіб»: Жереб / Посів / Гандикап; closed for a team / rogaine / relay group (the tooltip on its name says why).
             .Combo("ClassicDraw.Col.Method",
                    nameof(ClassicDrawGroupRowViewModel.MethodOptions),
                    nameof(ClassicDrawGroupRowViewModel.SelectedMethod),
                    nameof(LabeledOption.Label),
-                   minWidth: 120,
+                   width: 85,
                    enabledPath: nameof(ClassicDrawGroupRowViewModel.CanChooseMethod))
             .Text("ClassicDraw.Col.Control", nameof(ClassicDrawGroupRowViewModel.FirstControlLabel),
-                  minWidth: 90, placeholder: string.Empty)
-            .Text("ClassicDraw.Col.Count", nameof(ClassicDrawGroupRowViewModel.CountLabel), minWidth: 70)
+                  width: 80, placeholder: string.Empty)
+            .Text("ClassicDraw.Col.Count", nameof(ClassicDrawGroupRowViewModel.CountLabel), width: 75)
             .Text("ClassicDraw.Col.Start", nameof(ClassicDrawGroupRowViewModel.Start),
-                  editPath: nameof(ClassicDrawGroupRowViewModel.Start), minWidth: 110,
+                  editPath: nameof(ClassicDrawGroupRowViewModel.Start), width: 80,
                   placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time)
             .Text("Draw.Interval", nameof(ClassicDrawGroupRowViewModel.Interval),
-                  editPath: nameof(ClassicDrawGroupRowViewModel.Interval), minWidth: 110,
+                  editPath: nameof(ClassicDrawGroupRowViewModel.Interval), width: 95,
                   placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time)
             .Text("ClassicDraw.Col.FreeMinute", nameof(ClassicDrawGroupRowViewModel.FreeMinute),
-                  minWidth: 120, placeholder: string.Empty)
+                  width: 140, placeholder: string.Empty)
             .Bands;
 
         ResultsSheet.Bands = new SheetColumnBuilder(loc)

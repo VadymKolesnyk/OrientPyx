@@ -1039,8 +1039,12 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
             {
                 // A rental chip due back: tell the judge before the slip prints (printing may take a moment).
                 NotifyCollectChip(row);
+                var needsStart = row is not null && NeedsStart(row);
+                // The beeps go off at every such read: «Більше не питати» stops the window only.
+                if (needsStart)
+                    AlertMissingStart(row!);
                 // No start time: ask for it now, while the runner stands here; the slip prints with the answer.
-                if (row is not null && !_missingStartsSkipped && NeedsStart(row))
+                if (needsStart && !_missingStartsSkipped)
                     EnqueueUnknownRead(id, missingStart: true);
                 else
                     await AutoPrintNewReadsAsync([id]);
@@ -1393,7 +1397,7 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         return string.Join(separator, parts);
     }
 
-    // --- Finish alerts: «Заберіть прокатний чіп», unknown chip
+    // --- Finish alerts: «Заберіть прокатний чіп», unknown chip, no start time
 
     private bool CollectChipAlertsOn => _preferences.CollectChipToast || _preferences.CollectChipSound
                                         || _preferences.CollectChipSystemNotification;
@@ -1407,6 +1411,22 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         if (_preferences.UnknownChipSystemNotification)
         {
             var (title, message) = FinishAlertTexts.UnknownChip(Localization, row.ChipNumber);
+            _alerts.ShowNotification(FinishAlert.UnknownChip, title, message);
+        }
+        if (_preferences.FlashWhenInactive)
+            _alerts.RequestAttention();
+    }
+
+    // A runner read out with no start time: the signals of an unknown chip (the same thing to do — come to the computer),
+    // with switches of their own.
+    private void AlertMissingStart(FinishReadoutRow row)
+    {
+        if (_preferences.MissingStartSound)
+            _alerts.Play(FinishAlert.UnknownChip);
+        if (_preferences.MissingStartSystemNotification)
+        {
+            var (title, message) = FinishAlertTexts.MissingStart(
+                Localization, row.ParticipantNumber, row.FullName, row.GroupName);
             _alerts.ShowNotification(FinishAlert.UnknownChip, title, message);
         }
         if (_preferences.FlashWhenInactive)

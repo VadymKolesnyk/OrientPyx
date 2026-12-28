@@ -95,6 +95,8 @@ public sealed class FinishAlertsTests
                 dialog.CollectChipToast = !before.CollectChipToast;
                 dialog.UnknownChipSound = !before.UnknownChipSound;
                 dialog.UnknownChipSystemNotification = !before.UnknownChipSystemNotification;
+                dialog.MissingStartSound = !before.MissingStartSound;
+                dialog.MissingStartSystemNotification = !before.MissingStartSystemNotification;
                 dialog.FlashWhenInactive = !before.FlashWhenInactive;
             });
 
@@ -105,6 +107,8 @@ public sealed class FinishAlertsTests
             Assert.Equal(!before.UnknownChipSound, saved.UnknownChipSound);
             Assert.Equal(before.CollectChipSystemNotification, saved.CollectChipSystemNotification);
             Assert.Equal(!before.UnknownChipSystemNotification, saved.UnknownChipSystemNotification);
+            Assert.Equal(!before.MissingStartSound, saved.MissingStartSound);
+            Assert.Equal(!before.MissingStartSystemNotification, saved.MissingStartSystemNotification);
             Assert.Equal(!before.FlashWhenInactive, saved.FlashWhenInactive);
 
             // «▶» and the Windows-notification examples never throw (the test host is muted: no sound, no notification).
@@ -114,6 +118,7 @@ public sealed class FinishAlertsTests
                 dialog.PreviewUnknownChipCommand.Execute(null);
                 dialog.ShowCollectChipNotificationCommand.Execute(null);
                 dialog.ShowUnknownChipNotificationCommand.Execute(null);
+                dialog.ShowMissingStartNotificationCommand.Execute(null);
                 dialog.ShowFlashCommand.Execute(null);
             });
             // Muted, the flash example leaves the window as it is (it minimizes the window only for real).
@@ -139,6 +144,8 @@ public sealed class FinishAlertsTests
                 dialog.CollectChipToast = before.CollectChipToast;
                 dialog.UnknownChipSound = before.UnknownChipSound;
                 dialog.UnknownChipSystemNotification = before.UnknownChipSystemNotification;
+                dialog.MissingStartSound = before.MissingStartSound;
+                dialog.MissingStartSystemNotification = before.MissingStartSystemNotification;
                 dialog.FlashWhenInactive = before.FlashWhenInactive;
                 dialog.CloseCommand.Execute(null);
             });
@@ -147,6 +154,84 @@ public sealed class FinishAlertsTests
         await shown;
         await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is null, what: "alert settings closed");
         Assert.Empty(_app.UiErrors);
+    }
+
+    [Fact]
+    public async Task ARunnerWithoutAStartBeepsAtOnce_AndStopAskingStopsOnlyTheWindow()
+    {
+        var c = await CompetitionBuilder.CreateAsync(TestEnvironment.Instance.Services, TestIds.Next("ui_nostartbeep"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31");
+        await c.AddRunnerAsync("Коваль Олег", "1", "8006001", "Ч21");
+        await c.AddRunnerAsync("Бойко Іван", "2", "8006002", "Ч21");
+        await c.AddRunnerAsync("Мороз Петро", "3", "8006003", "Ч21", CompetitionBuilder.At(10, 0));
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+
+        var field = typeof(FinishReadViewModel).GetField("_alerts", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var real = field.GetValue(page);
+        var alerts = new RecordingAlerts();
+        field.SetValue(page, alerts);
+
+        static string Row(int no, string chip) => $"{no};2026-06-06 11:2{no}:00;{chip};;;Sa;10:4{no}:00;1;31;Sa;10:15:00;\n";
+        var file = Path.Combine(TestEnvironment.ResultsDir, "nostart-beep.csv");
+        await File.WriteAllTextAsync(file,
+            "No.;Read on;SIID;Start DOW;Start time;Finish DOW;Finish time;No. of records;\n" + Row(1, "8006001"));
+        await _app.OnUiAsync(() =>
+        {
+            page.AutoReadFilePath = file;
+            page.AutoReadIntervalSeconds = 1;
+            page.AutoReadEnabled = true;
+        });
+        try
+        {
+            await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is FinishReadoutEditViewModel, TimeSpan.FromSeconds(30), "the missing start window");
+            // The very sound of an unknown chip; the notification names the runner.
+            Assert.Equal([FinishAlert.UnknownChip], alerts.Played);
+            Assert.Contains("№1 Коваль Олег (Ч21)", Assert.Single(alerts.Notified));
+            await _app.OnUiAsync(() => ((FinishReadoutEditViewModel)_app.Vm.Dialogs.Current!).CancelAllCommand.Execute(null));
+            await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is null, what: "the window closed");
+
+            // «Більше не питати»: no window for the next one, the beeps still go off. A runner with a start is silent.
+            await File.AppendAllTextAsync(file, Row(2, "8006002") + Row(3, "8006003"));
+            await _app.WaitUntilAsync(() => page.Readouts.Count == 3 && alerts.Played.Count == 2, TimeSpan.FromSeconds(30), "the second beep");
+            await _app.SettleAsync();
+            await Task.Delay(500);
+            await _app.SettleAsync();
+            Assert.Null(_app.Vm.Dialogs.Current);
+            Assert.Equal([FinishAlert.UnknownChip, FinishAlert.UnknownChip], alerts.Played);
+            Assert.Contains("№2 Бойко Іван (Ч21)", alerts.Notified[^1]);
+        }
+        finally
+        {
+            await _app.OnUiAsync(() => page.AutoReadEnabled = false);
+            await _app.SettleAsync();
+            field.SetValue(page, real);
+        }
+        Assert.Empty(_app.UiErrors);
+    }
+
+    // What a read-out asked for; plays and shows nothing.
+    private sealed class RecordingAlerts : IDesktopAlerts
+    {
+        private readonly object _gate = new();
+        private readonly List<FinishAlert> _played = [];
+        private readonly List<string> _notified = [];
+
+        public IReadOnlyList<FinishAlert> Played { get { lock (_gate) return _played.ToList(); } }
+        public IReadOnlyList<string> Notified { get { lock (_gate) return _notified.ToList(); } }
+
+        public bool CanPlaySound => true;
+        public bool CanRequestAttention => true;
+        public bool CanShowNotifications => true;
+        public void Play(FinishAlert sound) { lock (_gate) _played.Add(sound); }
+        public void ShowNotification(FinishAlert kind, string title, string message) { lock (_gate) _notified.Add($"{title}: {message}"); }
+        public void Preview(FinishAlert sound) { }
+        public void RequestAttention() { }
+        public void PreviewAttention() { }
+        public void PreviewNotification(FinishAlert kind, string title, string message) { }
     }
 
     private static string Text(byte[] wav, int offset) => System.Text.Encoding.ASCII.GetString(wav, offset, 4);

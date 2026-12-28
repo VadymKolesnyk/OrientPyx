@@ -118,28 +118,28 @@ public partial class EntryFeesView : UserControl
             return;
 
         GroupFeesSheet.Bands = new SheetColumnBuilder(_vm.Localization)
-            .Text("EntryFees.Col.Group", nameof(GroupFeeRowViewModel.Name), minWidth: 220)
+            .Text("EntryFees.Col.Group", nameof(GroupFeeRowViewModel.Name), width: 90)
             .Text("EntryFees.Col.Fee", nameof(GroupFeeRowViewModel.FeeText),
-                  editPath: nameof(GroupFeeRowViewModel.FeeText), minWidth: 140,
+                  editPath: nameof(GroupFeeRowViewModel.FeeText), width: 160,
                   mask: SheetColumnBuilder.NumericMask.Decimal, placeholder: "0")
             .Bands;
 
         ChipPricesSheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("EntryFees.Col.Note", nameof(ChipPriceOverrideRowViewModel.Note),
-                  editPath: nameof(ChipPriceOverrideRowViewModel.Note), minWidth: 240)
+                  editPath: nameof(ChipPriceOverrideRowViewModel.Note), width: 240)
             .Text("EntryFees.Col.PricePerDay", nameof(ChipPriceOverrideRowViewModel.PriceText),
-                  editPath: nameof(ChipPriceOverrideRowViewModel.PriceText), minWidth: 160,
+                  editPath: nameof(ChipPriceOverrideRowViewModel.PriceText), width: 125,
                   mask: SheetColumnBuilder.NumericMask.Decimal, placeholder: "0")
             .DeleteAction(OnChipPriceDeleteButton, "EntryFees.ChipPrice.Delete")
             .Bands;
 
         DiscountsSheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("EntryFees.Col.DiscountName", nameof(EntryFeeDiscountRowViewModel.Name),
-                  editPath: nameof(EntryFeeDiscountRowViewModel.Name), minWidth: 220)
+                  editPath: nameof(EntryFeeDiscountRowViewModel.Name), width: 220)
             .Text("EntryFees.Col.Percent", nameof(EntryFeeDiscountRowViewModel.PercentText),
-                  editPath: nameof(EntryFeeDiscountRowViewModel.PercentText), minWidth: 130,
+                  editPath: nameof(EntryFeeDiscountRowViewModel.PercentText), width: 110,
                   mask: SheetColumnBuilder.NumericMask.Decimal, placeholder: "0")
-            .Custom("EntryFees.Col.AppliesToChips", BuildAppliesToChipsCell, width: 170, minWidth: 130,
+            .Custom("EntryFees.Col.AppliesToChips", BuildAppliesToChipsCell, width: 190,
                     sortPath: nameof(EntryFeeDiscountRowViewModel.AppliesToChipRental))
             .DeleteAction(OnDiscountDeleteButton, "EntryFees.Discount.Delete")
             .Bands;

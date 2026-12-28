@@ -62,7 +62,7 @@ public partial class DayReadinessView : UserControl
                   sortPath: nameof(ReadinessRowViewModel.SeveritySort))
             .CellTintByBrush(nameof(ReadinessRowViewModel.SeveritySort), SeverityBrush)
             // Near the start, so the button stays on screen however long the problem text is.
-            .Custom("DayReadiness.Col.GoTo", BuildGoToCell, width: 110)
+            .Custom("DayReadiness.Col.GoTo", BuildGoToCell, width: 90)
             .Text("DayReadiness.Col.Number", nameof(ReadinessRowViewModel.Number), width: 90)
             .Text("DayReadiness.Col.Subject", nameof(ReadinessRowViewModel.Subject), minWidth: 180)
             .Text("DayReadiness.Col.Group", nameof(ReadinessRowViewModel.GroupName), minWidth: 90)
@@ -76,7 +76,7 @@ public partial class DayReadinessView : UserControl
     // «Перейти»: the page's command with the row as parameter (as the days grid's action buttons).
     private Control BuildGoToCell() => new Button
     {
-        Classes = { "ghost", "small" },
+        Classes = { "ghost", "rowButton" },
         HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
         Command = _vm!.GoToCommand,

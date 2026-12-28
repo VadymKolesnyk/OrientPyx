@@ -70,32 +70,31 @@ public partial class CompetitionDaysView : UserControl
         var loc = _vm.Localization;
         Sheet.Bands = new SheetColumnBuilder(loc)
             // Day number: read-only, sorts by number. Styled stronger than a plain read-only cell.
-            .Custom("CompetitionDays.Col.Day", BuildNumberCell, width: 120,
+            .Custom("CompetitionDays.Col.Day", BuildNumberCell, width: 80,
                     sortPath: nameof(DayRowViewModel.Number))
             // Each row IS a day, so the lock is per row (lockedDayPath) rather than table-wide: a closed
             // day's date/venue/discipline rest read-only while its neighbours stay editable. Changing a
             // finished day's discipline would recompute its results, which is exactly what the lock guards.
-            .Date("CompetitionDays.Col.Date", nameof(DayRowViewModel.Date), width: 160, minWidth: 140,
+            .Date("CompetitionDays.Col.Date", nameof(DayRowViewModel.Date), width: 115,
                   lockedDayPath: nameof(DayRowViewModel.LockedDayNumber))
             .Text("CompetitionDays.Col.Venue", nameof(DayRowViewModel.Venue),
-                  editPath: nameof(DayRowViewModel.Venue), minWidth: 120,
+                  editPath: nameof(DayRowViewModel.Venue), width: 160,
                   placeholderPath: nameof(DayRowViewModel.VenuePlaceholder),
                   lockedDayPath: nameof(DayRowViewModel.LockedDayNumber))
             .Combo("CompetitionDays.Col.Discipline",
                    nameof(DayRowViewModel.DisciplineOptions),
                    nameof(DayRowViewModel.SelectedDiscipline),
                    nameof(DisciplineTypeOption.Label),
-                   width: 180, minWidth: 160,
+                   width: 200,
                    sortPath: $"{nameof(DayRowViewModel.SelectedDiscipline)}.Value",
                    lockedDayPath: nameof(DayRowViewModel.LockedDayNumber))
             // Closed-for-editing lock. The days grid is the only place every day is visible at once, so
             // this is where the whole competition's state can be seen and set; the same lock also sits
             // next to the day selector on each per-day page.
-            .Custom("DayLock.Col.Locked", BuildLockCell, width: 110)
+            .Custom("DayLock.Col.Locked", BuildLockCell, width: 70)
             // Actions: Change-number / Delete (an edited cell saves itself — no Save button). A custom cell so the
-            // ChangeNumber button can bind to the VM's command with the row as parameter. Wide enough by default for
-            // both buttons (a custom cell isn't content-sized, so without a width it gets the 130 default).
-            .Custom("CompetitionDays.Col.Actions", BuildActionsCell, width: 210)
+            // ChangeNumber button can bind to the VM's command with the row as parameter.
+            .Custom("CompetitionDays.Col.Actions", BuildActionsCell, width: RowButtons.ColumnWidth(2))
             .Bands;
     }
 
@@ -116,7 +115,8 @@ public partial class CompetitionDaysView : UserControl
     // before opening a closed day.
     private Control BuildLockCell()
     {
-        var icon = new Icon { Size = 15 };
+        var button = RowButtons.Icon(null);
+        var icon = (Icon)button.Content!;
         icon.Bind(Icon.KindProperty, new Binding(nameof(DayRowViewModel.IsLocked))
         {
             Converter = new FuncValueConverter<bool, string>(locked => locked ? "Lock" : "LockOpen")
@@ -128,20 +128,13 @@ public partial class CompetitionDaysView : UserControl
                 : (IBrush?)Application.Current!.FindResource("TextMuted"))
         });
 
-        var button = new Button
+        button.Command = _vm!.ToggleDayLockCommand;
+        button.Bind(Button.CommandParameterProperty, new Binding());
+        button.Bind(ToolTip.TipProperty, new Binding(nameof(DayRowViewModel.IsLocked))
         {
-            Classes = { "ghost", "small" },
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Command = _vm!.ToggleDayLockCommand,
-            Content = icon,
-            [!Button.CommandParameterProperty] = new Binding(),
-            [!ToolTip.TipProperty] = new Binding(nameof(DayRowViewModel.IsLocked))
-            {
-                Converter = new FuncValueConverter<bool, string>(locked => _vm.Localization.Get(
-                    locked ? "DayLock.Unlock.Tooltip" : "DayLock.Lock.Tooltip"))
-            }
-        };
+            Converter = new FuncValueConverter<bool, string>(locked => _vm.Localization.Get(
+                locked ? "DayLock.Unlock.Tooltip" : "DayLock.Lock.Tooltip"))
+        });
 
         // Classes take no binding and the cell is recycled across rows, so the "locked" class is
         // re-applied whenever the bound row — or its lock state — changes.
@@ -171,30 +164,15 @@ public partial class CompetitionDaysView : UserControl
 
     private Control BuildActionsCell()
     {
-        var changeNumber = new Button
-        {
-            Classes = { "ghost", "small" },
-            Command = _vm!.ChangeDayNumberCommand,
-            [!Button.ContentProperty] = new Binding("Localization[CompetitionDays.ChangeNumber]"),
-            [!Button.CommandParameterProperty] = new Binding(),
-            [!InputElement.IsEnabledProperty] = new Binding(nameof(DayRowViewModel.CanEdit)),
-            [ToolTip.TipProperty] = _vm.Localization.Get("CompetitionDays.ChangeNumber.Hint")
-        };
+        var changeNumber = RowButtons.Icon("Hash", _vm!.Localization.Get("CompetitionDays.ChangeNumber.Hint"));
+        changeNumber.Command = _vm.ChangeDayNumberCommand;
+        changeNumber.Bind(Button.CommandParameterProperty, new Binding());
+        changeNumber.Bind(IsEnabledProperty, new Binding(nameof(DayRowViewModel.CanEdit)));
 
         // Click confirms before deleting; Ctrl+Click deletes immediately. Off for the active day and
         // for a closed one.
-        var delete = new Button
-        {
-            Classes = { "danger", "small" },
-            [ToolTip.TipProperty] = _vm.Localization.Get("CompetitionDays.Delete"),
-            [!InputElement.IsEnabledProperty] = new Binding(nameof(DayRowViewModel.CanDelete)),
-            Content = new PathIcon
-            {
-                Data = Geometry.Parse("M6,7 h12 M9,7 v-2 h6 v2 M8,7 l1,13 h6 l1,-13"),
-                Width = 15,
-                Height = 15
-            }
-        };
+        var delete = RowButtons.Icon("Trash", _vm.Localization.Get("CompetitionDays.Delete"), danger: true);
+        delete.Bind(IsEnabledProperty, new Binding(nameof(DayRowViewModel.CanDelete)));
         delete.Click += (_, _) =>
         {
             if (delete.DataContext is DayRowViewModel row)
@@ -202,14 +180,7 @@ public partial class CompetitionDaysView : UserControl
             _deleteCtrlDown = false;
         };
 
-        return new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0),
-            Children = { changeNumber, delete }
-        };
+        return RowButtons.Cell(changeNumber, delete);
     }
 
     private void OnDeleteRequested(object? sender, SheetDeleteEventArgs e)

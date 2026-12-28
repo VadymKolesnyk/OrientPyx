@@ -805,7 +805,7 @@ public sealed partial class SheetTable : TemplatedControl
                 // for why it cannot be done before the rebuild.
                 else if (_restoreBuiltWidths)
                     col.Width = _builtWidths[col.Key];
-                // Restore a saved width by key — the first build has no previous bands for CarryWidths
+                // Restore a saved width by key — the first build has no previous bands for ColumnWidths.Carry
                 // to copy from, so saved widths would otherwise be lost until the next rebuild.
                 if (_savedWidths is not null && _savedWidths.TryGetValue(col.Key, out var w))
                     col.Width = w;
@@ -1439,14 +1439,14 @@ public sealed partial class SheetTable : TemplatedControl
 
     // ── Persisted view (per-competition views.json)
     // Saved widths by column key, applied onto freshly built columns (the first build has no previous
-    // bands for CarryWidths to copy from). Loaded once per (LayoutKey + competition).
+    // bands for ColumnWidths.Carry to copy from). Loaded once per (LayoutKey + competition).
     private Dictionary<string, double>? _savedWidths;
     // The width each column was BUILT with, captured the first time a key is seen (before any saved width
     // is applied over it). ResetLayout restores from here — the column instances outlive a rebuild, so
     // there is otherwise nothing left that remembers the un-resized width.
     private readonly Dictionary<string, double> _builtWidths = new();
     // Set by ResetLayout for the duration of the rebuild it triggers, so the width restore happens by key
-    // after the bands are built (the roster builder's positional CarryWidths would otherwise win).
+    // after the bands are built (the roster builder's ColumnWidths.Carry would otherwise win).
     private bool _restoreBuiltWidths;
     // "<LayoutKey>|<scopeId>" the cached layout was loaded for; cleared on a competition/key change so
     // Rebuild reloads (and never carries one competition's view into another).
@@ -1528,9 +1528,8 @@ public sealed partial class SheetTable : TemplatedControl
         _savedWidths = null;
         // Widths live on the column instances and survive a rebuild, so ask the rebuild to restore each
         // column's built width. It must happen INSIDE Rebuild, by key, after the bands are built: the
-        // roster builder's CarryWidths copies widths from the previous bands POSITIONALLY (index + Kind),
-        // and the previous bands are still in the order being reset away from — so anything written here
-        // would be overwritten, landing widths on the wrong columns.
+        // roster builder's ColumnWidths.Carry gives the new columns the previous ones' widths, so anything
+        // written here would be overwritten by the widths being reset away from.
         _restoreBuiltWidths = true;
         Rebuild();
         ColumnVisibilityChanged?.Invoke(this, EventArgs.Empty);

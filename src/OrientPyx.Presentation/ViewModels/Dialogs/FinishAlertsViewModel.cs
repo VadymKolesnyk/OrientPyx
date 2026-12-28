@@ -7,8 +7,8 @@ namespace OrientPyx.Presentation.ViewModels.Dialogs;
 
 /// <summary>
 /// «Налаштування сповіщень» (the bell on the «Зчитка на фініші» auto-read panel): how the finish judge is told about a
-/// rental chip due back (toast, Windows notification, «дзінь-дон») and an unknown chip (Windows notification, three
-/// beeps the moment it is read), and whether those alerts flash the taskbar button while the window is minimized.
+/// rental chip due back (toast, Windows notification, «дзінь-дон»), an unknown chip and a runner with no start time
+/// (Windows notification, the same three beeps the moment they are read), and whether those alerts flash the taskbar button while the window is minimized.
 /// Every switch is written straight to this computer's <see cref="IUiPreferencesService"/> — there is nothing to save;
 /// the eye shows an example of the toast / Windows notification, «▶» plays the sound to check the volume.
 /// </summary>
@@ -38,6 +38,8 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
         _unknownChipSound = preferences.UnknownChipSound;
         _collectChipSystemNotification = preferences.CollectChipSystemNotification;
         _unknownChipSystemNotification = preferences.UnknownChipSystemNotification;
+        _missingStartSound = preferences.MissingStartSound;
+        _missingStartSystemNotification = preferences.MissingStartSystemNotification;
         _flashWhenInactive = preferences.FlashWhenInactive;
     }
 
@@ -68,6 +70,12 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
     private bool _unknownChipSystemNotification;
 
     [ObservableProperty]
+    private bool _missingStartSound;
+
+    [ObservableProperty]
+    private bool _missingStartSystemNotification;
+
+    [ObservableProperty]
     private bool _flashWhenInactive;
 
     partial void OnCollectChipToastChanged(bool value) => _preferences.CollectChipToast = value;
@@ -79,6 +87,10 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
     partial void OnCollectChipSystemNotificationChanged(bool value) => _preferences.CollectChipSystemNotification = value;
 
     partial void OnUnknownChipSystemNotificationChanged(bool value) => _preferences.UnknownChipSystemNotification = value;
+
+    partial void OnMissingStartSoundChanged(bool value) => _preferences.MissingStartSound = value;
+
+    partial void OnMissingStartSystemNotificationChanged(bool value) => _preferences.MissingStartSystemNotification = value;
 
     partial void OnFlashWhenInactiveChanged(bool value) => _preferences.FlashWhenInactive = value;
 
@@ -111,6 +123,14 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
         _alerts.PreviewNotification(FinishAlert.UnknownChip, title, message);
     }
 
+    [RelayCommand]
+    private void ShowMissingStartNotification()
+    {
+        var (title, message) = FinishAlertTexts.MissingStart(Localization, SampleRunnerNumber,
+            Localization.Get("FinishAlerts.Sample.Runner"), Localization.Get("FinishAlerts.Sample.Group"));
+        _alerts.PreviewNotification(FinishAlert.UnknownChip, title, message);
+    }
+
     /// <summary>The eye of the flash switch: minimizes the window and flashes its taskbar button.</summary>
     [RelayCommand]
     private void ShowFlash() => _alerts.PreviewAttention();
@@ -119,6 +139,7 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
         => FinishAlertTexts.CollectChip(Localization, SampleRentalChip, SampleRunnerNumber,
             Localization.Get("FinishAlerts.Sample.Runner"), Localization.Get("FinishAlerts.Sample.Group"));
 
+    /// <summary>«▶» of the unknown chip and of the missing start: one sound for both.</summary>
     [RelayCommand]
     private void PreviewUnknownChip() => _alerts.Preview(FinishAlert.UnknownChip);
 

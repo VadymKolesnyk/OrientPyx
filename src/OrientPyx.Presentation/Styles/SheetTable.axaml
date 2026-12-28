@@ -314,6 +314,10 @@
     </Style>
 
     <!-- In-cell editors: borderless, fill the cell, no rounded corners  -->
+    <!-- The theme's check box is 32 px high around a 20 px box; the row is 28. Only the empty edges go beyond the cell. -->
+    <Style Selector="controls|SheetTable controls|SheetCell CheckBox">
+        <Setter Property="Margin" Value="0,-2" />
+    </Style>
     <Style Selector="controls|SheetTable controls|SheetCell TextBox">
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="CornerRadius" Value="0" />

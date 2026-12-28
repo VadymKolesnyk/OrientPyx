@@ -53,7 +53,7 @@ public partial class TeamRankingsView : UserControl
         var builder = new SheetColumnBuilder(_vm.Localization)
             // Only an additional ranking has a name of its own; a group's row is named by the group.
             .Text("TeamRankings.Col.Name", nameof(TeamRankingRowViewModel.Name),
-                  editPath: nameof(TeamRankingRowViewModel.Name), minWidth: 160,
+                  editPath: nameof(TeamRankingRowViewModel.Name), width: 160,
                   enabledPath: nameof(TeamRankingRowViewModel.CanDelete), commitOnLostFocus: true);
         for (var i = 0; i < _vm.Groups.Count; i++)
         {
@@ -71,9 +71,9 @@ public partial class TeamRankingsView : UserControl
             .Bands;
 
         PointsSheet.Bands = new SheetColumnBuilder(_vm.Localization)
-            .Text("TeamRankings.Col.Group", nameof(TeamRankingPointsRowViewModel.Name), minWidth: 90)
+            .Text("TeamRankings.Col.Group", nameof(TeamRankingPointsRowViewModel.Name), width: 90)
             .Combo("TeamRankings.Col.Points", nameof(TeamRankingPointsRowViewModel.Options),
-                   nameof(TeamRankingPointsRowViewModel.Selected), nameof(TeamRankingOption.Label), minWidth: 140)
+                   nameof(TeamRankingPointsRowViewModel.Selected), nameof(TeamRankingOption.Label), width: 145)
             .Bands;
     }
 

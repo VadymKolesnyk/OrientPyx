@@ -105,9 +105,9 @@ public partial class RanksView : UserControl
 
         Sheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("Ranks.Col.Name", nameof(RankRowViewModel.Name),
-                  editPath: nameof(RankRowViewModel.Name), minWidth: 200)
+                  editPath: nameof(RankRowViewModel.Name), width: 85)
             .Text("Ranks.Col.Points", nameof(RankRowViewModel.PointsText),
-                  editPath: nameof(RankRowViewModel.PointsText), minWidth: 120,
+                  editPath: nameof(RankRowViewModel.PointsText), width: 70,
                   mask: SheetColumnBuilder.NumericMask.Decimal)
             .DeleteAction(OnDeleteButton, "Ranks.Delete")
             .Bands;
@@ -122,23 +122,23 @@ public partial class RanksView : UserControl
         if (_vm is null)
             return;
 
-        SheetColumnBuilder Cell(SheetColumnBuilder b, string key, string path) =>
-            b.Text(key, path, editPath: path, minWidth: 80, mask: SheetColumnBuilder.NumericMask.Integer);
+        SheetColumnBuilder Cell(SheetColumnBuilder b, string key, string path, double width) =>
+            b.Text(key, path, editPath: path, width: width, mask: SheetColumnBuilder.NumericMask.Integer);
 
         var builder = new SheetColumnBuilder(_vm.Localization)
             .Text("Ranks.Qual.Col.Rank", nameof(RankQualRowViewModel.RankText),
-                  editPath: nameof(RankQualRowViewModel.RankText), minWidth: 80,
+                  editPath: nameof(RankQualRowViewModel.RankText), width: 70,
                   mask: SheetColumnBuilder.NumericMask.Integer);
-        Cell(builder, "Ranks.Qual.Col.TimeKms", nameof(RankQualRowViewModel.TimeKmsText));
-        Cell(builder, "Ranks.Qual.Col.TimeFirst", nameof(RankQualRowViewModel.TimeFirstText));
-        Cell(builder, "Ranks.Qual.Col.TimeSecond", nameof(RankQualRowViewModel.TimeSecondText));
-        Cell(builder, "Ranks.Qual.Col.TimeThird", nameof(RankQualRowViewModel.TimeThirdText));
-        Cell(builder, "Ranks.Qual.Col.TimeThirdJunior", nameof(RankQualRowViewModel.TimeThirdJuniorText));
-        Cell(builder, "Ranks.Qual.Col.PointsKms", nameof(RankQualRowViewModel.PointsKmsText));
-        Cell(builder, "Ranks.Qual.Col.PointsFirst", nameof(RankQualRowViewModel.PointsFirstText));
-        Cell(builder, "Ranks.Qual.Col.PointsSecond", nameof(RankQualRowViewModel.PointsSecondText));
-        Cell(builder, "Ranks.Qual.Col.PointsThird", nameof(RankQualRowViewModel.PointsThirdText));
-        Cell(builder, "Ranks.Qual.Col.PointsThirdJunior", nameof(RankQualRowViewModel.PointsThirdJuniorText));
+        Cell(builder, "Ranks.Qual.Col.TimeKms", nameof(RankQualRowViewModel.TimeKmsText), 105);
+        Cell(builder, "Ranks.Qual.Col.TimeFirst", nameof(RankQualRowViewModel.TimeFirstText), 75);
+        Cell(builder, "Ranks.Qual.Col.TimeSecond", nameof(RankQualRowViewModel.TimeSecondText), 80);
+        Cell(builder, "Ranks.Qual.Col.TimeThird", nameof(RankQualRowViewModel.TimeThirdText), 80);
+        Cell(builder, "Ranks.Qual.Col.TimeThirdJunior", nameof(RankQualRowViewModel.TimeThirdJuniorText), 100);
+        Cell(builder, "Ranks.Qual.Col.PointsKms", nameof(RankQualRowViewModel.PointsKmsText), 110);
+        Cell(builder, "Ranks.Qual.Col.PointsFirst", nameof(RankQualRowViewModel.PointsFirstText), 85);
+        Cell(builder, "Ranks.Qual.Col.PointsSecond", nameof(RankQualRowViewModel.PointsSecondText), 85);
+        Cell(builder, "Ranks.Qual.Col.PointsThird", nameof(RankQualRowViewModel.PointsThirdText), 90);
+        Cell(builder, "Ranks.Qual.Col.PointsThirdJunior", nameof(RankQualRowViewModel.PointsThirdJuniorText), 110);
         builder.DeleteAction(OnQualDeleteButton, "Ranks.Qual.Delete");
 
         QualSheet.Bands = builder.Bands;

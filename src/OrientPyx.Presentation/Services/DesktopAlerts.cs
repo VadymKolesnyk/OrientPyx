@@ -18,7 +18,8 @@ public enum FinishAlert
     /// <summary>A rental chip due back was read out — take it from the runner.</summary>
     CollectChip,
 
-    /// <summary>An unknown chip was read out — its holder has to be picked at the computer.</summary>
+    /// <summary>Come to the computer: an unknown chip was read out (its holder has to be picked), or a runner without a
+    /// start time (it has to be typed).</summary>
     UnknownChip
 }
 

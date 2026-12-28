@@ -133,12 +133,12 @@ public partial class GroupsView : UserControl
         var loc = _vm.Localization;
         var builder = new SheetColumnBuilder(loc)
             .Text("Groups.Col.Name", nameof(GroupDayRowViewModel.Name),
-                  editPath: nameof(GroupDayRowViewModel.Name), minWidth: 140)
+                  editPath: nameof(GroupDayRowViewModel.Name), width: 100)
             // Course order (set course) / list of allowed control points (score formats). Dimmed and
             // disabled where the single order is unused: a group with several courses (scatter variants, relay
             // leg courses) reads «(різні)» here and edits them in the bottom table instead.
             .Text("Groups.Col.CourseOrder", nameof(GroupDayRowViewModel.CourseOrderDisplay),
-                  editPath: nameof(GroupDayRowViewModel.CourseOrder), minWidth: 160,
+                  editPath: nameof(GroupDayRowViewModel.CourseOrder), width: 280,
                   placeholder: "S1 31 32 33 F",
                   enabledPath: nameof(GroupDayRowViewModel.CanEditCourseOrderInline),
                   opacityPath: nameof(GroupDayRowViewModel.CanEditCourseOrderInline))
@@ -146,15 +146,15 @@ public partial class GroupsView : UserControl
             // judging would give the whole group MP.
             .CellTint(nameof(GroupDayRowViewModel.HasUnknownCodes), UnknownCodeBrush, nameof(GroupDayRowViewModel.UnknownCodesTooltip))
             // Control count: auto-computed from the course/control list, read-only.
-            .Text("Groups.Col.ControlCount", nameof(GroupDayRowViewModel.ControlCountText), minWidth: 90)
+            .Text("Groups.Col.ControlCount", nameof(GroupDayRowViewModel.ControlCountText), width: 95)
             // Participant count: how many participants are in this group on the day, read-only.
-            .Text("Groups.Col.ParticipantCount", nameof(GroupDayRowViewModel.ParticipantCountText), minWidth: 90);
+            .Text("Groups.Col.ParticipantCount", nameof(GroupDayRowViewModel.ParticipantCountText), width: 145);
 
         // Relay legs (when some group of the day runs a relay): the same value as «Кількість етапів» in the relay
         // settings under the grid, editable here for every relay group at once; red when it holds no usable count.
         if (_vm.ShowLegCountColumn)
             builder.Text("Groups.Col.LegCount", nameof(GroupDayRowViewModel.LegCountDisplay),
-                         editPath: nameof(GroupDayRowViewModel.LegCountText), minWidth: 80,
+                         editPath: nameof(GroupDayRowViewModel.LegCountText), width: 80,
                          mask: SheetColumnBuilder.NumericMask.Integer,
                          enabledPath: nameof(GroupDayRowViewModel.IsRelay),
                          opacityPath: nameof(GroupDayRowViewModel.IsRelay),
@@ -164,7 +164,7 @@ public partial class GroupsView : UserControl
         // Required minimum control count (score by count).
         if (_vm.ShowRequiredCountColumn)
             builder.Text("Groups.Col.RequiredCount", nameof(GroupDayRowViewModel.RequiredCountText),
-                         editPath: nameof(GroupDayRowViewModel.RequiredCountText), minWidth: 90,
+                         editPath: nameof(GroupDayRowViewModel.RequiredCountText), width: 90,
                          mask: SheetColumnBuilder.NumericMask.Integer,
                          enabledPath: nameof(GroupDayRowViewModel.UsesRequiredCount),
                          opacityPath: nameof(GroupDayRowViewModel.UsesRequiredCount));
@@ -172,14 +172,14 @@ public partial class GroupsView : UserControl
         // Penalty per minute late (score by time).
         if (_vm.ShowPenaltyColumn)
             builder.Text("Groups.Col.Penalty", nameof(GroupDayRowViewModel.PenaltyText),
-                         editPath: nameof(GroupDayRowViewModel.PenaltyText), minWidth: 100,
+                         editPath: nameof(GroupDayRowViewModel.PenaltyText), width: 105,
                          mask: SheetColumnBuilder.NumericMask.Decimal,
                          enabledPath: nameof(GroupDayRowViewModel.UsesPenalty),
                          opacityPath: nameof(GroupDayRowViewModel.UsesPenalty));
 
         // Time limit (контрольний час) — applies to every discipline.
         builder.Text("Groups.Col.TimeLimit", nameof(GroupDayRowViewModel.TimeLimitText),
-                     editPath: nameof(GroupDayRowViewModel.TimeLimitText), minWidth: 100,
+                     editPath: nameof(GroupDayRowViewModel.TimeLimitText), width: 110,
                      placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time);
 
         // «Віднятий час на перегонах» (read-only; set on «Зчитка на фініші → Дистанція ▾»), when some group has them.
@@ -190,7 +190,7 @@ public partial class GroupsView : UserControl
         // «Макс. запізнення» (rogaine, score-by-time): how long after the time limit a finish still counts; later = OVT.
         if (_vm.ShowMaxLateColumn)
             builder.Text("Groups.Col.MaxLate", nameof(GroupDayRowViewModel.MaxLateText),
-                         editPath: nameof(GroupDayRowViewModel.MaxLateText), minWidth: 110,
+                         editPath: nameof(GroupDayRowViewModel.MaxLateText), width: 155,
                          placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time,
                          enabledPath: nameof(GroupDayRowViewModel.UsesMaxLate),
                          opacityPath: nameof(GroupDayRowViewModel.UsesMaxLate));
@@ -198,62 +198,62 @@ public partial class GroupsView : UserControl
         // «Інтервал відмітки» (rogaine): how far apart the team's members may punch a control; 0 = not checked.
         if (_vm.ShowPunchIntervalColumn)
             builder.Text("Groups.Col.PunchInterval", nameof(GroupDayRowViewModel.PunchIntervalText),
-                         editPath: nameof(GroupDayRowViewModel.PunchIntervalText), minWidth: 110,
+                         editPath: nameof(GroupDayRowViewModel.PunchIntervalText), width: 160,
                          placeholder: "гг:хх:сс", mask: SheetColumnBuilder.NumericMask.Time,
                          enabledPath: nameof(GroupDayRowViewModel.UsesPunchInterval),
                          opacityPath: nameof(GroupDayRowViewModel.UsesPunchInterval));
 
         builder
             .Text("Groups.Col.Distance", nameof(GroupDayRowViewModel.DistanceText),
-                  editPath: nameof(GroupDayRowViewModel.DistanceText), minWidth: 110,
+                  editPath: nameof(GroupDayRowViewModel.DistanceText), width: 135,
                   mask: SheetColumnBuilder.NumericMask.Decimal)
             .Text("Groups.Col.Climb", nameof(GroupDayRowViewModel.ClimbText),
-                  editPath: nameof(GroupDayRowViewModel.ClimbText), minWidth: 80,
+                  editPath: nameof(GroupDayRowViewModel.ClimbText), width: 95,
                   mask: SheetColumnBuilder.NumericMask.Integer)
             .Combo("Groups.Col.Discipline",
                    nameof(GroupDayRowViewModel.DisciplineOptions),
                    nameof(GroupDayRowViewModel.SelectedDiscipline),
                    nameof(DisciplineOverrideOption.Label),
-                   minWidth: 170,
+                   width: 220,
                    sortPath: $"{nameof(GroupDayRowViewModel.SelectedDiscipline)}.Value")
             // Per-group course-setter (начальник дистанції) override; a blank cell shows the competition
             // default (greyed) as its placeholder, in both the resting label and the editor's watermark.
             .Text("Groups.Col.CourseSetter", nameof(GroupDayRowViewModel.CourseSetter),
-                  editPath: nameof(GroupDayRowViewModel.CourseSetter), minWidth: 150,
+                  editPath: nameof(GroupDayRowViewModel.CourseSetter), width: 180,
                   placeholderPath: nameof(GroupDayRowViewModel.CourseSetterPlaceholder))
             .Text("Groups.Col.CourseSetterCategory", nameof(GroupDayRowViewModel.CourseSetterCategory),
-                  editPath: nameof(GroupDayRowViewModel.CourseSetterCategory), minWidth: 90,
+                  editPath: nameof(GroupDayRowViewModel.CourseSetterCategory), width: 115,
                   placeholderPath: nameof(GroupDayRowViewModel.EffectiveCourseSetterCategoryPlaceholder))
             // Per-group points-rule override; the "(default: …)" sentinel inherits the competition default.
             .Combo("Groups.Col.PointsRule",
                    nameof(GroupDayRowViewModel.PointsRuleOptions),
                    nameof(GroupDayRowViewModel.SelectedPointsRule),
                    nameof(PointsRuleOption.Label),
-                   minWidth: 170)
+                   width: 130)
             // Which sports-rank level this group awards (Додаток 90), and how many «Майстер спорту» to award.
             .Combo("Groups.Col.RankLevel",
                    nameof(GroupDayRowViewModel.RankLevelOptions),
                    nameof(GroupDayRowViewModel.SelectedRankLevel),
                    nameof(RankLevelOption.Label),
-                   minWidth: 150,
+                   width: 145,
                    sortPath: $"{nameof(GroupDayRowViewModel.SelectedRankLevel)}.Value")
             .CellTint(nameof(GroupDayRowViewModel.RankLevelTooYoung), RankHintBrush,
                       nameof(GroupDayRowViewModel.RankLevelTooYoungTooltip))
             .Text("Groups.Col.MasterCount", nameof(GroupDayRowViewModel.MasterCountText),
-                  editPath: nameof(GroupDayRowViewModel.MasterCountText), minWidth: 90,
+                  editPath: nameof(GroupDayRowViewModel.MasterCountText), width: 110,
                   mask: SheetColumnBuilder.NumericMask.Integer)
             // Age window (group-level, editable here): earliest ("не старше") and latest ("не молодше")
             // allowed birth year, both inclusive. A blank cell means that bound is unset.
             .Text("Groups.Col.MinBirthYear", nameof(GroupDayRowViewModel.MinBirthYearText),
-                  editPath: nameof(GroupDayRowViewModel.MinBirthYearText), minWidth: 110,
+                  editPath: nameof(GroupDayRowViewModel.MinBirthYearText), width: 145,
                   mask: SheetColumnBuilder.NumericMask.Integer)
             .Text("Groups.Col.MaxBirthYear", nameof(GroupDayRowViewModel.MaxBirthYearText),
-                  editPath: nameof(GroupDayRowViewModel.MaxBirthYearText), minWidth: 110,
+                  editPath: nameof(GroupDayRowViewModel.MaxBirthYearText), width: 155,
                   mask: SheetColumnBuilder.NumericMask.Integer);
         // «Мін. сума віку» of a veterans' relay («Ж135»): on a day with a relay, editable for its relay groups.
         if (_vm.ShowLegCountColumn)
             builder.Text("Groups.Col.MinAgeSum", nameof(GroupDayRowViewModel.MinAgeSumText),
-                         editPath: nameof(GroupDayRowViewModel.MinAgeSumText), minWidth: 110,
+                         editPath: nameof(GroupDayRowViewModel.MinAgeSumText), width: 135,
                          mask: SheetColumnBuilder.NumericMask.Integer,
                          enabledPath: nameof(GroupDayRowViewModel.IsRelay),
                          opacityPath: nameof(GroupDayRowViewModel.IsRelay));
@@ -274,7 +274,7 @@ public partial class GroupsView : UserControl
 
         var builder = new SheetColumnBuilder(_vm.Localization)
             .Text("Groups.Scatter.Col.Code", nameof(CourseVariantRowViewModel.Code),
-                  editPath: nameof(CourseVariantRowViewModel.Code), width: 120,
+                  editPath: nameof(CourseVariantRowViewModel.Code), width: 65,
                   placeholder: "A");
         if (_vm.IsLegColumnVisible)
             builder
@@ -286,10 +286,10 @@ public partial class GroupsView : UserControl
                           nameof(CourseVariantRowViewModel.LegProblem));
         ScatterSheet.Bands = builder
             .Text("Groups.Scatter.Col.Order", nameof(CourseVariantRowViewModel.CourseOrder),
-                  editPath: nameof(CourseVariantRowViewModel.CourseOrder), minWidth: 240,
+                  editPath: nameof(CourseVariantRowViewModel.CourseOrder), width: 280,
                   placeholder: "S1 31 32 33 F")
             // Р-40: a variant is an order or a «mixed» pattern — the check flags a structural error.
-            .Text("Groups.Scatter.Col.Check", nameof(CourseVariantRowViewModel.Check), minWidth: 120,
+            .Text("Groups.Scatter.Col.Check", nameof(CourseVariantRowViewModel.Check), width: 160,
                   placeholder: string.Empty)
             .DeleteAction(OnScatterDeleteButton, "Groups.Scatter.Remove")
             .Bands;

@@ -26,10 +26,10 @@ internal static class RelayColumns
     /// <summary>A comfortable width for the field's column (its header with the sort handle fits).</summary>
     public static double Width(RosterField field) => field switch
     {
-        RosterField.Relay => 130,
-        RosterField.RelayTeam => 170,
-        RosterField.RelayTeamNumber => 155,
-        _ => 80,
+        RosterField.Relay => 125,
+        RosterField.RelayTeam => 150,
+        RosterField.RelayTeamNumber => 145,
+        _ => 70,
     };
 
     /// <param name="relayPrefix">The path to the row's relay cells: <c>Relay.</c> or <c>Days[i].Relay.</c>.</param>

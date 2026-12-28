@@ -35,7 +35,7 @@ internal static class EntryFeeColumns
             var raised = new SheetColumn(SheetCellKind.RaisedFeeFlag)
             {
                 Header = loc.Get("Participants.Col.RaisedFee"),
-                Width = 120,
+                Width = 150,
                 WidthCapped = true,
                 Key = "fee:raised",
                 PickerLabel = loc.Get("Participants.Col.RaisedFee"),
@@ -84,7 +84,7 @@ internal static class EntryFeeColumns
         var total = new SheetColumn(SheetCellKind.TotalFee)
         {
             Header = loc.Get("Participants.Col.TotalFee"),
-            Width = 130,
+            Width = 160,
             WidthCapped = true,
             Key = "fee:total",
             PickerLabel = loc.Get("Participants.Col.TotalFee"),

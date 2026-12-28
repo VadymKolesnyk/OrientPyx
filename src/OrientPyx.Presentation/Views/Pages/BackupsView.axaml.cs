@@ -54,41 +54,26 @@ public partial class BackupsView : UserControl
             .Text("Backups.Col.Time", nameof(BackupRowViewModel.TimeText), sortPath: nameof(BackupRowViewModel.Time), width: 170)
             .Text("Backups.Col.Kind", nameof(BackupRowViewModel.KindText), width: 190)
             .Text("Backups.Col.Size", nameof(BackupRowViewModel.SizeText), sortPath: nameof(BackupRowViewModel.Bytes), width: 110)
-            .Custom("Backups.Col.Actions", BuildActionsCell, width: 300)
+            .Custom("Backups.Col.Actions", BuildActionsCell, width: RowButtons.ColumnWidth(2))
             .Bands;
     }
 
     private Control BuildActionsCell()
     {
-        var restore = new Button
-        {
-            Classes = { "ghost", "small" },
-            Content = _vm!.Localization.Get("Backups.Restore"),
-            [ToolTip.TipProperty] = _vm.Localization.Get("Backups.Restore.Hint"),
-        };
+        var restore = RowButtons.Icon("RotateCcw",
+            _vm!.Localization.Get("Backups.Restore") + "\n" + _vm.Localization.Get("Backups.Restore.Hint"));
         restore.Click += (_, _) =>
         {
             if (restore.DataContext is BackupRowViewModel row)
                 _vm.RestoreCommand.Execute(row);
         };
-        var reveal = new Button
-        {
-            Classes = { "ghost", "small" },
-            Content = _vm.Localization.Get("Backups.Reveal"),
-        };
+        var reveal = RowButtons.Icon("FolderOpen", _vm.Localization.Get("Backups.Reveal"));
         reveal.Click += (_, _) =>
         {
             if (reveal.DataContext is BackupRowViewModel row)
                 _vm.RevealCommand.Execute(row);
         };
-        return new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Avalonia.Thickness(10, 0),
-            Children = { restore, reveal },
-        };
+        return RowButtons.Cell(restore, reveal);
     }
 
     private void Unsubscribe()

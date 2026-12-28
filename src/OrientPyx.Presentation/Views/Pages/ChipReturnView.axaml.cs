@@ -58,10 +58,10 @@ public partial class ChipReturnView : UserControl
             return;
 
         var builder = new SheetColumnBuilder(_vm.Localization)
-            .Text("Chips.Col.Number", nameof(ChipReturnRowViewModel.Number), width: 120)
-            .Text("Chips.Col.Note", nameof(ChipReturnRowViewModel.Note), width: 110);
+            .Text("Chips.Col.Number", nameof(ChipReturnRowViewModel.Number), width: 115)
+            .Text("Chips.Col.Note", nameof(ChipReturnRowViewModel.Note), width: 95);
         if (_vm.ShowCardColumn)
-            builder.Text("Chips.Col.CardModel", nameof(ChipReturnRowViewModel.CardModel), width: 110);
+            builder.Text("Chips.Col.CardModel", nameof(ChipReturnRowViewModel.CardModel), width: 115);
 
         var days = _vm.DayNumbers;
         for (var i = 0; i < days.Count; i++)

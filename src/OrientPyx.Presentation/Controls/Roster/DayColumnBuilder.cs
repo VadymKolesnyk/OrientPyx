@@ -67,7 +67,7 @@ public sealed class DayColumnBuilder
     {
         var bands = new List<SheetBand>();
 
-        var numberBand = Identity(SheetCellKind.IdentityText, "Participants.Col.Number", nameof(ParticipantDayRowViewModel.Number), fixedWidth: 70);
+        var numberBand = Identity(SheetCellKind.IdentityText, "Participants.Col.Number", nameof(ParticipantDayRowViewModel.Number), fixedWidth: 52);
         numberBand.Columns[0].ShowCount = true; // the status bar renders the row count under «Номер»
         numberBand.Columns[0].UniqueValues = true; // numbers are unique per competition: the fill handle counts on
         bands.Add(numberBand);
@@ -75,31 +75,31 @@ public sealed class DayColumnBuilder
         // numbers. Read-only (it follows the team's number and the leg), searchable and filterable (Р-24).
         if (showRelay)
             bands.Add(RelayBand(RosterField.Relay, "Participants.Col.RelayBib"));
-        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.FullName", nameof(ParticipantDayRowViewModel.FullName), fixedWidth: 220));
+        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.FullName", nameof(ParticipantDayRowViewModel.FullName), fixedWidth: 205));
         // Rank: a combo bound on the row (RankOptions/SelectedRank); sorted by the selected label.
         bands.Add(Identity(SheetCellKind.RowRank, "Participants.Col.Rank", path: string.Empty,
-            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedRank)}.{nameof(RankOption.Label)}"));
-        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.Coach", nameof(ParticipantDayRowViewModel.Coach)));
-        bands.Add(Identity(SheetCellKind.BirthDate, "Participants.Col.BirthDate", nameof(ParticipantDayRowViewModel.BirthDate), fixedWidth: 160));
+            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedRank)}.{nameof(RankOption.Label)}", fixedWidth: 90));
+        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.Coach", nameof(ParticipantDayRowViewModel.Coach), fixedWidth: 130));
+        bands.Add(Identity(SheetCellKind.BirthDate, "Participants.Col.BirthDate", nameof(ParticipantDayRowViewModel.BirthDate), fixedWidth: 115));
 
         // Region / Club (competition-level combos bound on the row), sorted by their labels.
         bands.Add(Identity(SheetCellKind.RowRegion, "Participants.Col.Region", path: string.Empty,
-            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedRegion)}.{nameof(RegionOption.Label)}"));
+            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedRegion)}.{nameof(RegionOption.Label)}", fixedWidth: 150));
         bands.Add(Identity(SheetCellKind.RowClub, "Participants.Col.Club", path: string.Empty,
-            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedClub)}.{nameof(ClubOption.Label)}"));
+            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedClub)}.{nameof(ClubOption.Label)}", fixedWidth: 150));
         bands.Add(Identity(SheetCellKind.RowDussh, "Participants.Col.Dussh", path: string.Empty,
-            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedDussh)}.{nameof(DusshOption.Label)}"));
+            sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedDussh)}.{nameof(DusshOption.Label)}", fixedWidth: 150));
 
         // Competition-level text + boolean participant fields.
-        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.Representative", nameof(ParticipantDayRowViewModel.Representative)));
-        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.FsouCode", nameof(ParticipantDayRowViewModel.FsouCode)));
-        bands.Add(Identity(SheetCellKind.IdentityBool, "Participants.Col.IsFsouMember", nameof(ParticipantDayRowViewModel.IsFsouMember), fixedWidth: 110));
+        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.Representative", nameof(ParticipantDayRowViewModel.Representative), fixedWidth: 130));
+        bands.Add(Identity(SheetCellKind.IdentityText, "Participants.Col.FsouCode", nameof(ParticipantDayRowViewModel.FsouCode), fixedWidth: 105));
+        bands.Add(Identity(SheetCellKind.IdentityBool, "Participants.Col.IsFsouMember", nameof(ParticipantDayRowViewModel.IsFsouMember), fixedWidth: 115));
         // In per-day payment mode the cell edits THIS day's payment; otherwise the one competition-level
         // value. Either way it is compared against PaymentBase, which follows the same mode.
         var paymentPath = paymentPerDay
             ? nameof(ParticipantDayRowViewModel.DayPayment)
             : nameof(ParticipantDayRowViewModel.Payment);
-        var paymentBand = Identity(SheetCellKind.PaymentText, "Participants.Col.Payment", paymentPath);
+        var paymentBand = Identity(SheetCellKind.PaymentText, "Participants.Col.Payment", paymentPath, fixedWidth: 90);
         ConfigurePaymentColumn(paymentBand.Columns[0], nameof(ParticipantDayRowViewModel.PaymentStatusKey), paymentPath);
         paymentBand.Columns[0].SummaryOwedPath = nameof(ParticipantDayRowViewModel.PaymentBase);
         bands.Add(paymentBand);
@@ -109,7 +109,7 @@ public sealed class DayColumnBuilder
         // Sorted and filtered by the shown text, so «без групи» (amber) is a value of its own in the filter. Red: a relay
         // leg number «за номером етапу» without a course the results can use.
         var groupBand = Identity(SheetCellKind.RowGroup, "Participants.Col.Group", path: string.Empty,
-            sortPath: nameof(ParticipantDayRowViewModel.GroupLabel));
+            sortPath: nameof(ParticipantDayRowViewModel.GroupLabel), fixedWidth: 90);
         groupBand.Columns[0].CellBackgroundBrushPath = nameof(ParticipantDayRowViewModel.GroupTint);
         groupBand.Columns[0].CellBackgroundBrushConverter = Behaviors.GroupCellHighlight.Instance;
         groupBand.Columns[0].CellBackgroundTooltipPath = nameof(ParticipantDayRowViewModel.GroupTooltip);
@@ -123,7 +123,7 @@ public sealed class DayColumnBuilder
         }
         if (showRelay)
             bands.Add(RelayBand(RosterField.RelayLeg, "Participants.Col.RelayLeg"));
-        var chipBand = Identity(SheetCellKind.ChipText, "Participants.Col.Chip", nameof(ParticipantDayRowViewModel.Chip));
+        var chipBand = Identity(SheetCellKind.ChipText, "Participants.Col.Chip", nameof(ParticipantDayRowViewModel.Chip), fixedWidth: 90);
         chipBand.Columns[0].UniqueValues = true; // a chip is one runner's per day: the fill handle counts on
         // Right-click offers the rental toggle; the filter's «За станом» — орендний / не орендний / без чіпа.
         ConfigureRentalChipColumn(chipBand.Columns[0]);
@@ -134,7 +134,7 @@ public sealed class DayColumnBuilder
         chipBand.Columns[0].CellBackgroundTooltipPath = nameof(ParticipantDayRowViewModel.ChipCapacityTooltip);
         bands.Add(chipBand);
         // This day's start time (HH:mm text) and out-of-competition flag.
-        bands.Add(Identity(SheetCellKind.StartTimeText, "Participants.Col.StartTime", nameof(ParticipantDayRowViewModel.StartTimeText), fixedWidth: 100,
+        bands.Add(Identity(SheetCellKind.StartTimeText, "Participants.Col.StartTime", nameof(ParticipantDayRowViewModel.StartTimeText), fixedWidth: 80,
             sortPath: nameof(ParticipantDayRowViewModel.StartTime)));
         bands.Add(Identity(SheetCellKind.IdentityBool, "Participants.Col.OutOfCompetition", nameof(ParticipantDayRowViewModel.OutOfCompetition), fixedWidth: 64));
 
@@ -143,8 +143,8 @@ public sealed class DayColumnBuilder
 
         // Result columns (computed from the finish read-outs). Actual start / finish / result time / place
         // are read-only; status is an editable override. «Бали» (score) only on a point-scoring day.
-        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.ActualStart", nameof(ParticipantDayRowViewModel.ActualStartText), fixedWidth: 100));
-        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Finish", nameof(ParticipantDayRowViewModel.FinishText), fixedWidth: 100));
+        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.ActualStart", nameof(ParticipantDayRowViewModel.ActualStartText), fixedWidth: 115));
+        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Finish", nameof(ParticipantDayRowViewModel.FinishText), fixedWidth: 80));
         var statusBand = Identity(SheetCellKind.RowStatus, "Participants.Col.ResultStatus", path: string.Empty,
             sortPath: $"{nameof(ParticipantDayRowViewModel.SelectedStatus)}.{nameof(FinishStatusOption.Label)}", fixedWidth: 90);
         // Filter on the effective status text the cell actually shows (the short code — OK/MP/…, blank when
@@ -153,9 +153,9 @@ public sealed class DayColumnBuilder
         // drill-in (no finish + no actual start + no status).
         statusBand.Columns[0].FilterPath = nameof(ParticipantDayRowViewModel.ResultStatusText);
         bands.Add(statusBand);
-        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Result", nameof(ParticipantDayRowViewModel.ResultText_), fixedWidth: 100));
+        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Result", nameof(ParticipantDayRowViewModel.ResultText_), fixedWidth: 78));
         bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.Place", nameof(ParticipantDayRowViewModel.PlaceText),
-            sortPath: nameof(ParticipantDayRowViewModel.PlaceSort), fixedWidth: 70));
+            sortPath: nameof(ParticipantDayRowViewModel.PlaceSort), fixedWidth: 64));
         // «Інші заліки»: the team's places besides its own group's, on a day that ranks teams together.
         if (showRankings)
             bands.Add(Identity(SheetCellKind.RowResultText, "ResultColumn.RankingPlaces",
@@ -197,7 +197,7 @@ public sealed class DayColumnBuilder
 
         // Awarded sports rank («Виконаний розряд», Додаток 90), computed per group from its rank level and
         // the qualification table — read-only. Blank when the group awards no ranks / not rankable.
-        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.AwardedRank", nameof(ParticipantDayRowViewModel.AwardedRankText), fixedWidth: 120));
+        bands.Add(Identity(SheetCellKind.RowResultText, "Participants.Col.AwardedRank", nameof(ParticipantDayRowViewModel.AwardedRankText), fixedWidth: 165));
 
         // Entry-fee tail: raised-fee flag (when enabled), one column per discount, then the total. The day
         // grid shows exactly one day, so its flag column is the right editor in BOTH payment modes — the
@@ -208,15 +208,15 @@ public sealed class DayColumnBuilder
         // Trailing delete action. A PickerLabel + stable Key make it hideable from the columns picker.
         var actions = new SheetColumn(SheetCellKind.Actions)
         {
-            Width = 48,
+            Width = RowButtons.ColumnWidth(1),
             WidthCapped = true,
-            MinWidth = 48,
+            MinWidth = RowButtons.ColumnWidth(1),
             Key = "actions",
             PickerLabel = _loc.Get("Participants.Col.Actions"),
         };
         bands.Add(new SheetBand(SheetBand.BandKind.Identity, [actions]) { Header = string.Empty });
 
-        CarryWidths(previous, bands);
+        ColumnWidths.Carry(previous, bands);
         return bands;
     }
 
@@ -326,26 +326,5 @@ public sealed class DayColumnBuilder
             col.CanClear = row => row is ParticipantDayRowViewModel { CanClearGroup: true };
             col.Clear = row => (row as ParticipantDayRowViewModel)?.ClearGroup();
         }
-    }
-
-    // Carry widths forward by flat index where the kind lines up (best effort across rebuilds).
-    private static void CarryWidths(IReadOnlyList<SheetBand>? previous, List<SheetBand> next)
-    {
-        if (previous is null)
-            return;
-        var oldCols = Flatten(previous);
-        var newCols = Flatten(next);
-        var count = oldCols.Count < newCols.Count ? oldCols.Count : newCols.Count;
-        for (var i = 0; i < count; i++)
-            if (oldCols[i].Kind == newCols[i].Kind)
-                newCols[i].Width = oldCols[i].Width;
-    }
-
-    private static List<SheetColumn> Flatten(IReadOnlyList<SheetBand> bands)
-    {
-        var list = new List<SheetColumn>();
-        foreach (var band in bands)
-            list.AddRange(band.Columns);
-        return list;
     }
 }

@@ -107,6 +107,18 @@ public sealed class UiPreferencesService : IUiPreferencesService
         set => Set(_data.UnknownChipSystemNotification, value, v => _data.UnknownChipSystemNotification = v);
     }
 
+    public bool MissingStartSound
+    {
+        get => _data.MissingStartSound;
+        set => Set(_data.MissingStartSound, value, v => _data.MissingStartSound = v);
+    }
+
+    public bool MissingStartSystemNotification
+    {
+        get => _data.MissingStartSystemNotification;
+        set => Set(_data.MissingStartSystemNotification, value, v => _data.MissingStartSystemNotification = v);
+    }
+
     public bool FlashWhenInactive
     {
         get => _data.FlashWhenInactive;
@@ -201,6 +213,8 @@ public sealed class UiPreferencesService : IUiPreferencesService
         public bool UnknownChipSound { get; set; } = true;
         public bool CollectChipSystemNotification { get; set; } = true;
         public bool UnknownChipSystemNotification { get; set; } = true;
+        public bool MissingStartSound { get; set; } = true;
+        public bool MissingStartSystemNotification { get; set; } = true;
         public bool FlashWhenInactive { get; set; } = true;
         public StartDrawWay StartDrawWay { get; set; }
         public StartNeighbourField StartAnalysisField { get; set; }

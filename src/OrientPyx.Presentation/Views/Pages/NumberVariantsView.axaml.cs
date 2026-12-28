@@ -93,44 +93,44 @@ public partial class NumberVariantsView : UserControl
 
         // Upper table: the numbers with a variation. «Група» and «Група команди» turn red together when they differ.
         var upper = new SheetColumnBuilder(_vm.Localization)
-            .Text("NumberVariants.Col.Group", nameof(NumberVariantRowViewModel.GroupName), minWidth: 110)
+            .Text("NumberVariants.Col.Group", nameof(NumberVariantRowViewModel.GroupName), width: 90)
             .CellTint(nameof(NumberVariantRowViewModel.GroupMismatch), ProblemBrush,
                       tooltipPath: nameof(NumberVariantRowViewModel.MismatchTooltip))
             .Text(teams ? "NumberVariants.Col.HolderGroup" : "NumberVariants.Col.HolderGroup.Scatter",
-                  nameof(NumberVariantRowViewModel.HolderGroupName), minWidth: 140)
+                  nameof(NumberVariantRowViewModel.HolderGroupName), width: 140)
             .CellTint(nameof(NumberVariantRowViewModel.GroupMismatch), ProblemBrush,
                       tooltipPath: nameof(NumberVariantRowViewModel.MismatchTooltip))
-            .Text("NumberVariants.Col.Number", nameof(NumberVariantRowViewModel.Bib), width: 90,
+            .Text("NumberVariants.Col.Number", nameof(NumberVariantRowViewModel.Bib), width: 85,
                   sortPath: nameof(NumberVariantRowViewModel.BibSort))
             .Combo("NumberVariants.Col.Course",
                    nameof(NumberVariantRowViewModel.VariantOptions),
                    nameof(NumberVariantRowViewModel.SelectedVariant),
-                   nameof(VariantOption.Label), minWidth: 110)
+                   nameof(VariantOption.Label), width: 90)
             .CellTint(nameof(NumberVariantRowViewModel.IsProblem), ProblemBrush,
                       tooltipPath: nameof(NumberVariantRowViewModel.ProblemTooltip));
         if (teams)
-            upper.Text("NumberVariants.Col.Team", nameof(NumberVariantRowViewModel.TeamName), minWidth: 140);
+            upper.Text("NumberVariants.Col.Team", nameof(NumberVariantRowViewModel.TeamName), width: 150);
         Sheet.Bands = upper
-            .Text("NumberVariants.Col.Runner", nameof(NumberVariantRowViewModel.Runner), minWidth: 180)
-            .Text("NumberVariants.Col.CourseOrder", nameof(NumberVariantRowViewModel.CourseOrder), minWidth: 220)
+            .Text("NumberVariants.Col.Runner", nameof(NumberVariantRowViewModel.Runner), width: 205)
+            .Text("NumberVariants.Col.CourseOrder", nameof(NumberVariantRowViewModel.CourseOrder), width: 280)
             .Bands;
 
         // Lower table: the numbers still without a variation — the variation cell stays red until one is picked.
         var lower = new SheetColumnBuilder(_vm.Localization)
-            .Text("NumberVariants.Col.Group", nameof(NumberVariantRowViewModel.GroupName), minWidth: 110)
-            .Text("NumberVariants.Col.Number", nameof(NumberVariantRowViewModel.Bib), width: 90,
+            .Text("NumberVariants.Col.Group", nameof(NumberVariantRowViewModel.GroupName), width: 90)
+            .Text("NumberVariants.Col.Number", nameof(NumberVariantRowViewModel.Bib), width: 85,
                   sortPath: nameof(NumberVariantRowViewModel.BibSort))
             .Combo("NumberVariants.Col.Course",
                    nameof(NumberVariantRowViewModel.VariantOptions),
                    nameof(NumberVariantRowViewModel.SelectedVariant),
-                   nameof(VariantOption.Label), minWidth: 110)
+                   nameof(VariantOption.Label), width: 90)
             .CellTint(nameof(NumberVariantRowViewModel.IsProblem), ProblemBrush,
                       tooltipPath: nameof(NumberVariantRowViewModel.ProblemTooltip));
         if (teams)
-            lower.Text("NumberVariants.Col.Team", nameof(NumberVariantRowViewModel.TeamName), minWidth: 140);
+            lower.Text("NumberVariants.Col.Team", nameof(NumberVariantRowViewModel.TeamName), width: 150);
         UnassignedSheet.Bands = lower
-            .Text("NumberVariants.Col.Runner", nameof(NumberVariantRowViewModel.Runner), minWidth: 180)
-            .Text("NumberVariants.Col.CourseOrder", nameof(NumberVariantRowViewModel.CourseOrder), minWidth: 220)
+            .Text("NumberVariants.Col.Runner", nameof(NumberVariantRowViewModel.Runner), width: 205)
+            .Text("NumberVariants.Col.CourseOrder", nameof(NumberVariantRowViewModel.CourseOrder), width: 280)
             .Bands;
     }
 

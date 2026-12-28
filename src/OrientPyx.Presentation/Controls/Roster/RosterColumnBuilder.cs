@@ -24,12 +24,12 @@ public sealed class RosterColumnBuilder
     /// leads, then the merged ПІБ (full name) column.</summary>
     private static readonly (SheetCellKind Kind, string HeaderKey, string Path, double? FixedWidth)[] Identity =
     [
-        (SheetCellKind.IdentityText, "Participants.Col.Number",    nameof(ParticipantRosterRowViewModel.Number),    70),
-        (SheetCellKind.IdentityText, "Participants.Col.FullName",  nameof(ParticipantRosterRowViewModel.FullName),  220),
+        (SheetCellKind.IdentityText, "Participants.Col.Number",    nameof(ParticipantRosterRowViewModel.Number),    52),
+        (SheetCellKind.IdentityText, "Participants.Col.FullName",  nameof(ParticipantRosterRowViewModel.FullName),  205),
         (SheetCellKind.RowRank,      "Participants.Col.Rank",
-            $"{nameof(ParticipantRosterRowViewModel.SelectedRank)}.{nameof(RankOption.Label)}", 110),
+            $"{nameof(ParticipantRosterRowViewModel.SelectedRank)}.{nameof(RankOption.Label)}", 90),
         (SheetCellKind.IdentityText, "Participants.Col.Coach",     nameof(ParticipantRosterRowViewModel.Coach),     130),
-        (SheetCellKind.BirthDate,    "Participants.Col.BirthDate", nameof(ParticipantRosterRowViewModel.BirthDate), 130),
+        (SheetCellKind.BirthDate,    "Participants.Col.BirthDate", nameof(ParticipantRosterRowViewModel.BirthDate), 115),
         // Region / Club (competition-level combos on the row). The path is the sort key (the combo
         // binds its own *Options/Selected* properties — RowRegion/RowClub ignore IdentityPath).
         (SheetCellKind.RowRegion,    "Participants.Col.Region",
@@ -39,10 +39,10 @@ public sealed class RosterColumnBuilder
         (SheetCellKind.RowDussh,     "Participants.Col.Dussh",
             $"{nameof(ParticipantRosterRowViewModel.SelectedDussh)}.{nameof(DusshOption.Label)}", 150),
         // Competition-level text + boolean participant fields.
-        (SheetCellKind.IdentityText, "Participants.Col.Representative", nameof(ParticipantRosterRowViewModel.Representative), 140),
-        (SheetCellKind.IdentityText, "Participants.Col.FsouCode",      nameof(ParticipantRosterRowViewModel.FsouCode),      120),
-        (SheetCellKind.IdentityBool, "Participants.Col.IsFsouMember",  nameof(ParticipantRosterRowViewModel.IsFsouMember),  110),
-        (SheetCellKind.PaymentText,  "Participants.Col.Payment",       nameof(ParticipantRosterRowViewModel.Payment),       120),
+        (SheetCellKind.IdentityText, "Participants.Col.Representative", nameof(ParticipantRosterRowViewModel.Representative), 130),
+        (SheetCellKind.IdentityText, "Participants.Col.FsouCode",      nameof(ParticipantRosterRowViewModel.FsouCode),      105),
+        (SheetCellKind.IdentityBool, "Participants.Col.IsFsouMember",  nameof(ParticipantRosterRowViewModel.IsFsouMember),  115),
+        (SheetCellKind.PaymentText,  "Participants.Col.Payment",       nameof(ParticipantRosterRowViewModel.Payment),       90),
         (SheetCellKind.IdentityText, "Participants.Col.Note",          nameof(ParticipantRosterRowViewModel.Note),          180),
     ];
 
@@ -278,7 +278,7 @@ public sealed class RosterColumnBuilder
                         Header = $"{_loc.Get("Header.Day")} {days[i].Number}",
                         DayIndex = i,
                         IdentityPath = ResultTextPath(block.Field),
-                        Width = fieldWidth,
+                        Width = DayLeafWidth(block.Field),
                         WidthCapped = true,
                         SortPath = LeafSortPath(block.Field, i),
                         CopyPath = LeafCopyPath(block.Field, i),
@@ -346,16 +346,15 @@ public sealed class RosterColumnBuilder
         // it hideable from the columns picker like any other column.
         var actions = new SheetColumn(SheetCellKind.Actions)
         {
-            Width = 48,
+            Width = RowButtons.ColumnWidth(1),
             WidthCapped = true,
-            MinWidth = 48,
+            MinWidth = RowButtons.ColumnWidth(1),
             Key = "actions",
             PickerLabel = _loc.Get("Participants.Col.Actions"),
         };
         bands.Add(new SheetBand(SheetBand.BandKind.Identity, [actions]) { Header = string.Empty });
 
-        // Carry user-set widths forward where a column at the same position/kind still exists.
-        CarryWidths(previous, bands);
+        ColumnWidths.Carry(previous, bands);
         return bands;
     }
 
@@ -576,19 +575,35 @@ public sealed class RosterColumnBuilder
         ? nameof(RosterDayCellViewModel.ScoreTooltip)
         : string.Empty;
 
-    // Column width per field: the editable per-day fields keep the original 110; result fields are sized
-    // to their content (times wider, place/score narrow).
+    // Column width per field: its values and its header fit, the short one where it has it (ShortHeaders). A block's
+    // merged column also holds the expand button, so it is a little wider than the same column of the day table.
     private static double ResultWidth(RosterField field) => field switch
     {
-        RosterField.ActualStart or RosterField.Finish or RosterField.Result => 100.0,
-        RosterField.ResultStatus => 90.0,
-        RosterField.Place or RosterField.Score or RosterField.Points => 70.0,
-        RosterField.AwardedRank => 120.0,
+        RosterField.Groups => 100.0,
+        RosterField.Chips or RosterField.StartTimes => 90.0,
+        RosterField.OutOfCompetition => 75.0,
+        RosterField.ActualStart => 130.0,
+        RosterField.Finish => 85.0,
+        RosterField.Result => 80.0,
+        RosterField.ResultStatus => 95.0,
+        RosterField.Place => 76.0,
+        RosterField.Score => 70.0,
+        RosterField.Points => 85.0,
+        RosterField.AwardedRank => 175.0,
         RosterField.OtherRankings => 170.0,
         RosterField.Bonus => 80.0,
         RosterField.Payment => 100.0,
-        RosterField.RaisedFee => 120.0,
-        _ => 110.0, // groups / chips / start times / out-of-competition
+        RosterField.RaisedFee => 160.0,
+        _ => 110.0,
+    };
+
+    // One day's column of an expanded block: its header is «День N», not the field's name.
+    private static double DayLeafWidth(RosterField field) => field switch
+    {
+        RosterField.Groups => 115.0,
+        RosterField.AwardedRank => 120.0,
+        RosterField.ActualStart or RosterField.RaisedFee => 90.0,
+        _ => Math.Max(85.0, ResultWidth(field)),
     };
 
     private static SheetCellKind MergedKind(RosterField field) => field switch
@@ -730,29 +745,4 @@ public sealed class RosterColumnBuilder
         RosterField.ResultStatus => $"Days[{i}].{nameof(RosterDayCellViewModel.ResultStatusText)}",
         _ => string.Empty,
     };
-
-    // Preserve widths the user dragged: match old→new columns by their flat index where the kind
-    // lines up. A best-effort heuristic; on shape change (collapse/expand) mismatches just re-auto-size.
-    private static void CarryWidths(IReadOnlyList<SheetBand>? previous, List<SheetBand> next)
-    {
-        if (previous is null)
-            return;
-
-        var oldCols = Flatten(previous);
-        var newCols = Flatten(next);
-        var count = oldCols.Count < newCols.Count ? oldCols.Count : newCols.Count;
-        for (var i = 0; i < count; i++)
-        {
-            if (oldCols[i].Kind == newCols[i].Kind)
-                newCols[i].Width = oldCols[i].Width;
-        }
-    }
-
-    private static List<SheetColumn> Flatten(IReadOnlyList<SheetBand> bands)
-    {
-        var list = new List<SheetColumn>();
-        foreach (var band in bands)
-            list.AddRange(band.Columns);
-        return list;
-    }
 }

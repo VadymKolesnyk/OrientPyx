@@ -81,8 +81,8 @@ public partial class DusshView : UserControl
 
         Sheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("Dussh.Col.Name", nameof(DusshRowViewModel.Name),
-                  editPath: nameof(DusshRowViewModel.Name), minWidth: 240)
-            .Text("Dussh.Col.Count", nameof(DusshRowViewModel.ParticipantCount), minWidth: 160)
+                  editPath: nameof(DusshRowViewModel.Name), width: 240)
+            .Text("Dussh.Col.Count", nameof(DusshRowViewModel.ParticipantCount), width: 105)
             .DeleteAction(OnDeleteButton, "Dussh.Delete")
             .Bands;
     }

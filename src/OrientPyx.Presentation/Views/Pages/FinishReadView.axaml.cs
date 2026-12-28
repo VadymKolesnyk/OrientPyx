@@ -353,24 +353,24 @@ public partial class FinishReadView : UserControl
         var builder = new SheetColumnBuilder(_vm.Localization)
             // The running sequence number stays out of the search box: typing a bib or chip number must not
             // also match every row whose «Id» happens to contain those digits.
-            .Text("FinishRead.Col.Id", nameof(FinishReadRowViewModel.Order), width: 68)
+            .Text("FinishRead.Col.Id", nameof(FinishReadRowViewModel.Order), width: 52)
             .NotSearchable()
             // Tint the sequence-number («Id») cell from the finish status: red for a missing punch (MP),
             // yellow for any other non-OK status (OVT/DNF/DNS/DSQ), with a tooltip explaining why — so a
             // problem read is spotted at a glance at the finish desk.
             .CellTintByBrush(nameof(FinishReadRowViewModel.Highlight), StatusHighlightToBrush,
                              nameof(FinishReadRowViewModel.StatusHighlightTooltip))
-            .Custom("FinishRead.Col.Chip", BuildChipCell, minWidth: 120,
+            .Custom("FinishRead.Col.Chip", BuildChipCell, width: 90,
                     sortPath: nameof(FinishReadRowViewModel.ChipNumber))
             // Tint the whole chip cell amber when it's a rental chip due for collection (the holder's last
             // day with it), with a tooltip explaining why.
             .CellTint(nameof(FinishReadRowViewModel.CollectRentalChip), CollectRentalBrush,
                       nameof(FinishReadRowViewModel.CollectRentalChipTooltip))
             // A relay leg started from the group's restart says so on hover.
-            .Text("FinishRead.Col.StartTime", nameof(FinishReadRowViewModel.StartTimeText), width: 100,
+            .Text("FinishRead.Col.StartTime", nameof(FinishReadRowViewModel.StartTimeText), width: 80,
                   toolTipPath: nameof(FinishReadRowViewModel.StartTimeTooltip))
-            .Text("FinishRead.Col.FinishTime", nameof(FinishReadRowViewModel.FinishTimeText), width: 100)
-            .Text("FinishRead.Col.ResultTime", nameof(FinishReadRowViewModel.ElapsedText), minWidth: 110,
+            .Text("FinishRead.Col.FinishTime", nameof(FinishReadRowViewModel.FinishTimeText), width: 80)
+            .Text("FinishRead.Col.ResultTime", nameof(FinishReadRowViewModel.ElapsedText), width: 78,
                   toolTipPath: nameof(FinishReadRowViewModel.ElapsedTooltip))
             // Status: short code (OK/MP/OVT/DNF) with the MP detail as a tooltip — beside the result, in view on a laptop.
             .Custom("FinishRead.Col.Status", BuildStatusCell, width: 90,
@@ -379,28 +379,28 @@ public partial class FinishReadView : UserControl
         // «Бали»: only on point-scoring days (rogaine, or a group overriding to one). With an over-time penalty or a
         // «Бонус» the cell spells the sum out («9 (10 − 3 + 2)») and the hover lists the parts; it sorts by the total.
         if (_vm.ShowScoreColumn)
-            builder.Text("FinishRead.Col.Score", nameof(FinishReadRowViewModel.ScoreText), minWidth: 70,
+            builder.Text("FinishRead.Col.Score", nameof(FinishReadRowViewModel.ScoreText), width: 105,
                          sortPath: nameof(FinishReadRowViewModel.ScoreSort),
                          toolTipPath: nameof(FinishReadRowViewModel.ScoreTooltip));
 
         builder
-            .Text("FinishRead.Col.Number", nameof(FinishReadRowViewModel.ParticipantNumber), width: 90)
-            .Text("FinishRead.Col.FullName", nameof(FinishReadRowViewModel.FullName), minWidth: 220);
+            .Text("FinishRead.Col.Number", nameof(FinishReadRowViewModel.ParticipantNumber), width: 85)
+            .Text("FinishRead.Col.FullName", nameof(FinishReadRowViewModel.FullName), width: 205);
 
         // «Команда»: only on a day with relay teams — the runner's team name.
         if (_vm.ShowTeamColumn)
-            builder.Text("FinishRead.Col.Team", nameof(FinishReadRowViewModel.TeamName), minWidth: 140);
+            builder.Text("FinishRead.Col.Team", nameof(FinishReadRowViewModel.TeamName), width: 150);
 
         Sheet.Bands = builder
             // A relay leg's named course follows the group: «Ч21 · B».
-            .Text("FinishRead.Col.Group", nameof(FinishReadRowViewModel.GroupName), minWidth: 140)
+            .Text("FinishRead.Col.Group", nameof(FinishReadRowViewModel.GroupName), width: 90)
             // Place: 1-based rank within the group (blank when none), with a gold/silver/bronze badge on the podium.
-            .Custom("FinishRead.Col.Place", BuildPlaceCell, width: 90,
+            .Custom("FinishRead.Col.Place", BuildPlaceCell, width: 64,
                     sortPath: nameof(FinishReadRowViewModel.PlaceText))
             // Gap: loss to the group leader («Відставання»), blank for the leader / unplaced rows.
-            .Text("FinishRead.Col.Gap", nameof(FinishReadRowViewModel.GapText), minWidth: 100)
+            .Text("FinishRead.Col.Gap", nameof(FinishReadRowViewModel.GapText), width: 85)
             // Actions: edit + print-splits buttons per row.
-            .Custom("FinishRead.Col.Actions", BuildActionsCell, width: _vm.ShowTeamColumn ? 124 : 96)
+            .Custom("FinishRead.Col.Actions", BuildActionsCell, width: RowButtons.ColumnWidth(_vm.ShowTeamColumn ? 3 : 2))
             .Bands;
     }
 
@@ -409,21 +409,7 @@ public partial class FinishReadView : UserControl
     // DataContext).
     private Control BuildActionsCell()
     {
-        var edit = new Button
-        {
-            Classes = { "ghost", "small" },
-            Padding = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Content = new PathIcon
-            {
-                // A pencil glyph.
-                Data = Avalonia.Media.Geometry.Parse(
-                    "M4,20 h4 L18.5,9.5 a2,2 0 0 0 0,-3 l-1,-1 a2,2 0 0 0 -3,0 L4,16 z"),
-                Width = 15,
-                Height = 15
-            },
-            [ToolTip.TipProperty] = _vm!.Localization.Get("FinishRead.Edit.Tooltip"),
-        };
+        var edit = RowButtons.Icon("Pencil", _vm!.Localization.Get("FinishRead.Edit.Tooltip"));
         // Editing a read rewrites the day's result, so the pencil greys out while the day is closed.
         // Printing (below) only reads, and stays available.
         SheetLock.DisableWhenLocked(edit);
@@ -433,21 +419,7 @@ public partial class FinishReadView : UserControl
                 _vm!.EditRowCommand.Execute(row);
         };
 
-        var print = new Button
-        {
-            Classes = { "ghost", "small" },
-            Padding = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Content = new PathIcon
-            {
-                // A printer glyph.
-                Data = Avalonia.Media.Geometry.Parse(
-                    "M6,9 V3 h12 v6 M6,18 H4 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 h16 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h-2 M6,14 h12 v7 h-12 z"),
-                Width = 15,
-                Height = 15
-            },
-            [ToolTip.TipProperty] = _vm!.Localization.Get("FinishRead.Print.Tooltip"),
-        };
+        var print = RowButtons.Icon("Printer", _vm!.Localization.Get("FinishRead.Print.Tooltip"));
         print.Click += (_, _) =>
         {
             if (print.DataContext is FinishReadRowViewModel row)
@@ -455,35 +427,16 @@ public partial class FinishReadView : UserControl
         };
 
         // Relay: the chips of this leg and the previous one look swapped — exchange them.
-        var swap = new Button
-        {
-            Classes = { "ghost", "small" },
-            Padding = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Content = new PathIcon
-            {
-                // Two opposite arrows.
-                Data = Avalonia.Media.Geometry.Parse("M7,4 L2,9 L7,14 V11 H17 V7 H7 Z M17,10 V13 H7 V17 H17 V20 L22,15 Z"),
-                Width = 15,
-                Height = 15
-            },
-            [ToolTip.TipProperty] = _vm!.Localization.Get("FinishRead.SwapChips.Tooltip"),
-            [!IsVisibleProperty] = new Binding(nameof(FinishReadRowViewModel.CanSwapChips)),
-        };
+        var swap = RowButtons.Icon("ArrowLeftRight", _vm!.Localization.Get("FinishRead.SwapChips.Tooltip"));
+        swap.Bind(IsVisibleProperty, new Binding(nameof(FinishReadRowViewModel.CanSwapChips)));
         swap.Click += (_, _) =>
         {
             if (swap.DataContext is FinishReadRowViewModel row)
                 _vm!.SwapLegChipsCommand.Execute(row);
         };
 
-        return new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 4,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Children = { swap, edit, print }
-        };
+        // The rare one last: the pencil and the printer keep their place on every row.
+        return RowButtons.Cell(edit, print, swap);
     }
 
     // Amber tint painted over a whole chip cell whose rental chip is due for collection (the holder's last

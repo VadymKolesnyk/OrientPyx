@@ -131,7 +131,7 @@ public partial class ChipsView : UserControl
 
         var builder = new SheetColumnBuilder(_vm.Localization)
             .Text("Chips.Col.Number", nameof(RentalChipRowViewModel.Number),
-                  editPath: nameof(RentalChipRowViewModel.Number), minWidth: 140,
+                  editPath: nameof(RentalChipRowViewModel.Number), width: 115,
                   mask: SheetColumnBuilder.NumericMask.Digits)
             .Unique()
             // Tint the number cell red when it duplicates another chip (numbers must be unique): the
@@ -142,18 +142,18 @@ public partial class ChipsView : UserControl
         // when the competition is punched with SportIdent (another system's numbers mean nothing here).
         if (_vm.ShowCardColumns)
         {
-            builder.Text("Chips.Col.CardModel", nameof(RentalChipRowViewModel.CardModel), width: 110)
-                   .Text("Chips.Col.Capacity", nameof(RentalChipRowViewModel.CapacityText), width: 90);
+            builder.Text("Chips.Col.CardModel", nameof(RentalChipRowViewModel.CardModel), width: 115)
+                   .Text("Chips.Col.Capacity", nameof(RentalChipRowViewModel.CapacityText), width: 95);
         }
         builder.Text("Chips.Col.Note", nameof(RentalChipRowViewModel.Note),
-                     editPath: nameof(RentalChipRowViewModel.Note), minWidth: 240);
+                     editPath: nameof(RentalChipRowViewModel.Note), width: 160);
 
         // Read-only: who holds this chip, one column per day (a chip may pass to another runner between
         // days). A single-day competition keeps the plain «Видано» header.
         var days = _vm.DayNumbers;
         for (var i = 0; i < days.Count; i++)
         {
-            builder.Text("Chips.Col.AssignedTo", $"{nameof(RentalChipRowViewModel.DayHolders)}[{i}]", minWidth: 180);
+            builder.Text("Chips.Col.AssignedTo", $"{nameof(RentalChipRowViewModel.DayHolders)}[{i}]", width: 205);
             if (days.Count > 1)
                 builder.HeaderText(_vm.Localization.Get("Chips.Col.AssignedToDay").Replace("{0}", days[i].ToString()));
         }

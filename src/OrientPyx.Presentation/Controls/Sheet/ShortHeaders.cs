@@ -18,6 +18,13 @@ internal static class ShortHeaders
         ["Participants.Roster.Block.OutOfCompetition"] = "Sheet.Short.OutOfCompetition",
         ["FinishRead.Col.StartTime"] = "Sheet.Short.StartTime",
         ["FinishRead.Col.FinishTime"] = "Sheet.Short.FinishTime",
+        // A time, a place and a gap are a few digits: the full names would double the columns.
+        ["Participants.Col.Result"] = "Sheet.Short.Result",
+        ["Participants.Col.Place"] = "Sheet.Short.Place",
+        ["FinishRead.Col.ResultTime"] = "Sheet.Short.Result",
+        ["FinishRead.Col.Place"] = "Sheet.Short.Place",
+        ["FinishRead.Col.Gap"] = "Sheet.Short.Gap",
+        ["RelayTeams.Col.Place"] = "Sheet.Short.Place",
     };
 
     /// <summary>The short caption for a header key, or null when the column shows its full name.</summary>

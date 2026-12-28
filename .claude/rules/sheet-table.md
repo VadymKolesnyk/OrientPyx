@@ -30,6 +30,8 @@ Columns are built **in the View's code-behind**, not in XAML. Use the fluent `Sh
 (`Controls/Sheet/`) to declare columns — `Text(...)` (optionally a numeric `mask`, `enabledPath`,
 `opacityPath`, or rental-chip highlight), `Combo(...)`, `Date(...)`, `Custom(...)` for an arbitrary
 cell, and `DeleteAction(...)` for the trailing delete column — then assign `Sheet.Bands = builder.Bands`.
+A button in a row is made by `RowButtons` (`Icon` — a 24 px square with a Lucide icon and a tooltip, `Cell` + `ColumnWidth(n)` for «Дії»; text = classes
+`ghost rowButton`), never `Button.small` (32 px): a row is 28 px + the gridline and nothing in it may be higher (`tests/Ui/RowButtonsTests`).
 Rebuild the bands on a language change and whenever the visible column set changes (headers are baked
 into the band model at build time). Wire keyboard delete via the table's `DeleteRequested` event (Delete, and on macOS also Cmd+Backspace — Option+Cmd+Backspace
 skips the confirmation; `PlatformKeys.IsDeleteRowKey`; raised only for a single selected cell — over a range of several
@@ -137,13 +139,14 @@ The body panel is `SheetRowsPanel`: `CacheLength` 0.25 (a buffer above and below
 it stops Avalonia's `VirtualizingStackPanel` from rebuilding every row when its range reaches the top (it took row 0 as
 the anchor without looking at the realized rows). Tests: `tests/Ui/SheetLazyRowsTests`, `SheetArrowScrollTests`.
 
-Column widths are content-sized then user-resizable; explicit fixed widths are set via the builder's
-`width:` argument. There is no star/`*` sizing — the table left-aligns content-width columns and
+Column widths are pixels, user-resizable: give every column its `width:` in the builder — the values and the header with its
+sort button (≈ 35 px beyond the text) must fit; without it a column is `SheetColumn.DefaultWidth` (130) whatever its `minWidth`. The participant
+tables keep dragged widths across a rebuild by column key (`ColumnWidths.Carry`, `tests/Ui/ColumnWidthCarryTests`). There is no star/`*` sizing — the table left-aligns content-width columns and
 scrolls horizontally.
 
 The header follows the body's horizontal offset and nothing else: its sort buttons are `Focusable = false` (Tab stays
 on the cells) and `SheetHeaderPanel` swallows `RequestBringIntoView`, so no header cell scrolls it off its columns.
-A column much narrower than its name draws a short one (`SheetColumn.ShortHeader` from `ShortHeaders`: «№», «Старт», «П/К»); the tooltip,
+A column much narrower than its name draws a short one (`SheetColumn.ShortHeader` from `ShortHeaders`: «№», «Старт», «П/К», «Рез.», «Міс.», «Відст.»); the tooltip,
 the columns picker, copies and exports keep the full `Header`.
 A header name trims with «…» only in a slot of `SheetHeaderLabel.EllipsisMinWidth` (80 px) or more and is clipped in a
 narrower one (`tests/Ui/SheetHeaderTests`).

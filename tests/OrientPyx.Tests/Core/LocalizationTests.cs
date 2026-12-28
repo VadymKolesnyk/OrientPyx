@@ -28,7 +28,7 @@ public sealed class LocalizationTests
         var missingInUk = en.Keys.Except(uk.Keys).OrderBy(x => x, StringComparer.Ordinal).ToList();
         Assert.True(missingInEn.Count == 0, "Keys missing in en-US: " + string.Join(", ", missingInEn));
         Assert.True(missingInUk.Count == 0, "Keys missing in uk-UA: " + string.Join(", ", missingInUk));
-        var blank = uk.Where(kv => string.IsNullOrWhiteSpace(kv.Value)).Select(kv => kv.Key).Except(["EventSelection.Col.Hidden"]).ToList();
+        var blank = uk.Where(kv => string.IsNullOrWhiteSpace(kv.Value)).Select(kv => kv.Key).ToList();
         Assert.True(blank.Count == 0, "Blank uk-UA values: " + string.Join(", ", blank));
         Assert.True(uk.Count > 500);
     }

@@ -248,9 +248,9 @@ public sealed class SheetColumnBuilder
         var column = new SheetColumn(SheetCellKind.Custom)
         {
             Header = string.Empty,
-            Width = 48,
+            Width = RowButtons.ColumnWidth(1),
             WidthCapped = true,
-            MinWidth = 48,
+            MinWidth = RowButtons.ColumnWidth(1),
             // Its own key: the derived one («Custom:::0») is the same as any other unsortable column's.
             Key = "Action:Delete",
         };
@@ -397,20 +397,7 @@ public sealed class SheetColumnBuilder
 
     private Button DeleteButton(Action<object> onDelete, string tooltipKey)
     {
-        var button = new Button
-        {
-            Classes = { "danger", "small" },
-            Padding = new Thickness(0),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch,
-            Content = new PathIcon
-            {
-                Data = Geometry.Parse("M6,7 h12 M9,7 v-2 h6 v2 M8,7 l1,13 h6 l1,-13"),
-                Width = 14,
-                Height = 14
-            },
-            [ToolTip.TipProperty] = _loc.Get(tooltipKey)
-        };
+        var button = RowButtons.Icon("Trash", _loc.Get(tooltipKey), danger: true);
 
         // Deleting a row is a write like any other; on a closed day the button is hidden rather than
         // greyed, so the action column doesn't sit there full of dead buttons.

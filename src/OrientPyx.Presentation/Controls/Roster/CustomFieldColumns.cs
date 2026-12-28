@@ -73,7 +73,12 @@ internal static class CustomFieldColumns
             }
             else if (field.IsSystem)
             {
-                column.Width = field.Key is CustomField.SexKey or CustomField.SportsSocietyKey ? 80 : 100;
+                column.Width = field.Key switch
+                {
+                    CustomField.SexKey => 75,
+                    CustomField.SportsSocietyKey => 70,
+                    _ => 115,   // «№ команди»
+                };
                 column.WidthCapped = true;
             }
             if (field.IsSystem && field.Key == CustomField.SexKey)

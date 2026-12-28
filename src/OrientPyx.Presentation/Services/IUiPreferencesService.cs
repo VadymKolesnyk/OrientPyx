@@ -75,6 +75,17 @@ public interface IUiPreferencesService
     bool UnknownChipSystemNotification { get; set; }
 
     /// <summary>
+    /// When on (the default), a runner read out with no start time plays the beeps of an unknown chip
+    /// (<see cref="FinishAlert.UnknownChip"/>) the moment they are read — also after «Більше не питати», which stops only
+    /// the «Немає часу старту» dialog.
+    /// </summary>
+    bool MissingStartSound { get; set; }
+
+    /// <summary>When on (the default), a runner read out with no start time also shows a system notification while the
+    /// window is minimized or inactive.</summary>
+    bool MissingStartSystemNotification { get; set; }
+
+    /// <summary>
     /// When on (the default), those alerts also flash the taskbar button (bounce the Dock icon) while the window is
     /// minimized or inactive.
     /// </summary>

@@ -35,13 +35,13 @@ public partial class ActionLogView : UserControl
             return;
 
         Sheet.Bands = new SheetColumnBuilder(_vm.Localization)
-            .Text("ActionLog.Col.Time", nameof(ActionLogRowViewModel.Time), width: 130,
+            .Text("ActionLog.Col.Time", nameof(ActionLogRowViewModel.Time), width: 120,
                   sortPath: nameof(ActionLogRowViewModel.TimeSort))
-            .Text("ActionLog.Col.Origin", nameof(ActionLogRowViewModel.Origin), minWidth: 110)
-            .Text("ActionLog.Col.Kind", nameof(ActionLogRowViewModel.Kind), minWidth: 90)
-            .Text("ActionLog.Col.Table", nameof(ActionLogRowViewModel.Table), minWidth: 130)
-            .Text("ActionLog.Col.Day", nameof(ActionLogRowViewModel.Day), width: 80)
-            .Text("ActionLog.Col.Subject", nameof(ActionLogRowViewModel.Subject), minWidth: 180)
+            .Text("ActionLog.Col.Origin", nameof(ActionLogRowViewModel.Origin), width: 130)
+            .Text("ActionLog.Col.Kind", nameof(ActionLogRowViewModel.Kind), width: 90)
+            .Text("ActionLog.Col.Table", nameof(ActionLogRowViewModel.Table), width: 140)
+            .Text("ActionLog.Col.Day", nameof(ActionLogRowViewModel.Day), width: 70)
+            .Text("ActionLog.Col.Subject", nameof(ActionLogRowViewModel.Subject), width: 210)
             // The text may be long: a fixed width, every field on its own line on hover.
             .Text("ActionLog.Col.Details", nameof(ActionLogRowViewModel.Details), width: 620,
                   toolTipPath: nameof(ActionLogRowViewModel.DetailsTip))

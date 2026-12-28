@@ -94,21 +94,21 @@ public partial class ControlPointsView : UserControl
         var loc = _vm.Localization;
         var builder = new SheetColumnBuilder(loc)
             .Text("ControlPoints.Col.Code", nameof(ControlPointRowViewModel.Code),
-                  editPath: nameof(ControlPointRowViewModel.Code), minWidth: 100)
+                  editPath: nameof(ControlPointRowViewModel.Code), width: 65)
             .Combo("ControlPoints.Col.Type",
                    nameof(ControlPointRowViewModel.TypeOptions),
                    nameof(ControlPointRowViewModel.SelectedType),
                    nameof(ControlPointTypeOption.Label),
-                   minWidth: 120,
+                   width: 95,
                    sortPath: $"{nameof(ControlPointRowViewModel.SelectedType)}.Value");
 
         // Coordinate columns toggle between the relative "by map" ground metres (default, read-only —
         // derived from the imported map position + scale) and the editable real WGS-84 lat/lon.
         if (_vm.ShowMapCoordinates)
             builder
-                .Text("ControlPoints.Col.MapX", nameof(ControlPointRowViewModel.MapXText), minWidth: 100,
+                .Text("ControlPoints.Col.MapX", nameof(ControlPointRowViewModel.MapXText), width: 80,
                       mask: SheetColumnBuilder.NumericMask.Decimal)
-                .Text("ControlPoints.Col.MapY", nameof(ControlPointRowViewModel.MapYText), minWidth: 100,
+                .Text("ControlPoints.Col.MapY", nameof(ControlPointRowViewModel.MapYText), width: 80,
                       mask: SheetColumnBuilder.NumericMask.Decimal);
         else
             builder
@@ -121,17 +121,17 @@ public partial class ControlPointsView : UserControl
 
         if (_vm.ShowPointsColumn)
             builder.Text("ControlPoints.Col.Points", nameof(ControlPointRowViewModel.PointsText),
-                         editPath: nameof(ControlPointRowViewModel.PointsText), minWidth: 80,
+                         editPath: nameof(ControlPointRowViewModel.PointsText), width: 70,
                          mask: SheetColumnBuilder.NumericMask.Integer);
 
         // «Проблемний» toggle: marks a control that stopped working so it stops being required (no MP /
         // not counted), the same flag the read-out page's «Проблемні КП» modal sets.
         builder.Check("ControlPoints.Col.Disabled", nameof(ControlPointRowViewModel.IsDisabled),
-                      width: 110, minWidth: 90);
+                      width: 125);
 
         // «Поправка часу станцій»: the station's clock offset (±г:хв:с). A start / finish row edits the day's start / finish.
         builder.Text("ControlPoints.Col.ClockOffset", nameof(ControlPointRowViewModel.ClockOffsetText),
-                     editPath: nameof(ControlPointRowViewModel.ClockOffsetText), minWidth: 130,
+                     editPath: nameof(ControlPointRowViewModel.ClockOffsetText), width: 140,
                      placeholder: loc.Get("ClockOffsets.Placeholder"));
 
         builder.DeleteAction(OnDeleteButton, "ControlPoints.Delete");

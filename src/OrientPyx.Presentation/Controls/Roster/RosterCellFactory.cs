@@ -675,20 +675,7 @@ internal sealed class RosterCellFactory
 
     private Button BuildDeleteButton()
     {
-        var button = new Button
-        {
-            Classes = { "danger", "small" },
-            Padding = new Thickness(0),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch,
-            Content = new PathIcon
-            {
-                Data = Geometry.Parse("M6,7 h12 M9,7 v-2 h6 v2 M8,7 l1,13 h6 l1,-13"),
-                Width = 14,
-                Height = 14
-            },
-            [ToolTip.TipProperty] = _loc.Get("Participants.Delete")
-        };
+        var button = RowButtons.Icon("Trash", _loc.Get("Participants.Delete"), danger: true);
         button.Click += (_, _) =>
         {
             if (button.DataContext is { } row)

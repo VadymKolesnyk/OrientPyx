@@ -85,8 +85,8 @@ public partial class ClubsView : UserControl
 
         Sheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("Clubs.Col.Name", nameof(ClubRowViewModel.Name),
-                  editPath: nameof(ClubRowViewModel.Name), minWidth: 240)
-            .Text("Clubs.Col.Count", nameof(ClubRowViewModel.ParticipantCount), minWidth: 160)
+                  editPath: nameof(ClubRowViewModel.Name), width: 240)
+            .Text("Clubs.Col.Count", nameof(ClubRowViewModel.ParticipantCount), width: 105)
             .DeleteAction(OnDeleteButton, "Clubs.Delete")
             .Bands;
     }

@@ -148,6 +148,8 @@ public sealed class UpdateAvailableTests
         public bool UnknownChipSound { get; set; }
         public bool CollectChipSystemNotification { get; set; }
         public bool UnknownChipSystemNotification { get; set; }
+        public bool MissingStartSound { get; set; }
+        public bool MissingStartSystemNotification { get; set; }
         public bool FlashWhenInactive { get; set; }
         public StartDrawWay StartDrawWay { get; set; }
         public StartNeighbourField StartAnalysisField { get; set; }

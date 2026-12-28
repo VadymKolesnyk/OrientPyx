@@ -85,6 +85,9 @@ public static class IconData
 
         // ---- Misc UI
         // refresh-cw (auto-update / republish)
+        ["RotateCcw"] = "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5",
+        ["ArrowLeftRight"] = "M8 3 4 7l4 4 M4 7h16 M16 21l4-4-4-4 M20 17H4",
+        ["Hash"] = "M4 9h16 M4 15h16 M10 3 8 21 M16 3l-2 18",
         ["RefreshCw"] = "M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16 M21 21v-5h-5",
 
 // circle-help (help "?")

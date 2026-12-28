@@ -54,17 +54,17 @@ public partial class MassStartDrawView : UserControl
         var builder = new SheetColumnBuilder(loc)
             .Custom("MassStartDraw.Col.Selected",
                     () => CheckBoxCell(nameof(MassStartDrawGroupRowViewModel.Selected)),
-                    width: 80)
-            .Text("Draw.Col.Group", nameof(MassStartDrawGroupRowViewModel.Name), minWidth: 160)
-            .Text("ClassicDraw.Col.Count", nameof(MassStartDrawGroupRowViewModel.CountLabel), minWidth: 70);
+                    width: 65)
+            .Text("Draw.Col.Group", nameof(MassStartDrawGroupRowViewModel.Name), width: 90)
+            .Text("ClassicDraw.Col.Count", nameof(MassStartDrawGroupRowViewModel.CountLabel), width: 75);
         if (_vm.HasRelay)
             builder.Text("MassStartDraw.Col.Legs", nameof(MassStartDrawGroupRowViewModel.LegCountLabel),
-                minWidth: 70, placeholder: string.Empty);
+                width: 80, placeholder: string.Empty);
         builder
             .Text("MassStartDraw.Col.Current", nameof(MassStartDrawGroupRowViewModel.CurrentStartLabel),
-                  width: 170, placeholder: string.Empty)
+                  width: 145, placeholder: string.Empty)
             .Text("MassStartDraw.Col.Start", nameof(MassStartDrawGroupRowViewModel.Start),
-                  editPath: nameof(MassStartDrawGroupRowViewModel.Start), minWidth: 110,
+                  editPath: nameof(MassStartDrawGroupRowViewModel.Start), width: 80,
                   placeholder: timePlaceholder, mask: SheetColumnBuilder.NumericMask.Time);
 
         // One restart column per leg 2…N of the day's longest relay; a cell the row's group has no leg for is disabled.
@@ -73,7 +73,7 @@ public partial class MassStartDrawView : UserControl
         {
             var path = $"{nameof(MassStartDrawGroupRowViewModel.Restarts)}[{i}].{nameof(MassStartRestartCellViewModel.Text)}";
             builder
-                .Text("MassStartDraw.Col.Restart", path, editPath: path, width: 210,
+                .Text("MassStartDraw.Col.Restart", path, editPath: path, width: 175,
                       placeholder: timePlaceholder, mask: SheetColumnBuilder.NumericMask.Time,
                       enabledPath: $"{nameof(MassStartDrawGroupRowViewModel.Restarts)}[{i}].{nameof(MassStartRestartCellViewModel.IsEnabled)}")
                 .HeaderText(string.Format(restartHeader, _vm.RestartLegs[i]));

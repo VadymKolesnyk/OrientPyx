@@ -3,8 +3,10 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels;
 
@@ -53,7 +55,7 @@ public partial class EventSelectionView : UserControl
 
     private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e) => BuildBands();
 
-    // Becoming a station (or leaving that role) shows or hides the delete column. The VM re-raises CanDelete on every
+    // Becoming a station (or leaving that role) shows or hides the delete bin. The VM re-raises CanDelete on every
     // language switch too, which OnLocalizationChanged already rebuilds for — only a real change counts here.
     private bool? _builtWithDelete;
 
@@ -64,44 +66,56 @@ public partial class EventSelectionView : UserControl
     }
 
     // Builds the table's columns. Headers are baked into the band model, so a language switch is
-    // handled by rebuilding. The trailing columns hold a per-row hide/unhide button and the delete bin
-    // (not on a station: the host's competitions are deleted on the host).
+    // handled by rebuilding. Together they fit the window's default size without scrolling sideways.
     private void BuildBands()
     {
         if (_vm is null)
             return;
 
         var builder = new SheetColumnBuilder(_vm.Localization)
-            .Text("EventSelection.Col.Identifier", nameof(EventSummaryRowViewModel.Identifier), minWidth: 140)
-            .Text("EventSelection.Col.Name", nameof(EventSummaryRowViewModel.Name), minWidth: 160)
-            .Text("EventSelection.Col.Venue", nameof(EventSummaryRowViewModel.Venue), minWidth: 200)
-            .Text("EventSelection.Col.Dates", nameof(EventSummaryRowViewModel.DateRange), minWidth: 160)
-            .Text("EventSelection.Col.Days", nameof(EventSummaryRowViewModel.DayCount), minWidth: 80)
-            .Custom("EventSelection.Col.Hidden", BuildHideCell, width: 120, minWidth: 120);
+            .Text("EventSelection.Col.Identifier", nameof(EventSummaryRowViewModel.Identifier), width: 150)
+            .Text("EventSelection.Col.Name", nameof(EventSummaryRowViewModel.Name), width: 260)
+            .Text("EventSelection.Col.Venue", nameof(EventSummaryRowViewModel.Venue), width: 135,
+                  toolTipPath: nameof(EventSummaryRowViewModel.Venue))
+            // Sorted by the first day; the filter, the search and a copy take the text on screen.
+            .Text("EventSelection.Col.Dates", nameof(EventSummaryRowViewModel.ShortDateRange), width: 130,
+                  sortPath: nameof(EventSummaryRowViewModel.StartDate),
+                  toolTipPath: nameof(EventSummaryRowViewModel.DateRange));
+        builder.Bands[^1].Columns[^1].FilterPath = nameof(EventSummaryRowViewModel.ShortDateRange);
         _builtWithDelete = _vm.CanDelete;
-        if (_vm.CanDelete)
-            builder.DeleteAction(Delete, "EventSelection.Delete");
+        builder
+            .Text("EventSelection.Col.Days", nameof(EventSummaryRowViewModel.DayCount), width: 65)
+            .Custom("EventSelection.Col.Actions", BuildActionsCell, width: RowButtons.ColumnWidth(2));
         Sheet.Bands = builder.Bands;
     }
 
-    // A per-row toggle: "Hide" for a visible competition, "Show" for a hidden one. Bound to the VM's
-    // command with the row as parameter; the label/tooltip switch on the row's IsHidden flag.
-    private Control BuildHideCell()
+    // The row's small icon buttons: hide / show the competition and the delete bin (not on a station: the host's
+    // competitions are deleted on the host).
+    private Control BuildActionsCell()
     {
-        var button = new Button
+        var loc = _vm!.Localization;
+        var hide = RowButtons.Icon(null);
+        hide.Command = _vm.ToggleHiddenCommand;
+        hide.Bind(Button.CommandParameterProperty, new Binding());
+        ((Icon)hide.Content!).Bind(Icon.KindProperty, new Binding(nameof(EventSummaryRowViewModel.IsHidden))
         {
-            Classes = { "ghost", "small" },
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0),
-            Command = _vm!.ToggleHiddenCommand,
-            [!Button.CommandParameterProperty] = new Binding(),
-            [!Button.ContentProperty] = new Binding(nameof(EventSummaryRowViewModel.IsHidden))
-            {
-                Converter = new HideLabelConverter(_vm.Localization)
-            }
+            Converter = new FuncValueConverter<bool, string>(hidden => hidden ? "Eye" : "EyeOff")
+        });
+        hide.Bind(ToolTip.TipProperty, new Binding(nameof(EventSummaryRowViewModel.IsHidden))
+        {
+            Converter = new FuncValueConverter<bool, string>(hidden =>
+                loc.Get(hidden ? "EventSelection.Show" : "EventSelection.Hide"))
+        });
+        if (!_vm.CanDelete)
+            return RowButtons.Cell(hide);
+
+        var delete = RowButtons.Icon("Trash", loc.Get("EventSelection.Delete"), danger: true);
+        delete.Click += (_, _) =>
+        {
+            if (delete.DataContext is { } row)
+                Delete(row);
         };
-        return button;
+        return RowButtons.Cell(hide, delete);
     }
 
     private void Unsubscribe()
@@ -112,18 +126,5 @@ public partial class EventSelectionView : UserControl
             _vm.PropertyChanged -= OnVmPropertyChanged;
         }
         _vm = null;
-    }
-
-    // Maps IsHidden → the button caption ("Показати" / "Приховати"), resolved through localization.
-    private sealed class HideLabelConverter : Avalonia.Data.Converters.IValueConverter
-    {
-        private readonly Localization.ILocalizationService _loc;
-        public HideLabelConverter(Localization.ILocalizationService loc) => _loc = loc;
-
-        public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
-            => _loc.Get(value is true ? "EventSelection.Show" : "EventSelection.Hide");
-
-        public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
-            => throw new NotSupportedException();
     }
 }

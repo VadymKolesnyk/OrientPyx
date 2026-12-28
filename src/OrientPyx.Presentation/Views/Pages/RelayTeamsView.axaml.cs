@@ -152,29 +152,29 @@ public partial class RelayTeamsView : UserControl
         // another team may hold), and the change is one undo step «Номер команди 101 → 105».
         var builder = new SheetColumnBuilder(_vm.Localization)
             .Text("RelayTeams.Col.Number", nameof(RelayTeamRowViewModel.NumberText),
-                  editPath: nameof(RelayTeamRowViewModel.NumberText), minWidth: 80,
+                  editPath: nameof(RelayTeamRowViewModel.NumberText), width: 52,
                   mask: SheetColumnBuilder.NumericMask.Integer,
                   sortPath: nameof(RelayTeamRowViewModel.NumberSort),
                   commitOnLostFocus: true)
             .CellTint(nameof(RelayTeamRowViewModel.NumberError), Avalonia.Media.Brushes.MistyRose)
             .Text("RelayTeams.Col.Name", nameof(RelayTeamRowViewModel.Name),
-                  editPath: nameof(RelayTeamRowViewModel.Name), minWidth: 200)
+                  editPath: nameof(RelayTeamRowViewModel.Name), width: 150)
             .Combo("RelayTeams.Col.Group",
                    nameof(RelayTeamRowViewModel.GroupOptions),
                    nameof(RelayTeamRowViewModel.SelectedGroup),
-                   nameof(RelayGroupOption.Label), minWidth: 110)
+                   nameof(RelayGroupOption.Label), width: 90)
             .Combo("RelayTeams.Col.Club",
                    nameof(RelayTeamRowViewModel.ClubOptions),
                    nameof(RelayTeamRowViewModel.SelectedClub),
-                   nameof(ClubOption.Label), minWidth: 150)
+                   nameof(ClubOption.Label), width: 150)
             .Combo("RelayTeams.Col.Region",
                    nameof(RelayTeamRowViewModel.RegionOptions),
                    nameof(RelayTeamRowViewModel.SelectedRegion),
-                   nameof(RegionOption.Label), minWidth: 150);
+                   nameof(RegionOption.Label), width: 150);
         // A rogaine team has no team «П/К» or status ruling: each member has their own (on «Учасники»).
         if (!_vm.ShowsRogaine)
             builder.Check("RelayTeams.Col.OutOfCompetition", nameof(RelayTeamRowViewModel.OutOfCompetition),
-                   enabledPath: nameof(RelayTeamRowViewModel.HasLegs));
+                   enabledPath: nameof(RelayTeamRowViewModel.HasLegs), width: 65);
         // «Набір на команду» (Р-41): the team's own course set, when some group uses team sets.
         if (_vm.ShowCourseSetColumn)
             builder.Text("RelayTeams.Col.CourseSet", nameof(RelayTeamRowViewModel.CourseSetText),
@@ -184,18 +184,18 @@ public partial class RelayTeamsView : UserControl
             builder.Combo("RelayTeams.Col.StatusOverride",
                    nameof(RelayTeamRowViewModel.StatusOptions),
                    nameof(RelayTeamRowViewModel.SelectedStatus),
-                   nameof(FinishStatusOption.Label), minWidth: 130,
+                   nameof(FinishStatusOption.Label), width: 160,
                    enabledPath: nameof(RelayTeamRowViewModel.HasLegs));
-        builder.Text(_vm.ShowsRogaine ? "RelayTeams.Col.Members" : "RelayTeams.Col.Legs", nameof(RelayTeamRowViewModel.LegsText), minWidth: 70)
+        builder.Text(_vm.ShowsRogaine ? "RelayTeams.Col.Members" : "RelayTeams.Col.Legs", nameof(RelayTeamRowViewModel.LegsText), width: 105)
             .CellTint(nameof(RelayTeamRowViewModel.HasUnplaced), Avalonia.Media.Brushes.MistyRose);
         // «Склад» (a veterans' relay's sum of ages, a women's / mixed team): red when the team breaks its group's rules.
         if (_vm.ShowCompositionColumn)
-            builder.Text("RelayTeams.Col.Composition", nameof(RelayTeamRowViewModel.CompositionText), minWidth: 150)
+            builder.Text("RelayTeams.Col.Composition", nameof(RelayTeamRowViewModel.CompositionText), width: 170)
                 .CellTint(nameof(RelayTeamRowViewModel.CompositionBroken), Avalonia.Media.Brushes.MistyRose);
         Sheet.Bands = builder
-            .Text("RelayTeams.Col.Status", nameof(RelayTeamRowViewModel.StatusText), minWidth: 110)
-            .Text("RelayTeams.Col.Time", nameof(RelayTeamRowViewModel.TimeText), minWidth: 90)
-            .Text("RelayTeams.Col.Place", nameof(RelayTeamRowViewModel.PlaceText), minWidth: 70,
+            .Text("RelayTeams.Col.Status", nameof(RelayTeamRowViewModel.StatusText), width: 90)
+            .Text("RelayTeams.Col.Time", nameof(RelayTeamRowViewModel.TimeText), width: 75)
+            .Text("RelayTeams.Col.Place", nameof(RelayTeamRowViewModel.PlaceText), width: 64,
                   sortPath: nameof(RelayTeamRowViewModel.PlaceSort))
             .DeleteAction(OnDeleteButton, "RelayTeams.Delete")
             .Bands;

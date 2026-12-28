@@ -55,7 +55,7 @@ public partial class MapCountsView : UserControl
 
         var loc = _vm.Localization;
         var builder = new SheetColumnBuilder(loc)
-            .Text("MapCounts.Col.Group", nameof(MapCountRowViewModel.GroupName), minWidth: 180)
+            .Text("MapCounts.Col.Group", nameof(MapCountRowViewModel.GroupName), width: 90)
             .CellTint(nameof(MapCountRowViewModel.IsNoGroup), NoGroupBrush,
                       tooltipPath: nameof(MapCountRowViewModel.NoGroupTooltip));
 
@@ -64,7 +64,7 @@ public partial class MapCountsView : UserControl
         for (var i = 0; i < days.Count; i++)
         {
             var counts = $"{nameof(MapCountRowViewModel.Counts)}[{i}]";
-            builder.Text("MapCounts.Col.Day", counts, width: 110)
+            builder.Text("MapCounts.Col.Day", counts, width: 85)
                    .HeaderText(loc.Get("MapCounts.Col.Day").Replace("{0}", days[i].ToString()))
                    .Summary(counts);
             if (showReserve)

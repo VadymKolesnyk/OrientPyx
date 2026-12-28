@@ -304,6 +304,21 @@
             <Setter Property="Padding" Value="12,5" />
             <Setter Property="FontSize" Value="13" />
         </Style>
+        <!-- A button in a table row (controls:RowButtons): lower than the row's 28 px, so it never stretches the row;
+             .square holds just an icon. -->
+        <Style Selector="Button.rowButton">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.rowButton.square">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
         <!-- Danger (destructive) link-style action -->
         <Style Selector="Button.danger">
             <Setter Property="Background" Value="Transparent" />

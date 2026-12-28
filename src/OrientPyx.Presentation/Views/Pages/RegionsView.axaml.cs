@@ -91,8 +91,8 @@ public partial class RegionsView : UserControl
 
         Sheet.Bands = new SheetColumnBuilder(_vm.Localization)
             .Text("Regions.Col.Name", nameof(RegionRowViewModel.Name),
-                  editPath: nameof(RegionRowViewModel.Name), minWidth: 240)
-            .Text("Regions.Col.Count", nameof(RegionRowViewModel.ParticipantCount), minWidth: 160)
+                  editPath: nameof(RegionRowViewModel.Name), width: 240)
+            .Text("Regions.Col.Count", nameof(RegionRowViewModel.ParticipantCount), width: 105)
             .DeleteAction(OnDeleteButton, "Regions.Delete")
             .Bands;
     }
