@@ -19,6 +19,12 @@ public interface IDialogService : INotifyPropertyChanged
     /// <summary>True while a dialog is open. Bound to the overlay's visibility.</summary>
     bool IsOpen { get; }
 
+    /// <summary>
+    /// An overlay (the settings) opened over the current dialog: when a dialog opened over that overlay closes, this one is
+    /// shown again instead of being lost. No-op without a dialog.
+    /// </summary>
+    void KeepCurrent();
+
     /// <summary>Returns the toggle values on OK.</summary>
     Task<ImportOptionsResult?> ShowImportOptionsAsync(ImportOptionsViewModel dialog);
 

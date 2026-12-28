@@ -41,6 +41,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
 
                 <!-- Unsupported note (non-Windows): printing is not available, the form is disabled. -->
@@ -81,6 +82,7 @@
                 </StackPanel>
 
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

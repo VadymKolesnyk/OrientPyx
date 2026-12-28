@@ -33,12 +33,33 @@
             </StackPanel>
         </Grid>
 
-        <!-- Reading: the source, start / stop; the file only when another program writes it. -->
-        <Border DockPanel.Dock="Top" Classes="card" Padding="12,8" Margin="0,0,0,8">
+        <controls:FitScroll HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <controls:FillPanel>
+
+        <!-- Reading: a foldable card with the source (and the file, when another program writes it); start / stop stays in
+             its header. -->
+        <Border Classes="card" Padding="12,6" Margin="0,0,0,8">
             <StackPanel Spacing="8">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <views:ReadoutSourcePanel DataContext="{Binding ReadoutSource}" VerticalAlignment="Center" />
-                    <Button Name="StartButton" Grid.Column="1" VerticalAlignment="Top"
+                    <Button Name="ReadingHeader" Command="{Binding ToggleReadingCommand}" Classes="ghost"
+                            Padding="0" MinHeight="28" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch" Background="Transparent">
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                            <Panel VerticalAlignment="Center">
+                                <controls:Icon Kind="ChevronRight" Size="13" IsVisible="{Binding !IsReadingExpanded}" />
+                                <controls:Icon Kind="ChevronDown" Size="13" IsVisible="{Binding IsReadingExpanded}" />
+                            </Panel>
+                            <Panel Grid.Column="1" Width="10" Height="10" VerticalAlignment="Center" IsVisible="{Binding ShowReadingSummary}">
+                                <Border CornerRadius="5" Background="{DynamicResource SuccessBrush}" IsVisible="{Binding IsReadingFine}" />
+                                <Border CornerRadius="5" Background="#B45309" IsVisible="{Binding !IsReadingFine}" />
+                            </Panel>
+                            <TextBlock Grid.Column="2" Text="{Binding Localization[ChipReturn.Reading]}" Classes="h2"
+                                       VerticalAlignment="Center" IsVisible="{Binding !ShowReadingSummary}" />
+                            <TextBlock Grid.Column="2" Text="{Binding ReadingSummary}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" IsVisible="{Binding ShowReadingSummary}" />
+                        </Grid>
+                    </Button>
+                    <Button Name="StartButton" Grid.Column="1" VerticalAlignment="Center"
                             Classes.accent="{Binding !ReadingEnabled}" Classes.ghost="{Binding ReadingEnabled}"
                             Classes.danger="{Binding ReadingEnabled}"
                             Command="{Binding StartStopReadingCommand}">
@@ -48,6 +69,9 @@
                         </Panel>
                     </Button>
                 </Grid>
+                <Border IsVisible="{Binding IsReadingExpanded}">
+                    <views:ReadoutSourcePanel DataContext="{Binding ReadoutSource}" />
+                </Border>
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding ShowFile}">
                     <TextBlock Text="{Binding Localization[Chips.AutoRead.File]}" Classes="label" VerticalAlignment="Center" />
                     <TextBox Grid.Column="1" Name="FileBox" PlaceholderText="—"
@@ -58,11 +82,30 @@
             </StackPanel>
         </Border>
 
-        <!-- The chip just read, large enough to see from the desk. One of the three looks shows at a time. -->
-        <Border DockPanel.Dock="Top" CornerRadius="10" Padding="18,12" Margin="0,0,0,8" BorderThickness="1"
+        <!-- The chip just read, large enough to see from the desk; whose it was goes on the same line when it fits. One of
+             the three looks shows at a time. -->
+        <Border CornerRadius="10" Margin="0,0,0,8" BorderThickness="1"
                 IsVisible="{Binding HasLast}" Classes="last"
                 Classes.ok="{Binding IsLastReturned}" Classes.neutral="{Binding IsLastNeutral}" Classes.wrong="{Binding IsLastWrong}">
             <Border.Styles>
+                <Style Selector="Border.last">
+                    <Setter Property="Padding" Value="14,7" />
+                </Style>
+                <Style Selector="Border.last controls|Icon">
+                    <Setter Property="Size" Value="26" />
+                </Style>
+                <Style Selector="Border.last TextBlock.lastTitle">
+                    <Setter Property="FontSize" Value="20" />
+                </Style>
+                <Style Selector="Window.compact Border.last">
+                    <Setter Property="Padding" Value="12,3" />
+                </Style>
+                <Style Selector="Window.compact Border.last controls|Icon">
+                    <Setter Property="Size" Value="22" />
+                </Style>
+                <Style Selector="Window.compact Border.last TextBlock.lastTitle">
+                    <Setter Property="FontSize" Value="17" />
+                </Style>
                 <Style Selector="Border.last.ok">
                     <Setter Property="Background" Value="{DynamicResource SuccessSurface}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
@@ -81,14 +124,14 @@
             </Border.Styles>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                 <Panel VerticalAlignment="Center">
-                    <controls:Icon Kind="Check" Size="34" IsVisible="{Binding IsLastReturned}" />
-                    <controls:Icon Kind="Info" Size="34" IsVisible="{Binding IsLastNeutral}" />
-                    <controls:Icon Kind="TriangleAlert" Size="34" IsVisible="{Binding IsLastWrong}" />
+                    <controls:Icon Kind="Check" IsVisible="{Binding IsLastReturned}" />
+                    <controls:Icon Kind="Info" IsVisible="{Binding IsLastNeutral}" />
+                    <controls:Icon Kind="TriangleAlert" IsVisible="{Binding IsLastWrong}" />
                 </Panel>
-                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Name="LastTitle" Text="{Binding LastTitle}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding LastText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" />
-                </StackPanel>
+                <WrapPanel Grid.Column="1" ItemSpacing="14" VerticalAlignment="Center">
+                    <TextBlock Name="LastTitle" Classes="lastTitle" Text="{Binding LastTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding LastText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+                </WrapPanel>
                 <Panel Grid.Column="2" VerticalAlignment="Center">
                     <Button Classes="ghost" IsVisible="{Binding CanCancelLast}" Command="{Binding CancelLastCommand}"
                             Content="{Binding Localization[Common.Cancel]}" />
@@ -98,7 +141,7 @@
             </Grid>
         </Border>
 
-        <Border DockPanel.Dock="Top" Classes="card" Padding="14,10" Margin="0,0,0,8">
+        <Border Classes="card" Padding="14,10" Margin="0,0,0,8">
             <StackPanel Spacing="8">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{Binding ReturnedCountText}" FontSize="18" FontWeight="SemiBold" />
@@ -113,7 +156,7 @@
         </Border>
 
         <!-- The tabs, and at the right a number typed by hand. -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
         <TextBox Grid.Column="1" Name="ManualBox" Width="180" VerticalAlignment="Center"
                  Text="{Binding ManualNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  behaviors:NumericInput.Digits="True" KeyDown="OnManualKeyDown"
@@ -137,7 +180,7 @@
         </WrapPanel>
         </Grid>
 
-        <Border Classes="card" ClipToBounds="True">
+        <Border controls:FillPanel.Fill="True" Classes="card" ClipToBounds="True" MinHeight="180">
             <Panel>
                 <controls:SheetTable Name="Sheet"
                                      IsVisible="{Binding !ShowNothingMissing}"
@@ -153,6 +196,9 @@
                 </StackPanel>
             </Panel>
         </Border>
+
+        </controls:FillPanel>
+        </controls:FitScroll>
 
     </DockPanel>
 

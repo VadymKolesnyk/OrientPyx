@@ -38,8 +38,11 @@
                         <controls:SheetSortButton DockPanel.Dock="Right" Margin="0,0,6,0"
                             Table="{Binding $parent[controls:SheetTable]}"
                             Localization="{Binding Localization, RelativeSource={RelativeSource TemplatedParent}}" />
-                        <Grid DockPanel.Dock="Right" Width="170" Margin="0,0,6,0"
+                        <!-- 170 wide, narrower in a table with less room (the filler asks for the width, the box fills
+                             what the grid gets); a fixed width ran under the buttons. -->
+                        <Grid DockPanel.Dock="Right" MaxWidth="170" Margin="0,0,6,0"
                               VerticalAlignment="Center">
+                            <Panel Width="170" />
                             <TextBox Name="PART_Search" Height="26" MinHeight="0"
                                      VerticalContentAlignment="Center"
                                      PlaceholderText="{Binding Localization[Sheet.Search.Watermark], RelativeSource={RelativeSource TemplatedParent}}"

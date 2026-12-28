@@ -1,3 +1,5 @@
+using OrientPyx.BusinessLogic.Models;
+
 namespace OrientPyx.Presentation.Services;
 
 /// <summary>The finish-read splits panel until the user resizes it.</summary>
@@ -80,6 +82,9 @@ public interface IUiPreferencesService
 
     /// <summary>The tab «Старт → Жеребкування» opens: the one used last on this computer.</summary>
     StartDrawWay StartDrawWay { get; set; }
+
+    /// <summary>What «Аналіз старту» highlights neighbours by: the choice made last on this computer (nothing at first).</summary>
+    StartNeighbourField StartAnalysisField { get; set; }
 
     /// <summary>
     /// The version «Пропустити цю версію» was pressed for in the «Доступна нова версія» dialog: the start-up check

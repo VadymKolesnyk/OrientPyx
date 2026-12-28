@@ -77,6 +77,7 @@
                 <!-- The document on A4 sheets, split into pages by the code-behind (PreviewPager) as Word lays it out -->
                 <Border Background="#EEF0F4" CornerRadius="6" Padding="24" HorizontalAlignment="Left"
                         IsVisible="{Binding HasDocument}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                             CornerRadius="2" UseLayoutRounding="False" Padding="{x:Static sheet:PreviewSheet.Padding}" HorizontalAlignment="Center" VerticalAlignment="Top"
                             BoxShadow="0 2 10 0 #22000000"
@@ -112,6 +113,7 @@
 
                         </StackPanel>
                     </Border>
+                    </ScrollViewer>
                 </Border>
 
             </StackPanel>

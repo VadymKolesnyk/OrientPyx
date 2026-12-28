@@ -27,6 +27,13 @@ public partial class GroupsView : UserControl
     {
         InitializeComponent();
         SheetEditing.Bind(this, Sheet, ScatterSheet);
+        // On a low window the page scrolls instead of the editor (as tall as the user made it) squeezing the table out.
+        EditorGrid.RowDefinitions[2].PropertyChanged += (_, e) =>
+        {
+            if (e.Property == RowDefinition.HeightProperty)
+                FitEditorGrid();
+        };
+        FitEditorGrid();
         DataContextChanged += OnDataContextChanged;
         DetachedFromVisualTree += (_, _) =>
         {
@@ -54,6 +61,7 @@ public partial class GroupsView : UserControl
         _vm.PropertyChanged += OnViewModelPropertyChanged;
         _vm.RevealRequested += OnRevealRequested;
         BuildBands();
+        FitEditorHeight();
         ApplyPendingReveal();
     }
 
@@ -71,22 +79,40 @@ public partial class GroupsView : UserControl
     {
         if (e.PropertyName == nameof(GroupsViewModel.IsLegColumnVisible))
             BuildScatterBands();
-        if (e.PropertyName == nameof(GroupsViewModel.IsRelayCoursesEditor))
-            EnsureRelayCoursesEditorHeight();
+        if (e.PropertyName is nameof(GroupsViewModel.IsRelayCoursesEditor) or nameof(GroupsViewModel.IsRelayEditorVisible)
+            or nameof(GroupsViewModel.IsScatterEditorVisible) or nameof(GroupsViewModel.IsPatternPreviewVisible))
+            FitEditorHeight();
     }
 
-    // The editor's starting height fits a course box, not the relay settings plus the courses table under them.
+    // The editor's height until the user drags it: two lines of a course; a pattern with its check, a variants table or the
+    // relay settings; the relay settings plus the courses table under them.
+    private const double CourseEditorHeight = 104;
+    private const double DetailedEditorHeight = 160;
     private const double RelayCoursesEditorHeight = 360;
+    private bool _editorDragged;
 
-    // Grows the editor row when a relay group's courses table appears — never shrinks it (the splitter is the user's).
-    private void EnsureRelayCoursesEditorHeight()
+    private void FitEditorGrid()
     {
-        if (_vm is not { IsRelayCoursesEditor: true })
-            return;
-        var row = EditorGrid.RowDefinitions[2];
-        if (row.Height.IsAbsolute && row.Height.Value < RelayCoursesEditorHeight)
-            row.Height = new GridLength(RelayCoursesEditorHeight);
+        const double splitter = 18;
+        var rows = EditorGrid.RowDefinitions;
+        if (rows[2].Height.IsAbsolute)
+            EditorGrid.MinHeight = rows[0].MinHeight + splitter + Math.Max(rows[2].MinHeight, rows[2].Height.Value);
     }
+
+    // As tall as the selected group needs. A height the user dragged is only grown, for a relay group's courses table.
+    private void FitEditorHeight()
+    {
+        if (_vm is null)
+            return;
+        var height = _vm.IsRelayCoursesEditor ? RelayCoursesEditorHeight
+            : _vm.IsRelayEditorVisible || _vm.IsScatterEditorVisible || _vm.IsPatternPreviewVisible ? DetailedEditorHeight
+            : CourseEditorHeight;
+        var row = EditorGrid.RowDefinitions[2];
+        if (!_editorDragged || (_vm.IsRelayCoursesEditor && row.Height.IsAbsolute && row.Height.Value < height))
+            row.Height = new GridLength(height);
+    }
+
+    private void OnEditorSplitterDragCompleted(object? sender, VectorEventArgs e) => _editorDragged = true;
 
     private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e) => BuildBands();
 

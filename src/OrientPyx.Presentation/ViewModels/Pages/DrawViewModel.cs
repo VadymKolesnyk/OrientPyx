@@ -30,6 +30,7 @@ public sealed partial class DrawViewModel : PageViewModelBase
     private readonly IStartDrawService _draw;
     private readonly IBusyService _busy;
     private readonly IDialogService _dialogs;
+    private readonly IStartOrderFlow _startOrder;
 
     // Guards SelectedDay sync during LoadAsync so the setter doesn't trigger a reload mid-load.
     private bool _syncingDay;
@@ -54,10 +55,12 @@ public sealed partial class DrawViewModel : PageViewModelBase
         IDayLockService dayLock,
         IDataChangeBus bus,
         IWorkspaceMode mode,
-        DrawMethodSwitchViewModel methodSwitch)
+        DrawMethodSwitchViewModel methodSwitch,
+        IStartOrderFlow startOrder)
         : base(localization)
     {
         MethodSwitch = methodSwitch;
+        _startOrder = startOrder;
         UseDayLock(dayLock);
         _editor = editor;
         _session = session;
@@ -222,6 +225,16 @@ public sealed partial class DrawViewModel : PageViewModelBase
     /// </remarks>
     protected override Task ReloadAsync(CancellationToken cancellationToken = default)
         => HasResults ? Task.CompletedTask : ReloadGroupsAsync();
+
+    /// <summary>«Аналіз старту» of the day shown: who starts one right after the other, and the order by hand.</summary>
+    [RelayCommand]
+    private async Task AnalyseStartAsync()
+    {
+        if (SelectedDay?.Day is not { } day || !await EnsureDayEditableAsync())
+            return;
+        if (await _startOrder.RunAsync(day.Id) is { } changed)
+            DrawResultRowViewModel.Apply(Results, changed);
+    }
 
     public async Task LoadAsync()
     {

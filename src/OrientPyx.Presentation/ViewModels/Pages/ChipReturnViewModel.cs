@@ -89,6 +89,11 @@ public sealed partial class ChipReturnViewModel : PageViewModelBase
             DataArea.Groups, DataArea.Clubs);
 
         readoutSource.ModeChanged += OnReadoutSourceModeChanged;
+        readoutSource.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ReadoutSourceViewModel.IsStatusError))
+                RaiseReadingSummary();
+        };
         Localization.PropertyChanged += (_, _) => RaiseTexts();
         _session.SessionChanged += (_, _) => Dispatcher.UIThread.Post(OnSessionChanged);
     }
@@ -227,6 +232,7 @@ public sealed partial class ChipReturnViewModel : PageViewModelBase
     {
         RaiseCounters();
         RaiseLast();
+        RaiseReadingSummary();
         UpdateActivityStatus();
     }
 
@@ -413,7 +419,32 @@ public sealed partial class ChipReturnViewModel : PageViewModelBase
     [ObservableProperty]
     private bool _readingEnabled;
 
-    public bool ShowFile => ReadoutSource.IsFileMode;
+    /// <summary>The reading card is unfolded: the source and the file. The start button stays in its header either way.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFile), nameof(ShowReadingSummary))]
+    private bool _isReadingExpanded = true;
+
+    [RelayCommand]
+    private void ToggleReading() => IsReadingExpanded = !IsReadingExpanded;
+
+    public bool ShowFile => IsReadingExpanded && ReadoutSource.IsFileMode;
+
+    /// <summary>Folded while it reads: the title gives way to where from and, at a station, its state.</summary>
+    public bool ShowReadingSummary => ReadingEnabled && !IsReadingExpanded;
+
+    /// <summary>The folded card's dot: amber when the station reports a problem.</summary>
+    public bool IsReadingFine => !(ReadoutSource.IsStationMode && ReadoutSource.IsStatusError);
+
+    public string ReadingSummary => ReadoutSource.IsStationMode
+        ? string.Join("  ·  ", Localization.Get("FinishRead.AutoRead.Summary.Running"), ReadoutSource.PortShortName, ReadoutSource.StatusText)
+        : string.Join("  ·  ", Localization.Get("FinishRead.AutoRead.Summary.Running"), Path.GetFileName(FilePath));
+
+    private void RaiseReadingSummary()
+    {
+        OnPropertyChanged(nameof(ShowReadingSummary));
+        OnPropertyChanged(nameof(IsReadingFine));
+        OnPropertyChanged(nameof(ReadingSummary));
+    }
 
     [RelayCommand]
     private void StartStopReading()
@@ -428,6 +459,10 @@ public sealed partial class ChipReturnViewModel : PageViewModelBase
 
     partial void OnReadingEnabledChanged(bool value)
     {
+        // Like the finish: once it reads, the settings make room for the chips.
+        if (value)
+            IsReadingExpanded = false;
+        RaiseReadingSummary();
         if (value)
         {
             StartWatch();
@@ -448,6 +483,7 @@ public sealed partial class ChipReturnViewModel : PageViewModelBase
         if (ReadingEnabled)
             StartWatch();
         UpdateActivityStatus();
+        RaiseReadingSummary();
     }
 
     // What the file already holds is history: a new tracker takes only the rows written from now on.
@@ -466,6 +502,7 @@ public sealed partial class ChipReturnViewModel : PageViewModelBase
     private void OnReadoutSourceModeChanged()
     {
         OnPropertyChanged(nameof(ShowFile));
+        RaiseReadingSummary();
         UpdateActivityStatus();
         // Switched to the station while the finish (or «Чіпи») reads too: the cards stay with it.
         if (_activity is { } own && StationUse.GivesWayTo(own, _activities, ReadoutSource) is { } holder)

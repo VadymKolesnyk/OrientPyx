@@ -10,14 +10,14 @@
 
     <DockPanel LastChildFill="True">
 
-        <Grid Classes="pageHeader" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <WrapPanel Grid.Column="0" Classes="pageHeading" VerticalAlignment="Center">
+        <Grid Classes="pageHeader" DockPanel.Dock="Top" Margin="0,0,0,8">
+            <controls:PageHeaderPanel>
+            <WrapPanel Classes="pageHeading" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Title}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                 <TextBlock Text="{Binding Text}" Classes="subtitle" />
             </WrapPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                        VerticalAlignment="Center">
+            <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                 <controls:DaySelector VerticalAlignment="Center"
@@ -38,24 +38,29 @@
                 <Button Name="PointsByCodeButton" Classes="ghost" Command="{Binding PointsFromCodesCommand}"
                         IsVisible="{Binding ShowPointsColumn}"
                         IsEnabled="{Binding !IsDayLocked}"
-                        Content="{Binding Localization[ControlPoints.PointsByCode]}"
-                        ToolTip.Tip="{Binding Localization[ControlPoints.PointsByCode.Hint]}" />
+                        ToolTip.Tip="{Binding Localization[ControlPoints.PointsByCode.Hint]}">
+                    <controls:ShortLabel Full="{Binding Localization[ControlPoints.PointsByCode]}"
+                                         Short="{Binding Localization[Common.Short.Points]}" />
+                </Button>
                 <Button Name="ImportButton" Classes="ghost" Click="OnImportClick"
                         IsEnabled="{Binding !IsDayLocked}"
                         ToolTip.Tip="{Binding Localization[Import.Hint]}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Download" Size="15" />
-                        <TextBlock Text="{Binding Localization[Import]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Import]}"
+                                             Short="{Binding Localization[Common.Short.Import]}" />
                     </StackPanel>
                 </Button>
                 <Button Command="{Binding AddPointCommand}" Classes="accent"
                         IsEnabled="{Binding !IsDayLocked}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                        <TextBlock Text="{Binding Localization[ControlPoints.Add]}" />
+                        <controls:ShortLabel Full="{Binding Localization[ControlPoints.Add]}"
+                                             Short="{Binding Localization[Common.Short.Add]}" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            </WrapPanel>
+            </controls:PageHeaderPanel>
         </Grid>
 
         <!-- Spreadsheet-style table; the card border supplies the rounded frame. Columns are built

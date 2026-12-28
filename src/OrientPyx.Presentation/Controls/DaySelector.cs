@@ -157,6 +157,10 @@ public sealed class DaySelector : Control
         {
             UpdateLockVisual();
         }
+        else if (change.Property == Compact.IsNarrowProperty)
+        {
+            _combo.MinWidth = Compact.GetIsNarrow(this) ? 96 : 140;
+        }
     }
 
     // A closed day has to stay obvious, so the lock is tinted when locked and quiet when open.

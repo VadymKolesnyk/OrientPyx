@@ -25,7 +25,6 @@ public sealed partial class ProblematicControlsViewModel : ObservableObject
         Localization.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(Title));
-            OnPropertyChanged(nameof(Hint));
             OnPropertyChanged(nameof(Empty));
         };
     }
@@ -33,8 +32,6 @@ public sealed partial class ProblematicControlsViewModel : ObservableObject
     public ILocalizationService Localization { get; }
 
     public string Title => Localization.Get("FinishRead.Problematic.Title");
-
-    public string Hint => Localization.Get("FinishRead.Problematic.Hint");
 
     /// <summary>Shown instead of the list when the day has no control points to choose from.</summary>
     public string Empty => Localization.Get("FinishRead.Problematic.Empty");

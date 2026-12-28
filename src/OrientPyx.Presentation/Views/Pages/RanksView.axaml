@@ -35,7 +35,8 @@
                     <Button Command="{Binding AddRankCommand}" Classes="accent" IsEnabled="{Binding !IsReadOnly}">
                         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                             <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                            <TextBlock Text="{Binding Localization[Ranks.Add]}" />
+                            <controls:ShortLabel Full="{Binding Localization[Ranks.Add]}"
+                                                 Short="{Binding Localization[Common.Short.Add]}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

@@ -33,7 +33,6 @@ public sealed partial class ClockOffsetsViewModel : ObservableObject
         Localization.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(Title));
-            OnPropertyChanged(nameof(Hint));
             Start.Refresh();
             Finish.Refresh();
             foreach (var row in Controls)
@@ -44,8 +43,6 @@ public sealed partial class ClockOffsetsViewModel : ObservableObject
     public ILocalizationService Localization { get; }
 
     public string Title => Localization.Get("ClockOffsets.Title");
-
-    public string Hint => Localization.Get("ClockOffsets.Hint");
 
     public ClockOffsetRow Start { get; }
 

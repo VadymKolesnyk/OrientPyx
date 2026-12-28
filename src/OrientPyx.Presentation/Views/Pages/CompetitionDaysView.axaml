@@ -23,7 +23,8 @@
                 <Button Command="{Binding AddDayCommand}" Classes="accent">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                        <TextBlock Text="{Binding Localization[CompetitionDays.Add]}" />
+                        <controls:ShortLabel Full="{Binding Localization[CompetitionDays.Add]}"
+                                             Short="{Binding Localization[Common.Short.Add]}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

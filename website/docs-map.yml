@@ -29,6 +29,8 @@ pages:
     - src/OrientPyx.Presentation/*Settings*
     - src/OrientPyx.Presentation/*BackgroundActivit*
     - src/OrientPyx.Presentation/*Toast*
+    - src/OrientPyx.Presentation/*FileDrop*
+    - src/OrientPyx.BusinessLogic/Services/ImportFileRecognizer.cs
   start/action-log.md:
     - src/OrientPyx.DataAccess/Persistence/ActionLog/*
     - src/OrientPyx.BusinessLogic/Services/CompetitionEditorService.ActionLog.cs

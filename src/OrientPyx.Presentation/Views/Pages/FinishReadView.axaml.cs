@@ -31,6 +31,8 @@ public partial class FinishReadView : UserControl
         InitializeComponent();
         SheetEditing.Bind(this, Sheet);
         DataContextChanged += OnDataContextChanged;
+        SplitArea.SizeChanged += (_, _) => LimitPanes();
+        OrderedArea.SizeChanged += (_, _) => LimitPanes();
 
         // Ctrl+P / F2 on the selected row. Tunnel, so the page sees F2 before the table (which would take it as
         // «edit the cell» — nothing to edit in this read-only log).
@@ -49,6 +51,14 @@ public partial class FinishReadView : UserControl
             _topLevel = null;
             Unsubscribe();
         };
+    }
+
+    // A double click on a row opens the splits panel for it; the «Дії» buttons keep their own clicks.
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null
+            && (source as StyledElement)?.DataContext is FinishReadRowViewModel row)
+            _vm?.OpenSplits(row);
     }
 
     // «Дистанція ▾» items: close the flyout, then open the modal.
@@ -261,6 +271,7 @@ public partial class FinishReadView : UserControl
             SplitArea.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
             SplitArea.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
             SplitArea.ColumnDefinitions.Add(new ColumnDefinition(size, GridUnitType.Pixel) { MinWidth = min });
+            LimitPanes();
 
             Place(TablePane, row: 0, col: 0);
             Place(Splitter, row: 0, col: 1);
@@ -287,6 +298,21 @@ public partial class FinishReadView : UserControl
             Splitter.VerticalAlignment = VerticalAlignment.Center;
             Splitter.HorizontalAlignment = HorizontalAlignment.Stretch;
             Splitter.ResizeDirection = GridResizeDirection.Rows;
+        }
+    }
+
+    // The saved pixel widths come from a wide window: on a narrow one they are capped to what is left beside the other
+    // side's minimum, or the panel (and its «×») would run off the edge. The saved sizes themselves stay.
+    private void LimitPanes()
+    {
+        if (_vm is { Splits.IsDockedRight: true } && SplitArea.ColumnDefinitions is { Count: 3 } outer)
+            Limit(SplitArea, outer);
+        Limit(OrderedArea, OrderedArea.ColumnDefinitions);
+
+        static void Limit(Grid grid, ColumnDefinitions columns)
+        {
+            if (grid.Bounds.Width > 0)
+                columns[2].MaxWidth = Math.Max(columns[2].MinWidth, grid.Bounds.Width - columns[0].MinWidth - 10);
         }
     }
 

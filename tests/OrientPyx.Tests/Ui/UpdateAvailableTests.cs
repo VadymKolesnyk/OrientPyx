@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using OrientPyx.BusinessLogic.Interfaces;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.Presentation.Services;
 using OrientPyx.Presentation.ViewModels.Dialogs;
 using OrientPyx.Tests.Support;
@@ -149,6 +150,7 @@ public sealed class UpdateAvailableTests
         public bool UnknownChipSystemNotification { get; set; }
         public bool FlashWhenInactive { get; set; }
         public StartDrawWay StartDrawWay { get; set; }
+        public StartNeighbourField StartAnalysisField { get; set; }
         public string? SkippedUpdateVersion { get; set; }
     }
 

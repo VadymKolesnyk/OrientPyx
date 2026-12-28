@@ -41,6 +41,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
 
                 <TextBlock Text="{Binding UnsupportedNote}"
@@ -56,6 +57,7 @@
                 </StackPanel>
 
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

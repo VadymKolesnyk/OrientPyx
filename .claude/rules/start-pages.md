@@ -29,6 +29,15 @@ A readiness problem or the assistant asking for the draw never lands on the mass
 `DrawRunQuestion` asks first: «Лише без старту» (`BusinessLogic/Services/DrawRerun`: only units with no start, after the last start of
 their lane / group) or «Жеребкувати всіх». Tests: `Core/SecretaryFlowTests`, `Ui/ClassicDrawUiTests`.
 
+## «Аналіз старту»
+
+«Учасники → Дії → Аналіз старту» and the button on top of the three «Жеребкування» pages, both through `IStartOrderFlow` (`StartOrderViewModel` / `StartOrderView`): the manual re-ordering of a group's start plus a highlight
+of competitors who start one right after the other from the same region / club / ДЮСШ. The comparison is
+`BusinessLogic/Services/StartNeighbours.MatchesPrevious` (names via `TextKey`; a blank value, no start or the same start time never
+match); the view model runs it over the order ON SCREEN — every group when the field changes, the moved group in `MoveTo` — and marks
+the rows (`MatchesPrevious` also tints the gap, so a run is one block) and the groups (`MatchCount` = pairs). The field is
+`IUiPreferencesService.StartAnalysisField` (per computer, `None` at first). Tests: `Core/StartNeighboursTests`, `Ui/StartOrderUiTests`.
+
 ## Seeding and handicap («Посів», «Гандикап»)
 
 The classic draw page has a «Спосіб» combo per group row (`DrawGroupRowSettings.Method`: `Draw` | `Seeded` | `Pursuit`; an old row

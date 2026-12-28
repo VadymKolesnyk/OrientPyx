@@ -24,8 +24,10 @@
                 <Button Command="{Binding PrintWinnersCommand}"
                         Content="{Binding Localization[Winners.Print]}" />
                 <Button Classes="accent"
-                        Click="OnGenerateClick"
-                        Content="{Binding Localization[SummaryProtocol.Generate]}" />
+                        Click="OnGenerateClick">
+                    <controls:ShortLabel Full="{Binding Localization[SummaryProtocol.Generate]}"
+                                         Short="{Binding Localization[Common.Short.Generate]}" />
+                </Button>
             </StackPanel>
         </Grid>
 
@@ -161,6 +163,7 @@
                                    TextWrapping="Wrap" />
 
                         <Border Background="#EEF0F4" CornerRadius="6" Padding="24">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                             <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                     CornerRadius="2" UseLayoutRounding="False" Padding="{x:Static sheet:PreviewSheet.Padding}"
                                     HorizontalAlignment="Center" VerticalAlignment="Top"
@@ -203,6 +206,7 @@
                                               IsVisible="{Binding !IsEmpty}" />
                                     </StackPanel>
                             </Border>
+                            </ScrollViewer>
                         </Border>
 
                         <!-- Leading-column visibility — simple checkboxes (reorder by dragging the preview

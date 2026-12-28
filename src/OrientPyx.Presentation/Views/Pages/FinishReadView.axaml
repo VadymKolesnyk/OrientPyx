@@ -165,7 +165,7 @@
                     <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Bottom">
                         <TextBlock Text="{Binding Localization[FinishRead.AutoRead.File]}" Classes="label" />
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <TextBox Grid.Column="0" MinWidth="160"
+                            <TextBox Grid.Column="0" MinWidth="60" ToolTip.Tip="{Binding AutoReadFilePath}"
                                      Text="{Binding AutoReadFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      PlaceholderText="—" />
                             <Button Grid.Column="1" Classes="ghost"
@@ -229,7 +229,9 @@
         <!-- Table + splits panel. The Grid's row/column arrangement (panel below vs to the right) and
              the splitter orientation are set in code-behind from Splits.IsDockedRight, and the panel
              size two-way-binds to Splits.PanelSize. The GridSplitter resizes the panel. -->
-        <Grid Name="SplitArea">
+        <controls:FitScroll HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <controls:FillPanel>
+        <Grid Name="SplitArea" controls:FillPanel.Fill="True" MinHeight="290">
 
             <!-- Read-only log table; columns built in code-behind. -->
             <Border Name="TablePane" Classes="card" ClipToBounds="True">
@@ -238,6 +240,7 @@
                                  LockedEditAttempted="OnLockedEditAttempted"
                                      ItemsSource="{Binding Readouts}"
                                      SelectedItem="{Binding SelectedReadout, Mode=TwoWay}"
+                                     DoubleTapped="OnRowDoubleTapped"
                                      Localization="{Binding Localization}"
                                      RowHighlightPath="IsRowAlert"
                                      FollowNewRows="True"
@@ -253,37 +256,37 @@
                           DragCompleted="OnSplitterDragCompleted"
                           IsVisible="{Binding Splits.HasData}" />
 
-            <!-- Splits/passage panel: shown when a row is selected. Discipline picks the layout
+            <!-- Splits/passage panel: opened by a double click on a row. Discipline picks the layout
                  (ordered = set course → passage vs prescribed; scored = score/choice/rogaine). -->
             <Border Name="SplitsPane" Classes="card" Padding="14"
                     IsVisible="{Binding Splits.HasData}">
                 <DockPanel LastChildFill="True">
 
                     <!-- Header: title, selected participant, summary, and the dock/close buttons.
-                         The title, heading and summary all live in star columns with MinWidth="0" so a
-                         narrow panel shrinks them (…) instead of letting them overlap — a StackPanel or an
-                         Auto column keeps its full desired width and overflows the neighbour. -->
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="0,0,0,10">
-                        <TextBlock Grid.Column="0" Text="{Binding Localization[FinishRead.Splits.Title]}" Classes="h2"
+                         The buttons keep their place at the right; the texts wrap beside them on a narrow panel. -->
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,10">
+                        <WrapPanel VerticalAlignment="Center" LineSpacing="2">
+                        <TextBlock Text="{Binding Localization[FinishRead.Splits.Title]}" Classes="h2"
                                    VerticalAlignment="Center" Margin="0,0,8,0"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="1" Text="{Binding Splits.Heading}" Classes="subtitle"
-                                   VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="0"
+                        <TextBlock Text="{Binding Splits.Heading}" Classes="subtitle"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Splits.Heading}" />
                         <!-- Detected scatter («розсіювання») variant, e.g. «Розсіювання: A» -->
-                        <Border Grid.Column="2" Background="{DynamicResource SurfaceSubtle}" CornerRadius="6"
+                        <Border Background="{DynamicResource SurfaceSubtle}" CornerRadius="6"
                                 Padding="6,2" VerticalAlignment="Center" Margin="0,0,8,0"
                                 IsVisible="{Binding Splits.HasVariant}">
                             <TextBlock Text="{Binding Splits.VariantText}" FontWeight="Medium" FontSize="12"
                                        TextTrimming="CharacterEllipsis" />
                         </Border>
-                        <TextBlock Grid.Column="3" Text="{Binding Splits.Summary}"
+                        <TextBlock Text="{Binding Splits.Summary}"
                                    FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,10,0"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Splits.Summary}" />
+                        </WrapPanel>
                         <!-- Move the panel right (when below) or down (when to the right) -->
-                        <Button Grid.Column="4" Classes="ghost" Padding="6"
+                        <Button Grid.Column="1" Classes="ghost" Padding="6"
                                 Command="{Binding Splits.ToggleDockCommand}"
                                 VerticalAlignment="Center"
                                 ToolTip.Tip="{Binding Localization[FinishRead.Splits.ToggleDock]}">
@@ -291,7 +294,7 @@
                                       Kind="{Binding Splits.IsDockedRight, Converter={StaticResource SplitDockIcon}}" />
                         </Button>
                         <!-- Hide the panel entirely; selecting another log row brings it back -->
-                        <Button Grid.Column="5" Classes="ghost" Padding="6"
+                        <Button Grid.Column="2" Classes="ghost" Padding="6"
                                 Command="{Binding Splits.CloseCommand}"
                                 VerticalAlignment="Center" Margin="2,0,0,0"
                                 ToolTip.Tip="{Binding Localization[FinishRead.Splits.Close]}">
@@ -533,6 +536,8 @@
                 </DockPanel>
             </Border>
         </Grid>
+        </controls:FillPanel>
+        </controls:FitScroll>
 
     </DockPanel>
 

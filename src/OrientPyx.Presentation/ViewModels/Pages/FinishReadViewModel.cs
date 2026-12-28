@@ -437,10 +437,10 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         {
             // The selected row survived as the same object, so the selection setter did not re-run: refresh its
             // splits here, as they are judged from data that may have just changed.
-            if (Readouts.Contains(selected))
-                LoadSplitsFor(selected);
-            else
+            if (!Readouts.Contains(selected))
                 SelectedReadout = null;
+            else if (Splits.IsOpen)
+                LoadSplitsFor(selected);
         }
     }
 
@@ -501,18 +501,30 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
         _busy.RunAsync(() => _session.SetCurrentDayAsync(value.Day)).Forget();
     }
 
-    // Selecting a log row loads its discipline-specific splits into the bottom panel; no selection
-    // clears it. An unrecognised chip still shows its raw passage (every punch in chip order) — just
+    /// <summary>Opens the splits panel for a log row (a double click on it).</summary>
+    public void OpenSplits(FinishReadRowViewModel row)
+    {
+        Splits.IsOpen = true;
+        if (ReferenceEquals(SelectedReadout, row))
+            LoadSplitsFor(row);
+        else
+            SelectedReadout = row;
+    }
+
+    // While the splits panel is open, selecting a log row loads its discipline-specific splits into it; no selection
+    // closes it. An unrecognised chip still shows its raw passage (every punch in chip order) — just
     // without a prescribed course to judge it against. The build is SQLite work, so it runs off the UI thread.
     partial void OnSelectedReadoutChanged(FinishReadRowViewModel? value)
     {
         if (value is null)
         {
+            Splits.IsOpen = false;
             Splits.Clear();
-            return;
         }
-
-        LoadSplitsFor(value);
+        else if (Splits.IsOpen)
+        {
+            LoadSplitsFor(value);
+        }
     }
 
     // Builds the panel heading for a row and loads its splits (see OnSelectedReadoutChanged).
@@ -543,8 +555,8 @@ public sealed partial class FinishReadViewModel : PageViewModelBase
     {
         var view = await _busy.RunAsync(() => _editor.GetFinishSplitsAsync(readoutId));
 
-        // The selection may have changed while we awaited; only apply if still the chosen row.
-        if (SelectedReadout?.Id != readoutId)
+        // The selection may have changed (or the panel been closed) while we awaited; only apply if still the chosen row.
+        if (!Splits.IsOpen || SelectedReadout?.Id != readoutId)
             return;
 
         if (view is null)

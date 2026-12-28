@@ -108,6 +108,75 @@ public sealed class ClassicDrawUiTests
         Assert.Equal(0, await _app.OnUiAsync(() => Tabs().SelectedIndex));
     }
 
+    [Fact]
+    public async Task EveryTabOpensTheStartAnalysis_AndTheDrawnTableTakesItsChanges()
+    {
+        var c = await CompetitionBuilder.CreateAsync(Core, TestIds.Next("ui_draw_analysis"));
+        await c.AddControlsAsync(1, "31");
+        await c.AddGroupAsync("Ч21", "31");
+        foreach (var (name, number) in new[] { ("A", "1"), ("B", "2"), ("C", "3") })
+            await c.AddRunnerAsync(name, number, "90" + number, "Ч21");
+        await c.SelectAsync();
+        await OpenCompetitionAsync(c.Summary.Identifier);
+        var editor = Core.GetRequiredService<ICompetitionEditorService>();
+
+        await _app.OnUiAsync(() => _app.Vm.OpenClassicDrawCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var classic = Assert.IsType<ClassicDrawViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => classic.Groups.Count == 1, what: "the group row");
+        _ = _app.OnUiAsync(() => classic.RunDrawCommand.ExecuteAsync(null));
+        await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is ConfirmDialogViewModel, what: "the draw's question");
+        await _app.OnUiAsync(() => ((ConfirmDialogViewModel)_app.Vm.Dialogs.Current!).ConfirmCommand.Execute(null));
+        await _app.WaitUntilAsync(() => classic.Results.Count == 3 && classic.StatusMessage.Length > 0, what: "the draw");
+        await _app.SettleAsync();
+        await _app.ScreenshotAsync("draw-start-analysis-button");
+
+        // The first starter goes last: stored, and the table under the draw shows the same.
+        var first = classic.Results[0].FullName;
+        var analysis = await OpenAnalysisAsync();
+        await _app.OnUiAsync(() =>
+        {
+            analysis.MoveTo(analysis.Members[0], 3);
+            analysis.ConfirmCommand.Execute(null);
+        });
+        await _app.WaitUntilAsync(() => classic.Results.Count == 3 && classic.Results[2].FullName == first, what: "the changed order");
+        var stored = (await editor.GetStartOrderDataAsync(c.Day(1).Id)).Groups.Single().Members;
+        Assert.Equal(stored.Select(m => (m.FullName, m.StartTime)), classic.Results.Select(r => (r.FullName, (TimeSpan?)r.StartTime)));
+
+        foreach (var tab in new[] { 0, 2 })
+        {
+            await ClickTabAsync(tab);
+            await _app.WaitUntilAsync(() => tab == 0 ? Shell().SelectedPage is DrawViewModel : Shell().SelectedPage is MassStartDrawViewModel, what: "the tab");
+            await _app.SettleAsync();
+            var dialog = await OpenAnalysisAsync();
+            Assert.Equal(first, dialog.Members[2].Member.FullName);
+            await _app.OnUiAsync(() => dialog.CancelCommand.Execute(null));
+            await _app.SettleAsync();
+            Assert.Null(_app.Vm.Dialogs.Current);
+        }
+
+        // The smallest window: the button stays on the page.
+        var (width, height) = await _app.OnUiAsync(() => (_app.Window.Width, _app.Window.Height));
+        await _app.OnUiAsync(() => { _app.Window.Width = _app.Window.MinWidth; _app.Window.Height = _app.Window.MinHeight; });
+        await _app.SettleAsync();
+        await _app.ScreenshotAsync("draw-start-analysis-button-small");
+        await _app.OnUiAsync(() => { _app.Window.Width = width; _app.Window.Height = height; });
+    }
+
+    // Presses «Аналіз старту» of the draw page on screen.
+    private async Task<StartOrderViewModel> OpenAnalysisAsync()
+    {
+        await _app.OnUiAsync(() =>
+        {
+            var label = _app.Window.GetVisualDescendants().OfType<OrientPyx.Presentation.Controls.ShortLabel>()
+                .Single(l => l.IsEffectivelyVisible && l.Full == _app.Vm.Localization.Get("Participants.StartOrder"));
+            label.FindAncestorOfType<Button>()!.Command!.Execute(null);
+        });
+        await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is StartOrderViewModel, what: "the start analysis");
+        await _app.SettleAsync();
+        return (StartOrderViewModel)_app.Vm.Dialogs.Current!;
+    }
+
     // The tab strip of the draw page on screen.
     private TabControl Tabs() => _app.Window.GetVisualDescendants().OfType<DrawMethodSwitchView>()
         .Single(v => v.IsEffectivelyVisible).GetVisualDescendants().OfType<TabControl>().Single();

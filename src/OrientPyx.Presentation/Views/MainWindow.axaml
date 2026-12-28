@@ -315,7 +315,13 @@
 
         <!-- Always-visible top menu, with the page navigation as top-level items. On macOS it moves to the system menu
              bar (MacWindowMenu mirrors it, MacMenu.Placement says where an item lands there) and is hidden here. -->
-        <Menu x:Name="TopMenu">
+        <Menu x:Name="TopMenu" Height="NaN">
+            <!-- With a large interface size on a small screen the menu goes onto a second line. -->
+            <Menu.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Menu.ItemsPanel>
             <MenuItem Header="{Binding Localization[Menu.File]}">
                 <!-- «Файл → Правка»: undo / redo of the shown page (the same step as Ctrl+Z / Ctrl+Y). InputGesture is
                      only the hint text: the window handles the keys itself (a HotKey would fire twice). -->
@@ -551,19 +557,23 @@
 
         <!-- Main content with the global settings overlay on top -->
         <Panel>
-            <ContentControl Content="{Binding CurrentView}" />
+            <!-- Pages lay out from this size up; with less room (a large interface size on a small screen) they scroll. -->
+            <controls:RoomScroll LeastWidth="600" LeastHeight="300">
+                <ContentControl Content="{Binding CurrentView}" />
+            </controls:RoomScroll>
 
             <!-- Settings overlay: covers whatever screen is active.
                  The backdrop Border stretches to fill the Panel (which is inside
                  LayoutTransformControl and has a known logical height). The inner card
                  Border uses VerticalAlignment=Stretch so DockPanel gets a finite height
                  and ScrollViewer can actually scroll. -->
-            <Border x:Name="SettingsBackdrop"
+            <!-- ZIndex of the overlays: the one opened last is on top (MainWindowViewModel.Overlays.cs). -->
+            <Border x:Name="SettingsBackdrop" ZIndex="{Binding SettingsLevel}"
                     IsVisible="{Binding IsSettingsOpen}"
                     Background="#80000000">
+                <controls:RoomScroll LeastWidth="520" LeastHeight="320">
                 <Border Background="{DynamicResource SurfacePage}"
-                        CornerRadius="12"
-                        Margin="60"
+                        CornerRadius="12" Classes="overlayCard"
                         MaxWidth="720"
                         VerticalAlignment="Stretch"
                         BoxShadow="0 10 40 0 #40000000"
@@ -593,15 +603,16 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
+                </controls:RoomScroll>
             </Border>
 
             <!-- About overlay: same structure as the Settings overlay above, opened from Help → About. -->
-            <Border x:Name="AboutBackdrop"
+            <Border x:Name="AboutBackdrop" ZIndex="{Binding AboutLevel}"
                     IsVisible="{Binding IsAboutOpen}"
                     Background="#80000000">
+                <controls:RoomScroll LeastWidth="520" LeastHeight="320">
                 <Border Background="{DynamicResource SurfacePage}"
-                        CornerRadius="12"
-                        Margin="60"
+                        CornerRadius="12" Classes="overlayCard"
                         MaxWidth="720"
                         VerticalAlignment="Stretch"
                         BoxShadow="0 10 40 0 #40000000"
@@ -628,16 +639,17 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
+                </controls:RoomScroll>
             </Border>
 
             <!-- «Спільна робота» (network mode) overlay: same structure as Settings. Reachable from the competition
                  picker too, because a station must connect before it can list the host's competitions. -->
-            <Border x:Name="NetworkBackdrop"
+            <Border x:Name="NetworkBackdrop" ZIndex="{Binding NetworkLevel}"
                     IsVisible="{Binding IsNetworkOpen}"
                     Background="#80000000">
+                <controls:RoomScroll LeastWidth="520" LeastHeight="320">
                 <Border Background="{DynamicResource SurfacePage}"
-                        CornerRadius="12"
-                        Margin="60"
+                        CornerRadius="12" Classes="overlayCard"
                         MaxWidth="800"
                         VerticalAlignment="Stretch"
                         BoxShadow="0 10 40 0 #40000000"
@@ -667,13 +679,14 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
+                </controls:RoomScroll>
             </Border>
 
-            <!-- Global loading overlay: shown during any async operation, blocks input. Declared BEFORE
-                 the dialog overlay so a background operation that starts while a dialog is open (e.g. a
+            <!-- Global loading overlay: shown during any async operation, blocks input. Lies UNDER
+                 the dialog on top (BusyLevel) so a background operation that starts while a dialog is open (e.g. a
                  debounced autosave or fee refresh) renders BEHIND the dialog rather than covering its
                  buttons and trapping the user on "Завантаження". -->
-            <Border IsVisible="{Binding Busy.IsBusy}"
+            <Border x:Name="BusyBackdrop" ZIndex="{Binding BusyLevel}" IsVisible="{Binding Busy.IsBusy}"
                     Background="#66000000">
                 <Border Background="{DynamicResource SurfaceCard}"
                         CornerRadius="12"
@@ -732,19 +745,39 @@
             </Border>
 
             <!-- Application-modal dialog overlay (e.g. import options). The backdrop blocks input to
-                 whatever is behind it; the dialog view supplies its own centered card. Declared LAST so
-                 it stays on top of the loading overlay — a dialog must remain clickable even while a
-                 background operation runs behind it. -->
-            <Border IsVisible="{Binding Dialogs.IsOpen}"
+                 whatever is behind it; the dialog view supplies its own centered card. On top of the
+                 loading overlay — a dialog must remain clickable even while a background operation runs
+                 behind it. While the settings lie over it, it is disabled: Escape or Enter must not reach it. -->
+            <Border x:Name="DialogsBackdrop" ZIndex="{Binding DialogsLevel}" IsVisible="{Binding Dialogs.IsOpen}"
+                    IsEnabled="{Binding !IsDialogCovered}"
                     Background="#80000000">
-                <ContentControl Content="{Binding Dialogs.Current}" Margin="40" />
+                <controls:RoomScroll LeastWidth="520" LeastHeight="320">
+                    <controls:DialogHost Classes="dialogs" Content="{Binding Dialogs.Current}" />
+                </controls:RoomScroll>
+            </Border>
+
+            <!-- A file dragged from the file manager that this screen imports (MainWindow.FileDrop.cs). Not hit-testable, so
+                 the drag goes on over whatever is underneath. -->
+            <Border x:Name="FileDropOverlay" ZIndex="1000000" IsVisible="False" IsHitTestVisible="False"
+                    Background="#66000000">
+                <Border Background="{DynamicResource SurfaceCard}"
+                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                        CornerRadius="12" Padding="28,24" Margin="40"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel Spacing="12" MaxWidth="460">
+                        <controls:Icon Kind="Download" Size="32" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock x:Name="FileDropText" TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimary}" />
+                    </StackPanel>
+                </Border>
             </Border>
 
             <!-- Toasts: non-blocking notices (e.g. «заберіть прокатний чіп») stacked in the bottom-right corner.
                  Declared after the dialog overlay so they show above a modal too. Pinned to the corner, the stack
                  covers only itself — every click elsewhere still reaches the page or dialog underneath — and the
                  ✕ takes no focus, so typing in a cell or a dialog field is never interrupted. -->
-            <ItemsControl x:Name="ToastStack" ItemsSource="{Binding Toasts.Items}"
+            <ItemsControl x:Name="ToastStack" ZIndex="1000001" ItemsSource="{Binding Toasts.Items}"
                           HorizontalAlignment="Right" VerticalAlignment="Bottom"
                           Width="360" Margin="0,0,20,20">
                 <!-- A toast with an action (e.g. «Доступна нова версія») is clickable: the hand cursor and a deeper amber

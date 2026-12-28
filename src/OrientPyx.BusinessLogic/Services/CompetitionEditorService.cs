@@ -3908,6 +3908,7 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
         var byParticipant = participants.ToDictionary(p => p.Id);
         var regionName = regions.ToDictionary(r => r.Id, r => r.Name);
         var clubName = clubs.ToDictionary(c => c.Id, c => c.Name);
+        var dusshName = snapshot.Dusshes.ToDictionary(d => d.Id, d => d.Name);
 
         // Members per group on this day, carrying each member's current start time (a link with no group is
         // left out — start order is edited per group).
@@ -3922,9 +3923,11 @@ public sealed partial class CompetitionEditorService : ICompetitionEditorService
             var region = p.RegionId is { } rid && regionName.TryGetValue(rid, out var rn) ? rn : string.Empty;
             var club = p.ClubId is { } cid && clubName.TryGetValue(cid, out var cn) ? cn : string.Empty;
 
+            var dussh = p.DusshId is { } did && dusshName.TryGetValue(did, out var dn) ? dn : string.Empty;
+
             if (!membersByGroup.TryGetValue(gid, out var list))
                 membersByGroup[gid] = list = [];
-            list.Add(new StartOrderMember(link.Id, link.StartTime, p.Number, p.FullName, region, club));
+            list.Add(new StartOrderMember(link.Id, link.StartTime, p.Number, p.FullName, region, club, dussh));
         }
 
         // One group per group on the day, in the day grid order; members ordered by start time (unset last).

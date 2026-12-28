@@ -83,6 +83,8 @@ public static class BusinessLogicServiceCollectionExtensions
         services.AddSingleton<SportTimeCsvReadoutParser>();
         services.AddSingleton<IReadoutParser>(sp => sp.GetRequiredService<SportIdentCsvReadoutParser>());
         services.AddSingleton<IReadoutParserSelector, ReadoutParserSelector>();
+        // What a file dropped onto the window is (by its content).
+        services.AddSingleton<ImportFileRecognizer>();
         // Read-out straight from a USB SPORTident station (writes into the same read-out file the parser reads).
         services.AddSingleton(sp => new Services.SportIdent.SportIdentStationReader(sp.GetRequiredService<ISerialPortCatalog>()));
 

@@ -70,12 +70,13 @@
             </Border>
 
             <!-- Body: message; field → column rows on the left, the file's preview on the right. -->
-            <DockPanel Margin="22,18" LastChildFill="True">
+            <controls:FitScroll HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <controls:FillPanel Margin="22,18">
 
-                <TextBlock DockPanel.Dock="Top" Text="{Binding Message}"
+                <TextBlock Text="{Binding Message}"
                            TextWrapping="Wrap" Classes="muted" Margin="0,0,0,12" />
 
-                <Grid ColumnDefinitions="390,*">
+                <Grid controls:FillPanel.Fill="True" MinHeight="360" ColumnDefinitions="390,*">
 
                     <DockPanel Grid.Column="0" LastChildFill="True">
                         <CheckBox DockPanel.Dock="Bottom" Margin="0,12,0,0"
@@ -183,12 +184,15 @@
                          read-only preview of at most 20 rows needs no SheetTable (no editing, no virtualisation, no
                          saved layout); everything here lives and dies with the dialog. -->
                     <DockPanel Grid.Column="1" Margin="20,0,0,0" LastChildFill="True">
-                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-                            <CheckBox Content="{Binding Localization[CsvImport.HasHeader]}"
-                                      IsChecked="{Binding HasHeader, Mode=TwoWay}"
-                                      ToolTip.Tip="{Binding Localization[CsvImport.HasHeader.Tip]}" />
-                            <TextBlock Text="{Binding HeaderDetectedHint}" Classes="muted" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <!-- Wraps: beside the fixed field column a small window leaves little width here. -->
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <CheckBox IsChecked="{Binding HasHeader, Mode=TwoWay}" Margin="0,0,8,0"
+                                      ToolTip.Tip="{Binding Localization[CsvImport.HasHeader.Tip]}">
+                                <TextBlock Text="{Binding Localization[CsvImport.HasHeader]}" TextWrapping="Wrap" />
+                            </CheckBox>
+                            <TextBlock Text="{Binding HeaderDetectedHint}" Classes="muted" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" />
+                        </WrapPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding PreviewCaption}" Classes="muted" Margin="0,0,0,6" />
 
                         <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1,1,0,0" CornerRadius="6"
@@ -264,7 +268,8 @@
                     </DockPanel>
                 </Grid>
 
-            </DockPanel>
+            </controls:FillPanel>
+            </controls:FitScroll>
 
         </DockPanel>
     </Border>

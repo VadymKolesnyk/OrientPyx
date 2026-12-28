@@ -40,6 +40,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
 
                 <StackPanel Spacing="6">
@@ -64,6 +65,7 @@
                 </StackPanel>
 
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

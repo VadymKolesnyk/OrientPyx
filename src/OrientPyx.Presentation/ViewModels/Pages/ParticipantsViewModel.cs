@@ -85,6 +85,7 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
 
     private readonly ReadoutSourceViewModel _readoutSource;
     private readonly StationReadoutService _stationReadout;
+    private readonly IStartOrderFlow _startOrder;
 
     public ParticipantsViewModel(
         ILocalizationService localization,
@@ -111,9 +112,11 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         IToastService toasts,
         IUndoHistory undo,
         ReadoutSourceViewModel readoutSource,
-        StationReadoutService stationReadout)
+        StationReadoutService stationReadout,
+        IStartOrderFlow startOrder)
         : base(localization)
     {
+        _startOrder = startOrder;
         _readoutSource = readoutSource;
         _stationReadout = stationReadout;
         _toasts = toasts;
@@ -2122,29 +2125,8 @@ public sealed partial class ParticipantsViewModel : PageViewModelBase
         if (EffectiveDayId is not { } dayId || !await EnsureEffectiveDayEditableAsync())
             return;
 
-        var data = await _busy.RunAsync(() => _editor.GetStartOrderDataAsync(dayId));
-        if (data.Groups.Count == 0)
-        {
-            await _dialogs.ConfirmAsync(new ConfirmDialogViewModel(
-                Localization,
-                titleKey: "Participants.StartOrder.Title",
-                messageKey: "Participants.StartOrder.NoGroups",
-                confirmKey: "Common.Ok",
-                cancelKey: "Common.Ok"));
-            return;
-        }
-
-        var assignments = await _dialogs.ShowStartOrderAsync(new StartOrderViewModel(Localization, data));
-        if (assignments is null || assignments.Count == 0)
-            return;
-
-        await _busy.RunAsync(() => _editor.SaveDrawStartTimesAsync(assignments));
-        _log.Action(string.Format(
-            CultureInfo.CurrentCulture,
-            Localization.Get("Participants.StartOrder.Log.Saved"),
-            assignments.Count));
-
-        await LoadAsync();
+        if (await _startOrder.RunAsync(dayId) is not null)
+            await LoadAsync();
     }
 
     // ── Quick withdrawal ("Швидке зняття")

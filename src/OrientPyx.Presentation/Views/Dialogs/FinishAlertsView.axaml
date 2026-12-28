@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
+             xmlns:vm="using:OrientPyx.Presentation.ViewModels"
              mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="380"
              x:Class="OrientPyx.Presentation.Views.Dialogs.FinishAlertsView"
              x:DataType="dialogs:FinishAlertsViewModel">
@@ -27,6 +28,9 @@
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <controls:Icon Kind="Bell" Size="18" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Localization[FinishAlerts.Title]}" Classes="h2" VerticalAlignment="Center" />
+                        <Button Classes="help" CommandParameter="Help.FinishRead.Alerts"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowDialogHelpCommand}"
+                                ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -41,9 +45,8 @@
                         Command="{Binding CloseCommand}" />
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
-                <TextBlock Text="{Binding Localization[FinishAlerts.Intro]}" TextWrapping="Wrap" Classes="muted" />
-
                 <!-- One row per event: what happened (+ what to do) | the toast in the window | the Windows
                      notification (Windows only) | the sound. The eye shows an example, «▶» plays the sound. -->
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto"
@@ -141,6 +144,7 @@
 
                 <TextBlock Text="{Binding Localization[FinishAlerts.VolumeNote]}" TextWrapping="Wrap" Classes="muted" />
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

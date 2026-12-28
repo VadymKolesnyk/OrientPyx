@@ -17,13 +17,14 @@
 
     <DockPanel LastChildFill="True">
 
-        <Grid Classes="pageHeader" DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,0">
-            <WrapPanel Grid.Column="0" Classes="pageHeading" MaxWidth="540" VerticalAlignment="Center" Margin="0,0,0,8">
+        <Grid Classes="pageHeader" DockPanel.Dock="Top" Margin="0,0,0,0">
+            <controls:PageHeaderPanel>
+            <WrapPanel Classes="pageHeading" VerticalAlignment="Center" Margin="0,0,0,8">
                 <TextBlock Text="{Binding Title}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                 <TextBlock Text="{Binding Text}" Classes="subtitle" />
             </WrapPanel>
-            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <WrapPanel VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}" Margin="0,0,8,8"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                 <controls:DaySelector VerticalAlignment="Center"
@@ -40,16 +41,20 @@
                 <!-- «Присвоєння номерів» (Ctrl+B): the shown teams in their on-screen order, as on «Учасники». -->
                 <Button Classes="ghost" Margin="0,0,8,8" Click="OnAssignNumbersClick"
                         IsEnabled="{Binding HasRelayGroups}"
-                        ToolTip.Tip="{Binding Localization[RelayTeams.AssignNumbers.Hint]}"
-                        Content="{Binding Localization[RelayTeams.AssignNumbers]}" />
+                        ToolTip.Tip="{Binding Localization[RelayTeams.AssignNumbers.Hint]}">
+                    <controls:ShortLabel Full="{Binding Localization[RelayTeams.AssignNumbers]}"
+                                         Short="{Binding Localization[Common.Short.Numbers]}" />
+                </Button>
                 <Button Command="{Binding AddTeamCommand}" Classes="accent" Margin="0,0,8,8"
                         IsEnabled="{Binding HasRelayGroups}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                        <TextBlock Text="{Binding Localization[RelayTeams.Add]}" />
+                        <controls:ShortLabel Full="{Binding Localization[RelayTeams.Add]}"
+                                             Short="{Binding Localization[Common.Short.Add]}" />
                     </StackPanel>
                 </Button>
             </WrapPanel>
+            </controls:PageHeaderPanel>
         </Grid>
 
         <!-- No relay group on the day: explain where a relay is set up. -->

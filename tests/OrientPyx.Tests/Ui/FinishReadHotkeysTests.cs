@@ -17,6 +17,7 @@ namespace OrientPyx.Tests.Ui;
 /// <summary>
 /// «Зчитка на фініші»: F2 opens the edit window and Ctrl+P prints the split slip of the selected row (the row of
 /// the clicked cell) — through real key presses on the headless window, also after a closed modal took the focus.
+/// A double click on a row opens the splits panel.
 /// </summary>
 [Collection(AppCollection.Name)]
 public sealed class FinishReadHotkeysTests
@@ -30,24 +31,12 @@ public sealed class FinishReadHotkeysTests
     [Fact]
     public async Task F2EditsAndCtrlPPrintsTheSelectedRow()
     {
-        await OpenCompetitionAsync(TestEnvironment.Instance.SyntheticId);
-        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
-        await _app.SettleAsync();
-        var page = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
-        await _app.WaitUntilAsync(() => page.Readouts.Count > 1, what: "read-outs listed");
-        var table = await _app.OnUiAsync(() =>
-            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "Sheet"));
-        await _app.WaitUntilAsync(() => table.VisibleItems.Count > 1, what: "the log shows the rows");
-        await _app.SettleAsync();
+        var (page, table) = await OpenFinishLogAsync();
 
         // Click a cell of the second row: its row becomes the selected one.
         var window = _app.Window;
         var row = await _app.OnUiAsync(() => (FinishReadRowViewModel)table.VisibleItems[1]!);
-        var point = await _app.OnUiAsync(() => CellCenter(table, row));
-        await _app.OnUiAsync(() => window.MouseDown(point, MouseButton.Left));
-        await _app.OnUiAsync(() => window.MouseUp(point, MouseButton.Left));
-        await _app.SettleAsync();
-        await _app.WaitUntilAsync(() => ReferenceEquals(page.SelectedReadout, row), what: "the clicked row selected");
+        await ClickAsync(page, table, row);
 
         // F2 → the edit window of that read-out.
         await _app.OnUiAsync(() => window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null));
@@ -81,6 +70,81 @@ public sealed class FinishReadHotkeysTests
             await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is null, what: "print dialog closed");
         }
         AssertNoUiErrors();
+    }
+
+    [Fact]
+    public async Task ADoubleClickOpensTheSplitsPanelAndItFollowsTheSelectionUntilClosed()
+    {
+        var (page, table) = await OpenFinishLogAsync();
+        await _app.OnUiAsync(() => page.SelectedReadout = null);
+        await _app.SettleAsync();
+        var (first, second) = await _app.OnUiAsync(() =>
+            ((FinishReadRowViewModel)table.VisibleItems[0]!, (FinishReadRowViewModel)table.VisibleItems[1]!));
+        try
+        {
+            // One click only selects the row.
+            await ClickAsync(page, table, second);
+            Assert.False(await PanelShownAsync());
+
+            // A double click opens the panel for it.
+            await ClickAsync(page, table, second, clicks: 2);
+            await _app.WaitUntilAsync(() => page.Splits.HasData, what: "splits opened by the double click");
+            await _app.SettleAsync();
+            Assert.True(await PanelShownAsync());
+            var heading = page.Splits.Heading;
+            Assert.NotEmpty(heading);
+
+            // While it is open, one click on another row shows that row's splits.
+            await ClickAsync(page, table, first);
+            await _app.WaitUntilAsync(() => page.Splits.HasData && page.Splits.Heading != heading, what: "splits of the other row");
+            Assert.True(await PanelShownAsync());
+
+            // Closed, it stays closed when a row is selected.
+            await _app.OnUiAsync(() => page.Splits.CloseCommand.Execute(null));
+            await _app.SettleAsync();
+            await ClickAsync(page, table, second);
+            Assert.False(await PanelShownAsync());
+        }
+        finally
+        {
+            await _app.OnUiAsync(() => page.SelectedReadout = null);
+            await _app.SettleAsync();
+        }
+        AssertNoUiErrors();
+    }
+
+    private Task<bool> PanelShownAsync() => _app.OnUiAsync(() =>
+        _app.Window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SplitsPane").IsEffectivelyVisible);
+
+    private async Task<(FinishReadViewModel Page, SheetTable Table)> OpenFinishLogAsync()
+    {
+        await OpenCompetitionAsync(TestEnvironment.Instance.SyntheticId);
+        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+        await _app.WaitUntilAsync(() => page.Readouts.Count > 1, what: "read-outs listed");
+        var table = await _app.OnUiAsync(() =>
+            _app.Window.GetVisualDescendants().OfType<SheetTable>().Single(t => t.Name == "Sheet"));
+        await _app.WaitUntilAsync(() => table.VisibleItems.Count > 1, what: "the log shows the rows");
+        await _app.SettleAsync();
+        return (page, table);
+    }
+
+    // Clicks a cell of the row with the mouse (twice = a double click) and waits until the row is the selected one.
+    private async Task ClickAsync(FinishReadViewModel page, SheetTable table, FinishReadRowViewModel row, int clicks = 1)
+    {
+        var window = _app.Window;
+        await _app.OnUiAsync(() =>
+        {
+            var point = CellCenter(table, row);
+            for (var i = 0; i < clicks; i++)
+            {
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+            }
+        });
+        await _app.SettleAsync();
+        await _app.WaitUntilAsync(() => ReferenceEquals(page.SelectedReadout, row), what: "the clicked row selected");
     }
 
     // The window-space centre of a realised cell of the given row (the first one found).

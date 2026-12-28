@@ -38,8 +38,10 @@
                                       DayOptions="{Binding DayOptions}"
                                       SelectedDay="{Binding SelectedDay, Mode=TwoWay}" />
                 <Button Classes="accent" VerticalAlignment="Center"
-                        Click="OnExportClick"
-                        Content="{Binding Localization[NumberVariants.Export]}" />
+                        Click="OnExportClick">
+                    <controls:ShortLabel Full="{Binding Localization[NumberVariants.Export]}"
+                                         Short="{Binding Localization[Common.Short.Export]}" />
+                </Button>
             </StackPanel>
         </Grid>
 

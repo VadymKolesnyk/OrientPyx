@@ -12,7 +12,7 @@
     <!-- «Джерело зчитки» — shared by the finish, «Чіпи» and the chip-scanning dialog. SPORTident only: a file that
          SPORTident Reader writes, or the USB station read by the app itself (it writes into the same file). -->
     <StackPanel Spacing="6">
-        <StackPanel Orientation="Horizontal" Spacing="18">
+        <WrapPanel ItemSpacing="18" LineSpacing="2">
             <TextBlock Text="{Binding Localization[ReadoutSource.Label]}" Classes="label" VerticalAlignment="Center" />
             <RadioButton Content="{Binding Localization[ReadoutSource.File]}"
                          IsChecked="{Binding FromFile, Mode=TwoWay}" />
@@ -21,7 +21,7 @@
             <controls:Icon Kind="Info" Size="15" VerticalAlignment="Center"
                            Foreground="{DynamicResource TextMuted}"
                            ToolTip.Tip="{Binding Localization[ReadoutSource.Hint]}" />
-        </StackPanel>
+        </WrapPanel>
 
         <StackPanel Spacing="4" IsVisible="{Binding IsStationMode}">
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">

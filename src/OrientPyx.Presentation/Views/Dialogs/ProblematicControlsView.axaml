@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
+             xmlns:vm="using:OrientPyx.Presentation.ViewModels"
              mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="520"
              x:Class="OrientPyx.Presentation.Views.Dialogs.ProblematicControlsView"
              x:DataType="dialogs:ProblematicControlsViewModel">
@@ -23,9 +24,11 @@
                     Padding="22,16">
                 <DockPanel>
                     <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" />
-                    <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Hint}" Classes="subtitle" TextWrapping="Wrap" />
+                        <Button Classes="help" CommandParameter="Help.FinishRead.ProblematicControls"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowDialogHelpCommand}"
+                                ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                     </StackPanel>
                 </DockPanel>
             </Border>

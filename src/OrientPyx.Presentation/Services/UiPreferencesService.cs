@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.DataAccess.Persistence;
 
 namespace OrientPyx.Presentation.Services;
@@ -118,6 +119,12 @@ public sealed class UiPreferencesService : IUiPreferencesService
         set => Set(_data.StartDrawWay, value, v => _data.StartDrawWay = v);
     }
 
+    public StartNeighbourField StartAnalysisField
+    {
+        get => _data.StartAnalysisField;
+        set => Set(_data.StartAnalysisField, value, v => _data.StartAnalysisField = v);
+    }
+
     public string? SkippedUpdateVersion
     {
         get => _data.SkippedUpdateVersion;
@@ -196,6 +203,7 @@ public sealed class UiPreferencesService : IUiPreferencesService
         public bool UnknownChipSystemNotification { get; set; } = true;
         public bool FlashWhenInactive { get; set; } = true;
         public StartDrawWay StartDrawWay { get; set; }
+        public StartNeighbourField StartAnalysisField { get; set; }
         public string? SkippedUpdateVersion { get; set; }
     }
 }

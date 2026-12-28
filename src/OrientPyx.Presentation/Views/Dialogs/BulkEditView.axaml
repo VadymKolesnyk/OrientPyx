@@ -42,6 +42,7 @@
             </Border>
 
             <!-- Body: field picker, then the value editor swapped by the chosen field's kind. -->
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
 
                 <StackPanel Spacing="6">
@@ -164,6 +165,7 @@
                            Classes="subtitle" TextWrapping="Wrap" />
 
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

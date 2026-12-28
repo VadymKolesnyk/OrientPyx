@@ -39,6 +39,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
                 <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Localization[Regions.Add.Name]}" Classes="label" />
@@ -47,6 +48,7 @@
                              PlaceholderText="—" />
                 </StackPanel>
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

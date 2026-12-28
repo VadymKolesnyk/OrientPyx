@@ -62,6 +62,7 @@
                 </DockPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="10">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding Localization[UpdateAvailable.RestartHint]}" TextWrapping="Wrap" Classes="muted" />
@@ -85,6 +86,7 @@
                            Foreground="{DynamicResource DangerBrush}"
                            IsVisible="{Binding Failed}" />
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

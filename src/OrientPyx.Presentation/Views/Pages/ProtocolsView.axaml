@@ -11,13 +11,14 @@
 
     <DockPanel LastChildFill="True">
 
-        <Grid Classes="pageHeader" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <WrapPanel Grid.Column="0" Classes="pageHeading" VerticalAlignment="Center">
+        <Grid Classes="pageHeader" DockPanel.Dock="Top" Margin="0,0,0,8">
+            <controls:PageHeaderPanel>
+            <WrapPanel Classes="pageHeading" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Localization[Page.Protocols.Title]}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                 <TextBlock Text="{Binding Text}" Classes="subtitle" />
             </WrapPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                 <controls:DaySelector VerticalAlignment="Center"
@@ -34,9 +35,12 @@
                         Command="{Binding PrintWinnersCommand}"
                         Content="{Binding Localization[Winners.Print]}" />
                 <Button Classes="accent" VerticalAlignment="Center"
-                        Click="OnGenerateClick"
-                        Content="{Binding Localization[Protocols.Generate]}" />
-            </StackPanel>
+                        Click="OnGenerateClick">
+                    <controls:ShortLabel Full="{Binding Localization[Protocols.Generate]}"
+                                         Short="{Binding Localization[Common.Short.Generate]}" />
+                </Button>
+            </WrapPanel>
+            </controls:PageHeaderPanel>
         </Grid>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -80,6 +84,7 @@
                              table is split into pages, each with its footer, by the code-behind (PreviewPager), as the
                              .docx breaks it. Centred on a soft backdrop like a print preview. -->
                         <Border Background="#EEF0F4" CornerRadius="6" Padding="24">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                             <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                     CornerRadius="2" UseLayoutRounding="False" Padding="{x:Static sheet:PreviewSheet.Padding}"
                                     HorizontalAlignment="Center" VerticalAlignment="Top"
@@ -129,6 +134,7 @@
 
                                     </StackPanel>
                             </Border>
+                            </ScrollViewer>
                         </Border>
 
                         <!-- Column visibility — simple checkboxes (reorder by dragging the preview headers) -->

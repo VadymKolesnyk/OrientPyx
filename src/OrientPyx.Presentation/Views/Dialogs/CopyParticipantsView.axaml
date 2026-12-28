@@ -42,6 +42,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
 
                 <!-- Which day is read, and which is written. -->
@@ -90,6 +91,7 @@
                            Classes="subtitle" TextWrapping="Wrap" />
 
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

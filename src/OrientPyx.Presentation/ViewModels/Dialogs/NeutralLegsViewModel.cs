@@ -36,7 +36,6 @@ public sealed partial class NeutralLegsViewModel : ObservableObject
         Localization.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(Title));
-            OnPropertyChanged(nameof(Hint));
             OnPropertyChanged(nameof(Empty));
         };
     }
@@ -44,8 +43,6 @@ public sealed partial class NeutralLegsViewModel : ObservableObject
     public ILocalizationService Localization { get; }
 
     public string Title => Localization.Get("NeutralLegs.Title");
-
-    public string Hint => Localization.Get("NeutralLegs.Hint");
 
     /// <summary>Shown instead of the lists when the day has no groups.</summary>
     public string Empty => Localization.Get("NeutralLegs.Empty");

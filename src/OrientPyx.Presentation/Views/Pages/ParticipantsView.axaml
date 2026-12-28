@@ -12,14 +12,14 @@
 
     <DockPanel LastChildFill="True">
 
-        <Grid Classes="pageHeader" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <WrapPanel Grid.Column="0" Classes="pageHeading" VerticalAlignment="Center">
+        <Grid Classes="pageHeader" DockPanel.Dock="Top" Margin="0,0,0,8">
+            <controls:PageHeaderPanel>
+            <WrapPanel Classes="pageHeading" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Title}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                 <TextBlock Text="{Binding Text}" Classes="subtitle" />
             </WrapPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                        VerticalAlignment="Center">
+            <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                 <controls:DaySelector VerticalAlignment="Center"
@@ -313,10 +313,12 @@
                         IsEnabled="{Binding !IsEffectiveDayLocked}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                        <TextBlock Text="{Binding Localization[Participants.Add]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Participants.Add]}"
+                                             Short="{Binding Localization[Common.Short.Add]}" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            </WrapPanel>
+            </controls:PageHeaderPanel>
         </Grid>
 
         <!-- Two grids share the card; only one is visible at a time (day mode vs roster). -->

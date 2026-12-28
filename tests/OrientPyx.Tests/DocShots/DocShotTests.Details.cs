@@ -283,7 +283,7 @@ public sealed partial class DocShotTests
 
     private async Task SelectReadoutAsync(FinishReadViewModel finish, FinishReadRowViewModel row)
     {
-        await _s.OnUiAsync(() => finish.SelectedReadout = row);
+        await _s.OnUiAsync(() => finish.OpenSplits(row));
         await _s.SettleLongAsync();
         await _s.ScrollTableToAsync("Sheet", row);
     }

@@ -25,6 +25,7 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
     private readonly ISessionService _session;
     private readonly IBusyService _busy;
     private readonly IDialogService _dialogs;
+    private readonly IStartOrderFlow _startOrder;
 
     private const string DefaultStart = "11:00:00";
 
@@ -47,10 +48,12 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
         IDayLockService dayLock,
         IDataChangeBus bus,
         IWorkspaceMode mode,
-        DrawMethodSwitchViewModel methodSwitch)
+        DrawMethodSwitchViewModel methodSwitch,
+        IStartOrderFlow startOrder)
         : base(localization)
     {
         MethodSwitch = methodSwitch;
+        _startOrder = startOrder;
         UseDayLock(dayLock);
         LayoutStore = layoutStore;
         _editor = editor;
@@ -113,6 +116,16 @@ public sealed partial class MassStartDrawViewModel : PageViewModelBase
     /// <remarks>Another station changed the day: re-read the groups, keeping what is typed on the page.</remarks>
     protected override Task ReloadAsync(CancellationToken cancellationToken = default)
         => ReloadGroupsAsync(preserveEdits: true);
+
+    /// <summary>«Аналіз старту» of the day shown: who starts one right after the other, and the order by hand.</summary>
+    [RelayCommand]
+    private async Task AnalyseStartAsync()
+    {
+        if (SelectedDay?.Day is not { } day || !await EnsureDayEditableAsync())
+            return;
+        if (await _startOrder.RunAsync(day.Id) is not null)
+            await ReloadGroupsAsync(preserveEdits: true);   // «Поточний старт»
+    }
 
     public async Task LoadAsync()
     {

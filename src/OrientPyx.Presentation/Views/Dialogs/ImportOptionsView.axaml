@@ -42,6 +42,7 @@
             </Border>
 
             <!-- Body: message + optional scope chooser + toggles -->
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Classes="muted" />
 
@@ -115,6 +116,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

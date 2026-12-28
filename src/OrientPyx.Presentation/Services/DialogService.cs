@@ -16,6 +16,22 @@ public sealed partial class DialogService : ObservableObject, IDialogService
 
     public bool IsOpen => Current is not null;
 
+    // The dialog an overlay covers (see KeepCurrent), until it closes itself.
+    private object? _kept;
+
+    public void KeepCurrent() => _kept = Current ?? _kept;
+
+    partial void OnCurrentChanged(object? oldValue, object? newValue)
+    {
+        if (newValue is not null || _kept is null)
+            return;
+        var kept = _kept;
+        if (ReferenceEquals(oldValue, kept))
+            _kept = null;
+        else
+            Current = kept;
+    }
+
     public async Task<ImportOptionsResult?> ShowImportOptionsAsync(ImportOptionsViewModel dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);

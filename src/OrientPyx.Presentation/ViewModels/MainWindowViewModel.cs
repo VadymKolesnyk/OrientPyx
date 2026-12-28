@@ -158,6 +158,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IBackgroundActivityService activities,
         IToastService toasts,
         Services.IEventArchiveFlow archiveFlow,
+        BusinessLogic.Services.ImportFileRecognizer fileRecognizer,
         Services.ResultsDebugSnapshot resultsSnapshot,
         EditMenuViewModel editMenu,
         ViewModels.Shared.McpConfirmBarViewModel mcpConfirm)
@@ -225,9 +226,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _appSettings = appSettings;
         _busy = busy;
         _dialogs = dialogs;
+        _dialogs.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IDialogService.Current))
+                OnDialogChanged();
+        };
         _activities = activities;
         Toasts = toasts;
         _archiveFlow = archiveFlow;
+        _fileRecognizer = fileRecognizer;
 
         Pages = navigation.Pages;
 
@@ -974,6 +981,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         => _ = _dialogs.ShowScreenHelpAsync(
             new ViewModels.Dialogs.ScreenHelpViewModel(Localization, keyPrefix));
 
+    /// <summary>
+    /// The «?» in a dialog's header: the help of the given key prefix over that dialog, which comes back when it closes.
+    /// </summary>
+    [RelayCommand]
+    private void ShowDialogHelp(string keyPrefix) => OnPageBlockHelpRequested(this, keyPrefix);
+
     /// <summary>The launch after an update: «OrientPyx оновлено до версії …» with a link to its «Що нового».</summary>
     public Task ShowAppUpdatedAsync(string version)
         => _dialogs.ShowAppUpdatedAsync(new ViewModels.Dialogs.AppUpdatedViewModel(Localization, version));
@@ -1068,6 +1081,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void OpenSettings()
     {
         IsSettingsOpen = true;
+        RaiseSettings();
         Settings.CheckArchivesCommand.Execute(null);
     }
 
@@ -1098,7 +1112,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _network.OnClosed();
     }
 
-    partial void OnIsNetworkOpenChanged(bool value) => OnPropertyChanged(nameof(IsEventSelected));
+    partial void OnIsNetworkOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsEventSelected));
+        OnNetworkOverlayChanged(value);
+    }
 
     // The role changed (host switched on/off, station connected/disconnected). Only a switch into or out of the
     // station role changes WHOSE competitions are listed: drop the session and re-show the picker, which now reads
@@ -1333,7 +1351,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             ShowShell();
     }
 
-    partial void OnIsSettingsOpenChanged(bool value) => OnPropertyChanged(nameof(IsEventSelected));
+    partial void OnIsSettingsOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsEventSelected));
+        RaiseLevels();
+    }
 
     private async Task ShowSelectionAsync()
     {

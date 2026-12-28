@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using OrientPyx.BusinessLogic.Models;
 using OrientPyx.BusinessLogic.Disciplines;
 using OrientPyx.BusinessLogic.Interfaces;
 using OrientPyx.Presentation.Controls;
@@ -144,13 +145,17 @@ public sealed partial class DocShotTests
         var participants = await _s.PageAsync<ParticipantsViewModel>(vm => vm.OpenParticipantsCommand);
         await SelectParticipantsDayAsync(participants, roster: false);
 
-        // «Дії → Ручне редагування порядку старту в групі».
+        // «Дії → Аналіз старту».
         _ = _s.OnUiAsync(() => participants.EditStartOrderCommand.ExecuteAsync(null));
         await _s.WaitUntilAsync(() => _s.Vm.Dialogs.Current is StartOrderViewModel, "start order open");
         var order = (StartOrderViewModel)_s.Vm.Dialogs.Current!;
-        await _s.OnUiAsync(() => order.SelectedGroup = order.Groups.FirstOrDefault(g => g.Name == "Ч21") ?? order.Groups[0]);
+        await _s.OnUiAsync(() => 
+        {
+            order.SelectedField = order.FieldOptions.First(o => o.Value == StartNeighbourField.Club);   // nothing is highlighted at first
+            order.SelectedGroup = order.Groups.FirstOrDefault(g => g.Name == "Ч21") ?? order.Groups[0];
+        });
         await _s.SettleLongAsync();
-        await _s.ShotAsync("start-order", "«Порядок старту в групі»: учасників перетягують, хвилини лишаються на місцях.");
+        await _s.ShotAsync("start-order", "«Аналіз старту»: хто з одного клубу стартує підряд; учасників перетягують, хвилини лишаються на місцях.");
         await _s.DismissDialogAsync();
 
         // A column filter: what a right-click on the «Група» header opens.

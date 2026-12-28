@@ -9,7 +9,7 @@
              x:DataType="vm:EventSelectionViewModel">
 
     <Border Background="{DynamicResource SurfacePage}" Padding="40">
-        <Grid RowDefinitions="Auto,*,Auto" Width="860" HorizontalAlignment="Center">
+        <Grid RowDefinitions="Auto,*,Auto" MaxWidth="860">
 
             <!-- Brand + title -->
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,8,0,20">
@@ -20,7 +20,7 @@
                                    VerticalAlignment="Center"
                                    FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Localization[EventSelection.Subtitle]}" Classes="subtitle" />
+                    <TextBlock Text="{Binding Localization[EventSelection.Subtitle]}" Classes="subtitle" TextWrapping="Wrap" />
                     <!-- Network: the list is a host's while this instance is a station -->
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsStation}">
                         <controls:Icon Kind="Users" Size="15" Foreground="{DynamicResource AccentBrush}"

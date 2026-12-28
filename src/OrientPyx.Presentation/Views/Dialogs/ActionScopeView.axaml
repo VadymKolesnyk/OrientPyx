@@ -41,6 +41,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondary}" />
@@ -54,6 +55,7 @@
                                  IsChecked="{Binding IsSelection, Mode=TwoWay}" />
                 </StackPanel>
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>

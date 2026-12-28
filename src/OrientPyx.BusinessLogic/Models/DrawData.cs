@@ -138,7 +138,18 @@ public sealed record StartOrderMember(
     string Number,
     string FullName,
     string RegionName,
-    string ClubName);
+    string ClubName,
+    string DusshName);
+
+/// <summary>What «Аналіз старту» compares two competitors starting one right after the other by.</summary>
+public enum StartNeighbourField
+{
+    /// <summary>Nothing is compared, nothing is highlighted.</summary>
+    None,
+    Region,
+    Club,
+    Dussh,
+}
 
 /// <summary>
 /// A single group for the classic draw, where every group is drawn independently with its own start time

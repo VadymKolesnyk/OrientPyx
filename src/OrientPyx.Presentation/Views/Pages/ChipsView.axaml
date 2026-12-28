@@ -25,27 +25,31 @@
                         ToolTip.Tip="{Binding Localization[Chips.Return.Hint]}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="CreditCard" Size="15" />
-                        <TextBlock Text="{Binding Localization[Chips.Return]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Chips.Return]}"
+                                             Short="{Binding Localization[Common.Short.ChipReturn]}" />
                     </StackPanel>
                 </Button>
                 <Button Command="{Binding ClearChipsCommand}" Classes="ghost danger"
                         ToolTip.Tip="{Binding Localization[Chips.Clear.Hint]}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Trash" Size="15" />
-                        <TextBlock Text="{Binding Localization[Chips.Clear]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Chips.Clear]}"
+                                             Short="{Binding Localization[Common.Short.Clear]}" />
                     </StackPanel>
                 </Button>
                 <Button Command="{Binding BulkAddCommand}" Classes="ghost"
                         ToolTip.Tip="{Binding Localization[Chips.BulkAdd.Hint]}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" />
-                        <TextBlock Text="{Binding Localization[Chips.BulkAdd]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Chips.BulkAdd]}"
+                                             Short="{Binding Localization[Common.Short.Range]}" />
                     </StackPanel>
                 </Button>
                 <Button Command="{Binding AddChipCommand}" Classes="accent">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                        <TextBlock Text="{Binding Localization[Chips.Add]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Chips.Add]}"
+                                             Short="{Binding Localization[Common.Short.Add]}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

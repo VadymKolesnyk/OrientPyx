@@ -57,6 +57,14 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
+                <Button Classes="ghost" Command="{Binding AnalyseStartCommand}"
+                        ToolTip.Tip="{Binding Localization[Draw.StartAnalysis.Tip]}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:Icon Kind="ArrowUpDown" Size="15" />
+                        <controls:ShortLabel Full="{Binding Localization[Participants.StartOrder]}"
+                                             Short="{Binding Localization[Common.Short.StartAnalysis]}" />
+                    </StackPanel>
+                </Button>
                 <controls:DaySelector VerticalAlignment="Center"
                                       ShowDays="{Binding ShowDaySelector}"
                                       ShowLock="{Binding CanToggleDayLock}"

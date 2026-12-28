@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using OrientPyx.BusinessLogic.Models;
 
@@ -66,6 +67,28 @@ public sealed class DrawResultRowViewModel
     /// <summary>The competitor's start positions on the previous days, «1/5 · 4/5» (1-based position / group
     /// size, oldest day first); blank when there is no history.</summary>
     public string HistoryLabel { get; }
+
+    /// <summary>Puts start times changed by hand («Аналіз старту») into the rows shown, keeping them in start order.</summary>
+    public static void Apply(ObservableCollection<DrawResultRowViewModel> rows, IReadOnlyList<DrawStartAssignment> changed)
+    {
+        var starts = changed.ToDictionary(a => a.LinkId, a => a.StartTime);
+        if (!rows.Any(r => starts.ContainsKey(r.LinkId)))
+            return;
+        var updated = rows
+            .Select(r => starts.TryGetValue(r.LinkId, out var start) ? r.StartingAt(start) : r)
+            .OrderBy(r => r.StartTime).ThenBy(r => r.GroupName)
+            .ToList();
+        rows.Clear();
+        foreach (var row in updated)
+            rows.Add(row);
+    }
+
+    private DrawResultRowViewModel StartingAt(TimeSpan start) => new(
+        LinkId, GroupName, Number, FullName, SeparationValue, start, StartTimeFormat.Format(start),
+        HistoryLabel, RatingLabel, TotalLabel, HandicapGap)
+    {
+        ShowRating = ShowRating,
+    };
 
     /// <summary>Formats <see cref="DrawParticipant.History"/> for <see cref="HistoryLabel"/>.</summary>
     public static string FormatHistory(IReadOnlyList<DrawHistoryEntry> history)

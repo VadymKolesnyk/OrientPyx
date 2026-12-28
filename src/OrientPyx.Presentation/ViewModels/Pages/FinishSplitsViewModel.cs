@@ -8,8 +8,8 @@ using OrientPyx.Presentation.Services;
 namespace OrientPyx.Presentation.ViewModels.Pages;
 
 /// <summary>
-/// Drives the passage/splits panel under (or beside) the finish-read log. When a log row is selected the
-/// page fills this from <c>ICompetitionEditorService.GetFinishSplitsAsync</c>; the panel is shown only
+/// Drives the passage/splits panel under (or beside) the finish-read log. When a log row is double-clicked (or
+/// another one selected while the panel is open) the page fills this from <c>ICompetitionEditorService.GetFinishSplitsAsync</c>; the panel is shown only
 /// while <see cref="HasData"/> is true. The discipline decides the shape: an <see cref="IsOrdered"/>
 /// layout (set course) shows two parallel lists — the actual passage (<see cref="Passage"/>, every punch
 /// in chip order) beside the prescribed course (<see cref="Expected"/>) — while an <see cref="IsScored"/>
@@ -128,9 +128,16 @@ public sealed partial class FinishSplitsViewModel : ObservableObject
         IsDockedRight = !IsDockedRight;
     }
 
-    /// <summary>Hides the panel (the View's close button). Selecting another log row shows it again.</summary>
+    /// <summary>The judge opened the panel (a double click on a log row): it follows the selection until it is closed.</summary>
+    public bool IsOpen { get; set; }
+
+    /// <summary>Hides the panel (the View's close button) until a log row is double-clicked again.</summary>
     [RelayCommand]
-    private void Close() => HasData = false;
+    private void Close()
+    {
+        IsOpen = false;
+        HasData = false;
+    }
 
     /// <summary>Clears the panel (called when the selection is lost or the chip is unrecognised).</summary>
     public void Clear()

@@ -12,14 +12,14 @@
 
         <!-- Heading + actions. The actions live in a WrapPanel so, when the window is too narrow to
              fit them all on one line, they reflow onto the next row instead of being clipped. -->
-        <Grid Classes="pageHeader" DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,0">
-            <WrapPanel Grid.Column="0" Classes="pageHeading" MaxWidth="540" VerticalAlignment="Center" Margin="0,0,0,8">
+        <Grid Classes="pageHeader" DockPanel.Dock="Top" Margin="0,0,0,0">
+            <controls:PageHeaderPanel>
+            <WrapPanel Classes="pageHeading" VerticalAlignment="Center" Margin="0,0,0,8">
                 <TextBlock Text="{Binding Title}" Classes="h1"
                            FontSize="{ReflectionBinding TitleFontSize, Source={StaticResource UiScale}}" />
                 <TextBlock Text="{Binding Text}" Classes="subtitle" />
             </WrapPanel>
-            <WrapPanel Grid.Column="1" Orientation="Horizontal"
-                       HorizontalAlignment="Right"
+            <WrapPanel
                        VerticalAlignment="Center">
                 <Button Classes="help" Command="{Binding ShowHelpCommand}"
                         Margin="0,0,8,8"
@@ -41,7 +41,8 @@
                         ToolTip.Tip="{Binding Localization[Import.Hint]}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Download" Size="15" />
-                        <TextBlock Text="{Binding Localization[Import]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Import]}"
+                                             Short="{Binding Localization[Common.Short.Import]}" />
                     </StackPanel>
                 </Button>
                 <!-- «Дії ▾»: what a competition needs once or twice -->
@@ -100,10 +101,12 @@
                         IsEnabled="{Binding !IsDayLocked}">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                         <controls:Icon Kind="Plus" Size="15" Foreground="White" />
-                        <TextBlock Text="{Binding Localization[Groups.Add]}" />
+                        <controls:ShortLabel Full="{Binding Localization[Groups.Add]}"
+                                             Short="{Binding Localization[Common.Short.Add]}" />
                     </StackPanel>
                 </Button>
             </WrapPanel>
+            </controls:PageHeaderPanel>
         </Grid>
 
         <!-- Defaults for every group, editable above the table (collapsible card — same pattern as the
@@ -175,13 +178,15 @@
 
         <!-- Grid + a resizable bottom editor for the selected group's course / control list.
              Row 0 (the table) takes the remaining space; the GridSplitter on row 1 drags the
-             editor (row 2) taller/shorter. The editor's starting height is fixed but user-resizable (the code-behind
-             grows it when a relay group's courses table appears under its settings). -->
-        <Grid Name="EditorGrid">
+             editor (row 2) taller/shorter. The editor starts two lines high, taller when the group has more than a
+             course line to edit (code-behind); once dragged, its height is the user's. -->
+        <controls:FitScroll HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <controls:FillPanel>
+        <Grid Name="EditorGrid" controls:FillPanel.Fill="True">
             <Grid.RowDefinitions>
-                <RowDefinition Height="*" MinHeight="80" />
+                <RowDefinition Height="*" MinHeight="150" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="160" MinHeight="64" />
+                <RowDefinition Height="104" MinHeight="64" />
             </Grid.RowDefinitions>
 
         <!-- Spreadsheet-style table; the card border supplies the rounded frame. Columns are built
@@ -201,6 +206,7 @@
 
         <!-- Vertical resizer between the table and the course editor. -->
         <GridSplitter Grid.Row="1"
+                      DragCompleted="OnEditorSplitterDragCompleted"
                       Height="6"
                       Margin="0,6"
                       HorizontalAlignment="Stretch"
@@ -212,14 +218,13 @@
              above adjusts that row, and the Border stretches to fill it. -->
         <Border Grid.Row="2" Classes="card" Padding="12">
             <DockPanel LastChildFill="True">
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="2,0,0,8">
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding SelectedCourseHeader}"
-                               Classes="subtitle"
+                <controls:PageHeaderPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+                    <TextBlock Text="{Binding SelectedCourseHeader}"
+                               Classes="subtitle" TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                     <!-- Pattern tools, all shown only for a mixed-discipline group (same condition as the
                          pattern preview below): test one passage, list every allowed order, and the help. -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                    <WrapPanel ItemSpacing="6" LineSpacing="6"
                                 IsVisible="{Binding IsPatternPreviewVisible}">
                         <!-- Check: type a passage and see whether the pattern accepts it. -->
                         <Button Classes="ghost"
@@ -251,8 +256,8 @@
                                 <TextBlock Text="{Binding Localization[CoursePattern.Help.Button]}" />
                             </StackPanel>
                         </Button>
-                    </StackPanel>
-                </Grid>
+                    </WrapPanel>
+                </controls:PageHeaderPanel>
                 <!-- Relay group settings (Р-35, Р-41): legs, how a restarted team ranks and the leg courses. Shown
                      only for a relay group; the course below is the leg course every leg runs. The mass start of
                      leg 1 and the restarts are set on «Старт → Масовий старт». -->
@@ -370,6 +375,8 @@
         </Border>
 
         </Grid>
+        </controls:FillPanel>
+        </controls:FitScroll>
 
     </DockPanel>
 

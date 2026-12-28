@@ -37,8 +37,10 @@
                                       SelectedDay="{Binding SelectedDay, Mode=TwoWay}" />
                 <Button Classes="accent" VerticalAlignment="Center"
                         Click="OnGenerateClick"
-                        IsEnabled="{Binding CanGenerate}"
-                        Content="{Binding Localization[IofExport.Generate]}" />
+                        IsEnabled="{Binding CanGenerate}">
+                    <controls:ShortLabel Full="{Binding Localization[IofExport.Generate]}"
+                                         Short="{Binding Localization[Common.Short.Export]}" />
+                </Button>
             </StackPanel>
         </Grid>
 

@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
+             xmlns:vm="using:OrientPyx.Presentation.ViewModels"
              mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="560"
              x:Class="OrientPyx.Presentation.Views.Dialogs.NeutralLegsView"
              x:DataType="dialogs:NeutralLegsViewModel">
@@ -23,9 +24,11 @@
                     Padding="22,16">
                 <DockPanel>
                     <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" />
-                    <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Hint}" Classes="subtitle" TextWrapping="Wrap" />
+                        <Button Classes="help" CommandParameter="Help.FinishRead.NeutralLegs"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowDialogHelpCommand}"
+                                ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -49,7 +52,9 @@
                 </DockPanel>
             </Border>
 
-            <Panel Margin="22,18" MinHeight="320">
+            <controls:FitScroll HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <controls:FillPanel Margin="22,14,22,18">
+            <Panel controls:FillPanel.Fill="True" MinHeight="240">
                 <TextBlock Text="{Binding Empty}" Classes="subtitle" TextWrapping="Wrap"
                            IsVisible="{Binding !HasGroups}" />
                 <Grid ColumnDefinitions="200,16,*" IsVisible="{Binding HasGroups}">
@@ -104,6 +109,8 @@
                     </ContentControl>
                 </Grid>
             </Panel>
+            </controls:FillPanel>
+            </controls:FitScroll>
 
         </DockPanel>
     </Border>

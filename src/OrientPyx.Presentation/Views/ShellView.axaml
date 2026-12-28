@@ -162,7 +162,7 @@
              scrollbars). Instead the padded Border fills the area with a bounded height, so grid
              pages let the DataGrid scroll itself. Tall static pages add their own ScrollViewer. -->
         <Panel>
-            <Border Padding="28,12,28,28">
+            <Border Classes="pageFrame">
                 <ContentControl Content="{Binding SelectedPage}"
                                 IsEnabled="{Binding NetworkNotices.IsOnline}" />
             </Border>

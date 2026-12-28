@@ -4,10 +4,104 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:dialogs="using:OrientPyx.Presentation.ViewModels.Dialogs"
+             xmlns:vm="using:OrientPyx.Presentation.ViewModels"
              xmlns:controls="using:OrientPyx.Presentation.Controls"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
              x:Class="OrientPyx.Presentation.Views.Dialogs.StartOrderView"
              x:DataType="dialogs:StartOrderViewModel">
+
+    <UserControl.Styles>
+        <!-- The result line beside the dropdown. -->
+        <Style Selector="Border.summary">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.summary.found">
+            <Setter Property="Background" Value="{DynamicResource WarningSurface}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource WarningBrush}" />
+            <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.summary.clean">
+            <Setter Property="Background" Value="{DynamicResource SuccessSurface}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource SuccessBrush}" />
+            <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!-- The groups: amber = has matches, the accent frame = the one shown (so both can be seen at once). -->
+        <Style Selector="ListBox.groups ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ListBox.groups ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.group">
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="MinHeight" Value="32" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover Border.group">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.group">
+            <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ListBoxItem Border.group.found">
+            <Setter Property="Background" Value="{DynamicResource WarningSurface}" />
+        </Style>
+        <Style Selector="Border.count">
+            <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="MinWidth" Value="20" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.count > TextBlock">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <!-- The members: the left edge is always 4 px wide, so a mark never shifts the texts. -->
+        <Style Selector="TextBlock.column">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="Border.row, Border.gap">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="4,0,0,0" />
+        </Style>
+        <Style Selector="Border.row.match, Border.gap.match">
+            <Setter Property="Background" Value="{DynamicResource WarningSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+        <Style Selector="TextBlock.value.match">
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
 
     <!-- Near-full-screen card: the host overlay wraps it in a 40px margin, so stretching fills the window. -->
     <Border Background="{DynamicResource SurfaceCard}"
@@ -22,9 +116,11 @@
                     Padding="22,16">
                 <DockPanel>
                     <controls:DialogCloseButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" />
-                    <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Hint}" Classes="subtitle" TextWrapping="Wrap" />
+                        <Button Classes="help" CommandParameter="Help.Participants.StartOrder"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowDialogHelpCommand}"
+                                ToolTip.Tip="{Binding Localization[Help.Tooltip]}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -42,84 +138,135 @@
                 </StackPanel>
             </Border>
 
-            <DockPanel Margin="22,18" LastChildFill="True">
+            <DockPanel Margin="22,14,22,18" LastChildFill="True">
 
-                <!-- Group picker -->
-                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,14">
-                    <TextBlock Text="{Binding Localization[Participants.StartOrder.Group]}" Classes="label" />
-                    <controls:SearchableComboBox MinWidth="240" HorizontalAlignment="Left"
-                              SearchWatermark="{Binding Localization[Common.Search]}"
-                              ItemsSource="{Binding Groups}"
-                              SelectedItem="{Binding SelectedGroup, Mode=TwoWay}">
+                <!-- What neighbours are compared by, and what was found on the whole day. -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding Localization[Participants.StartOrder.Highlight]}" Classes="label"
+                               VerticalAlignment="Center" Margin="0,0,10,6" />
+                    <ComboBox Name="FieldCombo" MinWidth="180" Margin="0,0,14,6" VerticalAlignment="Center"
+                              ItemsSource="{Binding FieldOptions}"
+                              SelectedItem="{Binding SelectedField, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="dialogs:StartOrderGroupOption">
-                                <TextBlock Text="{Binding Name}" />
+                            <DataTemplate x:DataType="dialogs:StartNeighbourOption">
+                                <TextBlock Text="{Binding Label}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
-                    </controls:SearchableComboBox>
-                </StackPanel>
+                    </ComboBox>
+                    <Border Classes="summary" Classes.found="{Binding HasMatches}" Classes.clean="{Binding IsClean}"
+                            IsVisible="{Binding HasSummary}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Panel VerticalAlignment="Center">
+                                <controls:Icon Kind="TriangleAlert" Size="14" Foreground="{DynamicResource WarningBrush}"
+                                               IsVisible="{Binding HasMatches}" />
+                                <controls:Icon Kind="Check" Size="14" Foreground="{DynamicResource SuccessBrush}"
+                                               IsVisible="{Binding IsClean}" />
+                            </Panel>
+                            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
 
-                <!-- Reorderable member list. Each row is a drag source AND a drop target; the shared drag
-                     payload is the row view-model (see code-behind). The time column is bound to the row's
-                     SLOT time (its position), so it never moves while a competitor is dragged — only who
-                     sits in each slot changes. The insertion line + faded drag row match the Draw page. -->
-                <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8"
-                        ClipToBounds="True">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  DragDrop.AllowDrop="True"
-                                  DragDrop.DragOver="OnListDragOver"
-                                  DragDrop.DragLeave="OnListDragLeave"
-                                  DragDrop.Drop="OnListDrop">
-                        <ItemsControl ItemsSource="{Binding Members}" Padding="0,2,0,8">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="dialogs:StartOrderMemberViewModel">
-                                    <!-- Fixed-height gap holding the insertion line above the row, then the row.
-                                         The line toggles via IsVisible inside a fixed gap so it never reflows the
-                                         list (same trick as DrawView). -->
-                                    <StackPanel Spacing="0">
-                                        <Border Height="6" IsHitTestVisible="False">
-                                            <Border Height="3" CornerRadius="2" Margin="8,0"
-                                                    VerticalAlignment="Center"
-                                                    Background="{DynamicResource AccentBrush}"
-                                                    IsVisible="{Binding ShowDropLineBefore}" />
-                                        </Border>
-                                        <Border Name="MemberRow"
-                                                Background="Transparent"
-                                                Padding="12,5"
-                                                Cursor="Hand"
-                                                Opacity="{Binding !IsDragging, Converter={StaticResource BoolToOpacity}}"
-                                                PointerPressed="OnRowPointerPressed">
-                                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
-                                                <!-- Drag handle -->
-                                                <controls:Icon Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0" Kind="GripVertical" Size="13" Foreground="{DynamicResource TextSecondary}" />
-                                                <!-- Start time — bound to the SLOT (position), so it stays put -->
-                                                <TextBlock Grid.Column="1" Text="{Binding SlotTimeText}"
-                                                           FontFamily="{StaticResource MonoFont}"
-                                                           VerticalAlignment="Center" Margin="0,0,16,0"
-                                                           MinWidth="76" />
-                                                <!-- Number -->
-                                                <TextBlock Grid.Column="2" Text="{Binding Number}" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextSecondary}"
-                                                           VerticalAlignment="Center" MinWidth="40" Margin="0,0,8,0" />
-                                                <!-- Name -->
-                                                <TextBlock Grid.Column="3" Text="{Binding FullName}"
-                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                <!-- Region / club -->
-                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10"
-                                                            VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                    <TextBlock Text="{Binding RegionName}" FontSize="12"
-                                                               Foreground="{DynamicResource TextSecondary}" />
-                                                    <TextBlock Text="{Binding ClubName}" FontSize="12"
-                                                               Foreground="{DynamicResource TextSecondary}" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </StackPanel>
+                <Grid ColumnDefinitions="150,12,*">
+                    <!-- The day's groups; the ones with matches are amber, with the number of pairs. -->
+                    <Border Grid.Column="0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                            CornerRadius="8" ClipToBounds="True">
+                        <ListBox Name="GroupList" Classes="groups" Background="Transparent" Padding="4"
+                                 ItemsSource="{Binding Groups}"
+                                 SelectedItem="{Binding SelectedGroup, Mode=TwoWay}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="dialogs:StartOrderGroupOption">
+                                    <Border Classes="group" Classes.found="{Binding HasMatches}">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Classes="count" IsVisible="{Binding HasMatches}"
+                                                    ToolTip.Tip="{Binding $parent[UserControl].((dialogs:StartOrderViewModel)DataContext).Localization[Participants.StartOrder.PairsTip]}">
+                                                <TextBlock Text="{Binding MatchCount}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </Border>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Border>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <!-- Reorderable member list. Each row is a drag source AND a drop target; the shared drag
+                         payload is the row view-model (see code-behind). The time column is bound to the row's
+                         SLOT time (its position), so it never moves while a competitor is dragged — only who
+                         sits in each slot changes. The insertion line + faded drag row match the Draw page.
+                         RoomScroll: a narrow window scrolls the columns instead of squeezing them to nothing. -->
+                    <Border Grid.Column="2" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8"
+                            ClipToBounds="True">
+                        <controls:RoomScroll LeastWidth="530">
+                            <DockPanel LastChildFill="True">
+                                <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceHeader}"
+                                        BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="12,7,18,7">
+                                    <Grid ColumnDefinitions="24,84,56,3*,2*,2*,2*">
+                                        <TextBlock Grid.Column="1" Classes="column" Text="{Binding Localization[Draw.Col.StartTime]}" />
+                                        <TextBlock Grid.Column="2" Classes="column" Text="{Binding Localization[Participants.Col.Number]}" />
+                                        <TextBlock Grid.Column="3" Classes="column" Text="{Binding Localization[Participants.Col.FullName]}" />
+                                        <TextBlock Grid.Column="4" Classes="column" Text="{Binding Localization[Participants.Col.Region]}" />
+                                        <TextBlock Grid.Column="5" Classes="column" Text="{Binding Localization[Participants.Col.Club]}" />
+                                        <TextBlock Grid.Column="6" Classes="column" Text="{Binding Localization[Participants.Col.Dussh]}" />
+                                    </Grid>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                              DragDrop.AllowDrop="True"
+                                              DragDrop.DragOver="OnListDragOver"
+                                              DragDrop.DragLeave="OnListDragLeave"
+                                              DragDrop.Drop="OnListDrop">
+                                    <ItemsControl ItemsSource="{Binding Members}" Padding="0,2,0,8">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:StartOrderMemberViewModel">
+                                                <!-- Fixed-height gap holding the insertion line above the row, then the row.
+                                                     The line toggles via IsVisible inside a fixed gap so it never reflows the
+                                                     list (same trick as DrawView). The gap is tinted between two matching
+                                                     neighbours, so a run of them is one block. -->
+                                                <StackPanel Spacing="0">
+                                                    <Border Classes="gap" Classes.match="{Binding MatchesPrevious}"
+                                                            Height="6" IsHitTestVisible="False">
+                                                        <Border Height="3" CornerRadius="2" Margin="8,0"
+                                                                VerticalAlignment="Center"
+                                                                Background="{DynamicResource AccentBrush}"
+                                                                IsVisible="{Binding ShowDropLineBefore}" />
+                                                    </Border>
+                                                    <Border Name="MemberRow"
+                                                            Classes="row" Classes.match="{Binding IsMatch}"
+                                                            Padding="8,5,18,5"
+                                                            Cursor="Hand"
+                                                            ToolTip.Tip="{Binding Details}"
+                                                            Opacity="{Binding !IsDragging, Converter={StaticResource BoolToOpacity}}"
+                                                            PointerPressed="OnRowPointerPressed">
+                                                        <Grid ColumnDefinitions="24,84,56,3*,2*,2*,2*">
+                                                            <!-- Drag handle -->
+                                                            <controls:Icon Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" Kind="GripVertical" Size="13" Foreground="{DynamicResource TextSecondary}" />
+                                                            <!-- Start time — bound to the SLOT (position), so it stays put -->
+                                                            <TextBlock Grid.Column="1" Text="{Binding SlotTimeText}"
+                                                                       FontFamily="{StaticResource MonoFont}"
+                                                                       VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding Number}" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextSecondary}"
+                                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding FullName}" Margin="0,0,10,0"
+                                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="4" Classes="value" Classes.match="{Binding IsRegionMatch}"
+                                                           Text="{Binding RegionName}" />
+                                                <TextBlock Grid.Column="5" Classes="value" Classes.match="{Binding IsClubMatch}"
+                                                           Text="{Binding ClubName}" />
+                                                <TextBlock Grid.Column="6" Classes="value" Classes.match="{Binding IsDusshMatch}"
+                                                           Text="{Binding DusshName}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </controls:RoomScroll>
+                    </Border>
+                </Grid>
 
             </DockPanel>
 

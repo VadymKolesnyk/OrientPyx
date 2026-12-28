@@ -109,8 +109,8 @@
                                 </StackPanel>
 
                                 <!-- Timing: refresh + scroll steppers -->
-                                <Grid ColumnDefinitions="*,*" >
-                                    <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,8,0">
+                                <WrapPanel ItemSpacing="24" LineSpacing="8">
+                                    <StackPanel Spacing="6">
                                         <TextBlock Text="{Binding $parent[UserControl].((pages:MonitorResultsViewModel)DataContext).Localization[Monitor.File.Refresh]}"
                                                    Classes="label" />
                                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -125,7 +125,7 @@
                                                        Classes="muted" VerticalAlignment="Center" Margin="4,0,0,0" />
                                         </StackPanel>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="6" Margin="8,0,0,0">
+                                    <StackPanel Spacing="6">
                                         <TextBlock Text="{Binding $parent[UserControl].((pages:MonitorResultsViewModel)DataContext).Localization[Monitor.File.Scroll]}"
                                                    Classes="label" />
                                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -140,7 +140,7 @@
                                                        Classes="muted" VerticalAlignment="Center" Margin="4,0,0,0" />
                                         </StackPanel>
                                     </StackPanel>
-                                </Grid>
+                                </WrapPanel>
 
                                 <!-- Groups: three categorised columns (Ж/W · Ч/М/M · інші), each with «зняти всі»
                                      (hidden over a column that has no groups) -->

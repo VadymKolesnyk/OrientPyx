@@ -23,6 +23,8 @@ public partial class MainWindow : Window, IArchiveFilePicker
     public MainWindow()
     {
         InitializeComponent();
+        AttachFileDrop();
+        AttachOverlays();
 
         // Windows switches keyboard layout with Shift+Alt (or Alt+Shift). Avalonia's Menu treats a lone
         // Alt press/release as "enter menu-bar navigation" and, on Alt-up, opens the menu and pulls
@@ -55,8 +57,15 @@ public partial class MainWindow : Window, IArchiveFilePicker
                 vm.ArchiveFlow.Picker = this;
                 vm.PluginMenu.CollectionChanged += (_, _) => BuildPluginMenu(vm);
                 BuildPluginMenu(vm);
+                vm.UiScale.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(vm.UiScale.Scale))
+                        ApplyRoom();
+                };
+                ApplyRoom();
             }
         };
+        SizeChanged += (_, _) => ApplyRoom();
 
         // Closing the window (title-bar ×) stops the network host / leaves the host first, best-effort and bounded
         // (~2 s): cancel this close, shut the network down, then close again — the flag lets the second one through.
@@ -68,6 +77,13 @@ public partial class MainWindow : Window, IArchiveFilePicker
             await vm.ShutdownNetworkAsync();
             Close();
         };
+    }
+
+    // The interface size stays as chosen; the layout adapts to the room it leaves (Controls/Compact, Controls/RoomScroll).
+    private void ApplyRoom()
+    {
+        if (DataContext is MainWindowViewModel vm)
+            Controls.Compact.Apply(this, vm.UiScale.Scale);
     }
 
     private static void OnToastTapped(object? sender, TappedEventArgs e)

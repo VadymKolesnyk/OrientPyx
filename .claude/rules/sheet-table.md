@@ -13,7 +13,17 @@ uses the one shared `controls:SheetTable` (`Controls/Sheet/`), wrapped in a
 DataGrid — with a virtualized `ListBox` body and a code-built header; it owns its own scrollbars.
 The shell hosts pages **without an outer ScrollViewer** (see `ShellView.axaml`) so the table keeps
 a bounded height and scrolls internally; an outer ScrollViewer would hand it infinite height and
-make it render every row. (The old `SheetDataGrid` + `Avalonia.Controls.DataGrid` package were
+make it render every row. A page or dialog body with other content around the table goes into `FitScroll` + `FillPanel`
+(`Controls/FitScroll.cs`): the child marked `FillPanel.Fill` gets the remaining height but at least its `MinHeight`, and
+only below that the body scrolls. Every screen must work in the smallest window (760×480) and at 160% in
+the default one (1000×640, i.e. 625×400 of the interface's own pixels). **The interface size is always the chosen one** (the
+user's decision, 2026-12-28), never held back on a small window: `DialogHost` narrows a dialog to the window, and below the least room
+(`RoomScroll` in `MainWindow.axaml`: pages 600×300, dialogs and overlays 520×320) the content keeps that size and scrolls. **Little room** (`Controls/Compact`: under 900×600 of the interface's
+own pixels, so a large interface size counts): the window gets the class `compact` (smaller paddings, `App.axaml`),
+`DialogHost` gives a large dialog the whole window (a short question stays a card; of the dialog and the settings / «Про програму» /
+«Спільна робота» overlays the one opened last lies on top — `MainWindowViewModel.Overlays.cs`, `Ui/OverlayOrderTests`), and under 900 wide a page's top buttons
+show their short caption — a `controls:ShortLabel` with `Full` and `Short` (`Common.Short.*`), used for every new «+ Додати…»
+button. Tests: `Ui/CompactUiTests`, `Ui/DialogFitTests`. (The old `SheetDataGrid` + `Avalonia.Controls.DataGrid` package were
 removed in favour of this.)
 
 Columns are built **in the View's code-behind**, not in XAML. Use the fluent `SheetColumnBuilder`

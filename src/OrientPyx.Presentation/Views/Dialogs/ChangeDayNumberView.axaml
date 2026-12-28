@@ -41,6 +41,7 @@
                 </StackPanel>
             </Border>
 
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
 
                 <TextBlock Text="{Binding Message}" Classes="muted" TextWrapping="Wrap" />
@@ -66,6 +67,7 @@
                            IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
             </StackPanel>
+            </ScrollViewer>
 
         </DockPanel>
     </Border>
