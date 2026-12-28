@@ -26,10 +26,18 @@ finished (Step 6) — that is where the packages are built, signed and uploaded.
    green suite before a release, it takes ~9 min, and it needs nothing from the later steps — so it runs while the
    user picks the version and you update the docs and write the notes, instead of after them. Check `ListAgents`
    first and tell a busy peer session (SendMessage) that the release suite is starting. Run it through the build lock
-   with PowerShell, `run_in_background: true`, and note its task id:
+   with `run_in_background: true`, and note its task id.
+
+   Windows (PowerShell):
 
    ```powershell
    ./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx *>&1 | Out-File -Encoding utf8 <scratchpad>/tests.log
+   ```
+
+   macOS (no PowerShell needed; the same build lock, the suite in parallel shards):
+
+   ```bash
+   scripts/test.sh --full > <scratchpad>/tests.log 2>&1
    ```
 
    Do not wait for it here — its result is the gate at the start of Step 3. The `<Version>` bump in Step 2 does not
@@ -98,7 +106,21 @@ notes) regenerate by themselves; the hand-written pages do not.
    It takes the same build lock as the test suite of Step 0, so it starts once the suite is done — that wait is
    expected; never start a second suite. If this step changed `Help.*` texts or `website/content/plugins/api.md`
    while the suite was already running, re-run just those checks afterwards:
-   `./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx --filter "FullyQualifiedName~LocalizationTests|FullyQualifiedName~PluginDocsTests"`.
+   `./scripts/locked-build.ps1 test tests/OrientPyx.Tests.slnx --filter "FullyQualifiedName~LocalizationTests|FullyQualifiedName~PluginDocsTests"`
+   (macOS: `scripts/test.sh LocalizationTests PluginDocsTests`).
+
+   On macOS `scripts/docs.ps1` cannot run without PowerShell; from the repo root, once the suite is done, run its steps
+   directly (in the background, ~3 min):
+
+   ```bash
+   set -e
+   rm -rf website/content/shots website/content/demo   # generated, git-ignored
+   ORIENTPYX_DOCSHOTS="$PWD/website/content" ORIENTPYX_TEST_FIXTURES="$PWD/website/.no-fixtures" \
+     scripts/test.sh 'Category=DocShots'
+   [ -d .venv-docs ] || python3 -m venv .venv-docs
+   .venv-docs/bin/python -m pip install --quiet --disable-pip-version-check -r website/requirements.txt
+   .venv-docs/bin/mkdocs build --strict -f website/mkdocs.yml
+   ```
 5. Nothing to change? Say so in the report and move on. Never skip step 4 when a page or a shot changed.
 
 ## Step 3 — Write the changelog / commit
@@ -108,7 +130,7 @@ notes) regenerate by themselves; the hand-written pages do not.
   / `git diff --stat`. Read enough of the diff to describe the release honestly.
 - **Gate: the test suite of Step 0 must be green before anything is committed.** If it is still running, write the
   release notes (below) while you wait for its notification. Read the summary line in `<scratchpad>/tests.log`
-  (`Passed!` / `Failed!` with the counts; the DocShots are skipped there — Step 2b runs them). Any failed test →
+  (`Passed!` / `Failed!` with the counts; from `scripts/test.sh` a line per shard and `PASSED` / `FAILED` at the end; the DocShots are skipped there — Step 2b runs them). Any failed test →
   **stop**: report the failing tests to the user and do not commit, tag or push.
 - Stage everything: `git add -A`.
 - Create a commit on `main` whose message summarizes what changed since the previous
