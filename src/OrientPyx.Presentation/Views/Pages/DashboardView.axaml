@@ -70,9 +70,9 @@
              Layout note: every group of tiles is a TileGrid — as many in a row as fit, each row stretched over the
              whole width with equal heights — with the same 10px between all cards of the page. -->
         <ScrollViewer IsVisible="{Binding Info.HasSelection}"
+                      Classes="cards"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <!-- The right margin keeps the cards off the scrollbar. -->
-            <StackPanel Spacing="10" Margin="0,0,16,0">
+            <StackPanel Spacing="10">
 
                 <!-- Quick actions: the most-used shortcuts while running a competition -->
                 <Border Classes="card" Padding="20">

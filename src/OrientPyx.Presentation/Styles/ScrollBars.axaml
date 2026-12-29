@@ -65,6 +65,12 @@
         <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
 
+    <!-- A page of cards: the gap to the bar belongs to the bar, so it is there only while the bar is, and the cards
+         otherwise reach the page's right edge like its header. -->
+    <Style Selector="ScrollViewer.cards /template/ ScrollBar#PART_VerticalScrollBar">
+        <Setter Property="Margin" Value="6,0,0,0" />
+    </Style>
+
     <!-- No arrow buttons, in either orientation. -->
     <Style Selector="ScrollBar /template/ RepeatButton#PART_LineUpButton">
         <Setter Property="IsVisible" Value="False" />

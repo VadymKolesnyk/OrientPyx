@@ -82,9 +82,8 @@
 
     <!-- Parameters, toolbar and the start-group columns scroll together as one surface. Horizontal scrolling is off: with it on
          the content measures at infinite width, the hint never wraps and the page grows a horizontal bar. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <!-- The right margin keeps the cards off the scrollbar. -->
-        <StackPanel Spacing="16" Margin="0,0,16,0">
+    <ScrollViewer Classes="cards" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="16">
 
             <!-- Draw parameters -->
             <Border Classes="card" Padding="22">

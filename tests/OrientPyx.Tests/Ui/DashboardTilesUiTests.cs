@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using OrientPyx.Presentation.Controls;
 using OrientPyx.Presentation.ViewModels;
@@ -50,6 +52,7 @@ public sealed class DashboardTilesUiTests
                 {
                     foreach (var grid in Grids())
                         AssertFilled(grid);
+                    AssertRightEdge();
                 });
                 await _app.ScreenshotAsync($"{shot}-{w}");
             }
@@ -67,6 +70,20 @@ public sealed class DashboardTilesUiTests
             .SelectMany(p => p.GetVisualDescendants().OfType<TileGrid>())
             .Where(g => g.IsEffectivelyVisible)
             .ToList();
+
+    /// <summary>The cards end where the page does; beside a scrollbar, 6 px before it.</summary>
+    private void AssertRightEdge()
+    {
+        var page = _app.Window.GetVisualDescendants().OfType<DashboardView>().Single(p => p.IsEffectivelyVisible);
+        var scroll = page.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Classes.Contains("cards"));
+        var cards = (Control)scroll.Content!;
+        var bar = scroll.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Name == "PART_VerticalScrollBar");
+        double Right(Control c) => c.TranslatePoint(new Point(c.Bounds.Width, 0), page)!.Value.X;
+
+        if (bar.IsVisible)
+            Assert.Equal(6, bar.TranslatePoint(default, page)!.Value.X - Right(cards), 1.0);
+        Assert.Equal(page.Bounds.Width, bar.IsVisible ? Right(bar) : Right(cards), 1.0);
+    }
 
     private static void AssertFilled(TileGrid grid)
     {
