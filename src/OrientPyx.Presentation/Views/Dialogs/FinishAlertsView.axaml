@@ -45,6 +45,22 @@
                         Command="{Binding CloseCommand}" />
             </Border>
 
+            <!-- After an example: macOS is asking for permission / the system has notifications switched off. Above the
+                 scrolled part, so it is seen in a small window too. -->
+            <Border DockPanel.Dock="Top" IsVisible="{Binding NotificationHint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Background="{DynamicResource WarningSurface}" Padding="22,10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <controls:Icon Grid.Column="0" Kind="TriangleAlert" Size="16" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding NotificationHint}" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource WarningBrush}" />
+                    <Button Grid.Column="2" x:Name="NotificationSettingsButton" VerticalAlignment="Center"
+                            IsVisible="{Binding NotificationsDenied}"
+                            Content="{Binding Localization[FinishAlerts.OpenSettings]}"
+                            Click="OnOpenNotificationSettings" />
+                </Grid>
+            </Border>
+
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="22,18" Spacing="14">
                 <!-- One row per event: what happened (+ what to do) | the toast in the window | the Windows

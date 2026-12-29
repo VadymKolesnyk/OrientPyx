@@ -9,7 +9,7 @@
 #   MACOS_SIGN_APP_IDENTITY      "Developer ID Application: Name" (without the team id, per Velopack docs)
 #   MACOS_SIGN_INSTALL_IDENTITY  "Developer ID Installer: Name"  (optional; the .pkg stays unsigned without it)
 #   APPLE_ID / APPLE_TEAM_ID / APPLE_APP_PASSWORD   notarytool credentials (an app-specific password)
-# Without MACOS_CERTIFICATE_P12 the packages are built unsigned (right-click -> Open on first launch).
+# Without MACOS_CERTIFICATE_P12 the app is signed ad hoc (no certificate; right-click -> Open on first launch).
 name: Release macOS
 
 on:

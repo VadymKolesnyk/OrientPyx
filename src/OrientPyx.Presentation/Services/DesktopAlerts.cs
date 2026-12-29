@@ -75,10 +75,15 @@ public interface IDesktopAlerts
     void ShowNotification(FinishAlert kind, string title, string message);
 
     /// <summary>
-    /// The example button of «Налаштування сповіщень»: the same Windows notification, shown even though the window is
-    /// active. Safe from any thread; a no-op where <see cref="CanShowNotifications"/> is false.
+    /// The example button of «Налаштування сповіщень»: the same system notification, shown even though the window is
+    /// active. False when the system does not let the app show notifications (they are switched on again on
+    /// <see cref="NotificationSettingsPage"/>); while macOS waits for the judge's answer to its question, so does the task.
+    /// Safe from any thread; does nothing and says true where <see cref="CanShowNotifications"/> is false.
     /// </summary>
-    void PreviewNotification(FinishAlert kind, string title, string message);
+    Task<bool> PreviewNotificationAsync(FinishAlert kind, string title, string message);
+
+    /// <summary>The page of the system's settings where notifications are switched on.</summary>
+    Uri NotificationSettingsPage { get; }
 }
 
 /// <inheritdoc />
@@ -311,11 +316,7 @@ public sealed class DesktopAlerts : IDesktopAlerts
     private static bool AnyWindowActive()
         => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Windows.Any(w => w.IsActive) == true;
 
-    public void ShowNotification(FinishAlert kind, string title, string message) => Notify(kind, title, message, preview: false);
-
-    public void PreviewNotification(FinishAlert kind, string title, string message) => Notify(kind, title, message, preview: true);
-
-    private void Notify(FinishAlert kind, string title, string message, bool preview)
+    public void ShowNotification(FinishAlert kind, string title, string message)
     {
         if (Muted || !CanShowNotifications)
             return;
@@ -323,33 +324,79 @@ public sealed class DesktopAlerts : IDesktopAlerts
         // On the UI thread: the window's state is read there, and the WinRT calls want its (STA) apartment.
         Dispatcher.UIThread.Post(() =>
         {
+            if (MainWindow is not { IsActive: false })
+                return;
+
             try
             {
-                var window = MainWindow;
-                if (window is null || (window.IsActive && !preview))
-                    return;
-
-                var collect = kind == FinishAlert.CollectChip;
-                if (OperatingSystem.IsMacOS())
-                {
-                    // The first call asks macOS for permission; a notification sent before the judge answers is dropped.
-                    MacNotifications.Initialize(() => Dispatcher.UIThread.Post(BringToFront));
-                    MacNotifications.Show(title, message, collect ? "collect-chip" : null, timeSensitive: !collect);
-                    return;
-                }
-
-                RegisterNotifications();
-                WindowsToasts.Show(title, message, () => Dispatcher.UIThread.Post(BringToFront),
-                    replaceTag: collect ? "collect-chip" : null, important: !collect);
+                PrepareNotifications();
+                Notify(kind, title, message);
             }
             catch (Exception ex)
             {
-                if (_notificationFailureLogged)
-                    return;
-                _notificationFailureLogged = true;
-                _log.Error("DesktopAlerts.ShowNotification", ex);
+                LogNotificationFailure(ex);
             }
         });
+    }
+
+    public Uri NotificationSettingsPage => OperatingSystem.IsMacOS() ? MacNotifications.SettingsPage : WindowsToasts.SettingsPage;
+
+    public async Task<bool> PreviewNotificationAsync(FinishAlert kind, string title, string message)
+    {
+        if (Muted || !CanShowNotifications)
+            return true;
+
+        return await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                PrepareNotifications();
+                if (OperatingSystem.IsMacOS())
+                {
+                    if (!await MacNotifications.AskAsync())
+                        return false;
+                    Notify(kind, title, message);
+                    return true;
+                }
+
+                Notify(kind, title, message);
+                return WindowsToasts.AreEnabled();
+            }
+            catch (Exception ex)
+            {
+                // Not a «switched off» — the log says what went wrong.
+                LogNotificationFailure(ex);
+                return true;
+            }
+        });
+    }
+
+    private void PrepareNotifications()
+    {
+        // The first call asks macOS for permission; a notification sent before the judge answers is dropped.
+        if (OperatingSystem.IsMacOS())
+            MacNotifications.Initialize(() => Dispatcher.UIThread.Post(BringToFront),
+                reason => _log.Info("macOS does not allow notifications: " + reason));
+        else
+            RegisterNotifications();
+    }
+
+    private static void Notify(FinishAlert kind, string title, string message)
+    {
+        var collect = kind == FinishAlert.CollectChip;
+        if (OperatingSystem.IsMacOS())
+            MacNotifications.Show(title, message, collect ? "collect-chip" : null, timeSensitive: !collect);
+        else
+            WindowsToasts.Show(title, message, () => Dispatcher.UIThread.Post(BringToFront),
+                replaceTag: collect ? "collect-chip" : null, important: !collect);
+    }
+
+    private void LogNotificationFailure(Exception ex)
+    {
+        if (_notificationFailureLogged)
+            return;
+        _notificationFailureLogged = true;
+        _log.Error("DesktopAlerts.ShowNotification", ex);
     }
 
     // Once per launch: the app id under HKCU (name + icon) — the icon is the app's PNG written next to the sounds.

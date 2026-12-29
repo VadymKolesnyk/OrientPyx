@@ -12,9 +12,9 @@ namespace OrientPyx.Presentation.Services;
 ///
 /// Works only in an app bundle (<c>OrientPyx.app</c> — the installed build): without a bundle identifier the notification
 /// center raises an Objective-C exception that would kill the process, so <see cref="IsSupported"/> is false for
-/// <c>dotnet run</c>. Whether macOS shows notifications of an app signed only ad hoc (no Developer ID) is up to the
-/// system; if it refuses, nothing is shown and the sound + Dock bounce stay the signal. Everything runs on the UI
-/// (main) thread.
+/// <c>dotnet run</c>. macOS also wants the whole bundle signed under its own id — an ad-hoc signature is enough
+/// (<c>build/publish-mac.sh</c>); without one it refuses before asking the judge. A refusal goes to the activity log,
+/// nothing is shown and the sound + Dock bounce stay the signal. Everything runs on the UI (main) thread.
 /// </summary>
 [SupportedOSPlatform("macos")]
 internal static class MacNotifications
@@ -31,6 +31,15 @@ internal static class MacNotifications
 
     private static readonly Lazy<bool> Supported = new(Probe);
 
+    // Part of every replaceable id: one left in Notification Centre by the version before an update belongs to another
+    // «source», so macOS doesn't remove it but takes a new one with the same id for its update — and shows no banner.
+    private static readonly string LaunchId = Guid.NewGuid().ToString("N");
+
+    // The permission requests macOS has not answered yet — every answer is for the whole app, so it settles them all.
+    private static readonly Lock AskGate = new();
+    private static readonly List<TaskCompletionSource<bool>> Asking = [];
+    private static bool _requested;
+
     // Kept alive for the process: the runtime holds raw pointers to these.
     private static DelegateMethod? _willPresent;
     private static DelegateMethod? _didReceive;
@@ -43,11 +52,23 @@ internal static class MacNotifications
     /// <summary>macOS 11+ running from an app bundle with UserNotifications available.</summary>
     public static bool IsSupported => OperatingSystem.IsMacOSVersionAtLeast(11) && Supported.Value;
 
+    /// <summary>The page of System Settings with this app's notification switches.</summary>
+    public static Uri SettingsPage
+    {
+        get
+        {
+            var id = IsSupported ? Send(Send(Class("NSBundle"), Sel("mainBundle")), Sel("bundleIdentifier")) : IntPtr.Zero;
+            var name = id == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(Send(id, Sel("UTF8String")));
+            return new Uri("x-apple.systempreferences:com.apple.Notifications-Settings.extension" + (name is null ? "" : "?id=" + name));
+        }
+    }
+
     /// <summary>
     /// Once per launch (later calls only replace <paramref name="onClick"/>): the delegate and the permission request —
     /// macOS asks the judge the first time; a «no» there (or in System Settings → Notifications) silences them.
+    /// <paramref name="onRefused"/> gets the system's reason when notifications are not allowed — on any thread.
     /// </summary>
-    public static void Initialize(Action onClick)
+    public static void Initialize(Action onClick, Action<string> onRefused)
     {
         _onClick = onClick;
         if (_center != IntPtr.Zero || !IsSupported)
@@ -61,14 +82,58 @@ internal static class MacNotifications
         if (_delegate != IntPtr.Zero)
             Send(center, Sel("setDelegate:"), _delegate);
 
-        _authorizationBlock = GlobalBlock(Marshal.GetFunctionPointerForDelegate(_authorizationInvoke = (_, _, _) => { }));
-        SendOptionsBlock(center, Sel("requestAuthorizationWithOptions:completionHandler:"), AuthorizationAlert, _authorizationBlock);
+        _authorizationInvoke = (_, granted, error) =>
+        {
+            if (granted == 0)
+                onRefused(Describe(error));
+            TaskCompletionSource<bool>[] waiting;
+            lock (AskGate)
+            {
+                waiting = [.. Asking];
+                Asking.Clear();
+                _requested = false;
+            }
+            foreach (var ask in waiting)
+                ask.TrySetResult(granted != 0);
+        };
+        _authorizationBlock = GlobalBlock(Marshal.GetFunctionPointerForDelegate(_authorizationInvoke));
         _center = center;
+        RequestAuthorization();
     }
 
     /// <summary>
-    /// Shows a notification. <paramref name="replaceId"/> set ⇒ it replaces the previous one with that id (still shown or
-    /// in Notification Centre); <paramref name="timeSensitive"/> lets it through a Focus that allows time-sensitive ones.
+    /// Whether macOS lets the app show notifications (after <see cref="Initialize"/>). While the judge has not decided, macOS
+    /// asks and the task waits for the answer; once decided it answers at once and never asks again — a «no» is changed only
+    /// on <see cref="SettingsPage"/>.
+    /// </summary>
+    public static Task<bool> AskAsync()
+    {
+        if (_center == IntPtr.Zero)
+            return Task.FromResult(false);
+
+        var ask = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (AskGate)
+            Asking.Add(ask);
+        RequestAuthorization();
+        return ask.Task;
+    }
+
+    // One request at a time, so macOS never has two questions on the screen.
+    private static void RequestAuthorization()
+    {
+        lock (AskGate)
+        {
+            if (_requested)
+                return;
+            _requested = true;
+        }
+
+        SendOptionsBlock(_center, Sel("requestAuthorizationWithOptions:completionHandler:"), AuthorizationAlert, _authorizationBlock);
+    }
+
+    /// <summary>
+    /// Shows a notification. <paramref name="replaceId"/> set ⇒ it replaces the previous one of this launch with that id (still
+    /// shown or in Notification Centre); <paramref name="timeSensitive"/> lets it through a Focus that allows time-sensitive ones.
     /// </summary>
     public static void Show(string title, string body, string? replaceId, bool timeSensitive)
     {
@@ -86,7 +151,7 @@ internal static class MacNotifications
             if (timeSensitive && OperatingSystem.IsMacOSVersionAtLeast(12))
                 SendOptions(content, Sel("setInterruptionLevel:"), InterruptionTimeSensitive);
 
-            var id = NsString(replaceId ?? Guid.NewGuid().ToString("N"));
+            var id = NsString(replaceId is null ? Guid.NewGuid().ToString("N") : $"{replaceId}-{LaunchId}");
             var request = Send(Class("UNNotificationRequest"), Sel("requestWithIdentifier:content:trigger:"), id, content, IntPtr.Zero);
             if (request != IntPtr.Zero)
                 Send(_center, Sel("addNotificationRequest:withCompletionHandler:"), request, IntPtr.Zero);
@@ -170,6 +235,13 @@ internal static class MacNotifications
         Marshal.WriteIntPtr(block, 16, invoke);
         Marshal.WriteIntPtr(block, 24, descriptor);
         return block;
+    }
+
+    // An NSError as text («Error Domain=UNErrorDomain Code=1 …»).
+    private static string Describe(IntPtr error)
+    {
+        var text = error == IntPtr.Zero ? IntPtr.Zero : Send(Send(error, Sel("description")), Sel("UTF8String"));
+        return Marshal.PtrToStringUTF8(text) ?? "no reason given";
     }
 
     private static IntPtr NsString(string value) => SendUtf8(Class("NSString"), Sel("stringWithUTF8String:"), value);

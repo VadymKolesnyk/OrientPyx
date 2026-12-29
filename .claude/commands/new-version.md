@@ -230,7 +230,7 @@ gh run watch <windows-run-id>
   `PATH="$HOME/.dotnet/tools:$PATH" GITHUB_TOKEN=$(gh auth token) bash build/publish-mac.sh <version> --upload` in the
   background (~5 min, both `osx-arm64` and `osx-x64`). Needs `vpk` (`dotnet tool install -g vpk`) and `zstd`
   (`brew install zstd` — without it `vpk pack` fails at the delta, before uploading). The packages equal CI's while
-  the Apple signing secrets are unset (CI is unsigned too). Then check the `osx-*` assets and that there is still one
+  the Apple signing secrets are unset (CI signs ad hoc too). Then check the `osx-*` assets and that there is still one
   release for the tag. Details: `.claude/rules/packaging.md`.
 - If a run says `tag_name already_exists`, look for a stray draft:
   `gh api repos/VadymKolesnyk/OrientPyx/releases -q '.[] | select(.tag_name=="v<version>") | "\(.id) draft=\(.draft)"'`

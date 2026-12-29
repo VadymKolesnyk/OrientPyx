@@ -82,14 +82,15 @@ GitHub setup, test run, troubleshooting) is [`docs/code-signing.md`](../docs/cod
   workflow file): a `Developer ID Application` certificate (`.p12`, base64) with its password, the two identity
   names, and `APPLE_ID` / `APPLE_TEAM_ID` / `APPLE_APP_PASSWORD` for `notarytool`. With them `vpk` signs the
   `.app`, signs the `.pkg` (if a `Developer ID Installer` identity is given), notarizes and staples. Without
-  them the packages are **unsigned**: Gatekeeper blocks the first launch and the user must right-click →
+  them the `.app` is signed **ad hoc** (no certificate; needed for notifications): Gatekeeper blocks the first launch and the user must right-click →
   «Open» (or System Settings → Privacy & Security → «Open Anyway»). Auto-updates work either way.
 - Installed to `/Applications/OrientPyx.app`; data lives in `~/Library/Application Support/OrientPyx/data-root`
   (the `.app` is replaced wholesale by every update — see `Program.cs`, `IsVelopackInstallLayout`, which
   recognises the bundled `UpdateMac` beside the executable).
 - Printing on macOS goes through CUPS (PDF to a queue with a driver, ESC/POS raster to a thermal printer added
   without one) plus the app's own «OrientPyx Print to PDF» — see `.claude/rules/printing.md`.
-- Finish notifications (`MacNotifications`) work only from the bundle (it has a bundle id; `dotnet run` has none).
+- Finish notifications (`MacNotifications`) work only from the bundle (it has a bundle id; `dotnet run` has none), and only
+  when the whole bundle is signed — ad hoc is enough.
 - The `.opyx` association comes from `build/mac/Info.plist` (`CFBundleDocumentTypes` + an exported UTI),
   which `publish-mac.sh` fills with the version and passes to `vpk pack --plist`. Velopack copies a provided
   plist **as-is**, so that template must keep every standard key (name, executable, identifier, version,

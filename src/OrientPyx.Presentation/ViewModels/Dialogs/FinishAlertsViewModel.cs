@@ -22,6 +22,8 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
     private const string SampleRunnerNumber = "57";
     private const string SampleUnknownChip = "8001099";
 
+    private static readonly TimeSpan AskingAfter = TimeSpan.FromSeconds(1);
+
     private readonly IUiPreferencesService _preferences;
     private readonly IDesktopAlerts _alerts;
     private readonly IToastService _toasts;
@@ -78,6 +80,17 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
     [ObservableProperty]
     private bool _flashWhenInactive;
 
+    /// <summary>The line under the switches after an example notification: macOS is asking for permission, or notifications
+    /// are switched off in the system; null = nothing to say.</summary>
+    [ObservableProperty]
+    private string? _notificationHint;
+
+    /// <summary>Notifications are switched off in the system — the hint offers its settings page.</summary>
+    [ObservableProperty]
+    private bool _notificationsDenied;
+
+    public Uri NotificationSettingsPage => _alerts.NotificationSettingsPage;
+
     partial void OnCollectChipToastChanged(bool value) => _preferences.CollectChipToast = value;
 
     partial void OnCollectChipSoundChanged(bool value) => _preferences.CollectChipSound = value;
@@ -108,27 +121,44 @@ public sealed partial class FinishAlertsViewModel : ObservableObject
         _toasts.Show(title, message);
     }
 
-    /// <summary>The eye in «Сповіщення Windows»: the Windows notification, shown now although the window is active.</summary>
-    [RelayCommand]
-    private void ShowCollectChipNotification()
+    /// <summary>The eye in «Системне сповіщення»: the system notification, shown now although the window is active.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task ShowCollectChipNotificationAsync()
     {
         var (title, message) = SampleCollectChip();
-        _alerts.PreviewNotification(FinishAlert.CollectChip, title, message);
+        return PreviewNotificationAsync(FinishAlert.CollectChip, title, message);
     }
 
-    [RelayCommand]
-    private void ShowUnknownChipNotification()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task ShowUnknownChipNotificationAsync()
     {
         var (title, message) = FinishAlertTexts.UnknownChip(Localization, SampleUnknownChip);
-        _alerts.PreviewNotification(FinishAlert.UnknownChip, title, message);
+        return PreviewNotificationAsync(FinishAlert.UnknownChip, title, message);
     }
 
-    [RelayCommand]
-    private void ShowMissingStartNotification()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task ShowMissingStartNotificationAsync()
     {
         var (title, message) = FinishAlertTexts.MissingStart(Localization, SampleRunnerNumber,
             Localization.Get("FinishAlerts.Sample.Runner"), Localization.Get("FinishAlerts.Sample.Group"));
-        _alerts.PreviewNotification(FinishAlert.UnknownChip, title, message);
+        return PreviewNotificationAsync(FinishAlert.UnknownChip, title, message);
+    }
+
+    // The system asks for permission once at most, so an example that cannot be shown says why. No answer within a second
+    // means macOS has its question on the screen (the eyes stay usable: the judge may have closed it unanswered).
+    private async Task PreviewNotificationAsync(FinishAlert kind, string title, string message)
+    {
+        var shown = _alerts.PreviewNotificationAsync(kind, title, message);
+        if (await Task.WhenAny(shown, Task.Delay(AskingAfter)) != shown)
+        {
+            NotificationsDenied = false;
+            NotificationHint = Localization.Get("FinishAlerts.Asking");
+        }
+
+        NotificationsDenied = !await shown;
+        NotificationHint = NotificationsDenied
+            ? Localization.Get(OperatingSystem.IsMacOS() ? "FinishAlerts.Denied.Mac" : "FinishAlerts.Denied.Windows")
+            : null;
     }
 
     /// <summary>The eye of the flash switch: minimizes the window and flashes its taskbar button.</summary>

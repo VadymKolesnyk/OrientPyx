@@ -27,6 +27,9 @@ public static class WindowsToasts
 
     private const string RegistryKey = @"Software\Classes\AppUserModelId\" + AppUserModelId;
 
+    // NotificationSetting.Enabled; the other values say who switched the notifications off.
+    private const int NotificationSettingEnabled = 0;
+
     // The group of every OrientPyx toast; with a tag it makes a later toast replace an earlier one.
     private const string Group = "finish";
 
@@ -125,11 +128,32 @@ public static class WindowsToasts
         foreach (var stale in Live.Keys.Where(k => k <= id - MaxLive))
             Live.TryRemove(stale, out _);
 
+        CreateNotifier().Show(toast);
+    }
+
+    /// <summary>The Windows settings page with the notification switches (the overall one and one per app).</summary>
+    public static Uri SettingsPage { get; } = new("ms-settings:notifications");
+
+    /// <summary>
+    /// False when notifications are switched off in Windows — for OrientPyx, for the user or by policy. Ask after a
+    /// <see cref="Show"/>: Windows knows nothing of an app that has never shown one, and throws. Windows has no permission
+    /// question of its own; «Не турбувати» does not count as off.
+    /// </summary>
+    public static bool AreEnabled()
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+
+        return CreateNotifier().GetSetting() == NotificationSettingEnabled;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static IToastNotifier CreateNotifier()
+    {
         var statics = (IToastNotificationManagerStatics)ActivationFactory("Windows.UI.Notifications.ToastNotificationManager",
             typeof(IToastNotificationManagerStatics).GUID);
         using var appId = new HString(AppUserModelId);
-        var notifier = statics.CreateToastNotifierWithId(appId.Handle);
-        notifier.Show(toast);
+        return statics.CreateToastNotifierWithId(appId.Handle);
     }
 
     // Both events hand the toast a COM delegate each (a CCW over one managed object); the toast holds them. (A toast
@@ -281,6 +305,8 @@ public static class WindowsToasts
         void GetRuntimeClassName();
         void GetTrustLevel();
         void Show(IToastNotification notification);
+        void Hide();
+        int GetSetting();
     }
 
     [ComImport]

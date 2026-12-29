@@ -26,14 +26,18 @@ of the same one within 1.5 s. Windows notifications are `WindowsToasts`: hand-wr
 `<audio silent="true"/>` (our sounds only), click via the toast's in-process `Activated` event (Windows 10 1809+). **macOS** notifications are
 `MacNotifications`: UserNotifications.framework through the ObjC runtime (a delegate class built at run time:
 banner while in front, click → `BringToFront`; permission asked on the first notification), only from the app bundle
-(no bundle id ⇒ `IsSupported` false — `dotnet run` has none, and the center would throw); no Linux notifications. Windows shows ordinary toasts one at a time (the rest queue), so a `FinishAlert.CollectChip`
+(no bundle id ⇒ `IsSupported` false — `dotnet run` has none, and the center would throw) that is signed as a whole — ad hoc
+is enough (`build/publish-mac.sh`), without it macOS refuses with `UNErrorDomain` 1 before asking; a refusal is logged; the replaceable id is per launch, or an alert left
+from before an app update swallows the first new banner; no Linux notifications. Windows shows ordinary toasts one at a time (the rest queue), so a `FinishAlert.CollectChip`
 toast carries tag `collect-chip` / group `finish` and replaces its predecessor, and a `FinishAlert.UnknownChip` one is
 `scenario="urgent"` (build 19041+, `WindowsToasts.SupportsImportant`) — shown outside the queue. The switches are per machine in `IUiPreferencesService` (`CollectChipToast`,
 `CollectChipSound`, `CollectChipSystemNotification`, `UnknownChipSound`, `UnknownChipSystemNotification`,
 `MissingStartSound`, `MissingStartSystemNotification`,
 `FlashWhenInactive`, all on by default), edited in `FinishAlertsViewModel` («Ще ▾ → Сповіщення…» on the read-out page;
-saved at once; «▶» = `Preview`, the eye = an example toast / `PreviewNotification`, which ignores the
-inactive-window rule / `PreviewAttention`, which minimizes the window (macOS: hides the app) and then flashes; the texts of both come from `FinishAlertTexts`). macOS refuses
+saved at once; «▶» = `Preview`, the eye = an example toast / `PreviewNotificationAsync`, which ignores the
+inactive-window rule and says false when the system has notifications switched off (macOS: `MacNotifications.AskAsync` — macOS asks once
+at most, the task waits for the answer; Windows: `WindowsToasts.AreEnabled` after the `Show`): the dialog then shows a hint above its scrolled part with
+«Відкрити налаштування» (`NotificationSettingsPage`) / `PreviewAttention`, which minimizes the window (macOS: hides the app) and then flashes; the texts of both come from `FinishAlertTexts`). macOS refuses
 `requestUserAttention:` (returns -1) while the app is active, and minimizing its last window leaves it active — so
 `BounceDockIcon` then hides the app (`hide:`) and asks again. `DesktopAlerts.Muted` is set by the headless test host — tests never beep or pop a
 notification. Why not `Avalonia.Labs.Notifications`: its toast XML can't be made silent.

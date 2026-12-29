@@ -23,7 +23,9 @@ cancels it with no step run («not acquired by Runner of type hosted… capacity
 macOS **on a Mac**: cancel the queued run first (`gh run cancel <id>`; a run waking up mid-upload would collide), then
 `PATH="$HOME/.dotnet/tools:$PATH" GITHUB_TOKEN=$(gh auth token) bash build/publish-mac.sh <version> --upload` from the
 tagged commit with a clean tree — one machine packs both `osx-arm64` and `osx-x64` (cross-publish), identical to CI
-while the Apple signing secrets are unset (CI is unsigned too). Needs `vpk` (`dotnet tool install -g vpk`) and `zstd`
+while the Apple signing secrets are unset (both then sign the `.app` ad hoc, `--signAppIdentity -`: macOS refuses
+notifications of a bundle that is not sealed under its own id; the script verifies the packed app. An auto-update drops the
+DLLs' signatures — they live in extended attributes — so `codesign --verify` fails on an updated copy; it still runs). Needs `vpk` (`dotnet tool install -g vpk`) and `zstd`
 (`brew install zstd`; `vpk pack` dies with «Could not find 'zstd'» when building the delta, before any upload). **Windows code signing**
 goes through the SignPath Foundation (free OSS certificate, publisher «SignPath Foundation»), which signs only
 artifacts of a GitHub-hosted Actions run: the workflow packs twice (`build/signpath/vpk-sign-hook.ps1`

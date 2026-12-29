@@ -157,6 +157,63 @@ public sealed class FinishAlertsTests
     }
 
     [Fact]
+    public async Task AnExampleNotificationSaysWhyItDidNotShow()
+    {
+        await OpenCompetitionAsync(TestEnvironment.Instance.SyntheticId);
+        await _app.OnUiAsync(() => _app.Vm.OpenFinishReadCommand.ExecuteAsync(null));
+        await _app.SettleAsync();
+        var page = Assert.IsType<FinishReadViewModel>(Shell().SelectedPage);
+        var alerts = new RecordingAlerts();
+        var field = typeof(FinishReadViewModel).GetField("_alerts", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var real = field.GetValue(page);
+        field.SetValue(page, alerts);
+        try
+        {
+            var shown = _app.OnUiAsync(() => page.OpenAlertSettingsCommand.ExecuteAsync(null));
+            await _app.WaitUntilAsync(() => _app.Vm.Dialogs.Current is FinishAlertsViewModel, what: "alert settings open");
+            var dialog = (FinishAlertsViewModel)_app.Vm.Dialogs.Current!;
+
+            // Allowed: nothing to say.
+            await _app.OnUiAsync(() => dialog.ShowUnknownChipNotificationCommand.ExecuteAsync(null));
+            Assert.Null(dialog.NotificationHint);
+
+            // macOS has its question on the screen: the hint says where, there is nothing to switch on yet.
+            var answer = new TaskCompletionSource<bool>();
+            alerts.PreviewAnswer = answer.Task;
+            var preview = _app.OnUiAsync(() => dialog.ShowUnknownChipNotificationCommand.ExecuteAsync(null));
+            await _app.WaitUntilAsync(() => dialog.NotificationHint is not null, what: "the hint about the question");
+            Assert.False(dialog.NotificationsDenied);
+            Assert.True(dialog.ShowUnknownChipNotificationCommand.CanExecute(null));
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("finish-alerts-asking");
+
+            // Refused: the reason and the way to the system's settings.
+            var asking = dialog.NotificationHint;
+            answer.SetResult(false);
+            await preview;
+            Assert.True(dialog.NotificationsDenied);
+            Assert.NotEqual(asking, dialog.NotificationHint);
+            Assert.DoesNotContain("FinishAlerts.", dialog.NotificationHint);
+            await _app.SettleAsync();
+            await _app.ScreenshotAsync("finish-alerts-denied");
+
+            // Switched on in the settings meanwhile: the next example clears the hint.
+            alerts.PreviewAnswer = Task.FromResult(true);
+            await _app.OnUiAsync(() => dialog.ShowCollectChipNotificationCommand.ExecuteAsync(null));
+            Assert.Null(dialog.NotificationHint);
+            Assert.False(dialog.NotificationsDenied);
+
+            await _app.OnUiAsync(() => dialog.CloseCommand.Execute(null));
+            await shown;
+        }
+        finally
+        {
+            field.SetValue(page, real);
+        }
+        Assert.Empty(_app.UiErrors);
+    }
+
+    [Fact]
     public async Task ARunnerWithoutAStartBeepsAtOnce_AndStopAskingStopsOnlyTheWindow()
     {
         var c = await CompetitionBuilder.CreateAsync(TestEnvironment.Instance.Services, TestIds.Next("ui_nostartbeep"));
@@ -231,7 +288,9 @@ public sealed class FinishAlertsTests
         public void Preview(FinishAlert sound) { }
         public void RequestAttention() { }
         public void PreviewAttention() { }
-        public void PreviewNotification(FinishAlert kind, string title, string message) { }
+        public Task<bool> PreviewAnswer { get; set; } = Task.FromResult(true);
+        public Task<bool> PreviewNotificationAsync(FinishAlert kind, string title, string message) => PreviewAnswer;
+        public Uri NotificationSettingsPage => new("https://example.invalid/");
     }
 
     private static string Text(byte[] wav, int offset) => System.Text.Encoding.ASCII.GetString(wav, offset, 4);

@@ -14,11 +14,13 @@
 #
 # Environment (all optional):
 #   GITHUB_TOKEN           token with 'repo' scope - required with --upload, used for deltas otherwise
-#   SIGN_APP_IDENTITY      "Developer ID Application: Name" (no team id, per Velopack docs)  -> codesign the .app
+#   SIGN_APP_IDENTITY      "Developer ID Application: Name" (no team id, per Velopack docs)  -> codesign the .app;
+#                          not set = "-", an ad-hoc signature (free, no certificate)
 #   SIGN_INSTALL_IDENTITY  "Developer ID Installer: Name"             -> sign the .pkg
 #   NOTARY_PROFILE         notarytool keychain profile name           -> notarize + staple
 #   KEYCHAIN_PATH          keychain holding the identities (CI uses a temporary one)
-# Without the signing variables the packages are unsigned: Gatekeeper then needs right-click -> Open
+# Without the signing variables the .app is signed ad hoc: the bundle is sealed under its own id, which macOS wants
+# before it lets an app ask for notifications, but nobody vouches for it - Gatekeeper still needs right-click -> Open
 # (or System Settings -> Privacy & Security -> Open Anyway) on first launch.
 set -euo pipefail
 
@@ -116,14 +118,13 @@ for RID in "${RUNTIMES[@]}"; do
       || echo "No previous $CHANNEL release to build a delta against."
   fi
 
-  SIGN_ARGS=()
+  SIGN_ARGS=(--signAppIdentity "${SIGN_APP_IDENTITY:--}")
   if [[ -n "${SIGN_APP_IDENTITY:-}" ]]; then
-    SIGN_ARGS+=(--signAppIdentity "$SIGN_APP_IDENTITY")
     if [[ -n "${SIGN_INSTALL_IDENTITY:-}" ]]; then SIGN_ARGS+=(--signInstallIdentity "$SIGN_INSTALL_IDENTITY"); fi
     if [[ -n "${NOTARY_PROFILE:-}" ]]; then SIGN_ARGS+=(--notaryProfile "$NOTARY_PROFILE"); fi
     if [[ -n "${KEYCHAIN_PATH:-}" ]]; then SIGN_ARGS+=(--keychain "$KEYCHAIN_PATH"); fi
   else
-    echo "SIGN_APP_IDENTITY not set - packing UNSIGNED $RID packages."
+    echo "SIGN_APP_IDENTITY not set - signing the $RID app ad hoc."
   fi
 
   echo "Packing Velopack release $VERSION ($CHANNEL)..."
@@ -138,7 +139,16 @@ for RID in "${RUNTIMES[@]}"; do
     --runtime "$RID" \
     --channel "$CHANNEL" \
     --outputDir "$RELEASE_DIR" \
-    "${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"}"
+    "${SIGN_ARGS[@]}"
+
+  # A broken seal is worse than none (macOS may call the app damaged), so check the packed app before any upload.
+  # ditto, not unzip: the signatures of the managed DLLs live in extended attributes.
+  CHECK_DIR="$BUILD_DIR/publish-mac/check-$RID"
+  rm -rf "$CHECK_DIR"
+  ditto -xk "$RELEASE_DIR/$PACK_ID-$CHANNEL-Portable.zip" "$CHECK_DIR"
+  codesign --verify --deep --strict "$CHECK_DIR/$PACK_ID.app"
+  rm -rf "$CHECK_DIR"
+  echo "Signature of the packed $RID app is valid."
 
   echo "Release ready in: $RELEASE_DIR"
 
