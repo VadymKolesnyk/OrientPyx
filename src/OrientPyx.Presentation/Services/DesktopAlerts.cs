@@ -57,8 +57,8 @@ public interface IDesktopAlerts
     void RequestAttention();
 
     /// <summary>
-    /// The example button of «Налаштування сповіщень»: minimizes the window and then flashes its taskbar button (bounces
-    /// the Dock icon) — the flash only shows on a window that is not in front, so the example puts it there. Safe from
+    /// The example button of «Налаштування сповіщень»: minimizes the window and then flashes its taskbar button (on
+    /// macOS hides the app and bounces the Dock icon) — the flash only shows on a window that is not in front, so the example puts it there. Safe from
     /// any thread.
     /// </summary>
     void PreviewAttention();
@@ -90,6 +90,9 @@ public sealed class DesktopAlerts : IDesktopAlerts
     // A pause between two queued sounds, and how long the same sound stays quiet after it played.
     private const long GapMs = 250;
     private const long SameSoundQuietMs = 1500;
+
+    // How long a window needs to be minimized / the app to be hidden before the attention request.
+    private static readonly TimeSpan LeaveFrontDelay = TimeSpan.FromMilliseconds(500);
 
     private readonly IActivityLog _log;
     private readonly object _gate = new();
@@ -258,9 +261,14 @@ public sealed class DesktopAlerts : IDesktopAlerts
             if (window is null)
                 return;
 
-            window.WindowState = WindowState.Minimized;
-            // A moment for the minimize to land, so the flash starts on a window that is no longer in front.
-            DispatcherTimer.RunOnce(() => Flash(window), TimeSpan.FromMilliseconds(400));
+            // macOS: a minimized window leaves the app active, and an active app gets no bounce — hide the app instead (a
+            // click on the Dock icon brings it back as it was; it also works in full screen).
+            if (OperatingSystem.IsMacOS())
+                NativeMethods.HideApp();
+            else
+                window.WindowState = WindowState.Minimized;
+            // A moment for that to land, so the flash starts on a window that is no longer in front.
+            DispatcherTimer.RunOnce(() => Flash(window), LeaveFrontDelay);
         });
     }
 
@@ -276,7 +284,7 @@ public sealed class DesktopAlerts : IDesktopAlerts
             }
             else if (OperatingSystem.IsMacOS())
             {
-                NativeMethods.BounceDockIcon();
+                BounceDockIcon(window);
             }
         }
         catch (Exception ex)
@@ -287,6 +295,21 @@ public sealed class DesktopAlerts : IDesktopAlerts
             _log.Error("DesktopAlerts.RequestAttention", ex);
         }
     }
+
+    // macOS refuses the bounce while the app is active, and it stays active after its last window is minimized (until the
+    // judge clicks another app). Nothing of the app is on the screen then, so hide it — that hands the front to the app
+    // behind — and ask again. With another of our windows in use the judge is at the app: no bounce.
+    private static void BounceDockIcon(Window window)
+    {
+        if (NativeMethods.BounceDockIcon() || window.WindowState != WindowState.Minimized || AnyWindowActive())
+            return;
+
+        NativeMethods.HideApp();
+        DispatcherTimer.RunOnce(() => NativeMethods.BounceDockIcon(), LeaveFrontDelay);
+    }
+
+    private static bool AnyWindowActive()
+        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Windows.Any(w => w.IsActive) == true;
 
     public void ShowNotification(FinishAlert kind, string title, string message) => Notify(kind, title, message, preview: false);
 
@@ -460,12 +483,23 @@ public sealed class DesktopAlerts : IDesktopAlerts
         private static extern nint SendMessage(IntPtr receiver, IntPtr selector, nint argument);
 
         // [[NSApplication sharedApplication] requestUserAttention:NSCriticalRequest] — must run on the main thread,
-        // which is Avalonia's UI thread on macOS.
-        public static void BounceDockIcon()
+        // which is Avalonia's UI thread on macOS. False when macOS refused it (a negative id): the app is active.
+        public static bool BounceDockIcon()
         {
-            var app = SendMessage(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
-            if (app != IntPtr.Zero)
-                SendMessage(app, sel_registerName("requestUserAttention:"), NsCriticalRequest);
+            var app = SharedApplication();
+            return app != IntPtr.Zero
+                && SendMessage(app, sel_registerName("requestUserAttention:"), NsCriticalRequest) >= 0;
         }
+
+        // [NSApp hide:nil], the same as Cmd+H: the app stops being the active one. Main thread too.
+        public static void HideApp()
+        {
+            var app = SharedApplication();
+            if (app != IntPtr.Zero)
+                SendMessage(app, sel_registerName("hide:"), 0);
+        }
+
+        private static IntPtr SharedApplication()
+            => SendMessage(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
     }
 }

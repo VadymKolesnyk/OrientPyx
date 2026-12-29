@@ -2017,7 +2017,7 @@
   "FinishAlerts.Preview": "Listen",
   "FinishAlerts.ShowExample": "Show an example",
   "FinishAlerts.ShowSystemExample": "Show an example system notification. If none appears, check «Do not disturb» and OrientPyx notifications in the system settings (Windows: «System → Notifications»; macOS: «System Settings → Notifications»).",
-  "FinishAlerts.ShowFlashExample": "Show it: the window minimizes and the app's taskbar button starts flashing (on macOS the Dock icon bounces). Click it to come back.",
+  "FinishAlerts.ShowFlashExample": "Show it: the window minimizes and the app's taskbar button starts flashing (on macOS the window hides and the Dock icon keeps bouncing). Click it to come back.",
   "FinishAlerts.Sample.Runner": "John Smith",
   "FinishAlerts.Sample.Group": "M21",
   "FinishAlerts.Flash": "Flash the app's taskbar button (bounce the Dock icon on macOS) while the window is minimized or inactive",

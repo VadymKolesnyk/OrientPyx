@@ -33,5 +33,7 @@ toast carries tag `collect-chip` / group `finish` and replaces its predecessor, 
 `MissingStartSound`, `MissingStartSystemNotification`,
 `FlashWhenInactive`, all on by default), edited in `FinishAlertsViewModel` («Ще ▾ → Сповіщення…» on the read-out page;
 saved at once; «▶» = `Preview`, the eye = an example toast / `PreviewNotification`, which ignores the
-inactive-window rule / `PreviewAttention`, which minimizes the window and then flashes; the texts of both come from `FinishAlertTexts`). `DesktopAlerts.Muted` is set by the headless test host — tests never beep or pop a
+inactive-window rule / `PreviewAttention`, which minimizes the window (macOS: hides the app) and then flashes; the texts of both come from `FinishAlertTexts`). macOS refuses
+`requestUserAttention:` (returns -1) while the app is active, and minimizing its last window leaves it active — so
+`BounceDockIcon` then hides the app (`hide:`) and asks again. `DesktopAlerts.Muted` is set by the headless test host — tests never beep or pop a
 notification. Why not `Avalonia.Labs.Notifications`: its toast XML can't be made silent.
