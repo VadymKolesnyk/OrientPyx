@@ -162,8 +162,13 @@ public sealed class SheetFillHandleTests
         {
             window.MouseDown(dot, MouseButton.Left);
             window.MouseUp(dot, MouseButton.Left);
-            window.MouseDown(dot, MouseButton.Left);
-            window.MouseUp(dot, MouseButton.Left);
+            // The second press says itself that it is the second: Avalonia counts clicks by the real clock (500 ms), and on
+            // a busy machine two headless clicks can be further apart — two single clicks then, and nothing is filled.
+            var handle = Handle(table);
+            handle.RaiseEvent(new PointerPressedEventArgs(handle,
+                new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true), window, dot, 0,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed),
+                KeyModifiers.None, clickCount: 2));
         });
         await _app.SettleAsync();
         await _app.OnUiAsync(() =>
