@@ -15,8 +15,8 @@ public sealed class DocsLinksTests
     [Fact]
     public void ScreenAndBlockPrefixesMapToTheirPages()
     {
-        Assert.Equal("https://vadymkolesnyk.github.io/OrientPyx/screens/competition-info/", DocsLinks.ForHelp("Help.CompetitionInfo").AbsoluteUri);
-        Assert.Equal("https://vadymkolesnyk.github.io/OrientPyx/screens/entry-fees/#chips", DocsLinks.ForHelp("Help.EntryFees.Chips").AbsoluteUri);
+        Assert.Equal("https://orientpyx.com.ua/screens/competition-info/", DocsLinks.ForHelp("Help.CompetitionInfo").AbsoluteUri);
+        Assert.Equal("https://orientpyx.com.ua/screens/entry-fees/#chips", DocsLinks.ForHelp("Help.EntryFees.Chips").AbsoluteUri);
         Assert.Equal(DocsLinks.Home, DocsLinks.ForHelp("Common.Close"));
         Assert.Equal(DocsLinks.Home, DocsLinks.ForHelp(null));
     }
@@ -24,8 +24,8 @@ public sealed class DocsLinksTests
     [Fact]
     public void ChangelogLinkPointsAtTheVersionsSection()
     {
-        Assert.Equal("https://vadymkolesnyk.github.io/OrientPyx/changelog/#v0.8.7", DocsLinks.Changelog("0.8.7").AbsoluteUri);
-        Assert.Equal("https://vadymkolesnyk.github.io/OrientPyx/changelog/", DocsLinks.Changelog(null).AbsoluteUri);
+        Assert.Equal("https://orientpyx.com.ua/changelog/#v0.8.7", DocsLinks.Changelog("0.8.7").AbsoluteUri);
+        Assert.Equal("https://orientpyx.com.ua/changelog/", DocsLinks.Changelog(null).AbsoluteUri);
 
         // «Що нового» gives each release's heading the same id.
         var hook = File.ReadAllText(Path.Combine(TestEnvironment.RepoRoot, "website", "hooks.py"));

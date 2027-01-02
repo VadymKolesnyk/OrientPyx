@@ -1,8 +1,8 @@
-# OrientPyx user documentation — https://vadymkolesnyk.github.io/OrientPyx/
+# OrientPyx user documentation — https://orientpyx.com.ua/
 # Build: scripts/docs.ps1 (local preview) or .github/workflows/docs.yml (GitHub Pages). Rules: website/README.md.
 site_name: OrientPyx
 site_description: Документація OrientPyx — програми для проведення змагань зі спортивного орієнтування
-site_url: https://vadymkolesnyk.github.io/OrientPyx/
+site_url: https://orientpyx.com.ua/
 repo_url: https://github.com/VadymKolesnyk/OrientPyx
 repo_name: VadymKolesnyk/OrientPyx
 edit_uri: ""

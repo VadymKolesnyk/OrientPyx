@@ -73,7 +73,7 @@ Windows 10 або 11, 64-розрядна
 === "Windows"
 
     ```powershell
-    powershell -c "irm https://vadymkolesnyk.github.io/OrientPyx/install.ps1 | iex"
+    powershell -c "irm https://orientpyx.com.ua/install.ps1 | iex"
     ```
 
     Вставте в командний рядок або PowerShell. Відкриється вікно встановлення, де можна вибрати папку для програми.
@@ -81,7 +81,7 @@ Windows 10 або 11, 64-розрядна
 === "macOS"
 
     ```bash
-    curl -fsSL https://vadymkolesnyk.github.io/OrientPyx/install.sh | bash
+    curl -fsSL https://orientpyx.com.ua/install.sh | bash
     ```
 
     Вставте в «Термінал». Підходить для Mac і з Apple M, і з Intel.

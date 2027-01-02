@@ -1,8 +1,8 @@
 # Installs the latest OrientPyx on Windows with one command (published with the documentation site):
-#   powershell -c "irm https://vadymkolesnyk.github.io/OrientPyx/install.ps1 | iex"
+#   powershell -c "irm https://orientpyx.com.ua/install.ps1 | iex"
 # Opens the usual installer with its folder page. -Silent asks nothing: the default folder, or the folder of the copy
 # already installed; then starts the program:
-#   powershell -c "& ([scriptblock]::Create((irm https://vadymkolesnyk.github.io/OrientPyx/install.ps1))) -Silent"
+#   powershell -c "& ([scriptblock]::Create((irm https://orientpyx.com.ua/install.ps1))) -Silent"
 # A file downloaded this way has no "from the internet" mark, so SmartScreen does not stop it.
 # ASCII only: Windows PowerShell 5.1 may decode the downloaded text as Latin-1. No "exit": iex would close the window.
 param([switch]$Silent)

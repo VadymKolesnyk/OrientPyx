@@ -35,7 +35,7 @@ OrientPyx безкоштовна і працює на Windows та macOS. Ця �
 **Однією командою.** Відкрийте командний рядок або PowerShell (права адміністратора не потрібні) і виконайте:
 
 ```powershell
-powershell -c "irm https://vadymkolesnyk.github.io/OrientPyx/install.ps1 | iex"
+powershell -c "irm https://orientpyx.com.ua/install.ps1 | iex"
 ```
 
 Команда завантажить останню версію й відкриє вікно встановлення, де можна вибрати папку для програми. Якщо програма вже
@@ -83,7 +83,7 @@ OrientPyx поки не підписана сертифікатом Apple, то�
 **Однією командою.** Відкрийте «Термінал» і виконайте:
 
 ```bash
-curl -fsSL https://vadymkolesnyk.github.io/OrientPyx/install.sh | bash
+curl -fsSL https://orientpyx.com.ua/install.sh | bash
 ```
 
 Команда сама визначить процесор вашого Mac, завантажить останню версію, покладе її в «Програми» і запустить. Попереджень

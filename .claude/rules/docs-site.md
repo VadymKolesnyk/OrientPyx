@@ -12,7 +12,7 @@ User documentation, **Ukrainian only**, for the people running competitions — 
 on-screen names and menu paths («Старт → Жеребкування»), no class names. Writing rules: `website/README.md`. The one
 developer section is «Власні плагіни» (`website/content/plugins/`, the plugin API guide; authors get the SDK by cloning
 this repo and adding a project under `plugins/`). MkDocs Material, versions pinned in `website/requirements.txt` (keep
-`mkdocs` 1.x). `.github/workflows/docs.yml` publishes to GitHub Pages (`https://vadymkolesnyk.github.io/OrientPyx/`)
+`mkdocs` 1.x). `.github/workflows/docs.yml` publishes to GitHub Pages (`https://orientpyx.com.ua/`)
 on every `v*` tag (texts + screenshots of the release); a manual run republishes the branch's texts with the latest
 release's screenshots.
 - **Screenshots and demo competitions are generated, never committed** (`website/content/shots|demo/`, git-ignored):

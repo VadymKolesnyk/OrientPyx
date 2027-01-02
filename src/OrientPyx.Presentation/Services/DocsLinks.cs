@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 namespace OrientPyx.Presentation.Services;
 
 /// <summary>
-/// Links into the documentation site (https://vadymkolesnyk.github.io/OrientPyx/). Its «Довідник екранів» pages are
+/// Links into the documentation site (https://orientpyx.com.ua/). Its «Довідник екранів» pages are
 /// generated from the same <c>Help.*</c> keys the «?» dialogs show (<c>website/hooks.py</c>), one page per screen and a
 /// section per block: <c>Help.EntryFees</c> → <c>screens/entry-fees/</c>, <c>Help.EntryFees.Chips</c> →
 /// <c>screens/entry-fees/#chips</c>. Keep this rule and the hook's <c>kebab</c> in step.
 /// </summary>
 public static partial class DocsLinks
 {
-    public const string Site = "https://vadymkolesnyk.github.io/OrientPyx/";
+    public const string Site = "https://orientpyx.com.ua/";
 
     public static Uri Home { get; } = new(Site);
 

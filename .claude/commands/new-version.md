@@ -86,7 +86,7 @@ finished (Step 6) — that is where the packages are built, signed and uploaded.
 
 ## Step 2b — Update the user documentation (website/)
 
-The documentation site (https://vadymkolesnyk.github.io/OrientPyx/, Ukrainian, for the people running competitions)
+The documentation site (https://orientpyx.com.ua/, Ukrainian, for the people running competitions)
 is published by `.github/workflows/docs.yml` on the tag this release pushes — so its texts must describe this release
 before the commit. Screenshots, «Довідник екранів» (the in-app `Help.*` texts) and «Що нового» (the GitHub release
 notes) regenerate by themselves; the hand-written pages do not.

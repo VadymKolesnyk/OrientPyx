@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installs the latest OrientPyx on a Mac with one command (published with the documentation site):
-#   curl -fsSL https://vadymkolesnyk.github.io/OrientPyx/install.sh | bash
+#   curl -fsSL https://orientpyx.com.ua/install.sh | bash
 # Takes the portable .app, not the .pkg: under sudo the package's postinstall would start the program as root. A file
 # downloaded by curl has no quarantine mark, so Gatekeeper does not stop the unsigned program.
 set -euo pipefail

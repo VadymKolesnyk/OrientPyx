@@ -1,6 +1,6 @@
 # Сайт документації OrientPyx
 
-Документація для користувачів програми: https://vadymkolesnyk.github.io/OrientPyx/ (лише українською).
+Документація для користувачів програми: https://orientpyx.com.ua/ (лише українською).
 Генератор — [MkDocs Material](https://squidfunk.github.io/mkdocs-material/), версії закріплені в
 [`requirements.txt`](requirements.txt).
 
